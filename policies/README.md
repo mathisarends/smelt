@@ -47,8 +47,8 @@ are versioned with the CLI. A dependency upgrade alone changes no project file.
    ```
 
    `verify` reports stale or disconnected copies, Ruff findings, files that
-need formatting and every Smelt finding. To check
-   only the contents of both copies, run `uv run smelt policy check`.
+   need formatting and every Smelt finding. To check only the contents of
+   both copies, run `uv run smelt policy check`.
    To run Smelt on its own, use `uv run smelt check`.
 
 ## CI and hooks
@@ -94,8 +94,8 @@ Neither `smelt verify` nor `smelt check` needs `--strict-coverage`.
 
 ## Smelt settings
 
-The base selects errors, strict coverage through `architecture/uncovered-source`,
-module-level import cycles and deny-by-default third-party imports for layers.
+The base enforces strict coverage, module-level import cycles and
+deny-by-default third-party imports for layers.
 Use `version: 5`. In a workspace, the root default also reaches layers declared
 by members. A member can override the default and an individual layer can
 override its member. When migrating a layer with a deny list, give it
@@ -141,7 +141,10 @@ settings. `smelt config show` lists the rules and what each one needs.
 | `modeling/prefer-domain-exception` | `style.errors`, or `errors` in a package override |
 | `modeling/prefer-project-base-class` | `style.bases`, or `bases` in a package override |
 
-Project settings take precedence over the base. Mappings such as
+Project settings take precedence over the base. Put `smelt.base.yml` first
+when composing several bases. An option like `{max: 3}` preserves a prior
+`off`. Use `{state: on, max: 3}` to enable that rule explicitly.
+Mappings such as
 `style.imports` merge key by key. A plain list replaces the inherited list;
 `{extend: [...]}` [adds to it](../docs/configuration.md#adding-to-an-inherited-list).
 
@@ -157,9 +160,9 @@ Project settings take precedence over the base. Mappings such as
 | Conditions with up to five terms | `rules: {complexity/excess-boolean-terms: {max: 5}}` |
 | A module that owns a wire format | A reasoned `ignore` entry for `typing/untyped-dict-return`, `typing/untyped-dict-field` and `pydantic/mutable-field-in-frozen-model` |
 
-The rows for postponed annotations and type dispatch replace the policy that a base rule checks, so
-`typing/redundant-future-annotations` and `idioms/prefer-match-type-dispatch`
-become dormant. They need no `off` entry.
+The rows for postponed annotations and type dispatch replace the conventions
+that enable `typing/redundant-future-annotations` and
+`idioms/prefer-match-type-dispatch`. They need no `off` entry.
 
 ### Redundant settings
 
@@ -168,8 +171,8 @@ become dormant. They need no `off` entry.
 ```text
 Smelt   smelt.yml
   extends smelt.base.yml
-rules.idioms/forbidden-broad-suppress = "on"  (redundant)
-rules.docs/excess-instruction-words.state = "on"  (redundant)
+  rules.idioms/forbidden-broad-suppress = "on"  (redundant)
+  rules.docs/excess-instruction-words.state = "on"  (redundant)
   rules.docs/excess-instruction-words.max = 350
 Redundant settings: 2. Each repeats a base or a default. Without them, the resolved policy stays the same.
 ```
@@ -204,7 +207,7 @@ split into names that only repeat the expression.
 
 ### Pytest cases
 
-The shared policy reports four test conventions as errors.
+The shared policy enforces these four pytest conventions.
 
 - `tests/missing-case-id` asks for scenario names when at least two unnamed
   rows contain only containers. Single-column strings and bytes longer than

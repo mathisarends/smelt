@@ -107,7 +107,7 @@ class TestViolations:
 
         assert "calls.py:1:1  architecture/forbidden-layer-dependency" in out
         assert "domain must not import infrastructure" in out
-        assert "Hint: Depend on a port instead." in out
+        assert "Repair: Depend on a port instead." in out
         assert "layout/role-file" in out
         assert "architecture/unclassified-module" in out
         assert "Chain:" not in out
@@ -151,14 +151,14 @@ class TestViolations:
             "    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n"
             "  Chain: gw.features.voice.domain.calls → gw.features.voice.infra.sql\n"
             "  Allowed: domain → (nothing)\n"
-            "  Hint: Depend on a port instead.\n"
+            "  Repair: Depend on a port instead.\n"
             "\n"
             "gw/features/voice/infra/sql.py:1:7  layout/role-file\n"
             "  port Sessions must be defined in voice/application/ports.py\n"
             "    class SqlSessions:\n"
             "          ^^^^^^^^^^^\n"
             "  Expected: voice/application/ports.py\n"
-            "  Hint: Move Sessions to voice/application/ports.py and update its imports.\n"
+            "  Repair: Move Sessions to voice/application/ports.py and update its imports.\n"
             "\n"
             "gw/features/voice/infra/  architecture/unclassified-module\n"
             "  voice/infra has 12 modules\n"
@@ -199,7 +199,7 @@ class TestViolations:
         out = render_text(report, read_line)
 
         assert "Repairs shared" not in out
-        assert "  Hint: Depend on a port instead.\n" in out
+        assert "  Repair: Depend on a port instead.\n" in out
 
 
 class TestRepeatedEdges:
@@ -298,7 +298,7 @@ class TestIndirectFindings:
 
         assert "(indirectly)" not in out
         assert (
-            "  Hint: Depend on a port instead.\n"
+            "  Repair: Depend on a port instead.\n"
             "  +3 indirect findings through this import (--verbose lists them)\n"
         ) in out
         assert "✗ 4 findings (1 direct)" in out

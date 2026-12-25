@@ -12,7 +12,7 @@ Several functions repeat a numeric factor in at least three calculations.
 
 ## Why
 
-Readers have to reconstruct the meaning of an unnamed conversion factor at every use. This hint groups direct integer and finite float operands of *, / and // within one production module. It skips 0, 1, 2, booleans, named constants, annotations, defaults and lambdas. A connected tree of binary operators counts once per value, even in a chain like 5 * 1024 * 1024. Separate call arguments count independently. At least two function or method bodies must participate, including async and nested definitions. The first literal anchors the finding. JSON evidence lists one location per calculation and stores the value as text to preserve large integers.
+Readers have to reconstruct the meaning of an unnamed conversion factor at every use. This rule groups direct integer and finite float operands of *, / and // within one production module. It skips 0, 1, 2, booleans, named constants, annotations, defaults and lambdas. A connected tree of binary operators counts once per value, even in a chain like 5 * 1024 * 1024. Separate call arguments count independently. At least two function or method bodies must participate, including async and nested definitions. The first literal anchors the finding. JSON evidence lists one location per calculation and stores the value as text to preserve large integers.
 
 ## Bad
 

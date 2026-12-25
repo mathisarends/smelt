@@ -23,11 +23,17 @@ for older projects, workspace overrides and CI.
   failures are `2`. Configuration diagnostics also count as findings.
 - Read `summary.findings` in check JSON schema 4. Drop severity filters,
   including those on rule metadata. The `hint` of a violation is repair text.
+  The terminal and GitHub render this text under `Repair`.
   In context JSON schema 2 read `rule_details` entries by `state` and
   use `diagnostics` for configuration findings. Debt stays at version 3.
 - Python callers should iterate the rule objects in `active_rules` directly.
   Use `RuleSettings.enabled`, `enabled_for_path` and `decision(...).enabled`
   to test activation. Read `RuleStatus.state` for catalog status.
+
+If you extend several policy files, put `smelt.base.yml` first when running
+`smelt policy sync`. The base no longer repeats default or policy-driven
+checks in `rules`. Limits and parameters alone preserve an earlier `off`.
+Run `smelt config show` and set `state: on` on any such rule that should run.
 
 After `smelt policy sync`, the shared policy enforces a project's paragraph
 limit and base class mappings. Keep the `max` entry for
@@ -57,6 +63,8 @@ project that uses them, check the following cases.
 
 ### Fixes
 
+- `python -m smelt check` finds the wheel's native launcher when
+  `uv run --with` installs Smelt separately from the interpreter.
 - `dishka/redundant-provider` checks the project's constructor before
   suggesting direct registration. It skips unresolved constructors, extra
   defaulted parameters and different dependency types. The suggestion keeps

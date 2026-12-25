@@ -53,7 +53,7 @@ class ImplicitDurationUnit(Rule):
             "or configuration field whose name states its purpose and unit, and "
             "reuse it at every call site that means the same wait. No automatic "
             "rewrite is performed. Enable rules: {modeling/implicit-duration-unit: "
-            "warning}, or select modeling/implicit-duration-unit."
+            "on}, or select modeling/implicit-duration-unit."
         ),
         canonical=(
             "Put the unit in duration names (timeout_seconds) or use "

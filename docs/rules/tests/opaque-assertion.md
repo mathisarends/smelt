@@ -9,7 +9,7 @@ A membership assertion hides the compared values inside any().
 
 ## Why
 
-When any() fails, pytest can show a boolean and a generator object. A membership check over a small list of safe fields shows what the test saw. This opt-in hint reviews assert any(...) and assert not any(...) without a message. It requires the resolved builtin, one unfiltered synchronous generator with a simple target, and a single == comparison. The left side reads a field or literal key of the target. The right side is a constant or a reference independent of that name. References and the iterable may use attributes and literal subscripts. Calls, computed keys and all() are outside the check. It cannot infer size, sensitivity or side effects.
+When any() fails, pytest can show a boolean and a generator object. A membership check over a small list of safe fields shows what the test saw. This opt-in rule reviews assert any(...) and assert not any(...) without a message. It requires the resolved builtin, one unfiltered synchronous generator with a simple target, and a single == comparison. The left side reads a field or literal key of the target. The right side is a constant or a reference independent of that name. References and the iterable may use attributes and literal subscripts. Calls, computed keys and all() are outside the check. It cannot infer size, sensitivity or side effects.
 
 ## Bad
 

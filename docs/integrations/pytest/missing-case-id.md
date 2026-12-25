@@ -9,7 +9,7 @@ At least two container cases in a pytest table lack explicit IDs.
 
 ## Why
 
-A failure such as samples1 can send a reader back to count rows. This hint groups unnamed rows of a direct pytest.mark.parametrize list or tuple when every value in a row is a list, tuple, dictionary or set expression. A single string name takes the entire row as its value. A sequence of names unpacks it. Set max_string_length to also count single-column strings or bytes longer than that many characters or bytes. No length limit applies by default. Explicit ids, indirect parameters, uncertain arity, unpacked rows and visible pytest_make_parametrize_id hooks are excluded. Rows with pytest.param(id=...) are already named. External plugins may change the IDs pytest displays.
+A failure such as samples1 can send a reader back to count rows. This rule groups unnamed rows of a direct pytest.mark.parametrize list or tuple when every value in a row is a list, tuple, dictionary or set expression. A single string name takes the entire row as its value. A sequence of names unpacks it. Set max_string_length to also count single-column strings or bytes longer than that many characters or bytes. No length limit applies by default. Explicit ids, indirect parameters, uncertain arity, unpacked rows and visible pytest_make_parametrize_id hooks are excluded. Rows with pytest.param(id=...) are already named. External plugins may change the IDs pytest displays.
 
 ## Bad
 

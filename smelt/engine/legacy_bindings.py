@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from smelt.config.composition import compose_config
+from smelt.config.errors import ConfigError, ConfigIssue
 from smelt.config.locations import config_files, raw_config
 from smelt.config.policy_format import expand_policy
 
@@ -63,11 +64,47 @@ _V4_BLOCKING_DEFAULTS = frozenset(
 )
 
 
-class WasBlocking:
+class LegacyRoot:
     def __init__(self, path: Path, store: SourceStore) -> None:
         composed = compose_config(path, store)
-        self._layers = composed.rule_layers
-        self._overrides = _overrides(composed.raw)
+        self.raw = composed.raw
+        self.layers: list[JsonObject] = []
+        for rules, source in zip(
+            composed.rule_layers, composed.rule_sources, strict=True
+        ):
+            layer = self._normalize(rules, source)
+            self.layers.append(layer)
+
+    def _normalize(self, rules: JsonObject, source: str) -> JsonObject:
+        layer = dict(rules)
+        for name, value in rules.items():
+            if not isinstance(value, dict) or "severity" in value or "state" in value:
+                continue
+            if not self._inherited(name, source):
+                layer[name] = "on"
+        return layer
+
+    def _inherited(self, name: str, source: str) -> bool:
+        capped = False
+        for rules in self.layers:
+            cap = _cap(rules, name)
+            if name in rules or cap == "off":
+                return True
+            if cap in ("error", "warning", "hint"):
+                capped = True
+        if capped:
+            message = (
+                "removing an inherited cap could enable this parameter-only rule. "
+                "Set its severity explicitly to on or off before migrating."
+            )
+            raise ConfigError([ConfigIssue(f"rules.{name}", message)], source)
+        return False
+
+
+class WasBlocking:
+    def __init__(self, path: Path, store: SourceStore, root: LegacyRoot) -> None:
+        self._layers = root.layers
+        self._overrides = _overrides(root.raw)
         self._members: dict[str, JsonObject] = {}
         for file in config_files(path, store=store).members:
             name = file.parent.relative_to(path.parent).as_posix()
@@ -79,15 +116,12 @@ class WasBlocking:
     def __call__(self, finding: Violation, ctx: AnalysisContext) -> bool:
         name = finding.rule
         default = name in _V4_BLOCKING_DEFAULTS
-        family = name.partition("/")[0]
         result = default
         for rules in self._scopes(finding.path, ctx):
-            if (value := _level(rules.get(name))) is not None:
+            if (value := legacy_level(rules.get(name))) is not None:
                 result = value == "error" or (value == "on" and default)
-            elif name != "architecture/uncovered-source":
-                cap = rules.get(family, rules.get(family + "/", rules.get("ALL")))
-                if _level(cap) in ("warning", "hint", "off"):
-                    result = False
+            elif _cap(rules, name) in ("warning", "hint", "off"):
+                result = False
         return result
 
     def _scopes(self, path: str | None, ctx: AnalysisContext) -> Iterator[JsonObject]:
@@ -108,6 +142,18 @@ class WasBlocking:
                     yield self._overrides.get(contract.name, {})
 
 
+def legacy_level(value: object) -> object:
+    return value.get("severity") if isinstance(value, dict) else value
+
+
+def _cap(rules: JsonObject, name: str) -> object:
+    if name == "architecture/uncovered-source":
+        return None
+    family = name.partition("/")[0]
+    value = rules.get(family, rules.get(family + "/", rules.get("ALL")))
+    return legacy_level(value)
+
+
 def _overrides(raw: JsonObject) -> dict[str, JsonObject]:
     scopes = expand_policy({"overrides": raw.get("overrides")}, None).get("overrides")
     if not isinstance(scopes, dict):
@@ -117,10 +163,6 @@ def _overrides(raw: JsonObject) -> dict[str, JsonObject]:
         for name, scope in scopes.items()
         if isinstance(scope, dict) and isinstance(entries := scope.get("rules"), dict)
     }
-
-
-def _level(value: object) -> object:
-    return value.get("severity") if isinstance(value, dict) else value
 
 
 def _rules(raw: JsonObject) -> JsonObject:

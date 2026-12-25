@@ -12,7 +12,7 @@ A module filename repeats context already supplied by an ancestor package.
 
 ## Why
 
-cars.application.car_exporter repeats the cars context; cars.application.exporter keeps the responsibility visible without restating the path. This opt-in review checks a whole ancestor package name at either underscore-delimited end of a module name, including across intervening layer packages. It also recognizes a single regular trailing s (cars/car, purchase_orders/purchase_order). It does not infer irregular plurals or strip ss, us, is, ies, ses, xes, zes, ches or shes endings. Leading underscores are preserved. Substrings, names with no remaining responsibility, package names, dunder modules and separately discovered tests are outside scope. Source-root directory names are not package context. Findings are advisory because repetition may serve a published API or domain meaning.
+cars.application.car_exporter repeats the cars context; cars.application.exporter keeps the responsibility visible without restating the path. This opt-in review checks a whole ancestor package name at either underscore-delimited end of a module name, including across intervening layer packages. It also recognizes a single regular trailing s (cars/car, purchase_orders/purchase_order). It does not infer irregular plurals or strip ss, us, is, ies, ses, xes, zes, ches or shes endings. Leading underscores are preserved. Substrings, names with no remaining responsibility, package names, dunder modules and separately discovered tests are outside scope. Source-root directory names are not package context. Check whether the repeated name has a distinct domain meaning or belongs to a published API.
 
 ## Bad
 

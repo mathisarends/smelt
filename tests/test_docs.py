@@ -6,7 +6,9 @@ import sys
 import tomllib
 from pathlib import Path
 
+from smelt.config import SmeltConfig
 from smelt.config.schema import SCHEMA_ID
+from smelt.config.strict_yaml import load_yaml
 from smelt.diagnostics.violation import DOCS_BASE_URL
 from smelt.docs import (
     DOCS_DIR,
@@ -171,6 +173,21 @@ class TestSchema:
 
 
 class TestRulePages:
+    def test_inline_rule_examples_load_with_the_current_config(self) -> None:
+        rules = build_rule_set().rules
+        names = {rule.name for rule in rules}
+        examples: set[str] = set()
+        for rule in rules:
+            doc = rule.explain()
+            for text in (doc.rationale, doc.good, doc.fix):
+                examples.update(re.findall(r"\brules: +\{[^{}\n]+\}", text))
+
+        assert examples
+        for example in sorted(examples):
+            source = f"version: 5\nproject: {{root_packages: [app]}}\n{example}\n"
+            config = SmeltConfig.model_validate(load_yaml(source))
+            assert config.rules.keys() <= names, example
+
     def test_every_docs_url_points_at_a_page_with_repair_advice(self) -> None:
         rules = build_rule_set().rules
         assert rules

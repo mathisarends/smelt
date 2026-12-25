@@ -14,7 +14,7 @@ class RedundantGetattr(Rule):
             "getattr(obj, 'name', default) and hasattr(obj, 'name') suggest that the "
             "attribute can be missing and hide the access from the type checker. When "
             "every project class of the receiver's declared type declares it, the plain "
-            "attribute read behaves the same and stays checked. The opt-in hint checks "
+            "attribute read behaves the same and stays checked. The opt-in rule checks "
             "production modules. Receiver types come from parameter annotations, "
             "unannotated method receivers, locals assigned once from an annotation, a "
             "project class constructor or an annotated project function, loop targets "

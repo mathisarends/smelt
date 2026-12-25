@@ -181,7 +181,7 @@ def github_annotation(violation: Violation, prefix: str = "") -> str:
     properties.append(f"title={_escape_property(violation.rule)}")
     message = violation.message
     if violation.hint:
-        message += f"\nHint: {violation.hint}"
+        message += f"\nRepair: {violation.hint}"
     return f"::error {','.join(properties)}::{_escape_data(message)}"
 
 

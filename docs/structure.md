@@ -1004,7 +1004,7 @@ from app.features.users.application.update_user import UpdateUser
 from app.features.users.application.delete_user import DeleteUser
 ```
 
-Enable an advisory threshold on the package that would own the common API:
+Set the threshold on the package that would own the common API.
 
 ```yaml
 architecture:
@@ -1208,9 +1208,8 @@ The report exposes versions, metadata provenance and uncertainty under
 `header_policy`, and findings explain which version was used.
 
 Python 3.14 [defers annotations by default](https://docs.python.org/3.14/whatsnew/3.14.html#deferred-evaluation-of-annotations),
-but the future import still changes their runtime representation. These are
-source conventions and advisory evidence, not proof of equivalent runtime
-behavior. Smelt never removes imports or documentation automatically. Verify
+but the future import still changes their runtime representation. Smelt checks
+the source convention and leaves imports and documentation in place. Verify
 annotation consumers and tests before removing an import, and use an explicit
 package exception where its string-based behavior is intentional.
 
@@ -1544,9 +1543,9 @@ to a private module function, such as `Browser._normalize(value)` becoming
 class-namespace dependencies, inheritance, extra decorators and possible external
 method accesses are excluded. Neither rule performs automatic changes.
 
-Both named rules use the closest explicit package rule setting. They are advisory:
-unknown same-named attribute access outside a class conservatively preserves its
-methods, and external users or dynamic reflection cannot be ruled out. Review
+Both rules use the closest explicit package rule setting. An access to an
+attribute of the same name outside a class can prevent a finding. External
+users and dynamic reflection may still depend on the method. Review
 the intended API before renaming or extracting a helper. `smelt context TARGET --verbose` includes
 the effective policies even for planned files.
 

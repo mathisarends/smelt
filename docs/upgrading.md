@@ -39,7 +39,14 @@ It preserves `off`, limits, parameters and reasons. A member must give a
 reason to disable an inherited rule. A family or `ALL` can only disable
 checks. The converter removes simple level caps that enabled no rules. If
 a cap masks `ALL: off` or carries a reason, name the affected rules
-individually before retrying. To try a convention outside the required
+individually before retrying.
+
+If a base caps a family or `ALL` and a later file only supplies parameters,
+removing the cap can activate a rule. When the preview names such a rule,
+set `severity: on` or `severity: off` alongside its parameters in the old
+file and rerun the preview. An earlier explicit choice remains in effect.
+
+To try a convention outside the required
 check, run `smelt check --select RULE` separately. This check also returns
 `1` on findings and respects explicit opt-outs.
 

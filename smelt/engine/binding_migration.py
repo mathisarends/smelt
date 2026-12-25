@@ -3,18 +3,20 @@ from __future__ import annotations
 from collections import Counter
 from typing import TYPE_CHECKING, NamedTuple
 
-from smelt.config import load_config
+from smelt.config import ConfigError, load_config
+from smelt.config.locations import config_files, raw_config
 
 from .check import CheckOptions
 from .check_run import run_check
-from .config_migration import convert_bindings
-from .legacy_bindings import WasBlocking
-from .migrated_files import preview
+from .legacy_bindings import LegacyRoot, WasBlocking
+from .migrated_files import MigratedFile, preview, shown_path
+from .migration import binding_policy
+from .rules.renaming import rename_rules
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from .migrated_files import MigratedFile
+_LEGACY_LAYOUT = 3
 
 
 class Impact(NamedTuple):
@@ -22,9 +24,28 @@ class Impact(NamedTuple):
     path: str
 
 
+def renamed_config(path: Path) -> dict[Path, MigratedFile]:
+    inputs = config_files(path)
+    files = {
+        source: MigratedFile(source) for source in (*inputs.project, *inputs.members)
+    }
+    for source, file in files.items():
+        try:
+            renamed = rename_rules(file.after)
+        except ConfigError as exc:
+            raise ConfigError(
+                exc.issues, shown_path(source, inputs.project[-1].parent)
+            ) from exc
+        if renamed.notes:
+            file.apply(renamed)
+            file.update_schema()
+    return files
+
+
 def review_bindings(path: Path, files: dict[Path, MigratedFile]) -> Counter[Impact]:
-    was_blocking = WasBlocking(path, preview(files))
-    convert_bindings(path, files)
+    original = preview(files)
+    previous = convert_bindings(path, files)
+    was_blocking = WasBlocking(path, original, previous)
     loaded = load_config(path, store=preview(files))
     outcome = run_check(loaded, CheckOptions())
     report = outcome.report
@@ -37,3 +58,26 @@ def review_bindings(path: Path, files: dict[Path, MigratedFile]) -> Counter[Impa
         Impact(issue.key, issue.path) for issue in report.configuration_diagnostics
     )
     return findings
+
+
+def convert_bindings(path: Path, files: dict[Path, MigratedFile]) -> LegacyRoot:
+    store = preview(files)
+    inputs = config_files(path, store=store)
+    previous = LegacyRoot(inputs.project[-1], store)
+    project = previous.raw
+    for source, file in files.items():
+        raw = raw_config(source, store=store) if source in inputs.members else project
+        legacy_path = None
+        if raw.get("version", project.get("version")) == _LEGACY_LAYOUT:
+            arch = raw.get("architecture")
+            legacy_path = (
+                "feature_path"
+                if isinstance(arch, dict) and arch.get("features") is not None
+                else "root_path"
+            )
+        try:
+            file.apply(binding_policy(file.after, legacy_path=legacy_path))
+            file.update_schema()
+        except ConfigError as exc:
+            raise ConfigError(exc.issues, shown_path(source, path.parent)) from exc
+    return previous

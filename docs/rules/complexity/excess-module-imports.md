@@ -9,7 +9,7 @@ A module imports more project modules than its policy allows.
 
 ## Why
 
-Many independent project dependencies can signal that a module coordinates too many responsibilities. Unlike api/excess-package-import-paths, this review counts distinct direct target modules across every project root package, without requiring a contract on each target package. Repeated imports and multiple symbols from one module count once. Facade re-exports count at the facade path used by the caller, not at their defining modules. Standard-library and third-party imports never count; TYPE_CHECKING imports follow the existing architecture.import_graph.type_checking policy. Initializers and declared composition roots are exempt by default. This is a design hint, not proof of excessive coupling; reducing imports alone does not simplify a design.
+Many independent project dependencies can signal that a module coordinates too many responsibilities. Unlike api/excess-package-import-paths, this review counts distinct direct target modules across every project root package, without requiring a contract on each target package. Repeated imports and multiple symbols from one module count once. Facade re-exports count at the facade path used by the caller, not at their defining modules. Standard-library and third-party imports never count; TYPE_CHECKING imports follow the existing architecture.import_graph.type_checking policy. Initializers and declared composition roots are exempt by default. Review the responsibilities of the caller before combining dependencies.
 
 ## Bad
 

@@ -532,7 +532,7 @@ def test_contracts_explain_existing_and_planned_placement(tmp_path: Path) -> Non
     assert "Public: library.api" in text
     assert "Missing: library.api" in text
     assert briefing.to_json()["import_style"]["style"] == "absolute"
-    assert "Bundling hint: from 3" in text
+    assert "Bundling threshold: from 3" in text
     assert "Import style: absolute" in text
 
 

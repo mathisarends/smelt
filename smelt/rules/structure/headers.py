@@ -138,7 +138,7 @@ class ForbiddenFutureAnnotations(Rule):
         rationale="An explicit source convention can forbid this import. In when-needed mode, a declared Python 3.14+ minimum also makes it a violation because annotations are already deferred by default. The future import still changes runtime representation, so removal requires checking annotation consumers and never happens automatically.",
         bad="from __future__ import annotations\n\nVALUE = 1",
         good="VALUE = 1",
-        fix="Follow the declared convention while preserving forward references and runtime behavior. When-needed mode gives review hints on earlier or unknown targets and rejects the import on declared Python 3.14+ targets. An explicit allow exception can retain a runtime compatibility contract. No automatic rewrite is performed.",
+        fix="Follow the declared convention while preserving forward references and runtime behavior. When-needed mode reports unnecessary imports on earlier or unknown targets and forbids the import on declared Python 3.14+ targets. An explicit allow exception can retain a runtime compatibility contract. No automatic rewrite is performed.",
         canonical="Follow the package's from __future__ import annotations policy",
         config=("style.future_annotations", "overrides"),
     )
@@ -152,7 +152,7 @@ class RedundantFutureAnnotations(Rule):
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary="Review an annotations future import with no detected postponement need.",
-        rationale="On targets before Python 3.14 or with an unknown minimum, when-needed mode retains imports for quoted and unresolved forward references, TYPE_CHECKING, runtime annotation inspection, decorated definitions and complex annotation expressions. This includes dataclasses and Pydantic models: decoration can consume annotations, so modern decorated code may receive no hint even when removal happens to work. Other cases get a conservative review hint, not proof of safe removal. Declared Python 3.14+ targets are handled by typing/forbidden-future-annotations.",
+        rationale="On targets before Python 3.14 or with an unknown minimum, when-needed mode retains imports for quoted and unresolved forward references, TYPE_CHECKING, runtime annotation inspection, decorated definitions and complex annotation expressions. This includes dataclasses and Pydantic models: decoration can consume annotations, so Smelt skips decorated definitions even when removal would work. Check runtime annotation consumers before removing a reported import. Declared Python 3.14+ targets are handled by typing/forbidden-future-annotations.",
         bad="from __future__ import annotations\n\ndef count(value: int) -> int:\n    return value",
         good="def count(value: int) -> int:\n    return value",
         fix="Review whether postponement is part of the module's runtime contract, then remove unnecessary boilerplate and verify types and behavior. On Python 3.12/3.13, an annotations future import is appropriate when the chosen public-first order uses forward references; layout/definition-order preserves eager dependencies when the import is absent. Keep the import if it serves a real purpose; annotate a justified exception if required. Self is only an alternative for methods whose return contract follows the receiver's subclass, such as returning self or constructing cls; a matching class-name annotation alone is insufficient. No Self rewrite is suggested automatically.",

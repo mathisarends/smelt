@@ -192,6 +192,73 @@ def test_smelt_policy_activates_every_rule_with_a_policy(
     assert outcome.report.configuration_diagnostics == ()
 
 
+def test_smelt_policy_keeps_defaults_and_style_checks_without_duplicate_switches(
+    tmp_path: Path,
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.base.yml": _SMELT_POLICY,
+            "smelt.yml": "version: 5\nextends: smelt.base.yml\nproject: {root_packages: [app]}\n",
+            "app/__init__.py": "",
+        },
+    )
+    implicit = {
+        "api/reexport-convention",
+        "idioms/prefer-match-type-dispatch",
+        "meta/missing-rule-policy",
+        "meta/resolved-debt",
+        "meta/uncovered-package-facade",
+        "meta/unused-suppression",
+        "modeling/forbidden-class-affix",
+        "modeling/missing-dataclass-option",
+        "modeling/str-enum-value-convention",
+        "typing/redundant-future-annotations",
+    }
+
+    named = load_config(root / "smelt.yml").config.rules
+    active = {rule.name for rule in check(root).active}
+    assert implicit.isdisjoint(named)
+    assert implicit <= active
+    assert {
+        name for name, value in named.items() if isinstance(value, RuleOverride)
+    } <= active
+
+
+@pytest.mark.parametrize(
+    ("project_rule", "count"),
+    [
+        ("", 0),
+        ("rules: {complexity/excess-boolean-terms: {state: on, max: 3}}\n", 1),
+    ],
+)
+def test_smelt_policy_limits_preserve_a_prior_disable_until_enabled(
+    tmp_path: Path, project_rule: str, count: int
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "team.yml": "rules: {complexity/excess-boolean-terms: off}\n",
+            "smelt.base.yml": _SMELT_POLICY,
+            "smelt.yml": (
+                "version: 5\nextends: [team.yml, smelt.base.yml]\n"
+                "architecture: {shared: [app]}\n"
+                f"project: {{root_packages: [app]}}\n{project_rule}"
+            ),
+            "app/__init__.py": (
+                "def active(options):\n"
+                "    if options.a and options.b and options.c and options.d:\n"
+                "        return True\n"
+                "    return False\n"
+            ),
+        },
+    )
+    rule = "complexity/excess-boolean-terms"
+    findings = check(root, CheckOptions(select=(rule,))).report.violations
+
+    assert [finding.rule for finding in findings] == [rule] * count
+
+
 def test_smelt_policy_distinguishes_bounded_and_unbounded_test_polls(
     tmp_path: Path,
 ) -> None:

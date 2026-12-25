@@ -369,7 +369,7 @@ fn github_line(violation: &Finding, prefix: &str) -> String {
     properties.push(format!("title={}", escape_property(&violation.rule)));
     let mut message = violation.message.clone();
     if let Some(hint) = violation.hint.as_deref().filter(|hint| !hint.is_empty()) {
-        message.push_str("\nHint: ");
+        message.push_str("\nRepair: ");
         message.push_str(hint);
     }
     format!(

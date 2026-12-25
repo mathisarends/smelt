@@ -77,7 +77,7 @@ class ForeignPrivateAccess(Rule):
             "do not merely rename or wrap internal state to silence the report. "
             "Preserve evaluation order, exceptions and side effects. No automatic "
             "rewrite is performed. Enable rules: {visibility/foreign-private-access: "
-            "warning}, select visibility/foreign-private-access, or set private_attribute_boundary under "
+            "on}, select visibility/foreign-private-access, or set private_attribute_boundary under "
             "style or in a style override. The boundary defaults to module; "
             "package permits attribute cooperation between modules of the same "
             "immediate Python package and does not relax private symbols. "

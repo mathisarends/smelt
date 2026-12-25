@@ -24,18 +24,20 @@ from smelt.rules.renames import (
 )
 
 from .layer_migration import migrate_architecture
+from .legacy_bindings import legacy_level
 from .limit_migration import (
     configured_rules,
     migrate_limits,
     preserve_limit_caps,
     severity_rank,
 )
-from .merge_keys import expand_merge_keys
 from .policy_document import (
     Migration,
-    OriginalPolicy,
+    ScalarEdit,
     append_entry,
+    begin_migration,
     child_mapping,
+    edit_scalars,
     load_policy,
     move_entry,
     rule_maps,
@@ -43,7 +45,7 @@ from .policy_document import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Sequence
+    from collections.abc import Iterable, Iterator, Sequence
 
     from smelt.rules.base import RuleSet
 
@@ -64,8 +66,7 @@ def migrate_policy(
     review: bool = False,
 ) -> Migration:
     yaml, root = load_policy(text)
-    before = deepcopy(root)
-    original = OriginalPolicy(text, before, expand_merge_keys(root))
+    original = begin_migration(text, root)
     notes: list[str] = []
     if review:
         _drop_removed_rules(root, notes)
@@ -111,8 +112,7 @@ def project_limit_rules(texts: Iterable[str]) -> frozenset[str]:
 
 def enable_rules(text: str, entries: Sequence[RuleEnablement]) -> Migration:
     yaml, root = load_policy(text)
-    before = deepcopy(root)
-    original = OriginalPolicy(text, before, expand_merge_keys(root))
+    original = begin_migration(text, root)
     notes: list[str] = []
     for path, name in entries:
         settings = root
@@ -128,7 +128,7 @@ def enable_rules(text: str, entries: Sequence[RuleEnablement]) -> Migration:
 
 def binding_policy(text: str, *, legacy_path: str | None = None) -> Migration:
     yaml, root = load_policy(text)
-    original = OriginalPolicy(text, deepcopy(root), expand_merge_keys(root))
+    original = begin_migration(text, root)
     notes: list[str] = []
     version = root.get("version")
     if version in (3, 4):
@@ -143,7 +143,30 @@ def binding_policy(text: str, *, legacy_path: str | None = None) -> Migration:
     catalog = build_rule_set(lazy=True)
     for location, rules in rule_maps(root):
         _convert(rules, location, notes, catalog=catalog)
+    if not original.merges and root != original.tree:
+        candidate = edit_scalars(original.text, _binding_scalars(original.tree))
+        if candidate is not None and load_policy(candidate)[1] == root:
+            return Migration(candidate, tuple(notes))
     return write_migration(yaml, root, original, notes=notes)
+
+
+def _binding_scalars(tree: CommentedMap) -> Iterator[ScalarEdit]:
+    if (version := tree.get("version")) in (3, 4):
+        line, column = tree.lc.value("version")
+        yield ScalarEdit(line, column, str(version), str(_BINDING_VERSION))
+    for _, rules in rule_maps(tree):
+        for selector, entry in rules.items():
+            if isinstance(entry, CommentedMap):
+                if "severity" not in entry:
+                    continue
+                line, column = entry.lc.key("severity")
+                yield ScalarEdit(line, column, "severity", "state")
+                if entry["severity"] in ("error", "warning", "hint"):
+                    line, column = entry.lc.value("severity")
+                    yield ScalarEdit(line, column, entry["severity"], "on")
+            elif entry in ("error", "warning", "hint"):
+                line, column = rules.lc.value(selector)
+                yield ScalarEdit(line, column, entry, "on")
 
 
 def _split_ignored_selectors(ignore: object) -> None:
@@ -165,9 +188,9 @@ def _split_ignored_selectors(ignore: object) -> None:
 def _convert(
     rules: CommentedMap, location: str, notes: list[str], *, catalog: RuleSet
 ) -> None:
-    disabled = _level(rules.get("ALL")) == "off"
+    disabled = legacy_level(rules.get("ALL")) == "off"
     for selector, entry in list(rules.items()):
-        level = _level(entry)
+        level = legacy_level(entry)
         if level is None:
             continue
         key = f"{location}.{selector}"
@@ -196,10 +219,6 @@ def _convert(
             rules[selector] = state
         if level in ("hint", "warning"):
             notes.append(f"Review {key}. Its {level} findings become binding.")
-
-
-def _level(value: object) -> object:
-    return value.get("severity") if isinstance(value, dict) else value
 
 
 def _drop_removed_rules(root: CommentedMap, notes: list[str]) -> None:

@@ -17,7 +17,7 @@ class PreferPackageImport(Rule):
         rationale=(
             "Importing supported names from a common package keeps callers independent "
             "of implementation paths and allows related imports to be combined. This "
-            "opt-in hint requires every name in a from-import to have an unconditional, "
+            "opt-in rule requires every name in a from-import to have an unconditional, "
             "direct, same-named public re-export in an analyzed ancestor __init__.py. "
             "The nearest eligible package is suggested. Static __all__ is respected. "
             "Production imports inside that package are excluded to avoid routing "

@@ -13,7 +13,7 @@ class RedundantComment(Rule):
         summary="A comment or docstring only restates the name it documents.",
         rationale=(
             "A comment that repeats the name below it adds reading time and no "
-            "information, and it drifts once the code changes. This opt-in hint "
+            "information, and it drifts once the code changes. This opt-in rule "
             "compares words, not meaning. It checks the standalone comment block "
             "directly above a def, a class or an assignment to a single name, and "
             "the whole docstring of a module, class or function. Names and comments "

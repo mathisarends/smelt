@@ -226,7 +226,7 @@ impl<'a> Contracts<'a> {
 /// A name a contract declares public, as `public_symbols` states it.
 pub struct DeclaredPublic {
     pub qualified: String,
-    /// The configuration key of the name, for warnings about it.
+    /// The configuration key of the name, for diagnostics about it.
     pub key: String,
 }
 

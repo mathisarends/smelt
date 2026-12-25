@@ -171,7 +171,7 @@ class TestGithub:
         assert lines[0] == (
             "::error file=gw/features/voice/domain/calls.py,line=1,col=1,"
             "endLine=1,endColumn=40,title=architecture/forbidden-layer-dependency::"
-            "domain must not import infrastructure%0AHint: Depend on a port instead."
+            "domain must not import infrastructure%0ARepair: Depend on a port instead."
         )
         assert all(line.startswith("::error ") for line in lines[:-1])
         assert lines[2].startswith("::error file=gw/features/voice/infra/,")

@@ -587,7 +587,7 @@ fn render_violation(
         }
     }
     if let Some(hint) = hint {
-        out.push(wrap("Hint: ", hint));
+        out.push(wrap("Repair: ", hint));
     }
     Ok(out.join("\n"))
 }

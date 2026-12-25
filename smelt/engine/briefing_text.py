@@ -157,11 +157,11 @@ def _package_api(brief: ContractBrief) -> list[str]:
         lines.append(f"  Missing: {', '.join(sorted(missing))}")
     if spec.min_imports_to_bundle is not None:
         lines.append(
-            f"  Bundling hint: from {spec.min_imports_to_bundle} distinct modules per outside caller"
+            f"  Bundling threshold: from {spec.min_imports_to_bundle} distinct modules per outside caller"
         )
     if spec.min_importers_to_export is not None:
         lines.append(
-            f"  Export hint: from {spec.min_importers_to_export} outside importers per name; count tests: {spec.count_tests}"
+            f"  Export threshold: from {spec.min_importers_to_export} outside importers per name; count tests: {spec.count_tests}"
         )
     for entry in spec.public_symbols:
         names = ", ".join(f"{contract.package}.{name}" for name in entry.names)

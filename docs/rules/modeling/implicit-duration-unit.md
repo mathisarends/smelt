@@ -36,7 +36,7 @@ async def settle(page):
 
 ## How to fix
 
-Append the unit to the name, e.g. _SECONDS or _ms, and convert once where the value enters the code, or type the value as datetime.timedelta. Move an inline duration into a module constant or configuration field whose name states its purpose and unit, and reuse it at every call site that means the same wait. No automatic rewrite is performed. Enable rules: {modeling/implicit-duration-unit: warning}, or select modeling/implicit-duration-unit.
+Append the unit to the name, e.g. _SECONDS or _ms, and convert once where the value enters the code, or type the value as datetime.timedelta. Move an inline duration into a module constant or configuration field whose name states its purpose and unit, and reuse it at every call site that means the same wait. No automatic rewrite is performed. Enable rules: {modeling/implicit-duration-unit: on}, or select modeling/implicit-duration-unit.
 
 ## Config
 

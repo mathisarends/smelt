@@ -6,6 +6,7 @@ import subprocess
 import sys
 import sysconfig
 import time
+from importlib.metadata import PackageNotFoundError, distribution
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -49,5 +50,24 @@ def _executable() -> str:
     installed = Path(sysconfig.get_path("scripts")) / name
     if installed.is_file():
         return str(installed)
+    if launcher := _wheel_launcher(name):
+        return str(launcher)
     msg = "checks need the native smelt launcher, which is not installed"
     raise AnalysisError(msg)
+
+
+def _wheel_launcher(name: str) -> Path | None:
+    try:
+        wheel = distribution("smelt-cli")
+    except PackageNotFoundError:
+        return None
+    module = Path(str(wheel.locate_file("smelt/analysis/native.py")))
+    loaded = Path(__file__)
+    if module.resolve() != loaded.resolve():
+        return None
+    for entry in wheel.files or ():
+        if entry.name == name and entry.parent.name in {"Scripts", "bin"}:
+            path = Path(str(entry.locate()))
+            if path.is_file():
+                return path.resolve()
+    return None

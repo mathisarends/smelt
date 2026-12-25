@@ -264,10 +264,10 @@ mod tests {
         let text = "Move the helper into the package that owns it, or import it from its public module instead of reaching in.";
 
         assert_eq!(
-            fill(text, 40, "  Hint: ", "        "),
-            "  Hint: Move the helper into the package\n        that owns it, or import it from\n        its public module instead of\n        reaching in."
+            fill(text, 40, "  Repair: ", "          "),
+            "  Repair: Move the helper into the\n          package that owns it, or\n          import it from its public\n          module instead of reaching in."
         );
-        assert_eq!(fill("", 88, "  Hint: ", "  "), "");
+        assert_eq!(fill("", 88, "  Repair: ", "  "), "");
         assert_eq!(
             fill("averyveryverylongword short", 10, "> ", "  "),
             "> averyveryverylongword\n  short"
