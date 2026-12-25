@@ -1180,6 +1180,80 @@ def test_unsafe_binding_migration_leaves_the_entire_chain_intact(
     assert before == {p: p.read_bytes() for p in root.glob("*.yml")}
 
 
+@pytest.mark.parametrize("cap", ["ALL: warning", "complexity: hint"])
+def test_removing_a_cap_must_not_activate_a_later_parameter_only_entry(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], cap: str
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "base.yml": "rules: {complexity/duplicate-function: error}\n",
+            "limits.yml": f"rules: {{{cap}}}\n",
+            "smelt.yml": (
+                "version: 4\nextends: [base.yml, limits.yml]\n"
+                "project: {root_packages: [app]}\n"
+                "rules: {complexity/excess-positional-parameters: {max: 1}}\n"
+            ),
+            "app/__init__.py": "def save(a, b): return a\n",
+        },
+    )
+    before = {p: p.read_bytes() for p in root.glob("*.yml")}
+
+    for mode in ("--review-v5", "--write"):
+        assert (
+            main(["config", "migrate", "--config", str(root / "smelt.yml"), mode]) == 2
+        )
+        message = capsys.readouterr().err
+        assert "rules.complexity/excess-positional-parameters" in message
+        assert "inherited cap" in message
+        assert before == {p: p.read_bytes() for p in root.glob("*.yml")}
+
+
+def test_preview_preserves_a_named_choice_under_an_intervening_cap(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "base.yml": "rules: {complexity/excess-positional-parameters: error}\n",
+            "limits.yml": "rules: {ALL: warning}\n",
+            "smelt.yml": (
+                "version: 4\nextends: [base.yml, limits.yml]\n"
+                "project: {root_packages: [app]}\n"
+                "rules: {complexity/excess-positional-parameters: {max: 1}}\n"
+            ),
+            "app/__init__.py": "def save(a, b): return a\n",
+        },
+    )
+
+    assert _review_v5(root) == 1
+    assert "1  complexity/excess-positional-parameters" in capsys.readouterr().out
+
+
+def test_preview_gives_the_first_named_limit_priority_over_a_local_cap(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": (
+                "version: 4\nproject: {root_packages: [app], test_roots: [tests]}\n"
+                "rules: {ALL: warning, tests/excess-patches: {max: 0}}\n"
+            ),
+            "app/__init__.py": "",
+            "tests/test_task.py": "def test_save(mocker): mocker.patch('app.save')\n",
+        },
+    )
+
+    assert _review_v5(root) == 0
+    assert "0 findings would start failing" in capsys.readouterr().out
+    assert (
+        main(["config", "migrate", "--config", str(root / "smelt.yml"), "--write"]) == 0
+    )
+    assert main(["check", "--config", str(root / "smelt.yml")]) == 1
+    assert "tests/excess-patches" in capsys.readouterr().out
+
+
 def test_preview_converts_inherited_paths_and_optional_imports(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

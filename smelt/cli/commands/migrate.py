@@ -7,12 +7,14 @@ from smelt.cli.file_replacement import replace_file
 from smelt.cli.support import EXIT_OK, EXIT_VIOLATIONS, CliError
 from smelt.config import ConfigError, ConfigIssue, discover_config
 from smelt.config.locations import config_files, raw_config
-from smelt.engine.binding_migration import review_bindings
-from smelt.engine.config_migration import (
+from smelt.engine.binding_migration import (
     convert_bindings,
+    renamed_config,
+    review_bindings,
+)
+from smelt.engine.config_migration import (
     load_for_review,
     migrated_config,
-    renamed_config,
     validate_migration,
 )
 from smelt.engine.migrated_files import shown_path
