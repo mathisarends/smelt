@@ -1,11 +1,13 @@
 //! Layer, feature, third-party, shared and composition-root boundaries.
-use super::{BoundaryImport, GraphContext, ImportFinding, import_violation, join, skip_import};
+use super::{
+    BoundaryImport, GraphContext, ImportFinding, import_links, import_violation, join, skip_import,
+};
 use crate::checker::analysis::architecture::{ArchitectureModel, ModuleInfo, ModuleKind};
 use crate::checker::analysis::imports::ImportDetail;
 use crate::checker::analysis::stdlib::is_stdlib;
 use crate::checker::config::architecture::{ImporterPolicy, ThirdParty};
 use crate::checker::settings::CatalogRule;
-use crate::checker::violation::{ImportLink, Violation};
+use crate::checker::violation::Violation;
 use serde_json::{Value, json};
 use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
@@ -22,14 +24,13 @@ pub fn check_layers(
     let model = context.model;
     let mut found = Vec::new();
     for item in imports {
-        let detail = item.detail.as_ref();
-        if detail.external || skip_import(context, detail) {
+        if item.target.external || skip_import(context, item.first) {
             continue;
         }
-        let Some(source) = model.info(&detail.importer) else {
+        let Some(source) = model.info(&item.first.importer) else {
             continue;
         };
-        let target = model.info(&detail.imported);
+        let target = model.info(&item.target.imported);
         let Some(target_layer) = forbidden_layer(model, &source, target.as_deref()) else {
             continue;
         };
@@ -40,15 +41,16 @@ pub fn check_layers(
         } else {
             " (indirectly)"
         };
+        let detail = item.detail();
         found.push(import_violation(
             rule,
             context,
-            detail,
+            &detail,
             ImportFinding {
                 message: format!("{layer} must not depend on {target_layer}{via}"),
                 expected: json!({"may_depend_on": allowed}),
-                hint: Some(layer_hint(layer, &allowed, &item.chain)),
-                chain: item.chain.clone(),
+                hint: Some(layer_hint(layer, allowed, &item.chain)),
+                chain: item.links(),
                 edge: None,
             },
         ));
@@ -56,12 +58,11 @@ pub fn check_layers(
     found
 }
 
-fn may_depend_on(model: &ArchitectureModel<'_>, layer: &str) -> Vec<String> {
+fn may_depend_on<'m>(model: &'m ArchitectureModel<'_>, layer: &str) -> &'m [String] {
     model
         .config
         .layer(layer)
-        .map(|layer| layer.may_depend_on.clone())
-        .unwrap_or_default()
+        .map_or(&[], |layer| &layer.may_depend_on)
 }
 
 /// The target's layer if `source` must not import `target`.
@@ -92,7 +93,7 @@ fn forbidden_layer<'t>(
     Some(target_layer)
 }
 
-fn layer_hint(layer: &str, allowed: &[String], chain: &[ImportLink]) -> String {
+fn layer_hint(layer: &str, allowed: &[String], chain: &[&ImportDetail]) -> String {
     if allowed.is_empty() && chain.is_empty() {
         return format!(
             "{layer} depends on no other layer. Define what it needs as an abstraction in \
@@ -175,13 +176,12 @@ pub fn check_cross_feature(
     }
     let mut found = Vec::new();
     for item in imports {
-        let detail = item.detail.as_ref();
-        if detail.external || skip_import(context, detail) {
+        if item.target.external || skip_import(context, item.first) {
             continue;
         }
         let (Some(source), Some(target)) = (
-            context.model.info(&detail.importer),
-            context.model.info(&detail.imported),
+            context.model.info(&item.first.importer),
+            context.model.info(&item.target.imported),
         ) else {
             continue;
         };
@@ -213,17 +213,18 @@ pub fn check_cross_feature(
                  {source_feature}.{source_layer}, to: {target_feature}.{target_layer}}}."
             ));
         }
+        let detail = item.detail();
         found.push(import_violation(
             rule,
             context,
-            detail,
+            &detail,
             ImportFinding {
                 message: format!(
                     "feature {source_feature} must not import feature {target_feature} ({pair})"
                 ),
                 expected: json!({"cross_feature_allow": allowed}),
                 hint: (!hints.is_empty()).then(|| hints.join(" ")),
-                chain: item.chain.clone(),
+                chain: item.links(),
                 edge: None,
             },
         ));
@@ -238,14 +239,16 @@ pub fn check_third_party(
 ) -> Vec<Violation> {
     let mut reported: HashSet<(&str, &str)> = HashSet::new();
     // A module reaches many names of one owner, and all of them share its chain.
-    let mut chains: HashMap<(&str, &str), Option<Vec<ImportLink>>> = HashMap::new();
+    let mut chains: HashMap<(&str, &str), Option<Vec<&ImportDetail>>> = HashMap::new();
     let mut found = Vec::new();
     for item in imports {
-        let detail = item.detail.as_ref();
-        if !detail.external || is_stdlib(&detail.imported) || skip_import(context, detail) {
+        if !item.target.external
+            || is_stdlib(&item.target.imported)
+            || skip_import(context, item.first)
+        {
             continue;
         }
-        let Some(source) = context.model.info(&detail.importer) else {
+        let Some(source) = context.model.info(&item.first.importer) else {
             continue;
         };
         if !source.in_grid() {
@@ -257,7 +260,7 @@ pub fn check_third_party(
         let Some(policy) = context.model.config.layer(layer).map(|l| &l.third_party) else {
             continue;
         };
-        let names = imported_names(detail);
+        let names = imported_names(item.target);
         if !policy.denies(&names) {
             continue;
         }
@@ -268,25 +271,26 @@ pub fn check_third_party(
             // Reaching the dependency through an allowed importer needs no grant; a
             // path around every allowed importer still does.
             let around = chains
-                .entry((&detail.importer, &owner.name))
-                .or_insert_with(|| chain_around(context, &detail.importer, owner));
+                .entry((&item.first.importer, &owner.name))
+                .or_insert_with(|| chain_around(context, &item.first.importer, owner));
             let Some(path) = around else {
                 continue;
             };
             chain = Cow::Owned(path.clone());
         }
-        let key = (detail.importer.as_str(), detail.imported.as_str());
+        let key = (item.first.importer.as_str(), item.target.imported.as_str());
         if !item.chain.is_empty() && reported.contains(&key) {
             continue;
         }
         reported.insert(key);
-        let (mut message, expected, hint) = if detail.leaves_top_level_package() {
-            outside_package(layer, detail, &chain)
+        let detail = item.detail();
+        let (mut message, expected, hint) = if item.target.leaves_top_level_package() {
+            outside_package(layer, &detail, &chain)
         } else {
             (
-                third_party_message(layer, detail, policy),
+                third_party_message(layer, &detail, policy),
                 third_party_expected(policy),
-                third_party_hint(context, detail, layer),
+                third_party_hint(context, &detail, layer),
             )
         };
         if !item.chain.is_empty() {
@@ -295,12 +299,12 @@ pub fn check_third_party(
         found.push(import_violation(
             rule,
             context,
-            detail,
+            &detail,
             ImportFinding {
                 message,
                 expected,
                 hint: Some(hint),
-                chain: chain.into_owned(),
+                chain: import_links(&chain),
                 edge: None,
             },
         ));
@@ -321,13 +325,13 @@ fn indirect_owner<'c>(context: &GraphContext<'c>, names: &[&str]) -> Option<&'c 
 
 /// The shortest chain from `module` to a dependency of `owner` that enters no
 /// allowed importer of `owner`.
-fn chain_around(
-    context: &GraphContext<'_>,
+fn chain_around<'a>(
+    context: &GraphContext<'a>,
     module: &str,
     owner: &ImporterPolicy,
-) -> Option<Vec<ImportLink>> {
+) -> Option<Vec<&'a ImportDetail>> {
     let model = context.model;
-    let path = context.imports.shortest_chain_avoiding(
+    context.imports.shortest_chain_avoiding(
         module,
         model.config.import_graph.include_type_checking,
         model.scope_roots(),
@@ -338,15 +342,6 @@ fn chain_around(
                     .iter()
                     .any(|name| owner.governs(name).is_some())
         },
-    )?;
-    Some(
-        path.iter()
-            .map(|hop| ImportLink {
-                importer: hop.importer.clone(),
-                imported: hop.imported.clone(),
-                line: Some(hop.line),
-            })
-            .collect(),
     )
 }
 
@@ -363,7 +358,7 @@ fn imported_names(detail: &ImportDetail) -> Vec<&str> {
 fn outside_package(
     layer: &str,
     detail: &ImportDetail,
-    chain: &[ImportLink],
+    chain: &[&ImportDetail],
 ) -> (String, Value, String) {
     let written = &detail.imported;
     let importer = chain.last().map_or(&detail.importer, |link| &link.importer);
@@ -446,13 +441,12 @@ pub fn check_shared(
 ) -> Vec<Violation> {
     let mut found = Vec::new();
     for item in imports {
-        let detail = item.detail.as_ref();
-        if detail.external || skip_import(context, detail) {
+        if item.target.external || skip_import(context, item.first) {
             continue;
         }
         let (Some(source), Some(target)) = (
-            context.model.info(&detail.importer),
-            context.model.info(&detail.imported),
+            context.model.info(&item.first.importer),
+            context.model.info(&item.target.imported),
         ) else {
             continue;
         };
@@ -464,11 +458,12 @@ pub fn check_shared(
         } else {
             ("central", CENTRAL_MAY_IMPORT)
         };
-        let importer = &detail.importer;
+        let importer = &item.first.importer;
+        let detail = item.detail();
         found.push(import_violation(
             rule,
             context,
-            detail,
+            &detail,
             ImportFinding {
                 message: format!("{kind} module {importer} must not import feature {feature}"),
                 expected: json!({"may_import": may_import}),
@@ -476,7 +471,7 @@ pub fn check_shared(
                     "Move what {importer} needs out of {feature} into {kind} code, or move \
                      {importer} into the {feature} feature."
                 )),
-                chain: item.chain.clone(),
+                chain: item.links(),
                 edge: None,
             },
         ));
@@ -503,14 +498,13 @@ pub fn check_composition_root(
     let model = context.model;
     let mut found = Vec::new();
     for item in imports {
-        let detail = item.detail.as_ref();
-        if detail.external || skip_import(context, detail) {
+        if item.target.external || skip_import(context, item.first) {
             continue;
         }
-        let Some(source) = model.info(&detail.importer) else {
+        let Some(source) = model.info(&item.first.importer) else {
             continue;
         };
-        let Some(target) = model.info(&detail.imported) else {
+        let Some(target) = model.info(&item.target.imported) else {
             continue;
         };
         if !composition_leak(model, &source, &target) {
@@ -521,10 +515,11 @@ pub fn check_composition_root(
         } else {
             "composition root"
         };
+        let detail = item.detail();
         found.push(import_violation(
             rule,
             context,
-            detail,
+            &detail,
             ImportFinding {
                 message: format!(
                     "{} must not import the {label} {}",
@@ -536,7 +531,7 @@ pub fn check_composition_root(
                      what you need in from the root instead."
                         .to_owned(),
                 ),
-                chain: item.chain.clone(),
+                chain: item.links(),
                 edge: None,
             },
         ));

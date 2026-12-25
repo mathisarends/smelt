@@ -50,6 +50,8 @@ impl ImportDetail {
 #[derive(Default)]
 struct ModuleImports {
     details: Vec<ImportDetail>,
+    /// Positions in `details` by target and place, the order every chain search follows.
+    search_order: Vec<usize>,
     unresolved: Vec<serde_json::Value>,
 }
 
@@ -158,6 +160,15 @@ impl ImportIndex {
             .map_or(&[], |edges| &edges.details)
     }
 
+    fn search_order(&self, module: &str) -> impl Iterator<Item = &ImportDetail> {
+        self.outgoing.get(module).into_iter().flat_map(|edges| {
+            edges
+                .search_order
+                .iter()
+                .map(|&position| &edges.details[position])
+        })
+    }
+
     pub fn unresolved(&self) -> impl Iterator<Item = &serde_json::Value> {
         self.modules
             .iter()
@@ -205,9 +216,7 @@ impl ImportIndex {
         let mut visited: HashSet<&str> = HashSet::from([module]);
         let mut queue: VecDeque<&str> = VecDeque::from([module]);
         while let Some(current) = queue.pop_front() {
-            let mut details: Vec<&ImportDetail> = self.imports_of(current).iter().collect();
-            details.sort_by_key(|detail| (&detail.imported, detail.line, detail.column));
-            for detail in details {
+            for detail in self.search_order(current) {
                 if !include_type_checking && detail.type_checking {
                     continue;
                 }
@@ -253,9 +262,7 @@ impl ImportIndex {
         let mut visited: HashSet<&str> = HashSet::from([module]);
         let mut queue: VecDeque<&str> = VecDeque::from([module]);
         while let Some(current) = queue.pop_front() {
-            let mut details: Vec<&ImportDetail> = self.imports_of(current).iter().collect();
-            details.sort_by_key(|detail| (&detail.imported, detail.line, detail.column));
-            for detail in details {
+            for detail in self.search_order(current) {
                 if !include(detail) {
                     continue;
                 }
@@ -453,8 +460,14 @@ impl<'a> Resolver<'a> {
                 &right.imported,
             ))
         });
+        let mut search_order: Vec<usize> = (0..details.len()).collect();
+        search_order.sort_by_key(|&position| {
+            let detail = &details[position];
+            (&detail.imported, detail.line, detail.column)
+        });
         ModuleImports {
             details,
+            search_order,
             unresolved,
         }
     }
