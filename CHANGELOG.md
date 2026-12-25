@@ -62,6 +62,8 @@ project that uses them, check the following cases.
 
 ### Fixes
 
+- `python -m smelt check` finds the wheel's native launcher when
+  `uv run --with` installs Smelt separately from the interpreter.
 - `dishka/redundant-provider` checks the project's constructor before
   suggesting direct registration. It skips unresolved constructors, extra
   defaulted parameters and different dependency types. The suggestion keeps

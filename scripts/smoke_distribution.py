@@ -55,37 +55,59 @@ def smoke(directory: Path) -> None:
                 run([str(binary), *arguments], root)
             check_skill(binary, root)
             check_policy(binary, python, distribution, root=root)
-            project = root / "project"
-            package = project / "app/domain"
-            package.mkdir(parents=True)
-            (project / "app/__init__.py").write_text("")
-            (package / "__init__.py").write_text("")
-            (package / "browser.py").write_text(
-                "class Browser:\n    def emit(self): pass\n"
-            )
-            caller = package / "caller.py"
-            caller.write_text("from .browser import Browser\nBrowser().emit()\n")
-            (project / "smelt.yml").write_text(
-                "version: 5\nproject: {root_packages: [app]}\n"
-                "architecture:\n  layers:\n    domain: {root_path: domain}\n"
-                "  import_graph: {transitive: true}\n"
-                "overrides:\n"
-                "    api:\n"
-                "      match: app\n"
-                "      rules:\n"
-                "        visibility/prefer-private-symbol: on\n"
-                "        complexity/unused-definition: on\n"
-            )
-            command = [str(binary), "check", "--format", "json"]
-            if json.loads(run(command, project))["violations"]:
-                raise AssertionError("installed checker reported the valid caller")
-            caller.write_text("")
-            edited = json.loads(run(command, project, expected_exit=1))
-            if [finding["rule"] for finding in edited["violations"]] != [
-                "complexity/unused-definition"
-            ]:
-                raise AssertionError("installed checker lost the removed caller")
+            check_caller(binary, distribution, root)
             sys.stdout.write(f"Installed and checked {distribution.name}\n")
+
+
+def check_caller(binary: Path, distribution: Path, root: Path) -> None:
+    project = root / "project"
+    package = project / "app/domain"
+    package.mkdir(parents=True)
+    (project / "app/__init__.py").write_text("")
+    (package / "__init__.py").write_text("")
+    (package / "browser.py").write_text("class Browser:\n    def emit(self): pass\n")
+    caller = package / "caller.py"
+    caller.write_text("from .browser import Browser\nBrowser().emit()\n")
+    (project / "smelt.yml").write_text(
+        "version: 5\nproject: {root_packages: [app]}\n"
+        "architecture:\n  layers:\n    domain: {root_path: domain}\n"
+        "  import_graph: {transitive: true}\n"
+        "overrides:\n"
+        "    api:\n"
+        "      match: app\n"
+        "      rules:\n"
+        "        visibility/prefer-private-symbol: on\n"
+        "        complexity/unused-definition: on\n"
+    )
+    command = [str(binary), "check", "--format", "json"]
+    if json.loads(run(command, project))["violations"]:
+        raise AssertionError("installed checker reported the valid caller")
+    caller.write_text("")
+    edited = json.loads(run(command, project, expected_exit=1))
+    if [finding["rule"] for finding in edited["violations"]] != [
+        "complexity/unused-definition"
+    ]:
+        raise AssertionError("installed checker lost the removed caller")
+    if distribution.suffix == ".whl":
+        overlay = [
+            "uv",
+            "run",
+            "--no-project",
+            "--isolated",
+            "--python",
+            sys.executable,
+            "--with",
+            str(distribution),
+            "python",
+            "-m",
+            "smelt",
+            "check",
+            "--format",
+            "json",
+        ]
+        module = json.loads(run(overlay, project, expected_exit=1))
+        if module["violations"] != edited["violations"]:
+            raise AssertionError("uv overlay and installed checker disagree")
 
 
 def check_policy(binary: Path, python: Path, distribution: Path, *, root: Path) -> None:

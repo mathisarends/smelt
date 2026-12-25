@@ -1,13 +1,16 @@
 from __future__ import annotations
 
+import os
+import sysconfig
 from typing import TYPE_CHECKING
 
+import pytest
+
+from smelt.analysis.errors import AnalysisError
 from tests.helpers import check, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
-
-    import pytest
 
 PROJECT = {
     "smelt.yml": """
@@ -48,3 +51,24 @@ def test_unprofiled_check_keeps_stderr_empty(
     check(tmp_path)
 
     assert capsys.readouterr().err == ""
+
+
+def test_check_rejects_a_launcher_from_another_installation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    write_project(tmp_path, PROJECT)
+    other = tmp_path / "other"
+    metadata = other / "smelt_cli-1.0.dist-info"
+    metadata.mkdir(parents=True)
+    (metadata / "METADATA").write_text("Name: smelt-cli\nVersion: 1.0\n")
+    filename = "Scripts/smelt.exe" if os.name == "nt" else "bin/smelt"
+    (metadata / "RECORD").write_text(f"{filename},,\n")
+    launcher = other / filename
+    launcher.parent.mkdir()
+    launcher.touch()
+    monkeypatch.syspath_prepend(str(other))
+    monkeypatch.delenv("SMELT_NATIVE_CLIENT", raising=False)
+    monkeypatch.setattr(sysconfig, "get_path", lambda name: str(tmp_path))
+
+    with pytest.raises(AnalysisError, match="need the native smelt launcher"):
+        check(tmp_path)
