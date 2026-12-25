@@ -23,13 +23,14 @@ _HEADER = re.compile(r"^# Smelt Policy (\S+)\. `smelt policy sync` writes this f
 
 @dataclass(frozen=True, slots=True)
 class PolicyCopy:
-    path: Path
+    root: Path
+    name: str
     expected: str
     installed: str | None
 
     @property
-    def name(self) -> str:
-        return self.path.name
+    def path(self) -> Path:
+        return self.root / self.name
 
     @property
     def version(self) -> str | None:
@@ -59,6 +60,7 @@ class PolicyCopy:
         return "modified"
 
     def write(self) -> None:
+        self.path.parent.mkdir(exist_ok=True)
         with tempfile.TemporaryDirectory(dir=self.path.parent) as directory:
             staged = Path(directory) / self.path.name
             staged.write_text(self.expected, encoding="utf-8", newline="\n")
@@ -80,17 +82,33 @@ class SchemaLine:
         replace_file(file.path, file.original, file.content)
 
 
-def policy_drift(config: Path) -> tuple[PolicyCopy | SchemaLine, ...]:
-    copies = policy_copies(config.parent)
+def policy_drift(
+    config: Path, copies: tuple[PolicyCopy, ...]
+) -> tuple[PolicyCopy | SchemaLine, ...]:
     outdated = (copy for copy in copies if not copy.current)
     return (*outdated, *outdated_schemas(config))
 
 
 def policy_copies(root: Path) -> tuple[PolicyCopy, ...]:
-    return (
-        _copy(root / "smelt.base.yml", "base.yml", "smelt.yml"),
-        _copy(root / "ruff.base.toml", "ruff.toml", "[tool.ruff] in pyproject.toml"),
-    )
+    directory = root / ".smelt"
+    if directory.is_symlink() or directory.is_junction():
+        raise CliError(f"expected a regular policy directory at {directory}")
+    if directory.exists() and not directory.is_dir():
+        raise CliError(f"expected a directory at {directory}")
+    copies = _copies(root, ".smelt/base.yml", ".smelt/ruff.toml")
+    if (
+        not (root / "smelt.base.yml").exists()
+        and not (root / "ruff.base.toml").exists()
+    ):
+        return copies
+    legacy = _copies(root, "smelt.base.yml", "ruff.base.toml")
+    if not any(copy.managed for copy in legacy):
+        return copies
+    if any(copy.managed for copy in copies):
+        raise CliError(
+            "Managed policy copies exist both at the root and in .smelt/. Keep one pair and update both extends paths."
+        )
+    return legacy
 
 
 def outdated_schemas(config: Path) -> tuple[SchemaLine, ...]:
@@ -123,17 +141,21 @@ def project_config(cwd: Path, custom: str | None) -> Path:
 
 
 def detached_copies(
-    config: Path, inputs: tuple[Path, ...], ruff: RuffSettings
+    config: Path,
+    inputs: tuple[Path, ...],
+    ruff: RuffSettings,
+    *,
+    copies: tuple[PolicyCopy, ...],
 ) -> list[str]:
-    root = config.parent
+    smelt_copy, ruff_copy = copies
     issues = []
-    if root / "smelt.base.yml" not in inputs:
-        issues.append(f"Set extends: [smelt.base.yml] in {config.name}.")
-    if root / "ruff.base.toml" not in ruff.bases:
+    if smelt_copy.path not in inputs:
+        issues.append(f"Set extends: [{smelt_copy.name}] in {config.name}.")
+    if ruff_copy.path not in ruff.bases:
         target = ruff.path.name
         if target == "pyproject.toml":
             target = "[tool.ruff] in pyproject.toml"
-        issues.append(f'Set extend = "ruff.base.toml" in {target}.')
+        issues.append(f'Set extend = "{ruff_copy.name}" in {target}.')
     return issues
 
 
@@ -146,15 +168,31 @@ def ruff_settings(root: Path) -> RuffSettings:
     return RuffSettings.read(path)
 
 
-def _copy(path: Path, source: str, overrides: str) -> PolicyCopy:
+def _copies(root: Path, smelt_name: str, ruff_name: str) -> tuple[PolicyCopy, ...]:
+    return (
+        _copy(root, smelt_name, source="base.yml", overrides="smelt.yml"),
+        _copy(
+            root,
+            ruff_name,
+            source="ruff.toml",
+            overrides="[tool.ruff] in pyproject.toml",
+        ),
+    )
+
+
+def _copy(root: Path, name: str, *, source: str, overrides: str) -> PolicyCopy:
+    path = root / name
     is_link = path.is_symlink() or path.is_junction()
     if is_link or (path.exists() and not path.is_file()):
         raise CliError(f"expected a regular policy file at {path}")
     resource = files("smelt").joinpath("policy", source)
+    content = resource.read_text(encoding="utf-8")
+    if name == ".smelt/ruff.toml":
+        content = content.replace('"**/tests/', '"../**/tests/')
     expected = (
         f"# Smelt Policy {__version__}. `smelt policy sync` writes this file.\n"
         f"# Deviations belong in {overrides}.\n\n"
-        f"{resource.read_text(encoding='utf-8')}"
+        f"{content}"
     )
     existing = path.read_text(encoding="utf-8") if path.is_file() else None
-    return PolicyCopy(path, expected, existing)
+    return PolicyCopy(root, name, expected, existing)

@@ -25,7 +25,7 @@ changes before committing. Do not relax policy or record debt just to pass.
 ```
 
 To require strict coverage permanently, set `architecture/uncovered-source: on`
-under `rules` in the root `smelt.yml`. [Smelt Policy](../policies/README.md) already
+under `rules` in the root `smelt.yml`. [Smelt Policy](policy.md) already
 does. `--strict-coverage` enables the same rule for one run. The rule
 is a project-wide gate even when reporting only changed findings. Changed
 checks default to comparison with `HEAD`, so they include staged and unstaged
@@ -101,8 +101,8 @@ published hooks.
 
 For projects using both Ruff and Smelt, install `smelt-cli[policy]` in the
 development group and commit the lockfile. Use the same command locally and
-in CI. A [shared policy](../policies/README.md) is optional. If CI already runs
-the project's hooks, use [one hook](../policies/README.md#ci-and-hooks) instead of
+in CI. A [shared policy](policy.md) is optional. If CI already runs
+the project's hooks, use [one hook](policy.md#ci-and-hooks) instead of
 the last step.
 
 ```yaml

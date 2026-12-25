@@ -53,7 +53,7 @@ touch `architecture/uncovered-source` once it is enabled.
 
 ## Layered files
 
-Use `extends: ../smelt.base.yml` for shared, versioned policy. Each file in an
+Use `extends: ../.smelt/base.yml` for shared, versioned policy. Each file in an
 `extends` chain is its own rules layer. A later named setting can replace an
 earlier setting. A broad setting can disable matching rules. A rule that
 a base sets stays [dormant](configuration.md#dormant-rules) until the project

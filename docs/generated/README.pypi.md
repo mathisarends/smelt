@@ -65,7 +65,7 @@ Every finding from an active rule fails the check. Try a rule with
 
 For Ruff and Smelt together, run `uv add --dev "smelt-cli[policy]"` and
 `uv run smelt verify`. To share the same conventions across repositories,
-[adopt Smelt Policy](https://github.com/mathisarends/smelt/blob/v0.35.0/policies/README.md) once per project.
+[adopt Smelt Policy](https://github.com/mathisarends/smelt/blob/v0.35.0/docs/policy.md) once per project.
 
 | You want to… | Command |
 | --- | --- |
@@ -122,4 +122,4 @@ Reference: [configuration](https://github.com/mathisarends/smelt/blob/v0.35.0/do
 [contributing](https://github.com/mathisarends/smelt/blob/v0.35.0/CONTRIBUTING.md).
 
 Smelt analyzes source statically and never runs your code. Use it alongside
-tests, a type checker and Ruff. See [scope and limits](https://github.com/mathisarends/smelt/blob/v0.35.0/VISION.md).
+tests, a type checker and Ruff. See [scope and limits](https://github.com/mathisarends/smelt/blob/v0.35.0/docs/vision.md).

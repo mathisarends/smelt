@@ -7,6 +7,15 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+### Project layout
+
+- New `smelt policy sync` installations use `.smelt/base.yml` and
+  `.smelt/ruff.toml`. Existing managed copies still work at the root.
+  See [moving both copies](docs/policy.md#moving-existing-copies).
+- The editor schema moved to `docs/schema/smelt.schema.json`.
+  [Update URLs tracking main](docs/upgrading.md#policy-and-schema-paths).
+  Published tags retain their original paths.
+
 ### Breaking changes
 
 Every finding fails `smelt check`. Run `smelt config migrate --review-v5`
@@ -444,7 +453,7 @@ extends: [team.base.yml]
   `smelt.yml` without the policy is still an error. `smelt config show` names the
   dormant rules and their policies, as `dormant_rules` with
   `--sources --format json`.
-- **Compatibility:** [Smelt Policy](policies/README.md) sets
+- **Compatibility:** [Smelt Policy](docs/policy.md) sets
   `api/excess-package-import-paths`, `api/missing-facade-export` and
   `modeling/prefer-domain-exception` as errors. A project that declares their
   policy without the rule gets new findings. After the upgrade, delete the entries
@@ -529,14 +538,14 @@ extends: [team.base.yml]
   rule's default of five. After the next `smelt policy sync`, production
   conditions with four or five terms are errors. Name the terms that answer one
   question, or return early for a separate case, and keep the evaluation order.
-  See [Conditions](policies/README.md#conditions). To keep the old limit, add
+  See [Conditions](docs/policy.md#conditions). To keep the old limit, add
   `rules: {complexity/excess-boolean-terms: {max: 5}}` to `smelt.yml`.
 - The shared Ruff settings accept `×` in strings, comments and docstrings, for
   example in `1920 × 1080`. `RUF001` to `RUF003` still report the en dash.
 - `smelt policy sync`, `check` and `show` manage the optional
-  [shared settings](policies/README.md). `smelt verify` checks managed copies,
+  [shared settings](docs/policy.md). `smelt verify` checks managed copies,
   Ruff, formatting and Smelt in one pass. Install `smelt-cli[policy]` for Ruff.
-- `smelt policy show` marks [redundant settings](policies/README.md#redundant-settings)
+- `smelt policy show` marks [redundant settings](docs/policy.md#redundant-settings)
   in `smelt.yml`: entries, or parts such as `severity: error`, that a base or a
   default already provides. Workspace member rules are compared with the root.
 - `smelt policy sync` raises the version in the schema line of `smelt.yml`, in the
@@ -559,7 +568,7 @@ extends: [team.base.yml]
   that require Python 3.12 or newer. Declare them as `type Pixel = ...`.
   `smelt check --fix --unsafe-fixes` rewrites the assignment. Pydantic then lists
   the alias under `$defs` in JSON schemas, so compare generated schemas.
-- **Compatibility:** [Smelt Policy](policies/README.md) reports
+- **Compatibility:** [Smelt Policy](docs/policy.md) reports
   `typing/prefer-type-statement` as an error.
 - `check --changed` and `check --staged` start Git only from an absolute `PATH`
   directory. On Windows, the Python Git fallback could start a `git.exe` from the
@@ -614,7 +623,7 @@ marked **Compatibility** can change findings.
   and a type checker can check the field names and values.
   `smelt check --fix --unsafe-fixes` rewrites the call and adds the import. The
   replacement needs Pydantic 2.10 or newer.
-- **Compatibility:** The [House Policy](policies/README.md) reports
+- **Compatibility:** The [House Policy](docs/policy.md) reports
   `pydantic/prefer-copy-replace` as an error.
 - `pydantic/mutable-field-in-frozen-model` suggests `Mapping[K, V]` for a `dict`
   field instead of a copy behind `MappingProxyType`. The guide names the run-time
@@ -635,13 +644,13 @@ marked **Compatibility** can change findings.
   reports a parameter such as `columns: list[str] | None = None` when every use
   replaces `None` with an empty collection. Use an immutable empty default
   instead: `columns: Sequence[str] = ()`.
-- **Compatibility:** The [House Policy](policies/README.md) reports
+- **Compatibility:** The [House Policy](docs/policy.md) reports
   `typing/redundant-optional-collection` as an error.
 - New opt-in rule [idioms/forbidden-broad-suppress](docs/rules/idioms/forbidden-broad-suppress.md)
   reports `contextlib.suppress` with `Exception` or `BaseException`. Name the
   expected exceptions, or catch `Exception` and log it. Ruff's `BLE001` only
   reports the `except` form.
-- **Compatibility:** The [House Policy](policies/README.md) reports
+- **Compatibility:** The [House Policy](docs/policy.md) reports
   `idioms/forbidden-broad-suppress` as an error.
 - `idioms/fallback-on-falsy-value` suggests an empty default when the fallback
   is `[]`, `()` or `{}`. The findings are unchanged.
@@ -652,7 +661,7 @@ marked **Compatibility** can change findings.
   empty and boolean values differently than `bool(os.getenv(...))` or
   `int(os.getenv(...) or "8000")`, and names `env_ignore_empty`. The findings are
   unchanged.
-- The [House Policy](policies/README.md) package also shares Ruff settings, for
+- The [House Policy](docs/policy.md) package also shares Ruff settings, for
   the checks that Smelt leaves to Ruff. `house-policy sync` writes the Smelt and
   Ruff settings into a project as `smelt.base.yml` and `ruff.base.toml`, so the
   conventions are visible there and an upgrade shows its changes in the diff.
@@ -661,7 +670,7 @@ marked **Compatibility** can change findings.
 - Other repositories can call the workflow
   [`style.yml`](https://github.com/mathisarends/smelt/blob/v0.34.0/.github/workflows/style.yml) to run Ruff, Smelt and
   `house-policy sync --check` with the versions from their lockfile. The
-  [House Policy](policies/README.md) shows the call.
+  [House Policy](docs/policy.md) shows the call.
 - `complexity/excess-attribute-depth` accepts `get_secret_value()` on a record
   field annotated with `pydantic.SecretStr` or `pydantic.SecretBytes`, as
   `pydantic/prefer-secret-type` asks for. Classes derived from
@@ -707,7 +716,7 @@ marked **Compatibility** can change findings.
   reports a test or `conftest.py` that imports another test module. Move shared
   fixtures to a common `conftest.py` and helpers or fakes to a test support
   module.
-- **Compatibility:** The [House Policy](policies/README.md) reports eight more
+- **Compatibility:** The [House Policy](docs/policy.md) reports eight more
   rules as errors: `layout/duplicate-module-prefix`,
   `layout/excess-module-name-parts`, `modeling/duplicate-str-enum`,
   `modeling/mutually-exclusive-boolean-parameters`,
@@ -850,7 +859,7 @@ findings or require configuration edits.
   `third_party_reexports`. It asks the interpreter for its search path and
   checks natively, which removed 1 to 3 seconds per check in two measured
   projects, including `--staged` commit hooks. Reports are unchanged.
-- **Compatibility** The [House Policy](policies/README.md) reports every rule
+- **Compatibility** The [House Policy](docs/policy.md) reports every rule
   as an error. It adds the boolean, constructor, mapping, `StrEnum`, test
   timing, test double, suppression and library rules that its projects enabled
   one by one. It also sets their shared style: relative imports one level deep,
@@ -944,7 +953,7 @@ Entries marked **Compatibility** can change findings under an existing policy.
   and enable each `project/name` name in `rules`. Rust reads the declarations
   statically and checks comment words, class names, imported calls, async
   methods and package files without executing project code.
-- **Compatibility** The [House Policy](policies/README.md) and Smelt's own
+- **Compatibility** The [House Policy](docs/policy.md) and Smelt's own
   checks warn about unnamed pytest cases (including single-column strings
   and bytes over 100), redundant parametrization, parameter-dependent checks
   including conditional expected values, and bundled exception cases.
@@ -1216,7 +1225,7 @@ before-and-after example.
 
 ### Other changes
 
-- The [optional house policy](policies/README.md) now forbids comments and module
+- The [optional house policy](docs/policy.md) now forbids comments and module
   docstrings and keeps other docstrings only on interfaces (`comments: forbid`,
   `docstrings: interfaces`, `module_docstrings: forbid`). Projects that extend it
   see new errors when they raise its version.
@@ -1538,7 +1547,7 @@ and how to preview the four new opt-in rules. The default checks are unchanged.
 - [TYP009](docs/rules/modeling/anonymous-dict-return.md) now also checks fixed-field dictionaries
   assigned to a local variable and returned in the same block. It skips
   functions named `to_json`.
-- The [optional house policy](policies/README.md) enables IDM010 as an error
+- The [optional house policy](docs/policy.md) enables IDM010 as an error
   and TYP011 and IDM011 as warnings. It also raises TYP009 from hint to
   warning. **These changes can cause previously passing CI checks to fail.**
 

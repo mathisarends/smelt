@@ -6,6 +6,7 @@ import pytest
 
 from smelt import __version__
 from smelt.cli import main
+from smelt.config.schema import SCHEMA_ID, schema_url
 from tests.cli.conftest import run_cli
 from tests.helpers import write_project
 
@@ -24,12 +25,12 @@ def project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
                 name = "example"
 
                 [tool.ruff]
-                extend = "ruff.base.toml"
+                extend = ".smelt/ruff.toml"
                 line-length = 100
                 """,
             "smelt.yml": """\
                 version: 5
-                extends: [smelt.base.yml]
+                extends: [.smelt/base.yml]
                 project: {root_packages: [app]}
                 style: {imports: absolute}
                 """,
@@ -44,16 +45,18 @@ def test_sync_and_check_only_manage_the_copies(
     configs = {path: path.read_bytes() for path in project.iterdir() if path.is_file()}
     code, out, _ = run_cli(capsys, "policy", "check")
     assert code == 1
-    assert "smelt.base.yml  missing" in out
-    assert "ruff.base.toml  missing" in out
+    assert ".smelt/base.yml  missing" in out
+    assert ".smelt/ruff.toml  missing" in out
     assert "smelt policy sync" in out
-    assert not (project / "smelt.base.yml").exists()
+    assert not (project / ".smelt").exists()
 
     assert main(["policy", "sync"]) == 0
+    assert not (project / "smelt.base.yml").exists()
+    assert not (project / "ruff.base.toml").exists()
     for path, original in configs.items():
         assert path.read_bytes() == original
-    smelt = project / "smelt.base.yml"
-    ruff = project / "ruff.base.toml"
+    smelt = project / ".smelt/base.yml"
+    ruff = project / ".smelt/ruff.toml"
     assert f"# Smelt Policy {__version__}" in smelt.read_text(encoding="utf-8")
     assert "typing/prefer-type-statement: on" in smelt.read_text(encoding="utf-8")
     assert 'required-version = ">=0.16.0"' in ruff.read_text(encoding="utf-8")
@@ -73,19 +76,19 @@ def test_sync_works_while_the_project_still_extends_a_package_base(
     config = project / "smelt.yml"
     text = config.read_text(encoding="utf-8")
     config.write_text(
-        text.replace("smelt.base.yml", "pkg:house_policy/base.yml"), encoding="utf-8"
+        text.replace(".smelt/base.yml", "pkg:house_policy/base.yml"), encoding="utf-8"
     )
 
     code, _, err = run_cli(capsys, "check")
     assert code == 2
-    assert "run `smelt policy sync` and set extends: [smelt.base.yml]" in err
+    assert "run `smelt policy sync` and set extends: [.smelt/base.yml]" in err
 
     assert main(["policy", "sync"]) == 0
     config.write_text(text, encoding="utf-8")
     capsys.readouterr()
     code, out, err = run_cli(capsys, "policy", "show")
     assert code == 0, err
-    assert "extends smelt.base.yml" in out
+    assert "extends .smelt/base.yml" in out
 
 
 def test_show_lists_sources_and_only_project_settings(
@@ -98,8 +101,8 @@ def test_show_lists_sources_and_only_project_settings(
 
     assert code == 0, err
     assert f"Smelt Policy {__version__}" in out
-    assert "extends smelt.base.yml" in out
-    assert "extends ruff.base.toml" in out
+    assert "extends .smelt/base.yml" in out
+    assert "extends .smelt/ruff.toml" in out
     assert 'style.imports = "absolute"' in out
     assert "line-length = 100" in out
     assert "typing/prefer-type-statement" not in out
@@ -111,7 +114,7 @@ def test_sync_and_show_explain_ruff_replacement_but_check_only_compares_copies(
 ) -> None:
     (project / "ruff.toml").write_text(
         """\
-extend = "ruff.base.toml"
+extend = ".smelt/ruff.toml"
 # The select = setting below replaces the shared list.
 [lint]
 select = ["F", "FBT", "ANN", "T20"]
@@ -139,7 +142,7 @@ def test_show_marks_settings_that_only_repeat_the_base(
         {
             "smelt.yml": """\
                 version: 5
-                extends: [smelt.base.yml]
+                extends: [.smelt/base.yml]
                 project: {root_packages: [app]}
                 rules:
                   idioms/forbidden-broad-suppress: on
@@ -170,7 +173,7 @@ def _schema_line(version: str) -> str:
 def test_sync_raises_the_schema_line_of_the_root_and_its_members(
     project: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    root = "version: 5\nextends: [smelt.base.yml]\nproject: {workspace: uv}\n"
+    root = "version: 5\nextends: [.smelt/base.yml]\nproject: {workspace: uv}\n"
     write_project(
         project,
         {
@@ -179,14 +182,15 @@ def test_sync_raises_the_schema_line_of_the_root_and_its_members(
                 members = ["members/*"]
 
                 [tool.ruff]
-                extend = "ruff.base.toml"
+                extend = ".smelt/ruff.toml"
                 """,
             "smelt.yml": _schema_line("v0.1.0") + root,
             "members/api/pyproject.toml": '[project]\nname = "api"\n',
             "members/api/api/__init__.py": "",
             "members/web/pyproject.toml": '[project]\nname = "web"\n',
             "members/web/web/__init__.py": "",
-            "members/web/smelt.yml": _schema_line(f"v{__version__}") + "rules: {}\n",
+            "members/web/smelt.yml": f"# yaml-language-server: $schema={schema_url(__version__)}\n"
+            + "rules: {}\n",
         },
     )
     member = project / "members/api/smelt.yml"
@@ -200,7 +204,7 @@ def test_sync_raises_the_schema_line_of_the_root_and_its_members(
 
     assert main(["policy", "sync"]) == 0
 
-    expected = _schema_line(f"v{__version__}")
+    expected = f"# yaml-language-server: $schema={schema_url(__version__)}\n"
     assert (project / "smelt.yml").read_text(encoding="utf-8") == expected + root
     assert (
         member.read_bytes() == (expected + "rules: {}\n").replace("\n", "\r\n").encode()
@@ -231,14 +235,16 @@ def test_check_names_an_outdated_schema_line_of_a_member(
 
     assert code == 1
     assert "members/api/smelt.yml  schema line out of date (0.2.0)" in out
-    assert "smelt.base.yml" not in out
+    assert ".smelt/base.yml" not in out
     assert member.read_text(encoding="utf-8") == outdated
 
 
 @pytest.mark.parametrize(
     "line",
     [
-        pytest.param(_schema_line("main"), id="main-branch"),
+        pytest.param(
+            f"# yaml-language-server: $schema={SCHEMA_ID}\n", id="main-branch"
+        ),
         pytest.param(
             "# yaml-language-server: $schema=./smelt.schema.json\n", id="local-path"
         ),
@@ -264,8 +270,8 @@ def test_old_version_and_edits_are_reported_without_repairing_them(
     project: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     assert main(["policy", "sync"]) == 0
-    smelt = project / "smelt.base.yml"
-    ruff = project / "ruff.base.toml"
+    smelt = project / ".smelt/base.yml"
+    ruff = project / ".smelt/ruff.toml"
     original = smelt.read_text(encoding="utf-8")
     old = original.replace(__version__, "0.1.0", 1)
     smelt.write_text(old, encoding="utf-8")
@@ -275,7 +281,7 @@ def test_old_version_and_edits_are_reported_without_repairing_them(
 
     assert code == 1
     assert "out of date (0.1.0)" in out
-    assert "ruff.base.toml  modified" in out
+    assert ".smelt/ruff.toml  modified" in out
     assert smelt.read_text(encoding="utf-8") == old
     assert ruff.read_bytes().endswith(b"# local\n")
     assert main(["policy", "sync"]) == 0
@@ -286,7 +292,8 @@ def test_old_version_and_edits_are_reported_without_repairing_them(
 def test_sync_preserves_an_existing_unmanaged_file_until_explicitly_replaced(
     project: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    local = project / "ruff.base.toml"
+    local = project / ".smelt/ruff.toml"
+    local.parent.mkdir()
     local.write_bytes(b"line-length = 98\n")
 
     code, _, err = run_cli(capsys, "policy", "sync")
@@ -294,7 +301,7 @@ def test_sync_preserves_an_existing_unmanaged_file_until_explicitly_replaced(
     assert code == 2
     assert "--force" in err
     assert local.read_bytes() == b"line-length = 98\n"
-    assert not (project / "smelt.base.yml").exists()
+    assert not (project / ".smelt/base.yml").exists()
     assert main(["policy", "sync", "--force"]) == 0
     assert main(["policy", "check"]) == 0
 
@@ -305,8 +312,8 @@ def test_explicit_config_syncs_beside_the_config_from_another_directory(
     monkeypatch.chdir(project / "app")
     assert main(["policy", "sync", "--config", "../smelt.yml"]) == 0
     assert main(["--config", "../smelt.yml", "policy", "check"]) == 0
-    assert (project / "ruff.base.toml").is_file()
-    assert not (project / "app/ruff.base.toml").exists()
+    assert (project / ".smelt/ruff.toml").is_file()
+    assert not (project / "app/.smelt/ruff.toml").exists()
 
 
 def test_workspace_member_uses_the_root_copies(
@@ -323,8 +330,8 @@ def test_workspace_member_uses_the_root_copies(
     monkeypatch.chdir(project / "members/app")
     assert main(["policy", "sync"]) == 0
     assert main(["policy", "check"]) == 0
-    assert (project / "smelt.base.yml").is_file()
-    assert not (project / "members/app/smelt.base.yml").exists()
+    assert (project / ".smelt/base.yml").is_file()
+    assert not (project / "members/app/.smelt/base.yml").exists()
 
 
 def test_sync_requires_a_project(
@@ -332,4 +339,47 @@ def test_sync_requires_a_project(
 ) -> None:
     monkeypatch.chdir(tmp_path)
     assert main(["policy", "sync"]) == 2
-    assert not (tmp_path / "smelt.base.yml").exists()
+    assert not (tmp_path / ".smelt/base.yml").exists()
+
+
+def test_sync_refuses_ambiguous_managed_copies(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(["policy", "sync"]) == 0
+    legacy = project / "smelt.base.yml"
+    original = (project / ".smelt/base.yml").read_bytes() + b"# local\n"
+    legacy.write_bytes(original)
+
+    code, _, err = run_cli(capsys, "policy", "sync", "--force")
+
+    assert code == 2
+    assert "both at the root and in .smelt/" in err
+    assert legacy.read_bytes() == original
+
+
+def test_sync_preserves_existing_debt_and_private_root_files(project: Path) -> None:
+    directory = project / ".smelt"
+    directory.mkdir()
+    debt = directory / "debt.json"
+    debt.write_bytes(b"[]\n")
+    private = project / "ruff.base.toml"
+    private.write_bytes(b"line-length = 100\n")
+
+    assert main(["policy", "sync"]) == 0
+
+    assert private.read_bytes() == b"line-length = 100\n"
+    assert debt.read_bytes() == b"[]\n"
+    assert (directory / "ruff.toml").is_file()
+    assert main(["policy", "check"]) == 0
+
+
+def test_sync_rejects_a_linked_policy_directory(project: Path) -> None:
+    other = project / "other"
+    other.mkdir()
+    try:
+        (project / ".smelt").symlink_to(other, target_is_directory=True)
+    except OSError as exc:
+        pytest.skip(f"Directory symlinks unavailable: {exc}")
+
+    assert main(["policy", "sync", "--force"]) == 2
+    assert not list(other.iterdir())

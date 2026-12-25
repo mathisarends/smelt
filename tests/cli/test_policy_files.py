@@ -9,6 +9,14 @@ import pytest
 
 from smelt import __version__
 from smelt.cli import main
+from smelt.cli.policy_files import ruff_settings
+from smelt.config import load_config
+
+
+def test_smelt_extends_both_packaged_policies() -> None:
+    root = Path(__file__).resolve().parents[2]
+    assert root / "smelt/policy/base.yml" in load_config(root / "smelt.yml").inputs
+    assert root / "smelt/policy/ruff.toml" in ruff_settings(root).bases
 
 
 @pytest.fixture
@@ -22,8 +30,8 @@ def project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 @pytest.mark.parametrize(
     ("name", "source"),
     [
-        pytest.param("smelt.base.yml", "base.yml", id="smelt"),
-        pytest.param("ruff.base.toml", "ruff.toml", id="ruff"),
+        pytest.param(".smelt/base.yml", "base.yml", id="smelt"),
+        pytest.param(".smelt/ruff.toml", "ruff.toml", id="ruff"),
     ],
 )
 def test_a_copy_holds_the_packaged_settings_and_names_its_release(
@@ -32,7 +40,8 @@ def test_a_copy_holds_the_packaged_settings_and_names_its_release(
     packaged = Path(__file__).resolve().parents[2] / "smelt/policy" / source
     copy = (project / name).read_bytes().decode()
     assert copy.startswith(f"# Smelt Policy {__version__}.")
-    assert copy.endswith(packaged.read_text(encoding="utf-8"))
+    expected = packaged.read_text(encoding="utf-8")
+    assert copy.replace('"../**/tests/', '"**/tests/').endswith(expected)
     assert main(["policy", "check"]) == 0
 
 
@@ -62,7 +71,7 @@ def test_shared_rules_are_binding_when_the_project_supplies_the_policy(
     expected: list[str],
 ) -> None:
     (project / "smelt.yml").write_text(
-        "version: 5\nextends: [smelt.base.yml]\n"
+        "version: 5\nextends: [.smelt/base.yml]\n"
         "project: {root_packages: [app]}\narchitecture: {shared: [app]}\n"
         f"{policy}\n",
         encoding="utf-8",
@@ -86,7 +95,7 @@ def test_shared_rules_are_binding_when_the_project_supplies_the_policy(
 
 def test_ruff_keeps_production_checks_and_boolean_call_sites(project: Path) -> None:
     (project / "pyproject.toml").write_text(
-        '[tool.ruff]\nextend = "ruff.base.toml"\ntarget-version = "py312"\n',
+        '[tool.ruff]\nextend = ".smelt/ruff.toml"\ntarget-version = "py312"\n',
         encoding="utf-8",
     )
     source = """\
@@ -126,7 +135,7 @@ def test_ruff_accepts_the_multiplication_sign_but_not_the_en_dash(
     project: Path,
 ) -> None:
     (project / "pyproject.toml").write_text(
-        '[tool.ruff]\nextend = "ruff.base.toml"\n', encoding="utf-8"
+        '[tool.ruff]\nextend = ".smelt/ruff.toml"\n', encoding="utf-8"
     )
     for name, sign in (("size.py", "\u00d7"), ("option.py", "\u2013")):
         (project / name).write_text(
@@ -147,7 +156,7 @@ def test_ruff_keeps_local_imports_and_unused_arguments_visible_outside_contracts
     (project / "pyproject.toml").write_text(
         """\
 [tool.ruff]
-extend = "ruff.base.toml"
+extend = ".smelt/ruff.toml"
 target-version = "py312"
 
 [tool.ruff.lint]

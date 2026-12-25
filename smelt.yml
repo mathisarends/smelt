@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=smelt.schema.json
+# yaml-language-server: $schema=docs/schema/smelt.schema.json
 # Run `uv run smelt check` from the repository root.
 version: 5
 extends: [smelt/policy/base.yml]

@@ -9,13 +9,15 @@ from .models import TEST_PARAMETERS, PackagePolicy, SmeltConfig
 if TYPE_CHECKING:
     from .documents import JsonObject
 
-SCHEMA_ID = (
-    "https://raw.githubusercontent.com/mathisarends/smelt/main/smelt.schema.json"
-)
+_REPOSITORY = "https://raw.githubusercontent.com/mathisarends/smelt"
+_SCHEMA_PATH = "docs/schema/smelt.schema.json"
+SCHEMA_ID = f"{_REPOSITORY}/main/{_SCHEMA_PATH}"
+_LAST_ROOT_SCHEMA = (0, 35, 0)
 _RELEASE = re.compile(r"\d+\.\d+\.\d+")
 _MODELINE = re.compile(
     r"^(# yaml-language-server: \$schema=)"
-    r"https://raw\.githubusercontent\.com/mathisarends/smelt/v(\d+\.\d+\.\d+)/smelt\.schema\.json",
+    rf"{re.escape(_REPOSITORY)}/(?:v(\d+\.\d+\.\d+)|(main))/"
+    r"(?:docs/schema/)?smelt\.schema\.json(?=\s|$)",
     re.MULTILINE,
 )
 
@@ -31,16 +33,24 @@ _LIST_SECTIONS = {
 def schema_url(version: str) -> str:
     if _RELEASE.fullmatch(version) is None:
         return SCHEMA_ID
-    return f"https://raw.githubusercontent.com/mathisarends/smelt/v{version}/smelt.schema.json"
+    release = tuple(map(int, version.split(".")))
+    path = "smelt.schema.json" if release <= _LAST_ROOT_SCHEMA else _SCHEMA_PATH
+    return f"{_REPOSITORY}/v{version}/{path}"
 
 
 def schema_version(text: str) -> str | None:
     match = _MODELINE.search(text)
-    return match[2] if match else None
+    if match is None:
+        return None
+    return match[2] if match[2] is not None else "main"
 
 
 def update_schema_url(text: str, version: str) -> str:
-    return _MODELINE.sub(lambda match: match[1] + schema_url(version), text)
+    def replace(match: re.Match[str]) -> str:
+        target = SCHEMA_ID if match[3] else schema_url(version)
+        return match[1] + target
+
+    return _MODELINE.sub(replace, text)
 
 
 def config_json_schema() -> JsonObject:

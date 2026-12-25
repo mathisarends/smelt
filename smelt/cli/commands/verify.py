@@ -44,8 +44,9 @@ def verify(args: argparse.Namespace, console: Console, cwd: Path) -> int:
     except ConfigError as exc:
         if not config.is_file() and not args.config:
             console.error("Create smelt.yml with `smelt init`.")
-        elif any("smelt.base.yml" in str(issue) for issue in exc.issues):
-            report_drift(policy_drift(config), console)
+        elif any(_missing_base(str(issue)) for issue in exc.issues):
+            copies = policy_copies(config.parent)
+            report_drift(policy_drift(config, copies), console)
         _ruff(config.parent, console, github=github)
         raise
     try:
@@ -69,17 +70,23 @@ def verify(args: argparse.Namespace, console: Console, cwd: Path) -> int:
     return status
 
 
+def _missing_base(issue: str) -> bool:
+    normalized = issue.replace("\\\\", "/").replace("\\", "/")
+    return ".smelt/base.yml" in normalized or "smelt.base.yml" in normalized
+
+
 def _policy(
     config: Path, inputs: tuple[Path, ...], console: Console, *, github: bool
 ) -> int:
-    if not any(copy.managed for copy in policy_copies(config.parent)):
+    copies = policy_copies(config.parent)
+    if not any(copy.managed for copy in copies):
         console.print("  - Policy       no managed copies")
         return EXIT_OK
-    if drift := policy_drift(config):
+    if drift := policy_drift(config, copies):
         _result(console, "Policy", EXIT_VIOLATIONS, detail="out of date")
         return report_drift(drift, console)
     ruff = ruff_settings(config.parent)
-    if issues := detached_copies(config, inputs, ruff):
+    if issues := detached_copies(config, inputs, ruff, copies=copies):
         _result(console, "Policy", EXIT_VIOLATIONS, detail="inactive copies")
         for issue in issues:
             console.print(f"    {issue}")
