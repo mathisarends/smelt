@@ -147,6 +147,7 @@ Project settings take precedence over the base. Mappings such as
 | No postponed annotations | `style: {future_annotations: forbid}` and `rules: {typing/redundant-future-annotations: off}` |
 | `isinstance` chains for type dispatch | `style: {type_dispatch: {style: allow}}` and `rules: {idioms/prefer-match-type-dispatch: off}` |
 | Longer agent instructions | `rules: {docs/excess-instruction-words: {max: 350}}` |
+| Conditions with up to five terms | `rules: {complexity/excess-boolean-terms: {max: 5}}` |
 | A module that owns a wire format | A reasoned `ignore` entry for `typing/untyped-dict-return`, `typing/untyped-dict-field` and `pydantic/mutable-field-in-frozen-model` |
 
 The base enables the rules in the second and third rows. Without their policy
@@ -171,6 +172,28 @@ base changes. For workspace members, the command lists the `rules` entries that
 repeat the root. It leaves out `project`, because roots and packages describe the
 repository, and `rules` inside `overrides`, because their inherited value depends
 on the module.
+
+### Conditions
+
+The shared policy allows three terms in a condition. The default of
+`complexity/excess-boolean-terms` is five. Each operand of `and` and `or`
+counts once, and so does a call or a comparison.
+
+```python
+# Four terms
+if depth == 0 or path is None or path.name != "__init__.py" or module in seen:
+    return False
+
+# Three terms
+is_package = path is not None and path.name == "__init__.py"
+if depth == 0 or not is_package or module in seen:
+    return False
+```
+
+Name the terms that answer one question, or return early for a separate case.
+A name is computed before the condition. Where a term has a side effect or
+relies on an earlier term, use an early return or a function instead. Do not
+split into names that only repeat the expression.
 
 ### Pytest cases
 

@@ -43,7 +43,7 @@ rules:
   complexity/duplicate-parameter-group: error
   complexity/excess-attribute-depth: error
   complexity/excess-boolean-nesting: error
-  complexity/excess-boolean-terms: error
+  complexity/excess-boolean-terms: {severity: error, max: 3}
   complexity/excess-comprehension-steps: {severity: error, max: 1}
   complexity/excess-constructor-decisions: {severity: error, max: 2}
   complexity/excess-constructor-parameters: error

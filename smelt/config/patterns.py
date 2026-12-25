@@ -62,17 +62,19 @@ def document_glob(raw: str) -> str:
         )
     glob = raw.strip().replace("\\", "/")
     pattern = posixpath.normpath(glob)
-    if (
-        pattern == "."
-        or glob.startswith("/")
-        or re.match(r"^[A-Za-z]:", glob)
-        or ".." in glob.split("/")
-        or glob.endswith("/")
-    ):
+    if pattern == "." or escapes_root(glob) or glob.endswith("/"):
         raise ValueError(
             "document budgets need project-relative file globs without '..'"
         )
     return pattern
+
+
+def escapes_root(path: str) -> bool:
+    return (
+        path.startswith("/")
+        or re.match(r"^[A-Za-z]:", path) is not None
+        or ".." in path.split("/")
+    )
 
 
 def check_dotted[T: Collection[str]](values: T) -> T:

@@ -15,6 +15,7 @@ if TYPE_CHECKING:
 
 
 _TEST_LOCATION = "tests/misplaced-test"
+_WAIT_KINDS = frozenset({"unbounded-wait", "polling-loop"})
 
 
 def group_findings(violations: Sequence[Violation]) -> list[FindingGroup]:
@@ -152,14 +153,12 @@ def _ordering(violation: Violation) -> str | None:
 
 def _shared_helper(violation: Violation) -> str | None:
     expected = violation.expected or {}
+    kind = expected.get("kind")
+    if violation.code != "tests/unbounded-wait" or kind not in _WAIT_KINDS:
+        return None
     helper = expected.get("helper")
     location = expected.get("operation_location")
-    if (
-        violation.code != "tests/unbounded-wait"
-        or expected.get("kind") not in {"unbounded-wait", "polling-loop"}
-        or not isinstance(helper, dict)
-        or not isinstance(location, dict)
-    ):
+    if not isinstance(helper, dict) or not isinstance(location, dict):
         return None
     return json.dumps(
         [

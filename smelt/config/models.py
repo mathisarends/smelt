@@ -27,7 +27,7 @@ from .architecture import (
     PackageTarget,
 )
 from .input_model import FrozenInputModel
-from .patterns import DOTTED_NAME, check_dotted, document_glob
+from .patterns import DOTTED_NAME, check_dotted, document_glob, escapes_root
 
 type ConfigVersion = Literal[3, 4]
 type RuleSeverity = Literal["error", "warning", "hint", "on", "off"]
@@ -882,12 +882,7 @@ class TestsConfig(FrozenInputModel):
         result: list[str] = []
         for value in values:
             pattern = value.strip().replace("\\", "/")
-            if (
-                not pattern
-                or pattern.startswith("/")
-                or re.match(r"^[A-Za-z]:", pattern)
-                or ".." in pattern.split("/")
-            ):
+            if not pattern or escapes_root(pattern):
                 raise ValueError(
                     "test quality globs must be nonempty project-relative paths without '..'"
                 )
@@ -1036,13 +1031,7 @@ class MemberConfig(FrozenInputModel):
         if value is None:
             return None
         path = value.strip().replace("\\", "/")
-        if (
-            not path
-            or path.startswith("/")
-            or re.match(r"^[A-Za-z]:", path)
-            or ".." in path.split("/")
-            or path == "."
-        ):
+        if not path or escapes_root(path) or path == ".":
             raise ValueError("debt must name a member-relative file without '..'")
         return posixpath.normpath(path)
 

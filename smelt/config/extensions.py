@@ -65,8 +65,8 @@ def _valid_pattern(pattern: str) -> bool:
     if not pattern.startswith(".smelt/") or not pattern.endswith(".py"):
         return False
     path = pattern.removesuffix("*.py")
-    return (
-        not any(char in path for char in "*?[\\:")
-        and all(part not in ("", ".", "..") for part in pattern.split("/"))
-        and (path == pattern or path.endswith("/"))
-    )
+    if any(char in path for char in "*?[\\:"):
+        return False
+    if any(part in ("", ".", "..") for part in pattern.split("/")):
+        return False
+    return path == pattern or path.endswith("/")

@@ -216,12 +216,9 @@ class RuleSettings:
         if self.has_package_activation(rule.code):
             return RuleStatus("scoped")
         activation = getattr(rule, "activation", None)
-        if (
-            value is None
-            and activation is not None
-            and activation.required
-            and not activation.matches(self.config)
-        ):
+        if value is not None or activation is None:
+            return RuleStatus("off")
+        if activation.required and not activation.matches(self.config):
             return RuleStatus("needs policy")
         return RuleStatus("off")
 
@@ -638,12 +635,10 @@ class RuleSettings:
         result: list[tuple[RuleContract, tuple[tuple[str, ...], ...]]] = []
         for rule in self.rules.rules:
             activation = getattr(rule, "activation", None)
-            if (
-                activation is None
-                or getattr(rule, "enabled_by_default", False)
-                or not any(activation.matches(policy) for policy in self._policies)
-                or self._apply_layers(rule.code, None) is not None
-            ):
+            if activation is None or getattr(rule, "enabled_by_default", False):
+                continue
+            declared = any(activation.matches(policy) for policy in self._policies)
+            if not declared or self._apply_layers(rule.code, None) is not None:
                 continue
             if self._activated_by_policy(rule):
                 result.append((rule, (_ROOT_RULES,)))

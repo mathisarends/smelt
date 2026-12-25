@@ -139,13 +139,7 @@ def _contract_lines(briefing: Briefing) -> list[str]:
 def _package_api(brief: ContractBrief) -> list[str]:
     contract = brief.contract
     spec = contract.spec
-    if not (
-        spec.required
-        or contract.public is not None
-        or spec.min_imports_to_bundle is not None
-        or spec.min_importers_to_export is not None
-        or spec.public_symbols
-    ):
+    if not spec.declares_policy():
         return []
     entry_points = (
         "unrestricted"

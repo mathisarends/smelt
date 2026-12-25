@@ -103,12 +103,8 @@ def capture(root: Path) -> tuple[Path, str | None] | None:
 def index_records(repository: Path) -> bytes | None:
     if not _executable():
         return None
-    captured = _CAPTURED.get()
-    if (
-        captured is not None
-        and captured.repository == repository
-        and captured.index_file == os.environ.get("GIT_INDEX_FILE")
-    ):
+    captured = _captured_index(repository)
+    if captured is not None:
         return captured.records
     response: dict[str, Any] | None = request("index", repository)
     try:
@@ -120,13 +116,8 @@ def index_records(repository: Path) -> bytes | None:
 
 
 def yaml_inventory(repository: Path, records: bytes) -> tuple[str, ...] | None:
-    captured = _CAPTURED.get()
-    if (
-        captured is None
-        or captured.repository != repository
-        or captured.index_file != os.environ.get("GIT_INDEX_FILE")
-        or captured.records != records
-    ):
+    captured = _captured_index(repository)
+    if captured is None or captured.records != records:
         return None
     return captured.yaml_paths
 
@@ -200,18 +191,24 @@ def check_scope(*, enabled: bool) -> Iterator[None]:
 
 
 def _executable() -> str | None:
-    if (
-        not _ENABLED.get()
-        or _failed
-        or os.environ.get("SMELT_NATIVE_GIT") == "0"
-        or any(
-            name.startswith("GIT_")
-            and name not in {"GIT_PAGER", "GIT_OPTIONAL_LOCKS", "GIT_INDEX_FILE"}
-            for name in os.environ
-        )
+    if not _ENABLED.get() or _failed or os.environ.get("SMELT_NATIVE_GIT") == "0":
+        return None
+    if any(
+        name.startswith("GIT_")
+        and name not in {"GIT_PAGER", "GIT_OPTIONAL_LOCKS", "GIT_INDEX_FILE"}
+        for name in os.environ
     ):
         return None
     return os.environ.get("SMELT_NATIVE_CLIENT")
+
+
+def _captured_index(repository: Path) -> _CapturedIndex | None:
+    captured = _CAPTURED.get()
+    if captured is None or captured.repository != repository:
+        return None
+    if captured.index_file != os.environ.get("GIT_INDEX_FILE"):
+        return None
+    return captured
 
 
 def _yaml_paths(response: dict[str, Any]) -> tuple[str, ...] | None:
