@@ -24,7 +24,8 @@ project that uses them, check the following cases.
   lookup set once and reuse it. Keep the first lookup behind its existing
   guard if the loop can be empty or evaluation can fail.
 - `visibility/redundant-private-delegate` follows project imports to abstract
-  base classes that declare only method stubs. Move a private method's body
+  base classes that declare only method stubs. Nested classes no longer
+  hide module-level bases with the same name. Move a private method's body
   into its sole forwarding method and preserve its async or generator behavior.
   Check for subclass overrides before removing the private method.
 

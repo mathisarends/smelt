@@ -215,6 +215,23 @@ def test_accepts_external_base_that_may_call_the_hook(tmp_path: Path) -> None:
     assert violations(_project(tmp_path, source), SELECT) == []
 
 
+def test_nested_class_cannot_hide_a_module_base_with_an_external_parent(
+    tmp_path: Path,
+) -> None:
+    source = _class(
+        FORWARD,
+        TARGET,
+        header=(
+            "from external import Observer\n"
+            "class Base(Observer): pass\n"
+            "class Container:\n"
+            "    class Base: pass\n"
+            "class Frames(Base):"
+        ),
+    )
+    assert violations(_project(tmp_path, source), SELECT) == []
+
+
 def test_reports_forwarding_behind_a_reexported_abstract_interface(
     tmp_path: Path,
 ) -> None:

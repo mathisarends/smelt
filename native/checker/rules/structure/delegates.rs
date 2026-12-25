@@ -33,10 +33,6 @@ fn in_module(
     if classes.is_empty() {
         return Vec::new();
     }
-    let local: HashMap<&str, &StmtClassDef> = classes
-        .iter()
-        .map(|class| (class.name.as_str(), *class))
-        .collect();
     let mut names = Names {
         source: parsed.text.text.as_str(),
         definitions: HashMap::new(),
@@ -63,14 +59,7 @@ fn in_module(
                 || names.definitions.get(name) != Some(&1)
                 || names.references.get(name) != Some(&1)
                 || !same_parameters(caller, callee)
-                || !is_isolated(
-                    owner,
-                    &local,
-                    &mut HashSet::new(),
-                    definitions,
-                    module,
-                    name,
-                )
+                || !is_isolated(owner, &mut HashSet::new(), definitions, module, name)
             {
                 continue;
             }
@@ -143,9 +132,8 @@ impl<'a> Visitor<'a> for Names<'_, 'a> {
 }
 
 /// No base class outside this module could call a private hook.
-fn is_isolated<'a>(
-    owner: &'a StmtClassDef,
-    local: &HashMap<&str, &'a StmtClassDef>,
+fn is_isolated(
+    owner: &StmtClassDef,
     visiting: &mut HashSet<*const StmtClassDef>,
     definitions: &Definitions<'_>,
     module: usize,
@@ -155,20 +143,28 @@ fn is_isolated<'a>(
         return false;
     }
     let isolated = owner.bases().iter().all(|base| {
-        let (name, parent) = match base {
-            Expr::Subscript(node) => match node.value.as_ref() {
-                Expr::Name(value) => (value.id.as_str(), None),
-                Expr::Attribute(value) => (value.attr.as_str(), None),
-                _ => return false,
-            },
-            Expr::Name(node) => (node.id.as_str(), local.get(node.id.as_str()).copied()),
-            Expr::Attribute(node) => (node.attr.as_str(), None),
+        if let Some(located) = definitions
+            .attribute_path(module, base)
+            .and_then(|name| definitions.get(&name))
+        {
+            let Definition::Class(parent) = located.definition else {
+                return false;
+            };
+            if located.module == module {
+                return is_isolated(parent, visiting, definitions, module, delegate);
+            }
+            return abstract_interface(definitions, located.module, parent, delegate);
+        }
+        let target = match base {
+            Expr::Subscript(node) => node.value.as_ref(),
+            _ => base,
+        };
+        let name = match target {
+            Expr::Name(node) => node.id.as_str(),
+            Expr::Attribute(node) => node.attr.as_str(),
             _ => return false,
         };
-        if let Some(parent) = parent {
-            return is_isolated(parent, local, visiting, definitions, module, delegate);
-        }
-        NEUTRAL_BASES.contains(&name) || abstract_interface(definitions, module, base, delegate)
+        NEUTRAL_BASES.contains(&name)
     });
     visiting.remove(&std::ptr::from_ref(owner));
     isolated
@@ -178,31 +174,22 @@ fn is_isolated<'a>(
 fn abstract_interface(
     definitions: &Definitions<'_>,
     module: usize,
-    base: &Expr,
+    class: &StmtClassDef,
     delegate: &str,
 ) -> bool {
-    let Some(name) = definitions.attribute_path(module, base) else {
-        return false;
-    };
-    let Some(located) = definitions.get(&name) else {
-        return false;
-    };
-    let Definition::Class(class) = located.definition else {
-        return false;
-    };
     let [parent] = class.bases() else {
         return false;
     };
     class.decorator_list.is_empty()
         && class.arguments.as_ref().is_some_and(|args| args.keywords.is_empty())
-        && definitions.qualified(located.module, parent).as_deref() == Some("abc.ABC")
+        && definitions.attribute_path(module, parent).as_deref() == Some("abc.ABC")
         && class.body.iter().all(|statement| match statement {
             Stmt::FunctionDef(method) => {
                 let [decorator] = method.decorator_list.as_slice() else {
                     return false;
                 };
                 method.name.as_str() != delegate
-                    && definitions.attribute_path(located.module, &decorator.expression).as_deref()
+                    && definitions.attribute_path(module, &decorator.expression).as_deref()
                         == Some("abc.abstractmethod")
                     && method.body.iter().all(|line| {
                         is_docstring(line) || matches!(line, Stmt::Pass(_))
