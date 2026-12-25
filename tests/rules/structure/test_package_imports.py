@@ -159,6 +159,7 @@ def test_suggests_the_existing_common_package_without_changing_source(
     [
         ("from app.observation.models import Snapshot as State\n", "app.observation"),
         ("from .observation.models import Snapshot as State\n", ".observation"),
+        ("from ..app.observation.models import Snapshot as State\n", "app.observation"),
     ],
 )
 def test_relative_and_local_imports_preserve_aliases(
@@ -166,9 +167,13 @@ def test_relative_and_local_imports_preserve_aliases(
 ) -> None:
     [finding] = violations(_project(tmp_path, client=client), OPTIONS)
     assert finding.expected is not None
-    assert finding.expected["replacement"] == (
-        f"from {import_from} import Snapshot as State"
-    )
+    replacement = f"from {import_from} import Snapshot as State"
+    assert finding.expected["replacement"] == replacement
+    assert finding.hint is not None
+    assert replacement in finding.hint
+    assert finding.fix is not None
+    [edit] = finding.fix.edits
+    assert edit.replacement == import_from
 
 
 def test_one_finding_covers_all_names_in_a_statement(tmp_path: Path) -> None:

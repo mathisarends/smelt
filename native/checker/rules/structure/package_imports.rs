@@ -73,7 +73,9 @@ fn finding(
     package: &str,
 ) -> StructureFinding {
     let mut import_from = package.to_owned();
-    if node.level > 0 {
+    let level = usize::try_from(node.level).unwrap_or(usize::MAX);
+    // Callers are modules, so each dot in their name allows one relative level.
+    if level > 0 && level <= source.module.matches('.').count() {
         let parts: Vec<&str> = node
             .module
             .as_ref()
@@ -82,7 +84,6 @@ fn finding(
         let removed =
             base.split('.').count().cast_signed() - package.split('.').count().cast_signed();
         let remaining = parts.len().cast_signed() - removed;
-        let level = usize::try_from(node.level).unwrap_or(usize::MAX);
         let extra = usize::try_from((-remaining).max(0)).unwrap_or(0);
         let kept = usize::try_from(remaining.max(0))
             .unwrap_or(0)

@@ -429,6 +429,10 @@ extends: [team.base.yml]
   the line at the end.
 - The fix of `pydantic/prefer-copy-replace` writes one argument per line when the
   dictionary had one field per line, in the layout of `ruff format`.
+- When a relative import leaves the top-level package, `api/prefer-facade-import`
+  uses the absolute package name in both the hint and the unsafe fix. In
+  `app/main.py`, `from ..lib.impl import value` now becomes `from lib import value`
+  if `lib` re-exports `value`.
 - `architecture/forbidden-layer-dependency` names a relative import that leaves the
   top-level package as written, such as `..other`, and says so. It no longer
   suggests a third-party permission. `architecture/forbidden-importer` no longer
