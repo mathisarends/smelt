@@ -467,6 +467,10 @@ extends: [team.base.yml]
   the line at the end.
 - The fix of `pydantic/prefer-copy-replace` writes one argument per line when the
   dictionary had one field per line, in the layout of `ruff format`.
+- When a relative import leaves the top-level package, `api/prefer-facade-import`
+  uses the absolute package name in both the hint and the unsafe fix. In
+  `app/main.py`, `from ..lib.impl import value` now becomes `from lib import value`
+  if `lib` re-exports `value`.
 - `architecture/forbidden-layer-dependency` names a relative import that leaves the
   top-level package as written, such as `..other`, and says so. It no longer
   suggests a third-party permission. `architecture/forbidden-importer` no longer
@@ -482,6 +486,8 @@ extends: [team.base.yml]
 - `fastapi/redundant-router-name` recommends an alias at the import, such as
   `from .pages import router as pages_router`, where a module needs several
   routers. Its page advised against the aliases that the rule accepts.
+- Checks with `architecture.import_graph.transitive` search indirect imports
+  faster. On this repository the search takes less than half the time.
 
 ## [0.34.0] - 2026-12-23
 
