@@ -775,10 +775,6 @@ complexity/unused-definition parity/test_support/service_copy.py:54:1 warning co
 complexity/unused-definition parity/test_support/service_copy.py:5:1 warning class Service has no observed use
 complexity/unused-definition parity/versioned/__init___copy.py:10:1 warning function chain has no observed use
 complexity/unused-definition parity/versioned/__init___copy.py:6:1 warning class Event has no observed use
-dishka/redundant-provider parity/frameworks_copy.py:66:5 hint review direct constructor registration for Forwarding.query
-dishka/redundant-provider parity/frameworks_copy.py:70:5 hint review direct constructor registration for Forwarding.options
-dishka/redundant-provider parity/frameworks_copy.py:74:5 hint review direct constructor registration for Forwarding.renamed
-dishka/redundant-provider parity/frameworks_copy.py:78:5 hint review direct constructor registration for Forwarding.dotted
 idioms/loop-invariant-collection parity/loop_collections_copy.py:194:28 hint Lookup set {item for item in available} is rebuilt on each iteration from stable immutable inputs; review computing it once
 idioms/loop-invariant-collection parity/loop_collections_copy.py:220:24 hint Lookup set {item for item in available} is rebuilt on each iteration from stable immutable inputs; review computing it once
 idioms/loop-invariant-collection parity/loop_collections_copy.py:226:21 hint Lookup set {other for other in available} is rebuilt on each iteration from stable immutable inputs; review computing it once

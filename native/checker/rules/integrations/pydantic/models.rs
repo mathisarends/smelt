@@ -48,6 +48,17 @@ pub(in crate::checker::rules) fn check(context: &StructureContext<'_>) -> Vec<St
         .flat_map_iter(|(module, (file, parsed))| {
             let mut found = keyword_contracts(file, parsed);
             found.extend(keyed_types(definitions, module, parsed));
+            // A TypedDict used as a base contributes keys to a combined mapping.
+            for statement in &parsed.module().body {
+                if let Stmt::ClassDef(class) = statement {
+                    found.extend(
+                        class
+                            .bases()
+                            .iter()
+                            .filter_map(|base| definitions.attribute_path(module, base)),
+                    );
+                }
+            }
             found
         })
         .collect();

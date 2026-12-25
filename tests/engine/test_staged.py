@@ -25,6 +25,46 @@ overrides:
 """
 
 
+def test_staged_constructor_change_exposes_an_unchanged_provider(
+    repo: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    signature = "class Service:\n    def __init__(self, names: list[str]): ...\n"
+    original = signature.replace("list[str]", "tuple[str, ...]")
+    write_project(
+        repo,
+        {
+            "smelt.yml": "version: 4\nproject: {root_packages: [app]}\n"
+            "rules: {dishka/redundant-provider: error}\n",
+            "app/__init__.py": "",
+            "app/service.py": original,
+            "app/wiring.py": (
+                "from .service import Service\n"
+                "from dishka import Provider, provide\n"
+                "class Wiring(Provider):\n"
+                "    @provide\n"
+                "    def service(self, names: list[str]) -> Service:\n"
+                "        return Service(names)\n"
+            ),
+        },
+    )
+    _git(repo, "add", ".")
+    _git(repo, "commit", "-qm", "different dependency types")
+    (repo / "app/service.py").write_text(signature, encoding="utf-8")
+    _git(repo, "add", "app/service.py")
+    (repo / "app/service.py").write_text(original, encoding="utf-8")
+
+    rule = "dishka/redundant-provider"
+    monkeypatch.chdir(repo)
+    status, data = _check(repo, capsys, "--select", rule)
+
+    assert status == 1
+    (finding,) = data["violations"]
+    assert (finding["path"], finding["line"]) == ("app/wiring.py", 5)
+    assert main(["check", "--changed", "--select", rule]) == 0
+
+
 def test_staged_member_dependencies_use_index_metadata(
     repo: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:

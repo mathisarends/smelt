@@ -65,12 +65,12 @@ class ExcessConstructorParameters(Rule):
         summary="An explicit constructor takes more parameters than the configured limit.",
         rationale=(
             "A long construction signature can expose several responsibilities "
-            "or a group of values that travels together. This opt-in hint counts "
+            "or a group of values that travels together. Smelt counts "
             "positional and keyword-only parameters in explicit production __init__ "
             "methods, excluding the receiver and variadics. It counts all parameter "
             "roles. Generated constructors, recognized override and overload "
             "decorators, and classes with directly imported external bases are "
-            "outside the check. The hint cannot judge whether fields or collaborators "
+            "outside the check. Smelt cannot judge whether fields or collaborators "
             "should be grouped. The limit defaults to eight."
         ),
         bad="class Service:\n    def __init__(self, *, store, cache, clock, log, metrics, auth, users, mail, queue): ...",

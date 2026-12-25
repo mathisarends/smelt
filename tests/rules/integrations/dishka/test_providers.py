@@ -12,7 +12,10 @@ if TYPE_CHECKING:
 
 CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
 OPTIONS = CheckOptions(select=("dishka/redundant-provider",))
-SOURCE = "from dishka import Provider, Scope, provide\nclass AdminProvider(Provider):\n    scope = Scope.REQUEST\n    @provide\n    def query(self, session: AsyncSession) -> AdminUserQuery:\n        return SqlAdminUserQuery(session)\n"
+FORWARD = "from dishka import Provider, Scope, provide\nclass AdminProvider(Provider):\n    scope = Scope.REQUEST\n    @provide\n    def query(self, session: AsyncSession) -> AdminUserQuery:\n        return SqlAdminUserQuery(session)\n"
+SOURCE = FORWARD + (
+    "\nclass SqlAdminUserQuery:\n    def __init__(self, session: AsyncSession): ...\n"
+)
 
 
 def _project(tmp_path: Path, source: str = SOURCE, config: str = CONFIG) -> Path:
@@ -22,7 +25,55 @@ def _project(tmp_path: Path, source: str = SOURCE, config: str = CONFIG) -> Path
     )
 
 
-def test_constructor_forwarding_from_issue_64_is_reviewed(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    "constructor",
+    [
+        "def __init__(self, session: list[Session], retries: int = 0): ...",
+        "def __init__(self, session: Iterable[Session]): ...",
+        "def __init__(self, session: list[Other]): ...",
+        "def __init__(self, session: Annotated[list[Session], marker]): ...",
+        "def __init__(self, session): ...",
+        "def __init__(self, *sessions: Session): ...",
+    ],
+)
+def test_factory_that_changes_constructor_dependencies_stays(
+    tmp_path: Path, constructor: str
+) -> None:
+    source = FORWARD.replace("AsyncSession", "list[Session]")
+    source += f"class SqlAdminUserQuery:\n    {constructor}\n"
+    assert violations(_project(tmp_path, source), OPTIONS) == []
+
+
+@pytest.mark.parametrize(
+    ("dependency", "expected"),
+    [
+        ("from app.db import Session as Db", 1),
+        ("from app.other import Session as Db", 0),
+    ],
+)
+def test_constructor_resolves_dependencies_through_imports(
+    tmp_path: Path, dependency: str, expected: int
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": CONFIG,
+            "app/__init__.py": "from .queries import SqlAdminUserQuery\n",
+            "app/queries.py": (
+                "from app.db import Session\n"
+                "class SqlAdminUserQuery:\n"
+                "    def __init__(self, db: list[Session]): ...\n"
+            ),
+            "app/providers.py": (
+                "from app import SqlAdminUserQuery\n"
+                f"{dependency}\n" + FORWARD.replace("AsyncSession", "list[Db]")
+            ),
+        },
+    )
+    assert len(violations(root, OPTIONS)) == expected
+
+
+def test_reports_constructor_forwarding_from_issue_64(tmp_path: Path) -> None:
     root = _project(tmp_path)
     [finding] = violations(root, OPTIONS)
     assert (finding.code, finding.line) == ("dishka/redundant-provider", 5)
@@ -57,6 +108,7 @@ def test_keyword_dependencies_and_decorator_options_are_preserved(
 @pytest.mark.parametrize(
     "source",
     [
+        FORWARD,
         SOURCE.replace(
             "return SqlAdminUserQuery(session)",
             "return SqlAdminUserQuery(transform(session))",
@@ -112,7 +164,12 @@ def test_aliases_and_opt_in_off_and_suppressions(tmp_path: Path) -> None:
     )
     root = _project(tmp_path, source)
     assert violations(root) == []
-    assert [v.code for v in violations(root, OPTIONS)] == ["dishka/redundant-provider"]
+    (finding,) = violations(root, OPTIONS)
+    assert finding.code == "dishka/redundant-provider"
+    assert finding.expected is not None
+    assert finding.expected["suggested_registration"] == (
+        "di.provide(SqlAdminUserQuery, provides=AdminUserQuery)"
+    )
     _project(
         tmp_path,
         source,

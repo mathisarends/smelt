@@ -42,6 +42,7 @@ mod words;
 mod workspace_layout;
 
 use super::integrations::{
+    dishka::providers,
     fastapi_canon::contract_in_router,
     pydantic::{environment_reads, frozen, models, settings_defaults},
 };
@@ -71,7 +72,8 @@ use rayon::prelude::*;
 use serde_json::Value;
 use std::sync::OnceLock;
 
-pub const STRUCTURE_RULES: [&str; 52] = [
+pub const STRUCTURE_RULES: [&str; 53] = [
+    "dishka/redundant-provider",
     "visibility/redundant-private-delegate",
     "docs/excess-document-words",
     "docs/excess-instruction-words",
@@ -195,7 +197,9 @@ const MEMBER_USAGE_RULES: [&str; 3] = [
     "visibility/prefer-private-symbol",
 ];
 const TEST_MODULE_RULES: [&str; 1] = ["visibility/prefer-private-symbol"];
-const DEFINITION_RULES: [&str; 12] = [
+const DEFINITION_RULES: [&str; 14] = [
+    "dishka/redundant-provider",
+    "pydantic/prefer-model",
     "visibility/redundant-private-delegate",
     "modeling/discriminator-name-convention",
     "modeling/misplaced-discriminator",
@@ -322,6 +326,7 @@ fn rule_findings<'r>(
     let mut found = Vec::new();
     {
         let raised = match rule.code.as_str() {
+            "dishka/redundant-provider" => providers::check(context),
             "visibility/redundant-private-delegate" => delegates::check(context),
             "architecture/unknown-layer" => layout::check_unknown_layers(context),
             "architecture/unclassified-module" => layout::check_unclassified(context),

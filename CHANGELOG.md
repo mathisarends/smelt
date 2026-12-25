@@ -29,6 +29,15 @@ project that uses them, check the following cases.
   into its sole forwarding method and preserve its async or generator behavior.
   Check for subclass overrides before removing the private method.
 
+### Fixes
+
+- `dishka/redundant-provider` checks the project's constructor before
+  suggesting direct registration. It skips unresolved constructors, extra
+  defaulted parameters and different dependency types. The suggestion keeps
+  the imported decorator name.
+- `pydantic/prefer-model` preserves `TypedDict` bases that contribute fields
+  to another mapping, including through project imports and re-exports.
+
 ## [0.35.0] - 2026-12-25
 
 Read the [upgrade guide](docs/upgrading.md#upgrade-from-034-to-035) before

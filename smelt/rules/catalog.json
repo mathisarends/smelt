@@ -1011,6 +1011,7 @@
     "category": "dishka",
     "default_severity": "hint",
     "requires": [
+      "files",
       "syntax"
     ],
     "enabled_by_default": false,
@@ -2718,7 +2719,7 @@
       "overrides"
     ],
     "before_edit": false,
-    "instruction": "Review mutable collection fields on frozen Pydantic models",
+    "instruction": "Use tuples, frozensets and read-only mapping types for frozen Pydantic fields",
     "activation": null,
     "integration": "pydantic",
     "import_roots": [
