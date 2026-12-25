@@ -107,6 +107,7 @@ enables the rule is a configuration error. Families and `ALL` take no `max`.
 | [complexity/excess-positional-parameters](rules/complexity/excess-positional-parameters.md) | 5 |
 | [complexity/excess-boolean-terms](rules/complexity/excess-boolean-terms.md) | 5 (minimum 1) |
 | [complexity/excess-boolean-nesting](rules/complexity/excess-boolean-nesting.md) | 1 |
+| [complexity/excess-branch-statements](rules/complexity/excess-branch-statements.md) | 10 (minimum 1) |
 | [complexity/excess-comprehension-steps](rules/complexity/excess-comprehension-steps.md) | 1 (minimum 1) |
 | [complexity/excess-constructor-decisions](rules/complexity/excess-constructor-decisions.md) | 2 |
 | [complexity/excess-constructor-parameters](rules/complexity/excess-constructor-parameters.md) | 8 |
@@ -135,6 +136,14 @@ zero switches.
 When a group of terms answers a separate question, give that decision a
 name. Keep a call such as `can_retry()` behind its original guard so it
 still runs only when needed. Both rules leave rewrites to the author.
+
+Opt-in [complexity/excess-branch-statements](rules/complexity/excess-branch-statements.md)
+reviews the body of each `if`, `elif`, `else` and `case` in production functions.
+Enable `rules: {complexity/excess-branch-statements: hint}`. It counts every
+statement in the branch, including those in nested loops and conditions; a
+nested function or class counts once. Move a branch over the limit into a
+function named after its case, or handle the shorter case first with an early
+exit. Branches at module and class level and loop bodies are not counted.
 
 Opt-in [complexity/inline-call-argument](rules/complexity/inline-call-argument.md) reviews
 four kinds of direct call arguments: awaited results (`await`), list, set and

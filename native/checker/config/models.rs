@@ -39,21 +39,26 @@ pub const POLICY_FIELDS: [&str; 24] = [
     "third_party_reexports",
     "errors",
 ];
-pub const RULE_LIMITS: [&str; 10] = [
+pub const RULE_LIMITS: [&str; 11] = [
     "anonymous_dict_min_keys",
     "max_module_imports",
     "max_module_name_parts",
     "max_positional_parameters",
     "max_boolean_terms",
     "max_boolean_nesting",
+    "max_branch_statements",
     "max_comprehension_loops",
     "max_constructor_decisions",
     "max_constructor_parameters",
     "max_private_definitions",
 ];
-const LIMIT_RULES: [(&str, &str); 9] = [
+const LIMIT_RULES: [(&str, &str); 10] = [
     ("max_boolean_terms", "complexity/excess-boolean-terms"),
     ("max_boolean_nesting", "complexity/excess-boolean-nesting"),
+    (
+        "max_branch_statements",
+        "complexity/excess-branch-statements",
+    ),
     ("max_module_imports", "complexity/excess-module-imports"),
     ("max_module_name_parts", "layout/excess-module-name-parts"),
     (

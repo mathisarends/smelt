@@ -24,6 +24,7 @@ RULES_SINCE_V3 = frozenset(
     {
         "complexity/excess-boolean-nesting",
         "complexity/excess-boolean-terms",
+        "complexity/excess-branch-statements",
         "complexity/forbidden-generator-unpacking",
         "complexity/repeated-numeric-factor",
         "complexity/unused-definition",

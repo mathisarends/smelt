@@ -341,6 +341,11 @@ extends: [team.base.yml]
 - `docstrings: forbid` no longer conflicts with another rule. A
   `layout/redundant-comment` finding on an interface now suggests removing the
   docstring.
+- New opt-in rule [complexity/excess-branch-statements](docs/rules/complexity/excess-branch-statements.md)
+  reports an `if`, `elif`, `else` or `case` branch in a production function
+  whose body holds more statements than `max` (default 10, minimum 1). Enable it
+  with `rules: {complexity/excess-branch-statements: hint}` and set `max` on the
+  rule or a package override. Smelt Policy does not enable it.
 - **Compatibility:** [complexity/inline-call-argument](docs/rules/complexity/inline-call-argument.md)
   also reports a conditional expression (`a if test else b`) that is passed
   directly as a positional or named keyword argument and spans more than one

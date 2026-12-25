@@ -708,6 +708,28 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.structure.branch_statements:ExcessBranchStatements",
+    "code": "complexity/excess-branch-statements",
+    "name": "complexity/excess-branch-statements",
+    "category": "complexity",
+    "default_severity": "hint",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A branch body contains more statements than the configured limit.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Keep each branch in a function within the statement limit; move a longer branch into a named function or exit early",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.structure.comprehensions:ComplexComprehension",
     "code": "complexity/excess-comprehension-steps",
     "name": "complexity/excess-comprehension-steps",
