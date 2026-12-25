@@ -18,8 +18,8 @@ from .latency import (
     sample_order,
     summarize,
 )
+from .sources import CHECK_EXIT_CODES, SELF_CHECK, executable, shared_sources
 
-_CHECK_EXIT_CODES = (0, 1)
 _LAYERS = ("config", "model", "analysis", "rules", "engine", "cli")
 _WARM_UPS = 1
 _CONFIG = """\
@@ -195,14 +195,17 @@ def main() -> None:
             }
             self_roots = dict.fromkeys(smelts, repo)
         else:
-            self_roots = install(
+            roots = install(
                 repo,
                 revisions(args.base, args.candidate, release=args.release),
                 parent=args.installations or parent,
                 env=isolated_env(repo),
                 wheels=args.wheels,
             )
-            smelts = {name: executable(root) for name, root in self_roots.items()}
+            smelts = {name: executable(root) for name, root in roots.items()}
+            self_roots = shared_sources(
+                roots, smelts, parent=args.installations or parent
+            )
         corpora = {}
         parameter_groups = {}
         project_by_policy: dict[tuple[int, str], Path] = {}
@@ -293,12 +296,6 @@ def write_corpus(root: Path, modules: int, *, version: int, policy: str) -> None
     git(root, "init", "--quiet")
     git(root, "add", "--all")
     git(root, "commit", "--quiet", "-m", "corpus")
-
-
-def executable(root: Path) -> Path:
-    scripts = "Scripts" if os.name == "nt" else "bin"
-    suffix = ".exe" if os.name == "nt" else ""
-    return root / ".venv" / scripts / f"smelt{suffix}"
 
 
 def write_parameter_groups(root: Path, *, version: int) -> None:
@@ -397,7 +394,7 @@ def run_command(
         check=False,
     )
     elapsed = time.perf_counter() - start
-    if completed.returncode not in _CHECK_EXIT_CODES:
+    if completed.returncode not in CHECK_EXIT_CODES:
         output = (completed.stdout + completed.stderr).decode(errors="replace")
         raise RuntimeError(f"{smelt} {args} failed in {cwd}:\n{output}")
     return elapsed, completed.stderr.decode(errors="replace")
@@ -431,10 +428,7 @@ def workloads(
     parameter_groups: dict[str, Path],
 ) -> dict[str, _Workload]:
     return {
-        "self: strict full check": _Workload(
-            self_roots,
-            ["check", "--strict-coverage", "--fail-on", "warning"],
-        ),
+        "self: strict full check": _Workload(self_roots, [*SELF_CHECK]),
         "synthetic: full check": _Workload(corpora, ["check"]),
         CONTEXT: _Workload(corpora, ["context", "corpus/engine/module_planned.py"]),
         PARAMETER_GROUPS: _Workload(
