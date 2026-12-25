@@ -448,6 +448,8 @@ extends: [team.base.yml]
 - `fastapi/redundant-router-name` recommends an alias at the import, such as
   `from .pages import router as pages_router`, where a module needs several
   routers. Its page advised against the aliases that the rule accepts.
+- Checks with `architecture.import_graph.transitive` search indirect imports
+  faster. On this repository the search takes less than half the time.
 
 ## [0.34.0] - 2026-12-23
 

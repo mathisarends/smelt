@@ -1,10 +1,10 @@
 //! Definite startup imports of explicitly mapped optional extras.
-use super::{GraphContext, ImportFinding, import_violation};
+use super::{GraphContext, ImportFinding, import_links, import_violation};
 use crate::checker::analysis::imports::ImportIndex;
 use crate::checker::config::architecture::OptionalImports;
 use crate::checker::patterns::is_within;
 use crate::checker::settings::CatalogRule;
-use crate::checker::violation::{ImportLink, Violation};
+use crate::checker::violation::Violation;
 use serde_json::{Value, json};
 use std::collections::{BTreeSet, HashSet};
 
@@ -26,14 +26,6 @@ pub fn check(rule: &CatalogRule, context: &GraphContext<'_>) -> Vec<Violation> {
                     {
                         continue;
                     }
-                    let chain = path
-                        .iter()
-                        .map(|edge| ImportLink {
-                            importer: edge.importer.clone(),
-                            imported: edge.imported.clone(),
-                            line: Some(edge.line),
-                        })
-                        .collect();
                     let finding = ImportFinding {
                         message: format!(
                             "{entry} eagerly loads {dependency} from optional extra {extra}"
@@ -45,7 +37,7 @@ pub fn check(rule: &CatalogRule, context: &GraphContext<'_>) -> Vec<Violation> {
                         hint: Some(format!(
                             "Move the eager re-export or defer {dependency} until the optional operation runs. If Ruff PLC0415 reports the import, see smelt explain architecture/eager-optional-import. Test {entry} without {extra} installed."
                         )),
-                        chain,
+                        chain: import_links(&path),
                         edge: Some(format!("{entry} -> {dependency}")),
                     };
                     found.push(import_violation(rule, context, path[0], finding));
