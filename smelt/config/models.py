@@ -1153,7 +1153,12 @@ class SmeltConfig(FrozenInputModel):
     def workspace_base(self) -> Self | None:
         if self._workspace_base is None:
             return None
-        return self._workspace_base.with_rule_layers(self.rule_layers)
+        base = self._workspace_base.model_copy(update={"project": self.project})
+        return base.with_rule_layers(self.rule_layers)
+
+    @property
+    def declared_workspace_base(self) -> Self | None:
+        return self._workspace_base
 
     def with_workspace_base(self, base: Self) -> Self:
         scoped = self.model_copy()

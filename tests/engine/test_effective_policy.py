@@ -66,6 +66,9 @@ def test_workspace_export_preserves_member_relative_roots(
     settings = _settings(root)
     policy = effective_policy(settings)
 
+    base = settings.config.workspace_base
+    assert base is not None
+    assert base.project == settings.config.project
     assert policy.config["project"] == yaml.safe_load("{" + project + "}")
     (root / "smelt.yml").write_text(policy.to_yaml(), encoding="utf-8")
     assert _settings(root).config.project == settings.config.project

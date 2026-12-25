@@ -1020,10 +1020,7 @@ def _root_enablements(
 
 def _workspace_base(loaded: LoadedConfig) -> LoadedConfig | None:
     base = loaded.config.workspace_base
-    if base is None:
-        return None
-    discovered = loaded.config.project
-    return replace(loaded, config=base.model_copy(update={"project": discovered}))
+    return replace(loaded, config=base) if base is not None else None
 
 
 def _suggestion(key: str, codes: dict[str, str]) -> str:

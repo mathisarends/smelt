@@ -55,7 +55,7 @@ class EffectivePolicy:
 
 def effective_policy(settings: RuleSettings) -> EffectivePolicy:
     config = settings.config
-    base = config.workspace_base
+    base = config.declared_workspace_base
     data = (base or config).model_dump(
         mode="json",
         by_alias=True,
