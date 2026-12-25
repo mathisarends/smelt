@@ -295,6 +295,11 @@ def _add_config(sub: _Subparsers) -> None:
     )
     mode = migrate.add_mutually_exclusive_group()
     mode.add_argument(
+        "--review-v5",
+        action="store_true",
+        help="preview binding rules and count findings that would start failing the default check",
+    )
+    mode.add_argument(
         "--review-v3",
         action="store_true",
         help="review v2 rule selections against the proposed v3 catalog without writing files",

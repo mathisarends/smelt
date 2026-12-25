@@ -29,6 +29,12 @@ project that uses them, check the following cases.
   into its sole forwarding method and preserve its async or generator behavior.
   Check for subclass overrides before removing the private method.
 
+### Added
+
+- Run `smelt config migrate --review-v5` on a version 3 or 4 project to
+  preview binding rules and list findings that would start failing the default
+  check. The preview leaves the project unchanged.
+
 ### Fixes
 
 - `dishka/redundant-provider` checks the project's constructor before

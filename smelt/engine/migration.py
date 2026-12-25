@@ -23,6 +23,7 @@ from smelt.rules.renames import (
     v2_rule_names,
 )
 
+from .layer_migration import migrate_architecture
 from .limit_migration import (
     configured_rules,
     migrate_limits,
@@ -37,6 +38,7 @@ from .policy_document import (
     child_mapping,
     load_policy,
     move_entry,
+    rule_maps,
     write_migration,
 )
 
@@ -124,6 +126,23 @@ def enable_rules(text: str, entries: Sequence[RuleEnablement]) -> Migration:
     return write_migration(yaml, root, original, notes=notes)
 
 
+def binding_policy(text: str, *, legacy_path: str | None = None) -> Migration:
+    yaml, root = load_policy(text)
+    original = OriginalPolicy(text, deepcopy(root), expand_merge_keys(root))
+    notes: list[str] = []
+    if root.get("version") in (3, 4):
+        root["version"] = 5
+    if legacy_path:
+        migrate_architecture(root, legacy_path)
+        if root.get("overrides"):
+            notes.append(
+                "Review overlapping overrides. The later entry now wins tied matches."
+            )
+    for location, rules in rule_maps(root):
+        _convert(rules, location, notes)
+    return write_migration(yaml, root, original, notes=notes)
+
+
 def _split_ignored_selectors(ignore: object) -> None:
     if not isinstance(ignore, list):
         return
@@ -138,6 +157,43 @@ def _split_ignored_selectors(ignore: object) -> None:
                 extra = deepcopy(entry)
                 extra["rule"] = new
                 ignore.insert(index + 1, extra)
+
+
+def _convert(rules: CommentedMap, location: str, notes: list[str]) -> None:
+    disabled = _level(rules.get("ALL")) == "off"
+    for selector, entry in list(rules.items()):
+        level = _level(entry)
+        if level is None:
+            continue
+        key = f"{location}.{selector}"
+        if level not in ("hint", "warning", "error", "on", "off"):
+            raise ConfigError([ConfigIssue(key, f"unknown rule setting {level!r}")])
+        if "/" not in selector.removesuffix("/") and level != "off":
+            if disabled or level == "on" or isinstance(entry, dict):
+                raise ConfigError(
+                    [
+                        ConfigIssue(
+                            key,
+                            "name the affected rules individually before migration. "
+                            "A family cap with ALL: off or a reason cannot be dropped safely.",
+                        )
+                    ]
+                )
+            del rules[selector]
+            notes.append(f"Removed the {level} cap on {key}. It enabled no rules.")
+            continue
+        state = "off" if level == "off" else "on"
+        if isinstance(entry, CommentedMap):
+            move_entry(entry, "severity", entry, new="state")
+            entry["state"] = state
+        elif entry != state:
+            rules[selector] = state
+        if level in ("hint", "warning"):
+            notes.append(f"Review {key}. Its {level} findings become binding.")
+
+
+def _level(value: object) -> object:
+    return value.get("severity") if isinstance(value, dict) else value
 
 
 def _drop_removed_rules(root: CommentedMap, notes: list[str]) -> None:

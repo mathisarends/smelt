@@ -962,3 +962,167 @@ rules:
         capsys.readouterr().err
     )
     assert path.read_text(encoding="utf-8") == source
+
+
+def _review_v5(root: Path) -> int:
+    return main(
+        ["config", "migrate", "--config", str(root / "smelt.yml"), "--review-v5"]
+    )
+
+
+def test_preview_follows_bases_and_counts_only_effective_findings(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "base.yml": (
+                "rules:\n"
+                "  complexity/excess-positional-parameters: {severity: hint, max: 1}\n"
+                "  modeling/anonymous-dict-return: off\n"
+            ),
+            "smelt.yml": (
+                "version: 4\nextends: base.yml\n"
+                "project: {root_packages: [app]}\n"
+                "rules:\n"
+                "  modeling/anonymous-dict-return: {min_keys: 2}\n"
+                "  complexity/excess-positional-parameters: {max: 2}\n"
+                "overrides:\n"
+                "  internal:\n"
+                "    match: app.internal\n"
+                "    rules: {complexity/excess-positional-parameters: error}\n"
+            ),
+            "app/__init__.py": "",
+            "app/public.py": (
+                "def save(a, b, c): return {'name': a, 'value': b}\n"
+                "def read(a, b): return b\n"
+            ),
+            "app/internal/__init__.py": "def save(a, b, c): return a\n",
+        },
+    )
+    before = {p: p.read_bytes() for p in root.glob("*.yml")}
+    assert _review_v5(root) == 1
+    report = capsys.readouterr().out
+    assert "1 hint  complexity/excess-positional-parameters" in report
+    assert "app/public.py" in report
+    assert "app/internal/__init__.py" not in report
+    assert "base.yml" in report
+    assert "state: on, max: 1" in report
+    assert "version: 5" in report
+    assert before == {p: p.read_bytes() for p in root.glob("*.yml")}
+
+
+def test_preview_resolves_catalog_defaults_and_member_decisions(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": (
+                "version: 4\nproject: {workspace: uv, source_roots: [src]}\n"
+                "rules: {modeling/anonymous-dict-return: on}\n"
+            ),
+            "pyproject.toml": '[tool.uv.workspace]\nmembers = ["libs/*"]\n',
+            "libs/core/pyproject.toml": '[project]\nname = "core"\n',
+            "libs/client/pyproject.toml": '[project]\nname = "client"\n',
+            "libs/core/src/core/__init__.py": "def one(): return {'a': 1, 'b': 2, 'c': 3}\n",
+            "libs/client/src/client/__init__.py": "def two(): return {'a': 1, 'b': 2, 'c': 3}\n",
+            "libs/client/smelt.yml": (
+                "rules: {modeling/anonymous-dict-return: {severity: off, reason: External format.}}\n"
+            ),
+        },
+    )
+    assert _review_v5(root) == 1
+    report = capsys.readouterr().out
+    assert "1 hint  modeling/anonymous-dict-return" in report
+    assert "libs/core/src/core/__init__.py" in report
+    assert "libs/client/src/client/__init__.py" not in report
+    assert "state: off, reason: External format." in report
+
+
+def test_preview_preserves_named_choices_and_drops_caps_without_enabling_families(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": (
+                "version: 3\nproject: {root_packages: [app]}\n"
+                "rules:\n  complexity: warning\n"
+                "  complexity/excess-positional-parameters: error  # keep\n"
+                "  tests: off\n"
+            ),
+            "app/__init__.py": "",
+        },
+    )
+    assert _review_v5(root) == 0
+    report = capsys.readouterr().out
+    assert "+ complexity/excess-positional-parameters: on # keep" in " ".join(
+        report.split()
+    )
+    assert "+  complexity: on" not in report
+    assert "-  complexity: warning" in report
+
+
+def test_ambiguous_cap_cannot_override_a_wider_disable_silently(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": (
+                "version: 4\nproject: {root_packages: [app]}\n"
+                "rules: {ALL: off, complexity: warning, complexity/excess-positional-parameters: error}\n"
+            ),
+            "app/__init__.py": "",
+        },
+    )
+    assert _review_v5(root) == 2
+    assert "ALL: off" in capsys.readouterr().err
+
+
+def test_preview_converts_inherited_paths_and_optional_imports(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": (
+                "version: 3\nextends: base.yml\nproject: {root_packages: [app]}\n"
+                "architecture:\n  optional_import_entries: [app]\n"
+            ),
+            "base.yml": (
+                "architecture:\n  layers:\n    api: {path: api}\n"
+                "  optional_imports:\n    web: {entries: [app.api], imports: [fastapi]}\n"
+            ),
+            "app/__init__.py": "",
+            "app/api.py": "import fastapi\n",
+        },
+    )
+    assert _review_v5(root) in (0, 1)
+    report = capsys.readouterr().out
+    assert "root_path: api" in report
+    assert "add_entries: [app.api]" in report
+    assert "default_entries: [app]" in report
+
+
+def test_preview_reports_configuration_diagnostics_and_list_overrides(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": (
+                "version: 4\nproject: {root_packages: [app]}\n"
+                "architecture:\n  importers:\n    nonexistentdependency: {only: [app]}\n"
+                "overrides:\n  - match: app\n    rules:\n"
+                "      complexity/excess-positional-parameters: {severity: warning, max: 1}\n"
+            ),
+            "app/__init__.py": "def save(a, b): return a\n",
+        },
+    )
+    assert _review_v5(root) == 1
+    report = capsys.readouterr().out
+    assert "configuration  architecture.importers.nonexistentdependency" in report
+    assert "state: on, max: 1" in report
+    assert "2 findings would start failing" in report
