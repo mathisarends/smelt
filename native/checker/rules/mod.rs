@@ -56,6 +56,7 @@ mod type_aliases;
 mod type_dispatch;
 mod unpacking;
 
+use super::analysis::bindings::FileBindings;
 use super::analysis::python_target::PythonTargets;
 use super::contracts::Contracts;
 use super::files::SourceFile;
@@ -295,6 +296,7 @@ pub struct RuleInput<'a> {
     pub rule: &'a CatalogRule,
     pub source: &'a SourceFile,
     pub parsed: &'a ParsedSource,
+    pub bindings: &'a FileBindings<'a>,
     pub contracts: &'a Contracts<'a>,
     pub targets: &'a PythonTargets,
     pub roots: &'a [String],
@@ -343,16 +345,17 @@ impl RuleInput<'_> {
     }
 }
 
-pub fn check(
-    rule: &CatalogRule,
-    source: &SourceFile,
-    parsed: &ParsedSource,
-    project: Project<'_>,
+pub fn check<'a>(
+    rule: &'a CatalogRule,
+    source: &'a SourceFile,
+    bindings: &'a FileBindings<'a>,
+    project: Project<'a>,
 ) -> Vec<Violation> {
     let input = RuleInput {
         rule,
         source,
-        parsed,
+        parsed: bindings.parsed,
+        bindings,
         contracts: project.contracts,
         targets: project.targets,
         roots: project.roots,

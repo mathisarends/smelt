@@ -822,3 +822,42 @@ def test_check():
     found = violations(root, CheckOptions(select=("tests/missing-outcome-check",)))
     assert len(found) == int(flagged)
     assert all("may swallow" in (item.hint or "") for item in found)
+
+
+@pytest.mark.parametrize(
+    "decorator",
+    [
+        pytest.param("contextmanager", id="alias"),
+        pytest.param("\uff43ontextmanager", id="normalized-identifier"),
+    ],
+)
+def test_context_class_and_aliased_decorator_in_separate_modules(
+    tmp_path: Path,
+    decorator: str,
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
+            "app/__init__.py": (
+                "class Hub:\n"
+                "    def __enter__(self): return self\n"
+                "    def __exit__(self, *exc): return False\n"
+            ),
+            "app/tasks.py": (
+                f"from contextlib import {decorator} as managed\n"
+                "@managed\ndef task():\n    yield\n"
+            ),
+            "tests/test_session.py": (
+                "import asyncio\n"
+                "from app import Hub\n"
+                "from app.tasks import task\n"
+                "def test_check():\n"
+                "    async def scenario():\n"
+                "        with Hub() as hub, task():\n"
+                "            assert isinstance(hub, Hub)\n"
+                "    asyncio.run(scenario())\n"
+            ),
+        },
+    )
+    assert violations(root, CheckOptions(select=("tests/missing-outcome-check",))) == []

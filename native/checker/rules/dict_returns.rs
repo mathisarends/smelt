@@ -1,6 +1,6 @@
 //! modeling/anonymous-dict-return reviews return literals whose string keys spell out a record.
 use super::{Finding, RuleInput, tuples};
-use crate::checker::analysis::bindings::{qualified_name, root_name, unshadowed_bindings};
+use crate::checker::analysis::bindings::{qualified_name, root_name};
 use crate::checker::analysis::dictionaries::{assignment, plain_mapping, string_keys};
 use crate::checker::violation::Violation;
 use ruff_python_ast::visitor::{self, Visitor};
@@ -26,7 +26,7 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
         DEFAULT_MIN_KEYS,
     );
     let tree = input.parsed.module();
-    let bindings = unshadowed_bindings(&input.parsed.text.text, tree, &["dict", "str"]);
+    let bindings = input.bindings.unshadowed(&["dict", "str"]);
     let mut returns = Returns {
         bindings: &bindings,
         eligible: false,

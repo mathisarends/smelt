@@ -25,6 +25,7 @@ pub(crate) mod vfs;
 pub(crate) mod violation;
 
 use analysis::architecture::{ArchitectureModel, Scope};
+use analysis::bindings::FileBindings;
 use analysis::facade_usage::FacadeUsage;
 use analysis::imports::{ImportIndex, TestImports};
 pub(crate) use analysis::installed::{await_search_path, search_path_unanswered};
@@ -1466,6 +1467,7 @@ struct Analysis<'a> {
 impl Analysis<'_> {
     fn file(&self, source: &SourceFile, parsed: &ParsedSource) -> Vec<Violation> {
         let mut found = Vec::new();
+        let bindings = FileBindings::new(parsed);
         for rule in self.active {
             if self.settings.enabled(
                 rule,
@@ -1474,7 +1476,7 @@ impl Analysis<'_> {
                 &source.path,
                 self.selected,
             ) {
-                found.extend(rules::check(rule, source, parsed, self.project));
+                found.extend(rules::check(rule, source, &bindings, self.project));
             }
         }
         found
@@ -1488,6 +1490,7 @@ impl Analysis<'_> {
         parsed: &ParsedSource,
     ) -> Vec<Violation> {
         let mut found = Vec::new();
+        let bindings = FileBindings::new(parsed);
         for rule in rules {
             if !self
                 .settings
@@ -1495,7 +1498,7 @@ impl Analysis<'_> {
             {
                 continue;
             }
-            for mut violation in rules::check(rule, test, parsed, self.project) {
+            for mut violation in rules::check(rule, test, &bindings, self.project) {
                 violation.source_module = None;
                 found.push(violation);
             }

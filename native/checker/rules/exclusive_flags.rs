@@ -1,6 +1,6 @@
 //! A literal rejection of one combination, independent of the flags' names.
 use super::{Finding, RuleInput};
-use crate::checker::analysis::bindings::{BindingCounts, qualified_name, unshadowed_bindings};
+use crate::checker::analysis::bindings::{BindingCounts, qualified_name};
 use crate::checker::analysis::nodes::walk_statements;
 use crate::checker::violation::Violation;
 use ruff_python_ast::{BoolOp, Expr, Stmt};
@@ -31,7 +31,7 @@ fn rejected_pair(statement: &Stmt) -> Option<(&str, &str)> {
 
 pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
     let module = input.parsed.module();
-    let bindings = unshadowed_bindings(&input.parsed.text.text, module, &["bool"]);
+    let bindings = input.bindings.unshadowed(&["bool"]);
     let mut found = Vec::new();
     for statement in walk_statements(module) {
         let Stmt::FunctionDef(function) = statement else {

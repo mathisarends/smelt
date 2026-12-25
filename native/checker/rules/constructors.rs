@@ -1,6 +1,6 @@
 //! complexity/excess-constructor-decisions: `complexity/excess-constructor-decisions`.
 use super::{Finding, RuleInput};
-use crate::checker::analysis::bindings::{qualified_name, unshadowed_bindings};
+use crate::checker::analysis::bindings::qualified_name;
 use crate::checker::analysis::dump::{dump_elif, dump_expr, dump_stmt, sha256_hex};
 use crate::checker::analysis::nodes::all_classes;
 use crate::checker::patterns::is_within;
@@ -93,7 +93,7 @@ pub fn check_parameters(input: &RuleInput<'_>) -> Vec<Violation> {
         DEFAULT_PARAMETER_LIMIT,
     );
     let tree = input.parsed.module();
-    let bindings = unshadowed_bindings(&input.parsed.text.text, tree, &["object"]);
+    let bindings = input.bindings.unshadowed(&["object"]);
     let mut found = Vec::new();
     for owner in all_classes(tree) {
         let external_base = owner.bases().iter().any(|base| {

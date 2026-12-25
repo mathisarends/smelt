@@ -761,3 +761,50 @@ def test_local_suggestion_never_shadows_a_read_or_binding(
     assert finding.expected["suggested_variable"] is None
     assert finding.hint is not None
     assert "value = await" not in finding.hint
+
+
+def test_synchronous_calls_distinguish_shadowed_reductions_and_local_names(
+    tmp_path: Path,
+) -> None:
+    source = """\
+from builtins import sum
+from app.stats import max
+
+def send(items):
+    consume(top=max(x for x in items))
+    consume(total=sum(total(x) for x in items))
+    consume(labels=[x.label for x in items])
+"""
+    found = violations(_project(tmp_path, source), SELECT)
+    assert [
+        (item.expected["argument"], item.expected["suggested_variable"])
+        for item in found
+        if item.expected
+    ] == [("total", None), ("labels", "labels")]
+
+
+def test_combined_rules_resolve_builtins_per_file(tmp_path: Path) -> None:
+    source = """\
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Snapshot:
+    values: list[int]
+
+def send(items):
+    consume(total=sum(x for x in items))
+"""
+    root = _project(tmp_path, source)
+    write_project(
+        root,
+        {
+            "app/shadow.py": "from .tools import list, sum\n" + source,
+            "app/unknown.py": "from helpers import *\n" + source,
+        },
+    )
+    mutable = "modeling/mutable-field-in-frozen-dataclass"
+    found = violations(root, CheckOptions(select=(*SELECT.select, mutable)))
+    assert sorted((item.path, item.code) for item in found) == [
+        ("app/mapping.py", "complexity/inline-call-argument"),
+        ("app/mapping.py", mutable),
+    ]

@@ -1,7 +1,5 @@
 //! Statically visible project context managers that propagate assertion failures.
-use crate::checker::analysis::bindings::{
-    BindingCounts, Coverage, qualified_name, unshadowed_bindings,
-};
+use crate::checker::analysis::bindings::{BindingCounts, FileBindings, qualified_name};
 use crate::checker::analysis::walk::{TreeNode, nodes_below};
 use crate::checker::source::ParsedSource;
 use ruff_python_ast::{Expr, Stmt, StmtClassDef, StmtFunctionDef};
@@ -29,37 +27,41 @@ impl Contexts {
             return;
         }
         let tree = parsed.module();
-        let counts = BindingCounts::new(tree, Coverage::Full);
-        if counts.get("*") > 0 {
-            return;
-        }
-        let bindings = unshadowed_bindings(text, tree, &[]);
+        let bindings = FileBindings::new(parsed);
+        let unique =
+            |name: &str| bindings.counts().get("*") == 0 && bindings.counts().get(name) == 1;
         for stmt in &tree.body {
             match stmt {
                 Stmt::ClassDef(class)
-                    if class.decorator_list.is_empty()
-                        && counts.get(class.name.as_str()) == 1
-                        && class.keywords().is_empty() =>
+                    if class.decorator_list.is_empty() && class.keywords().is_empty() =>
                 {
+                    let sync = propagating_exit(class, "__exit__", false);
+                    let asynchronous = propagating_exit(class, "__aexit__", true);
+                    if !(sync || asynchronous) || !unique(class.name.as_str()) {
+                        continue;
+                    }
                     let name = format!("{module}.{}", class.name);
-                    if propagating_exit(class, "__exit__", false) {
+                    if sync {
                         self.sync.insert(name.clone());
                     }
-                    if propagating_exit(class, "__aexit__", true) {
+                    if asynchronous {
                         self.asynchronous.insert(name);
                     }
                 }
-                Stmt::FunctionDef(function) if counts.get(function.name.as_str()) == 1 => {
+                Stmt::FunctionDef(function) => {
                     let [decorator] = function.decorator_list.as_slice() else {
                         continue;
                     };
-                    let kind = qualified_name(&decorator.expression, &bindings);
+                    if !matches!(decorator.expression, Expr::Name(_) | Expr::Attribute(_)) {
+                        continue;
+                    }
+                    let kind = qualified_name(&decorator.expression, bindings.imports());
                     let target = match (function.is_async, kind.as_deref()) {
                         (true, Some("contextlib.asynccontextmanager")) => &mut self.asynchronous,
                         (false, Some("contextlib.contextmanager")) => &mut self.sync,
                         _ => continue,
                     };
-                    if propagating_generator(function) {
+                    if unique(function.name.as_str()) && propagating_generator(function) {
                         target.insert(format!("{module}.{}", function.name));
                     }
                 }

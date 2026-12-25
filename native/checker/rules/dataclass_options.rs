@@ -1,6 +1,6 @@
 //! modeling/missing-dataclass-option: `modeling/missing-dataclass-option`.
 use super::{Finding, RuleInput, frozen_collections::mutable_collection};
-use crate::checker::analysis::bindings::{dotted_tail, unshadowed_bindings};
+use crate::checker::analysis::bindings::dotted_tail;
 use crate::checker::analysis::edits::fix;
 use crate::checker::analysis::nodes::walk_statements;
 use crate::checker::violation::Violation;
@@ -275,11 +275,7 @@ fn conflict(input: &RuleInput<'_>, owner: &StmtClassDef, missing: &[&str]) -> Op
         return None;
     }
     let module = input.parsed.module();
-    let bindings = unshadowed_bindings(
-        &input.parsed.text.text,
-        module,
-        &["dict", "list", "set", "vars"],
-    );
+    let bindings = input.bindings.unshadowed(&["dict", "list", "set", "vars"]);
     if frozen {
         for statement in &owner.body {
             if let Stmt::AnnAssign(field) = statement

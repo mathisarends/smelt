@@ -1,8 +1,6 @@
 //! modeling/parallel-record-fields: `modeling/parallel-record-fields`.
 use super::{Finding, RuleInput};
-use crate::checker::analysis::bindings::{
-    BindingCounts, annotation_name, qualified_name, unshadowed_bindings,
-};
+use crate::checker::analysis::bindings::{BindingCounts, annotation_name, qualified_name};
 use crate::checker::analysis::nodes::walk_statements;
 use crate::checker::violation::Violation;
 use ruff_python_ast::visitor::{self, Visitor};
@@ -30,8 +28,7 @@ type Bindings = HashMap<String, String>;
 
 pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
     let module = input.parsed.module();
-    let source = input.parsed.text.text.as_str();
-    let bindings = unshadowed_bindings(source, module, &["zip", "list", "tuple"]);
+    let bindings = input.bindings.unshadowed(&["zip", "list", "tuple"]);
     let mut found = Vec::new();
     for statement in walk_statements(module) {
         let Stmt::ClassDef(owner) = statement else {

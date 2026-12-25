@@ -1,6 +1,6 @@
 //! modeling/mutable-field-in-frozen-dataclass: `modeling/mutable-field-in-frozen-dataclass`.
 use super::{Finding, RuleInput};
-use crate::checker::analysis::bindings::{qualified_name, unshadowed_bindings};
+use crate::checker::analysis::bindings::qualified_name;
 use crate::checker::analysis::nodes::{all_classes, parse_eval, subscript_parts};
 use crate::checker::violation::Violation;
 use ruff_python_ast::{Expr, Operator, Stmt, StmtClassDef};
@@ -65,7 +65,7 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
     if classes.iter().all(|owner| owner.decorator_list.is_empty()) {
         return Vec::new();
     }
-    let bindings = unshadowed_bindings(&input.parsed.text.text, module, &["dict", "list", "set"]);
+    let bindings = input.bindings.unshadowed(&["dict", "list", "set"]);
     let mut found = Vec::new();
     for owner in classes {
         if !is_frozen(owner, &bindings) {

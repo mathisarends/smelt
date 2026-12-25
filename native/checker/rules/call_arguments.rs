@@ -1,12 +1,12 @@
 //! Syntax checks for expressions passed directly to calls.
 use super::{Finding, RuleInput};
-use crate::checker::analysis::bindings::{BindingCounts, Coverage, unshadowed_bindings};
 use crate::checker::analysis::unparse::unparse;
 use crate::checker::violation::Violation;
 use ruff_python_ast::visitor::{self, Visitor};
 use ruff_python_ast::{Expr, ExprCall, Stmt};
 use ruff_text_size::Ranged;
 use serde_json::json;
+use std::cell::LazyCell;
 use std::collections::HashSet;
 
 const AGGREGATES: [&str; 6] = ["all", "any", "max", "min", "sorted", "sum"];
@@ -16,31 +16,25 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
     let module = input.parsed.module();
     let source = input.parsed.text.text.as_str();
     let mut found = Vec::new();
-    let mut awaited = AwaitedArguments {
-        conditional: false,
-        reads: HashSet::new(),
-        found: Vec::new(),
-    };
-    awaited.visit_body(&module.body);
-
-    let bindings = unshadowed_bindings(source, module, &AGGREGATES);
-    let aggregates = AGGREGATES
-        .into_iter()
-        .filter(|name| bindings.get(*name).map(String::as_str) == Some(&format!("builtins.{name}")))
-        .collect();
+    let mut awaited = AwaitedArguments::default();
+    if source.contains("await") {
+        awaited.visit_body(&module.body);
+    }
     let mut arguments = NamedValueArguments {
         source,
-        aggregates: &aggregates,
         found: Vec::new(),
     };
     arguments.visit_body(&module.body);
-    if awaited.found.is_empty() && arguments.found.is_empty() {
-        return found;
-    }
-    let bindings = BindingCounts::new(module, Coverage::Full);
+    // Only a keyword finding needs a safe local name.
+    let reads = LazyCell::new(|| {
+        let mut names = UsedNames::default();
+        names.visit_body(&module.body);
+        names.0
+    });
     let suggestion = |keyword: Option<&str>| {
-        keyword.is_some_and(|name| bindings.get(name) == 0 && !awaited.reads.contains(name))
+        keyword.is_some_and(|name| input.bindings.counts().get(name) == 0 && !reads.contains(name))
     };
+    let bindings = LazyCell::new(|| input.bindings.unshadowed(&AGGREGATES));
     for argument in awaited.found {
         found.push(awaited_finding(
             input,
@@ -49,6 +43,14 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
         ));
     }
     for argument in arguments.found {
+        if let Some(name) = aggregate_name(argument.expression)
+            && bindings
+                .get(name)
+                .and_then(|target| target.strip_prefix("builtins."))
+                != Some(name)
+        {
+            continue;
+        }
         found.push(if argument.expression.is_if_expr() {
             conditional_finding(input, &argument, suggestion(argument.keyword))
         } else {
@@ -275,8 +277,20 @@ fn is_conditional_scope(expression: &Expr) -> bool {
     )
 }
 
+#[derive(Default)]
+struct UsedNames<'a>(HashSet<&'a str>);
+
+impl<'a> Visitor<'a> for UsedNames<'a> {
+    fn visit_expr(&mut self, expression: &'a Expr) {
+        if let Expr::Name(name) = expression {
+            self.0.insert(name.id.as_str());
+        }
+        visitor::walk_expr(self, expression);
+    }
+}
+
+#[derive(Default)]
 struct AwaitedArguments<'a> {
-    reads: HashSet<&'a str>,
     conditional: bool,
     found: Vec<Argument<'a>>,
 }
@@ -297,9 +311,6 @@ impl<'a> Visitor<'a> for AwaitedArguments<'a> {
     }
 
     fn visit_expr(&mut self, expression: &'a Expr) {
-        if let Expr::Name(name) = expression {
-            self.reads.insert(name.id.as_str());
-        }
         if let Expr::Call(call) = expression
             && !self.conditional
         {
@@ -333,7 +344,6 @@ impl<'a> Visitor<'a> for AwaitedArguments<'a> {
 
 struct NamedValueArguments<'a, 'b> {
     source: &'b str,
-    aggregates: &'b HashSet<&'b str>,
     found: Vec<Argument<'a>>,
 }
 
@@ -358,7 +368,7 @@ impl NamedValueArguments<'_, '_> {
         let Expr::Name(function) = call.func.as_ref() else {
             return false;
         };
-        if !self.aggregates.contains(function.id.as_str()) {
+        if !AGGREGATES.contains(&function.id.as_str()) {
             return false;
         }
         let Some(Expr::Generator(generator)) = call.arguments.args.first() else {

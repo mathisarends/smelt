@@ -1,12 +1,14 @@
 //! File-wide name binding counts, as the syntax analyses use them.
 use super::namespace::{namespace_of, resolve_relative};
 use super::nodes::{parse_eval, walk_statements};
+use crate::checker::source::ParsedSource;
 use ruff_python_ast::visitor::{self, Visitor};
 use ruff_python_ast::{
     ExceptHandler, Expr, ExprContext, ModModule, Parameter, Pattern, Stmt, StmtClassDef, TypeParam,
 };
 use std::borrow::Borrow;
-use std::collections::{HashMap, HashSet};
+use std::cell::OnceCell;
+use std::collections::HashMap;
 use std::hash::Hash;
 
 const TYPING_MODULES: [&str; 2] = ["typing", "typing_extensions"];
@@ -287,6 +289,39 @@ where
     }
 }
 
+/// File rules share one analysis of the current module. Only the set of
+/// requested builtins varies by rule. Drop the facts when the file is done.
+pub struct FileBindings<'a> {
+    pub parsed: &'a ParsedSource,
+    counts: OnceCell<BindingCounts<'a>>,
+    imports: OnceCell<HashMap<String, String>>,
+}
+
+impl<'a> FileBindings<'a> {
+    pub fn new(parsed: &'a ParsedSource) -> Self {
+        Self {
+            parsed,
+            counts: OnceCell::new(),
+            imports: OnceCell::new(),
+        }
+    }
+
+    pub fn counts(&self) -> &BindingCounts<'a> {
+        self.counts
+            .get_or_init(|| BindingCounts::new(self.parsed.module(), Coverage::Full))
+    }
+
+    pub fn imports(&self) -> &HashMap<String, String> {
+        self.imports.get_or_init(|| {
+            unshadowed_imports(&self.parsed.text.text, self.parsed.module(), self.counts())
+        })
+    }
+
+    pub fn unshadowed(&self, builtins: &[&str]) -> HashMap<String, String> {
+        with_builtins(self.imports().clone(), self.counts(), builtins)
+    }
+}
+
 /// Module imports and requested builtins, skipping any name bound again in the file.
 ///
 /// Wildcard imports are unknown; relative imports and re-exports are not resolved.
@@ -296,28 +331,42 @@ pub fn unshadowed_bindings(
     builtin_names: &[&str],
 ) -> HashMap<String, String> {
     let counts = BindingCounts::new(module, Coverage::Full);
+    let imports = unshadowed_imports(source, module, &counts);
+    with_builtins(imports, &counts, builtin_names)
+}
+
+fn unshadowed_imports(
+    source: &str,
+    module: &ModModule,
+    counts: &BindingCounts<'_>,
+) -> HashMap<String, String> {
     if counts.get("*") > 0 {
         return HashMap::new();
     }
-    let imported = namespace_of(source, module, "", false).imported;
-    let mut relative = HashSet::new();
+    let mut imported = namespace_of(source, module, "", false).imported;
+    imported.retain(|name, _| counts.get(name) == 1);
     for statement in walk_statements(module) {
         if let Stmt::ImportFrom(node) = statement
             && node.level > 0
         {
             for alias in &node.names {
-                relative.insert(alias.asname.as_ref().unwrap_or(&alias.name).as_str());
+                imported.remove(alias.asname.as_ref().unwrap_or(&alias.name).as_str());
             }
         }
     }
-    let mut bindings: HashMap<String, String> = builtin_names
-        .iter()
-        .filter(|name| counts.get(name) == 0)
-        .map(|name| ((*name).to_owned(), format!("builtins.{name}")))
-        .collect();
-    for (name, target) in imported {
-        if counts.get(&name) == 1 && !relative.contains(name.as_str()) {
-            bindings.insert(name, target);
+    imported
+}
+
+fn with_builtins(
+    mut bindings: HashMap<String, String>,
+    counts: &BindingCounts<'_>,
+    builtins: &[&str],
+) -> HashMap<String, String> {
+    if counts.get("*") == 0 {
+        for &name in builtins {
+            if counts.get(name) == 0 {
+                bindings.insert(name.to_owned(), format!("builtins.{name}"));
+            }
         }
     }
     bindings
