@@ -86,6 +86,21 @@ def test_nontrivial_or_uncertain_factories_are_preserved(
     assert violations(_project(tmp_path, source), OPTIONS) == []
 
 
+@pytest.mark.parametrize("decorator", ["@provide", "@provide(scope=Scope.APP)"])
+def test_factory_without_dependencies_forwards_nothing(
+    tmp_path: Path, decorator: str
+) -> None:
+    source = (
+        "from dishka import Provider, Scope, provide\n"
+        "class RedisProvider(Provider):\n"
+        "    scope = Scope.APP\n"
+        f"    {decorator}\n"
+        "    def settings(self) -> RedisSettings:\n"
+        "        return RedisSettings()\n"
+    )
+    assert violations(_project(tmp_path, source), OPTIONS) == []
+
+
 def test_aliases_and_opt_in_off_and_suppressions(tmp_path: Path) -> None:
     source = (
         SOURCE.replace(

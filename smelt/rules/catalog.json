@@ -1023,7 +1023,7 @@
       "overrides"
     ],
     "before_edit": false,
-    "instruction": "Register a Dishka constructor directly instead of a provider method that only forwards to it",
+    "instruction": "Register a Dishka constructor directly instead of a provider method that only forwards its dependencies to it",
     "activation": null,
     "integration": "dishka",
     "import_roots": [

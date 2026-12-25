@@ -448,6 +448,12 @@ extends: [team.base.yml]
 - `fastapi/redundant-router-name` recommends an alias at the import, such as
   `from .pages import router as pages_router`, where a module needs several
   routers. Its page advised against the aliases that the rule accepts.
+- `dishka/redundant-provider` no longer reports a provider method without
+  dependencies, such as `return RedisSettings()`. The suggested
+  `provide(RedisSettings)` fails, because Dishka requests every annotated
+  constructor parameter from the container, even one with a default. Remove the
+  suppressions and `off` entries that this finding needed;
+  `meta/unused-suppression` reports the comments.
 
 ## [0.34.0] - 2026-12-23
 
