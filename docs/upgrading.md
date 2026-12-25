@@ -9,10 +9,21 @@ upgrading their YAML. The editor schema now lives at
 keep working. If your editor tracks `main`, run `smelt policy sync` for a
 managed project or update the path in the schema line of `smelt.yml`.
 
-## Upgrade directly from 0.34 to 0.36
+## Upgrade from 0.36 to 0.37
+
+Update the CLI, hooks and CI pins together before running `smelt policy sync`.
+Smelt 0.36.0 cannot read the new `wiring` exemption in the shared policy.
+Keep YAML version 5. Projects using their own policy can skip the sync.
+
+Run `smelt verify` and review any unused exceptions. Remove obsolete
+`# noqa: PERF401` comments and redundant Smelt ignores for route parameters,
+wiring modules and shared packages. If you installed the project skill,
+back up local edits before running `smelt skill install --force`.
+
+## Upgrade directly from 0.34 to 0.37
 
 Projects that used House Policy need the new base **before** migrating their
-YAML. Use Smelt 0.36.0 for these steps. Projects without House Policy can
+YAML. Use Smelt 0.37.0 for these steps. Projects without House Policy can
 skip to [the YAML migration](#upgrade-to-yaml-version-5).
 
 1. For a package base, replace `pkg:house_policy/base.yml` in `extends` with
@@ -43,21 +54,21 @@ An enabled rule is binding. A check returns `0` when clean, `1` for any
 reported finding and `2` when Smelt cannot complete the check. Fix the
 findings before switching the check in CI.
 
-1. For House Policy, follow the [direct upgrade](#upgrade-directly-from-034-to-036).
+1. For House Policy, follow the [direct upgrade](#upgrade-directly-from-034-to-037).
    Include local base files, workspace members and the current managed
    policy in the migration. If projects share a local base, preview every
    project before writing the first one.
 2. On YAML version 3 or 4, preview the change without updating your project pin.
 
    ```console
-   uvx --from smelt-cli==0.36.0 smelt config migrate --review-v5
+   uvx --from smelt-cli==0.37.0 smelt config migrate --review-v5
    ```
 
    The preview lists findings that would newly fail the old default check,
    grouped by rule and path. It returns `1` if there are any, `0` if
    there are none and `2` for invalid input. If you already enforced warnings
    in CI, some of these findings were already blocking there.
-3. Use Smelt 0.36.0 for the remaining commands. Run `smelt config migrate`
+3. Use Smelt 0.37.0 for the remaining commands. Run `smelt config migrate`
    to inspect the diff. For version 2 first
    resolve the decisions reported by `smelt config migrate --review-v3`.
    Use `smelt config migrate --write` to update all the files together.
@@ -118,7 +129,7 @@ The older upgrade notes below describe their respective releases.
 workflow `style.yml` are gone. The changelog has the
 [migration steps](../CHANGELOG.md#move-from-house-policy-to-smelt-policy), with
 the configuration before and after. If you skip 0.35, use the
-[direct upgrade](#upgrade-directly-from-034-to-036) instead.
+[direct upgrade](#upgrade-directly-from-034-to-037) instead.
 
 **Breaking change.** `pydantic/discriminator-name-convention` is now
 `modeling/discriminator-name-convention`, and it also checks top-level aliases of
@@ -299,7 +310,7 @@ Since 0.25.0, Smelt no longer reads version 2 of `smelt.yml`. Convert it in
 the same change that raises the version. You can come directly from any release
 that uses version 2; the migration also knows the rule names they had.
 
-1. Install 0.36.0 locally, for example with `uv tool install smelt-cli==0.36.0`.
+1. Install 0.37.0 locally, for example with `uv tool install smelt-cli==0.37.0`.
    The converter now continues through [version 5](#upgrade-to-yaml-version-5)
    in the same run.
 2. Run `smelt config migrate --review-v3` on the v2 project. If it stops at
@@ -320,7 +331,7 @@ that uses version 2; the migration also knows the rule names they had.
    remaining inline exceptions. The [catalog mapping](proposals/rule-catalog.md)
    lists every former name. Then run `smelt config show --sources` and a full
    `smelt check`.
-5. Update your [hook and CI pins](integrations.md) to 0.36.0 and refresh the
+5. Update your [hook and CI pins](integrations.md) to 0.37.0 and refresh the
    bundled agent reference with `smelt skill install --force`. Scripts that
    read JSON reports need the [new field names](#use-full-rule-names).
 
@@ -386,7 +397,7 @@ Python code can no longer import `Rule`, `calls` or `references` from
 
 Smelt 0.35 removes `layout/missing-interface-docstring` without a
 replacement. For House Policy copies, follow the
-[direct upgrade](#upgrade-directly-from-034-to-036) first. Use
+[direct upgrade](#upgrade-directly-from-034-to-037) first. Use
 `smelt config migrate --write` to remove it from `rules` and `ignore`, even
 when the rule was off. Run
 `smelt check --select meta/unused-suppression --fix` to delete the rule from

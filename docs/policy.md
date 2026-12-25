@@ -113,7 +113,7 @@ Pydantic. To keep both tools outside the application lockfile, use the same
 pinned command in CI and in a local hook. Run it at the project root.
 
 ```console
-uvx --from "smelt-cli[policy]==0.36.0" --with "ruff==0.17.8" smelt verify
+uvx --from "smelt-cli[policy]==0.37.0" --with "ruff==0.17.8" smelt verify
 ```
 
 For the hook above, replace its `entry` with that command. Keep
