@@ -258,6 +258,41 @@ report it. `idioms/forbidden-broad-suppress` does.
 
 ## Ruff settings
 
+### Declaring Ruff options in YAML
+
+A project can keep Ruff options in a top-level `ruff` mapping in `smelt.yml`
+or a local base. Use the same keys as in a standalone `ruff.toml`, without
+the `tool.ruff` prefix. For example, a team base can set these options:
+
+```yaml
+ruff:
+  line-length: 88
+  lint:
+    select: [E, F, BLE]
+  format:
+    quote-style: double
+```
+
+In the project, inherit those settings and add a local check:
+
+```yaml
+version: 5
+extends: [team.yml]
+project: {root_packages: [app]}
+ruff:
+  lint:
+    extend-select: [T20]
+```
+
+Run `smelt config show --format ruff` to print the resulting TOML without
+writing files. Use `smelt config show --sources` to trace individual settings.
+Mappings merge by key and lists replace inherited lists. Paths are relative
+to the project root. Ruff resolves any native `extend` in the TOML and
+validates its own option names and rule selectors. `smelt check` stays
+independent of Ruff.
+
+### Shared defaults
+
 [ruff.toml](../smelt/policy/ruff.toml) requires Ruff 0.16.0 or newer. Earlier
 versions can report `BLE001` even when a handler logs `exc_info=True`.
 Use the locked Ruff in local hooks and CI. If a separate ruff-pre-commit hook

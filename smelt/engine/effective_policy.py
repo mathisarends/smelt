@@ -63,6 +63,8 @@ def effective_policy(settings: RuleSettings) -> EffectivePolicy:
         exclude_none=base is not None,
         exclude_unset=base is not None,
     )
+    if not data.get("ruff"):
+        data.pop("ruff", None)
     data["rules"], sources = _effective_rules(settings, data.get("rules", {}))
     ordered = {name: data[name] for name in type(config).model_fields if name in data}
     return EffectivePolicy(

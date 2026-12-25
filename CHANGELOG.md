@@ -7,6 +7,10 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- Declare Ruff settings in `smelt.yml` or a shared base and preview the
+  [merged TOML](docs/policy.md#declaring-ruff-options-in-yaml) with
+  `smelt config show --format ruff`.
+
 ## [0.36.0] - 2026-12-25
 
 ### Project layout

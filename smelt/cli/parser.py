@@ -277,7 +277,12 @@ def _add_config(sub: _Subparsers) -> None:
     config = sub.add_parser("config", help="show the resolved config or its schema")
     config_sub = config.add_subparsers(dest="config_command", metavar="ACTION")
     show = config_sub.add_parser("show", help="print the resolved config")
-    show.add_argument("--format", choices=["yaml", "json"], default="yaml")
+    show.add_argument(
+        "--format",
+        choices=["yaml", "json", "ruff"],
+        default="yaml",
+        help="show the whole policy as YAML or JSON, or just Ruff settings as TOML",
+    )
     show.add_argument(
         "--sources",
         action="store_true",

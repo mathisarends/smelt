@@ -19,7 +19,7 @@ architecture:
   layer_root: smelt
   layers:
     config:
-      third_party: {allow: [pydantic, pydantic_core, yaml]}
+      third_party: {allow: [pydantic, pydantic_core, tomli_w, yaml]}
       may_depend_on: []
 
     model:
@@ -51,6 +51,9 @@ architecture:
     pydantic:
       dependencies: [pydantic, pydantic_core]
       only: [smelt.config.**, smelt.diagnostics.**, smelt.engine.**]
+      indirect: allow
+    tomli_w:
+      only: [smelt.config.ruff]
       indirect: allow
     yaml:
       only: [smelt.config.**, smelt.engine.**, scripts.config_parity.cases]

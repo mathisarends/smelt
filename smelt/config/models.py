@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import Annotated, Any, Literal, NamedTuple, Self
 
 from pydantic import (
+    BeforeValidator,
     ConfigDict,
     Field,
     PrivateAttr,
@@ -28,6 +29,7 @@ from .architecture import (
 )
 from .input_model import FrozenInputModel
 from .patterns import DOTTED_NAME, check_dotted, document_glob, escapes_root
+from .ruff import RuffOption, validate_ruff
 
 type ConfigVersion = Literal[5]
 type RuleSwitch = Literal["on", "off"]
@@ -1074,6 +1076,10 @@ class DocsConfig(FrozenInputModel):
 
 class SmeltConfig(FrozenInputModel):
     version: ConfigVersion
+    ruff: Annotated[Mapping[str, RuffOption], BeforeValidator(validate_ruff)] = Field(
+        default_factory=dict,
+        description="Native ruff.toml settings for the project root. Mappings merge, lists replace inherited lists. Ruff validates option names and selectors.",
+    )
     extensions: tuple[str, ...] = Field(
         default_factory=tuple,
         description="Static rule files under .smelt, e.g. .smelt/rules/*.py. Each rule is enabled separately.",

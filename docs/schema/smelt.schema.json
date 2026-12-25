@@ -2382,6 +2382,34 @@
       "title": "RepeatedCleanup",
       "type": "object"
     },
+    "RuffOption": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "integer"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "items": {
+            "$ref": "#/$defs/RuffOption"
+          },
+          "type": "array"
+        },
+        {
+          "additionalProperties": {
+            "$ref": "#/$defs/RuffOption"
+          },
+          "type": "object"
+        }
+      ]
+    },
     "RuleOverride": {
       "additionalProperties": false,
       "description": "Rule state, parameters and the reason for an exception.",
@@ -8869,6 +8897,14 @@
   "properties": {
     "version": {
       "$ref": "#/$defs/ConfigVersion"
+    },
+    "ruff": {
+      "additionalProperties": {
+        "$ref": "#/$defs/RuffOption"
+      },
+      "description": "Native ruff.toml settings for the project root. Mappings merge, lists replace inherited lists. Ruff validates option names and selectors.",
+      "title": "Ruff",
+      "type": "object"
     },
     "extensions": {
       "description": "Static rule files under .smelt, e.g. .smelt/rules/*.py. Each rule is enabled separately.",

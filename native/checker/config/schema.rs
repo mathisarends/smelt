@@ -87,6 +87,7 @@ pub enum Ty {
     Pattern(&'static str, &'static LazyLock<Regex>),
     Int(Option<i64>),
     WordLimit,
+    Ruff,
     Bool,
     Lit(&'static [&'static str]),
     Version,
@@ -100,6 +101,26 @@ pub enum Ty {
     /// `RuleSwitch | RuleOverride`.
     Rule(ModelRef),
     Checked(Box<Ty>, Check),
+}
+
+fn ruff_value(input: &Yaml) -> Option<Value> {
+    match input {
+        Yaml::Str(text) => Some(Value::String(text.clone())),
+        Yaml::Int(number) => i64::try_from(*number).ok().map(Value::from),
+        Yaml::Float(number) => Number::from_f64(*number).map(Value::Number),
+        Yaml::Bool(flag) => Some(Value::Bool(*flag)),
+        Yaml::Seq(items) => items
+            .iter()
+            .map(ruff_value)
+            .collect::<Option<_>>()
+            .map(Value::Array),
+        Yaml::Map(pairs) => pairs
+            .iter()
+            .map(|(key, value)| Some((key.as_str()?.to_owned(), ruff_value(value)?)))
+            .collect::<Option<_>>()
+            .map(Value::Object),
+        _ => None,
+    }
 }
 
 pub fn list(item: Ty) -> Ty {
@@ -320,6 +341,17 @@ impl Validator {
 
     pub fn check(&mut self, ty: &Ty, input: &Yaml) -> Option<Value> {
         match ty {
+            Ty::Ruff => {
+                if input.as_map().is_none() {
+                    self.error("expected a mapping of Ruff settings");
+                    return None;
+                }
+                let result = ruff_value(input);
+                if result.is_none() {
+                    self.error("Ruff settings require string keys and TOML values. Use strings, booleans, finite numbers, lists or mappings.");
+                }
+                result
+            }
             Ty::Str => self.string(input).map(Value::String),
             Ty::NonEmptyStr => {
                 let value = self.string(input)?;

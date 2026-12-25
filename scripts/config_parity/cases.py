@@ -409,6 +409,16 @@ def single_cases(generator: random.Random, limit: int) -> Iterator[Case]:
     yield Case("valid single project", "smelt.yml", dump(SINGLE))
     minimal = {"version": 5, "project": {"root_packages": ["app"]}}
     yield Case("minimal project", "smelt.yml", dump(minimal))
+    for ruff in (
+        "{line-length: 88, lint: {select: [F], per-file-ignores: {'**/tests/**': [ARG]}}}",
+        "{format: {docstring-code-format: true}, preview: false}",
+        "{lint: {ignore: [null]}}",
+        "{1: invalid}",
+        "{value: .inf}",
+        "{limit: 9223372036854775808}",
+        "true",
+    ):
+        yield Case(f"ruff {ruff}", "smelt.yml", dump(minimal) + f"ruff: {ruff}\n")
     yield Case("discovered packages", "smelt.yml", dump({"version": 5, "project": {}}))
     for text in _STRUCTURES:
         yield Case(f"structure {text!r}", "smelt.yml", text)

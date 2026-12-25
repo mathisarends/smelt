@@ -4,9 +4,10 @@ import json
 from typing import TYPE_CHECKING, Any
 
 from smelt.analysis.context import AnalysisContext
-from smelt.cli.support import EXIT_OK, Console, load_project_config
+from smelt.cli.support import EXIT_OK, CliError, Console, load_project_config
 from smelt.config import ConfigError
 from smelt.config.policy_format import export_policy
+from smelt.config.ruff import render_ruff
 from smelt.engine.effective_policy import declared_origins, dump_yaml, effective_policy
 from smelt.engine.rules.settings import RuleSettings
 from smelt.engine.schema import config_json_schema
@@ -16,9 +17,14 @@ if TYPE_CHECKING:
     import argparse
     from pathlib import Path
 
+    from smelt.config import LoadedConfig
+
 
 def config_show(args: argparse.Namespace, console: Console, cwd: Path) -> int:
     loaded = load_project_config(args.config, cwd)
+    if args.format == "ruff":
+        console.print(_ruff_toml(loaded, sources=args.sources), end="")
+        return EXIT_OK
     try:
         settings = RuleSettings(build_rule_set(loaded, lazy=True), loaded)
         if loaded.config.members or args.sources:
@@ -68,3 +74,11 @@ def config_show(args: argparse.Namespace, console: Console, cwd: Path) -> int:
 def config_schema(args: argparse.Namespace, console: Console, cwd: Path) -> int:  # noqa: ARG001 -- Every command handler has this signature.
     console.print(json.dumps(config_json_schema(), indent=2))
     return EXIT_OK
+
+
+def _ruff_toml(loaded: LoadedConfig, *, sources: bool) -> str:
+    if sources:
+        raise CliError("Use --sources with YAML or JSON to trace Ruff settings.")
+    if not loaded.config.ruff:
+        raise CliError("Declare ruff in smelt.yml or a base before exporting it.")
+    return render_ruff(loaded.config.ruff)
