@@ -82,11 +82,11 @@ class WasBlocking:
         family = name.partition("/")[0]
         result = default
         for rules in self._scopes(finding.path, ctx):
-            if (value := _level(rules.get(name))) is not None:
+            if (value := legacy_level(rules.get(name))) is not None:
                 result = value == "error" or (value == "on" and default)
             elif name != "architecture/uncovered-source":
                 cap = rules.get(family, rules.get(family + "/", rules.get("ALL")))
-                if _level(cap) in ("warning", "hint", "off"):
+                if legacy_level(cap) in ("warning", "hint", "off"):
                     result = False
         return result
 
@@ -108,6 +108,10 @@ class WasBlocking:
                     yield self._overrides.get(contract.name, {})
 
 
+def legacy_level(value: object) -> object:
+    return value.get("severity") if isinstance(value, dict) else value
+
+
 def _overrides(raw: JsonObject) -> dict[str, JsonObject]:
     scopes = expand_policy({"overrides": raw.get("overrides")}, None).get("overrides")
     if not isinstance(scopes, dict):
@@ -117,10 +121,6 @@ def _overrides(raw: JsonObject) -> dict[str, JsonObject]:
         for name, scope in scopes.items()
         if isinstance(scope, dict) and isinstance(entries := scope.get("rules"), dict)
     }
-
-
-def _level(value: object) -> object:
-    return value.get("severity") if isinstance(value, dict) else value
 
 
 def _rules(raw: JsonObject) -> JsonObject:

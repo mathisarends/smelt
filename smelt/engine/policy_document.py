@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import io
+from copy import deepcopy
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, NamedTuple
 
@@ -11,10 +12,10 @@ from ruamel.yaml.tokens import CommentToken
 
 from smelt.config.errors import ConfigError, ConfigIssue
 
-from .merge_keys import restore_merge_keys
+from .merge_keys import expand_merge_keys, restore_merge_keys
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Iterable, Iterator
 
     from .merge_keys import MergeKey
 
@@ -46,6 +47,34 @@ class OriginalPolicy(NamedTuple):
     text: str
     tree: CommentedMap
     merges: tuple[MergeKey, ...] = ()
+
+
+class ScalarEdit(NamedTuple):
+    line: int
+    column: int
+    old: str
+    new: str
+
+
+def begin_migration(text: str, root: CommentedMap) -> OriginalPolicy:
+    before = deepcopy(root)
+    return OriginalPolicy(text, before, expand_merge_keys(root))
+
+
+def edit_scalars(text: str, changes: Iterable[ScalarEdit]) -> str | None:
+    lines = text.splitlines(keepends=True)
+    for edit in sorted(set(changes), reverse=True):
+        source = lines[edit.line]
+        start = edit.column
+        if source.startswith("&", start):
+            value = source[start:].split(maxsplit=1)[-1]
+            start = len(source) - len(value)
+        if source.startswith(("'", '"'), start):
+            start += 1
+        if not source.startswith(edit.old, start):
+            return None
+        lines[edit.line] = source[:start] + edit.new + source[start + len(edit.old) :]
+    return "".join(lines)
 
 
 def write_migration(

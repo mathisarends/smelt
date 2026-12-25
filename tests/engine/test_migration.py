@@ -2,7 +2,56 @@ from __future__ import annotations
 
 import yaml
 
-from smelt.engine.migration import RuleEnablement, enable_rules, migrate_policy
+from smelt.engine.migration import (
+    RuleEnablement,
+    binding_policy,
+    enable_rules,
+    migrate_policy,
+)
+
+
+def test_binding_policy_keeps_unrelated_spacing_and_quotes() -> None:
+    untouched = (
+        "project: {root_packages: [app,  plugins]}  # warning\n"
+        "style:\n  forbidden_names: [error, warning, hint, severity]\n"
+    )
+    text = (
+        "version: 4  # workspace\n"
+        f"{untouched}"
+        "rules: {a: 'hint', b: error, c: {max: 4}, d: off}\n"
+        "overrides:\n  - match: app\n"
+        '    rules: {a: {"severity": "warning", reason: "a warning"}}\n'
+    )
+
+    migrated = binding_policy(text)
+
+    assert migrated.text == (
+        "version: 5  # workspace\n"
+        f"{untouched}"
+        "rules: {a: 'on', b: on, c: {max: 4}, d: off}\n"
+        "overrides:\n  - match: app\n"
+        '    rules: {a: {"state": "on", reason: "a warning"}}\n'
+    )
+
+
+def test_binding_policy_updates_a_shared_anchor_once() -> None:
+    text = "rules: {a: &base {severity: off, reason: Legacy.}, b: *base}\n"
+
+    assert binding_policy(text).text == text.replace("severity", "state")
+
+
+def test_binding_policy_keeps_scalar_aliases_for_the_same_setting() -> None:
+    text = "rules: {a: &level 'hint', b: *level}\n"
+
+    assert binding_policy(text).text == "rules: {a: &level 'on', b: *level}\n"
+
+
+def test_binding_policy_keeps_a_reason_aliasing_a_converted_setting() -> None:
+    text = "rules: {a: &level warning, b: {severity: off, reason: *level}}\n"
+
+    migrated = binding_policy(text)
+
+    assert yaml.safe_load(migrated.text)["rules"]["b"]["reason"] == "warning"
 
 
 def test_strict_coverage_becomes_the_guard_rule() -> None:
