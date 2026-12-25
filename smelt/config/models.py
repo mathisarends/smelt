@@ -172,13 +172,10 @@ class ProjectConfig(FrozenInputModel):
         json_schema_extra={"description": "Which packages and tests smelt reads."}
     )
 
-    root_packages: Annotated[
-        tuple[str, ...],
-        Field(
-            default_factory=list,
-            description="Top-level packages to check; discovered from source_roots when omitted.",
-        ),
-    ]
+    root_packages: tuple[str, ...] = Field(
+        default_factory=tuple,
+        description="Top-level packages to check; discovered from source_roots when omitted.",
+    )
     source_roots: tuple[str, ...] = Field(
         default_factory=lambda: (".",),
         description="Directories that contain the root packages, e.g. [src].",

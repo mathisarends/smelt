@@ -40,6 +40,12 @@ class TestRuleOverride:
 
 
 class TestProjectConfig:
+    def test_discovered_packages_have_an_immutable_serializable_default(self) -> None:
+        project = ProjectConfig()
+
+        assert project.root_packages == ()
+        assert project.model_dump(mode="json", warnings="error")["root_packages"] == []
+
     def test_roots_are_normalized_once(self) -> None:
         project = ProjectConfig.model_validate(
             {"source_roots": ["src/", ".\\src", "libs/../app"]}
