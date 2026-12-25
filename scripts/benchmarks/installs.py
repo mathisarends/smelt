@@ -67,7 +67,13 @@ def isolated_env(repo: Path) -> dict[str, str]:
     return env
 
 
-def command(root: Path, args: list[str], *, env: dict[str, str] | None = None) -> str:
+def command(
+    root: Path,
+    args: list[str],
+    *,
+    env: dict[str, str] | None = None,
+    exit_codes: tuple[int, ...] = (0,),
+) -> str:
     completed = subprocess.run(
         args,
         cwd=root,
@@ -77,7 +83,7 @@ def command(root: Path, args: list[str], *, env: dict[str, str] | None = None) -
         check=False,
     )
     output = completed.stdout.decode(errors="replace")
-    if completed.returncode:
+    if completed.returncode not in exit_codes:
         raise RuntimeError(f"{args} failed in {root}:\n{output}")
     return output.strip()
 
