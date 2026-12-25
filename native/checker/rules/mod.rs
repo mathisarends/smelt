@@ -64,7 +64,6 @@ use super::settings::CatalogRule;
 use super::source::ParsedSource;
 use super::violation::Violation;
 use integrations::{
-    dishka::providers,
     fastapi::{route_contracts, router_names},
     fastapi_canon::empty_response,
     pydantic::{adapter_names, settings},
@@ -382,7 +381,6 @@ pub fn check(
         "typing/duplicate-annotated-type" => annotated::check(&input),
         "modeling/mutually-exclusive-boolean-parameters" => exclusive_flags::check(&input),
         "pydantic/type-adapter-naming-convention" => adapter_names::check(&input),
-        "dishka/redundant-provider" => providers::check(&input),
         "fastapi-canon/prefer-empty-response" => empty_response::check(&input),
         "fastapi/missing-route-contract" => route_contracts::check(&input),
         "fastapi/redundant-router-name" => router_names::check(&input),

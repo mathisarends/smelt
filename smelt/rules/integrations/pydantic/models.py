@@ -34,7 +34,9 @@ class PreferPydanticModel(Rule):
             "types a mapping passed with ** to a project callee with declared "
             "parameters, as in Record(**fields), because "
             "typing/implicit-keyword-contract requires that type. It resolves "
-            "these calls as that rule does. Check other mapping requirements manually."
+            "these calls as that rule does. A TypedDict used as a base of another "
+            "top-level class keeps its mapping contract, including through project "
+            "imports and re-exports. Check other mapping requirements manually."
         ),
         bad="from typing import TypedDict\n\nclass UserInput(TypedDict):\n    name: str",
         good=(
@@ -46,7 +48,7 @@ class PreferPydanticModel(Rule):
         canonical="Prefer Pydantic models for validated inputs and keep TypedDict for required mapping contracts",
         config=("rules", "overrides"),
         smell="An input contract relies on unvalidated dictionary fields.",
-        no_smell="Keep TypedDict for Unpack and for mappings passed with ** to a declared callee. Document external mapping requirements the checker cannot see.",
+        no_smell="Keep TypedDict for inherited mapping fields, Unpack and mappings passed with ** to a declared callee. Document external mapping requirements the checker cannot see.",
         repair="Validate the input with a Pydantic model and preserve the external representation.",
         subject="{name}",
     )

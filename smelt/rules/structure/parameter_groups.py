@@ -14,8 +14,8 @@ class DuplicateParameterGroup(Rule):
         rationale=(
             "When the same values are passed together through several functions, each "
             "caller repeats the whole list and adding a field means editing every "
-            "signature. The values usually form a concept that wants a name. The opt-in "
-            "hint compares the named parameters of production functions and methods, "
+            "signature. The values usually form a concept that wants a name. Smelt "
+            "compares the named parameters of production functions and methods, "
             "without self, cls, *args and **kwargs, and reports a group of at least 5 "
             "names shared by at least 3 functions once, at its first definition, with "
             "every location. The functions must belong to at least 2 override families. "

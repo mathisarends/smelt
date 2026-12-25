@@ -45,6 +45,36 @@ def test_only_selected_input_packages_review_typed_dicts(tmp_path: Path) -> None
     assert found[1].expected == {"name": "Address", "kind": "functional"}
 
 
+def test_keep_typed_dict_bases_used_to_compose_mapping_contracts(
+    tmp_path: Path,
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": (
+                "version: 4\nproject: {root_packages: [app]}\n"
+                "rules: {pydantic/prefer-model: on}\n"
+            ),
+            "app/__init__.py": "from .fields import References\n",
+            "app/fields.py": (
+                "import pydantic\n"
+                "from typing import TypedDict\n"
+                "References = TypedDict('References', {'$ref': str})\n"
+                "class Options(TypedDict, total=False):\n    name: str\n"
+                "class Request(TypedDict):\n    path: str\n"
+            ),
+            "app/messages.py": (
+                "from app import References as Refs\n"
+                "from .fields import Options\n"
+                "class Document(Options, Refs): ...\n"
+            ),
+        },
+    )
+
+    (finding,) = violations(root)
+    assert finding.expected == {"name": "Request", "kind": "class"}
+
+
 def test_shadowed_and_foreign_constructors_stay_quiet(tmp_path: Path) -> None:
     root = write_project(
         tmp_path,

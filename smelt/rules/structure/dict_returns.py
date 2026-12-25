@@ -15,7 +15,7 @@ class AnonymousDictType(Rule):
         summary="A function returns an anonymous dictionary with fixed fields.",
         rationale=(
             "Fixed fields can be hard to discover and type-check when they only "
-            "appear as string keys in a dictionary literal. This opt-in hint "
+            "appear as string keys in a dictionary literal. Smelt "
             "requires at least three distinct literal string keys by default, "
             "with no unpacking or computed keys. The function can return the literal "
             "directly or return a name assigned that literal in the same block. "

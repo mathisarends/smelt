@@ -10,7 +10,7 @@ An explicit constructor takes more parameters than the configured limit.
 
 ## Why
 
-A long construction signature can expose several responsibilities or a group of values that travels together. This opt-in hint counts positional and keyword-only parameters in explicit production __init__ methods, excluding the receiver and variadics. It counts all parameter roles. Generated constructors, recognized override and overload decorators, and classes with directly imported external bases are outside the check. The hint cannot judge whether fields or collaborators should be grouped. The limit defaults to eight.
+A long construction signature can expose several responsibilities or a group of values that travels together. Smelt counts positional and keyword-only parameters in explicit production __init__ methods, excluding the receiver and variadics. It counts all parameter roles. Generated constructors, recognized override and overload decorators, and classes with directly imported external bases are outside the check. Smelt cannot judge whether fields or collaborators should be grouped. The limit defaults to eight.
 
 ## Bad
 

@@ -15,7 +15,7 @@ class ExcessLiteralKeyLookups(Rule):
             "PowerMeter(power_key=key_of(found.get('power')), ...) names its fields, "
             "but the input schema lives in the string keys. A typo such as "
             "found.get('voltge') yields None and silently drops the value, and a "
-            "type checker cannot check the spelling. This opt-in review reports a "
+            "type checker cannot check the spelling. Smelt reports a "
             "call when at least three of its keyword arguments read at least three "
             "distinct string literal keys from the same name with found.get('power'), "
             "directly, as alternatives of or, or as the only argument of another "

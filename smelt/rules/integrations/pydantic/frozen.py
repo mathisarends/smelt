@@ -46,7 +46,7 @@ class MutableFieldInFrozenModel(Rule):
             "JSON output before changing a public model. When the finding names an alias, "
             "change the type in the alias, which repairs every field that uses it."
         ),
-        canonical="Review mutable collection fields on frozen Pydantic models",
+        canonical="Use tuples, frozensets and read-only mapping types for frozen Pydantic fields",
         config=("rules", "overrides"),
         smell="A frozen model holds a list, dict or set that callers can still change in place.",
         no_smell="The model deliberately carries a mutable payload.",

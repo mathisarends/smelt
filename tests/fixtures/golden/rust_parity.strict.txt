@@ -1252,10 +1252,6 @@ complexity/unused-definition parity/unit_durations.py:63:1 warning class Setting
 complexity/unused-definition parity/unit_durations.py:78:1 warning class Record has no observed use
 complexity/unused-definition parity/unit_durations.py:82:1 warning function parameters has no observed use
 complexity/unused-definition parity/unit_durations.py:98:1 warning function starred_delay has no observed use
-dishka/redundant-provider parity/frameworks.py:66:5 hint review direct constructor registration for Forwarding.query
-dishka/redundant-provider parity/frameworks.py:70:5 hint review direct constructor registration for Forwarding.options
-dishka/redundant-provider parity/frameworks.py:74:5 hint review direct constructor registration for Forwarding.renamed
-dishka/redundant-provider parity/frameworks.py:78:5 hint review direct constructor registration for Forwarding.dotted
 idioms/bundled-instance-assignment parity/constructors.py:140:9 error assignment writes 2 instance attributes; use separate statements
 idioms/bundled-instance-assignment parity/instance_assignments.py:108:13 error fix assignment writes 2 instance attributes; use separate statements
 idioms/bundled-instance-assignment parity/instance_assignments.py:110:13 error fix assignment writes 2 instance attributes; use separate statements

@@ -13,12 +13,15 @@ A Dishka provider method only forwards typed dependencies to a constructor.
 
 ## Why
 
-Dishka can register constructors directly using provide(Implementation, provides=Interface). This opt-in review recognizes direct, undecorated Provider subclasses and synchronous @provide methods containing only one return of a class-shaped constructor call. Every typed dependency must be forwarded once, with matching keyword names or unchanged positional order. Stable direct Dishka import aliases are supported. Methods without dependencies are excluded because they forward nothing: provide() requests every annotated constructor parameter from the container, even one with a default, so registering a settings class directly fails. Defaults, variadic signatures, extra decorators, mixins, async/generator/resource factories, transformations and unknown decorator options are excluded. Constructor annotations and dependency markers are not proven equivalent; the finding is a review candidate and never a graph validation or resource-ownership guarantee.
+A manual factory adds no behavior when Dishka would supply exactly the same dependencies. Smelt follows imports and re-exports to a project class with one explicit __init__. The provider must forward each typed parameter once in positional order or by matching keyword. Parameter types and generic arguments must resolve alike. Defaults, variadics, unresolved constructors, extra decorators, async or resource factories and transformations are skipped. Dishka also requests defaulted parameters when registering a class directly.
 
 ## Bad
 
 ```python
 from dishka import Provider, Scope, provide
+
+class SqlAdminUserQuery:
+    def __init__(self, session: AsyncSession): ...
 
 class AdminProvider(Provider):
     scope = Scope.REQUEST
@@ -39,7 +42,7 @@ class AdminProvider(Provider):
 
 ## How to fix
 
-Review registering the constructor directly. Verify its type hints and Dishka dependency/component markers supply the same inputs; Dishka also requests parameters that have a default. Preserve class-level scope and explicit scope/cache/provides/override options. Keep factories with initialization logic or finalization. Suggested registrations use the canonical provide spelling; preserve the actual import alias when editing. No automatic rewrite is performed. Enable rules: {dishka/redundant-provider: hint}.
+Register the constructor directly. Keep the provider's scope, cache, provides and override settings and the imported decorator name.
 
 ## Config
 

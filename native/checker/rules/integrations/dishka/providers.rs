@@ -1,16 +1,24 @@
 //! dishka/redundant-provider: `dishka/redundant-provider`.
 use crate::checker::analysis::bindings::{BindingCounts, Coverage, Names};
+use crate::checker::analysis::definitions::{Definition, Definitions};
 use crate::checker::analysis::unparse::{unparse, unparse_keyword};
-use crate::checker::rules::{Finding, RuleInput};
-use crate::checker::violation::Violation;
-use ruff_python_ast::{Expr, ExprCall, Keyword, ModModule, Stmt, StmtFunctionDef};
+use crate::checker::rules::structure::{StructureContext, StructureFinding};
+use rayon::prelude::*;
+use ruff_python_ast::{Expr, ExprCall, Keyword, ModModule, Parameter, Stmt, StmtFunctionDef};
 use serde_json::json;
 use std::collections::HashSet;
 
 const OPTIONS: [&str; 4] = ["scope", "cache", "provides", "override"];
 
-pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
-    let module = input.parsed.module();
+pub(in crate::checker::rules) fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
+    (0..context.sources.len())
+        .into_par_iter()
+        .flat_map_iter(|source| in_module(context, source))
+        .collect()
+}
+
+fn in_module(context: &StructureContext<'_>, source: usize) -> Vec<StructureFinding> {
+    let module = context.sources[source].1.module();
     let bindings = dishka_bindings(module);
     let mut found = Vec::new();
     for statement in &module.body {
@@ -29,7 +37,9 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
             let Stmt::FunctionDef(node) = member else {
                 continue;
             };
-            if let Some(violation) = candidate(input, owner.name.as_str(), node, &bindings) {
+            if let Some(violation) =
+                candidate(context, source, owner.name.as_str(), node, &bindings)
+            {
                 found.push(violation);
             }
         }
@@ -38,11 +48,12 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
 }
 
 fn candidate(
-    input: &RuleInput<'_>,
+    context: &StructureContext<'_>,
+    module: usize,
     owner: &str,
     node: &StmtFunctionDef,
     bindings: &Names<'_>,
-) -> Option<Violation> {
+) -> Option<StructureFinding> {
     let ([decorator], [Stmt::Return(returned)], false) = (
         node.decorator_list.as_slice(),
         node.body.as_slice(),
@@ -72,16 +83,18 @@ fn candidate(
     {
         return None;
     }
-    // `provide(X)` also requests defaulted parameters, which `return X()` leaves to the class.
-    let dependencies = dependencies(node).filter(|names| !names.is_empty())?;
+    let parameters = dependencies(node).filter(|params| !params.is_empty())?;
     let returns = node.returns.as_deref()?;
-    if !matches!(call.func.as_ref(), Expr::Name(_) | Expr::Attribute(_)) {
+    if !matches!(returns, Expr::Name(_) | Expr::Attribute(_)) {
         return None;
     }
-    let source = input.parsed.text.text.as_str();
+    let (file, parsed) = context.sources[module];
+    let source = parsed.text.text.as_str();
     let constructor = unparse(source, &call.func);
-    let last = constructor.rsplit('.').next().unwrap_or(&constructor);
-    if !last.chars().next().is_some_and(char::is_uppercase) || !forwards_all(call, &dependencies) {
+    let dependencies: Vec<_> = parameters.iter().map(|p| p.name.as_str()).collect();
+    if !forwards_all(call, &dependencies)
+        || !same_dependencies(context.definitions(), module, call, &parameters)
+    {
         return None;
     }
     let mut arguments = vec![constructor.clone()];
@@ -92,15 +105,16 @@ fn candidate(
     {
         arguments.push(format!("provides={}", unparse(source, returns)));
     }
-    let registration = format!("provide({})", arguments.join(", "));
+    let registration = format!("{}({})", unparse(source, marker), arguments.join(", "));
     let name = node.name.as_str();
-    let (line, column) = input.place(input.parsed.function_start(node));
-    Some(input.violation(Finding {
-        message: format!("review direct constructor registration for {owner}.{name}"),
-        line,
-        column,
-        end_line: None,
-        end_column: None,
+    let position = parsed
+        .text
+        .position(usize::from(parsed.function_start(node)));
+    Some(StructureFinding {
+        message: format!("{owner}.{name} only forwards the dependencies of {constructor}"),
+        position: Some((position.0, position.1 + 1)),
+        path: file.path.clone(),
+        source_module: Some(file.module.clone()),
         expected: json!({
             "class": owner,
             "method": name,
@@ -109,14 +123,12 @@ fn candidate(
             "suggested_registration": registration,
             "automatic_rewrite": false,
         }),
-        hint: format!(
-            "Review {name} = {registration}; verify constructor hints and preserve scope/cache/dependency markers."
-        ),
-        fix: None,
-    }))
+        hint: format!("Register {name} = {registration} and preserve the provider scope."),
+        ..StructureFinding::default()
+    })
 }
 
-fn dependencies(node: &StmtFunctionDef) -> Option<Vec<&str>> {
+fn dependencies(node: &StmtFunctionDef) -> Option<Vec<&Parameter>> {
     let signature = &node.parameters;
     if !signature.posonlyargs.is_empty()
         || signature.vararg.is_some()
@@ -136,23 +148,89 @@ fn dependencies(node: &StmtFunctionDef) -> Option<Vec<&str>> {
     let parameters: Vec<_> = signature.args[1..]
         .iter()
         .chain(&signature.kwonlyargs)
+        .map(|item| &item.parameter)
         .collect();
-    if parameters
+    parameters
         .iter()
-        .any(|item| item.parameter.annotation.is_none())
-        || !matches!(
-            node.returns.as_deref(),
-            Some(Expr::Name(_) | Expr::Attribute(_))
-        )
-    {
-        return None;
+        .all(|item| item.annotation.is_some())
+        .then_some(parameters)
+}
+
+/// Registering a class also asks Dishka for omitted defaults and for the exact
+/// constructor types, even when the provider supplies compatible subtypes.
+fn same_dependencies(
+    definitions: &Definitions<'_>,
+    module: usize,
+    call: &ExprCall,
+    parameters: &[&Parameter],
+) -> bool {
+    let Some(target) = definitions
+        .attribute_path(module, &call.func)
+        .and_then(|name| definitions.get(&name))
+    else {
+        return false;
+    };
+    let Definition::Class(class) = target.definition else {
+        return false;
+    };
+    let mut constructors = class.body.iter().filter_map(|statement| {
+        statement
+            .as_function_def_stmt()
+            .filter(|method| method.name.as_str() == "__init__")
+    });
+    let Some(init) = constructors.next() else {
+        return false;
+    };
+    if constructors.next().is_some() || !init.decorator_list.is_empty() || init.is_async
+        || !class.decorator_list.is_empty() || class.body.iter().any(|statement| {
+            matches!(statement, Stmt::FunctionDef(method) if method.name.as_str() == "__new__")
+        }) {
+        return false;
     }
-    Some(
-        parameters
-            .iter()
-            .map(|item| item.parameter.name.as_str())
-            .collect(),
-    )
+    let Some(required) = dependencies(init) else {
+        return false;
+    };
+    let positional = call.arguments.args.len();
+    if required.len() != parameters.len() || positional >= init.parameters.args.len() {
+        return false;
+    }
+    parameters.iter().enumerate().all(|(index, given)| {
+        let expected = if index < positional {
+            required[index]
+        } else {
+            let Some(expected) = required[positional..]
+                .iter()
+                .find(|p| p.name.as_str() == given.name.as_str())
+            else {
+                return false;
+            };
+            *expected
+        };
+        match (given.annotation.as_deref(), expected.annotation.as_deref()) {
+            (Some(left), Some(right)) => same_type(definitions, module, left, target.module, right),
+            _ => false,
+        }
+    })
+}
+
+fn same_type(definitions: &Definitions<'_>, a: usize, left: &Expr, b: usize, right: &Expr) -> bool {
+    match (left, right) {
+        (Expr::Subscript(x), Expr::Subscript(y)) => {
+            same_type(definitions, a, &x.value, b, &y.value)
+                && same_type(definitions, a, &x.slice, b, &y.slice)
+        }
+        (Expr::Tuple(x), Expr::Tuple(y)) => {
+            x.elts.len() == y.elts.len()
+                && x.elts
+                    .iter()
+                    .zip(&y.elts)
+                    .all(|(l, r)| same_type(definitions, a, l, b, r))
+        }
+        (Expr::Name(_) | Expr::Attribute(_), Expr::Name(_) | Expr::Attribute(_)) => definitions
+            .qualified(a, left)
+            .is_some_and(|name| definitions.qualified(b, right).as_ref() == Some(&name)),
+        _ => false,
+    }
 }
 
 fn forwards_all(call: &ExprCall, dependencies: &[&str]) -> bool {

@@ -6,7 +6,7 @@ A frozen Pydantic model declares a mutable collection field.
 - **Activation:** explicit — Enable by rule setting or --select.
 - **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
-- **Guide:** Review mutable collection fields on frozen Pydantic models
+- **Guide:** Use tuples, frozensets and read-only mapping types for frozen Pydantic fields
 - **Smell:** A frozen model holds a list, dict or set that callers can still change in place.
 - **No smell:** The model deliberately carries a mutable payload.
 - **Fix:** Use a tuple for a list, a frozenset for a set and Mapping[K, V] for a dict. A Mapping stops type-checked writes, but the value stays a dict at run time.
