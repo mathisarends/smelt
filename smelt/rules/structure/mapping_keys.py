@@ -13,7 +13,7 @@ class PreferNamedMappingKey(Rule):
         rationale=(
             "Mapping[str, RunSummary] does not say whether the key is the run ID, the "
             "job name or the source path. Every module that receives the mapping has to "
-            "look that up where it is filled. This opt-in hint reads the parameters, "
+            "look that up where it is filled. This opt-in rule reads the parameters, "
             "results and class attributes of production code and groups mappings with "
             "str keys by the project class they hold, within one root package. It "
             "reports a group once, at its first annotation, when at least three modules "

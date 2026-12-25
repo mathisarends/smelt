@@ -12,7 +12,7 @@ class RepeatedNumericFactor(Rule):
         summary="Several functions repeat a numeric factor in at least three calculations.",
         rationale=(
             "Readers have to reconstruct the meaning of an unnamed conversion factor "
-            "at every use. This hint groups direct integer and finite float operands "
+            "at every use. This rule groups direct integer and finite float operands "
             "of *, / and // within one production module. It skips 0, 1, 2, booleans, "
             "named constants, annotations, defaults and lambdas. A connected tree of "
             "binary operators counts once per value, even in a chain like "

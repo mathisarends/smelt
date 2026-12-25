@@ -72,7 +72,7 @@ class OpaqueAssertion(Rule):
         rationale=(
             "When any() fails, pytest can show a boolean and a generator object. "
             "A membership check over a small list of safe fields shows what the test saw. "
-            "This opt-in hint reviews assert any(...) and assert not any(...) without "
+            "This opt-in rule reviews assert any(...) and assert not any(...) without "
             "a message. It requires the resolved builtin, one unfiltered synchronous "
             "generator with a simple target, and a single == comparison. The left side "
             "reads a field or literal key of the target. The right side is a constant "

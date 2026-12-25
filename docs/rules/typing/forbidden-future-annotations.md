@@ -27,7 +27,7 @@ VALUE = 1
 
 ## How to fix
 
-Follow the declared convention while preserving forward references and runtime behavior. When-needed mode gives review hints on earlier or unknown targets and rejects the import on declared Python 3.14+ targets. An explicit allow exception can retain a runtime compatibility contract. No automatic rewrite is performed.
+Follow the declared convention while preserving forward references and runtime behavior. When-needed mode reports unnecessary imports on earlier or unknown targets and forbids the import on declared Python 3.14+ targets. An explicit allow exception can retain a runtime compatibility contract. No automatic rewrite is performed.
 
 ## Config
 

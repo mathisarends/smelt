@@ -1479,7 +1479,7 @@ class TestCheckCommand:
 
 
 @pytest.mark.skipif(shutil.which("git") is None, reason="needs git")
-class TestChangedHints:
+class TestChangedFindings:
     @pytest.fixture
     def repo(self, clean_project: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         git = ["git", "-c", "user.name=t", "-c", "user.email=t@t"]

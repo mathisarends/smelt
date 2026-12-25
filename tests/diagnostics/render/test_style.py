@@ -18,11 +18,11 @@ class TestTextStyle:
 
 class TestWrap:
     def test_continuation_lines_align_after_the_label(self) -> None:
-        out = wrap("Hint: ", " ".join(["word"] * 30))
+        out = wrap("Repair: ", " ".join(["word"] * 30))
 
         first, second = out.splitlines()[:2]
-        assert first.startswith("  Hint: word")
-        assert second.startswith(" " * 8 + "word")
+        assert first.startswith("  Repair: word")
+        assert second.startswith(" " * 10 + "word")
         assert max(len(line) for line in out.splitlines()) <= 88
 
     def test_long_names_are_not_broken(self) -> None:

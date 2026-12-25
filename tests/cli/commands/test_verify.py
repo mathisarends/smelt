@@ -284,7 +284,7 @@ def test_verify_follows_nested_settings_and_runs_at_the_project_root(
     assert "✓ Policy" in out
 
 
-def test_verify_without_policy_still_fails_on_smelt_warnings(
+def test_verify_without_policy_still_fails_on_smelt_findings(
     project: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     (project / "pyproject.toml").write_bytes(b"[tool.ruff]\n")

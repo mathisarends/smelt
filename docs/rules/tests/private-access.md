@@ -29,7 +29,7 @@ def test_normalize():
 
 ## How to fix
 
-Exercise the supported behavior that uses the helper. A patched private collaborator, such as _connect or _create_client, is a seam: inject it through the constructor or a parameter and pass a fake. Keep a reasoned exception for a deliberate implementation/protocol test; do not expose internals solely to silence a warning. In multiline imports, place the exception on the affected imported name so formatting preserves its scope.
+Exercise the supported behavior that uses the helper. A patched private collaborator, such as _connect or _create_client, is a seam: inject it through the constructor or a parameter and pass a fake. Keep a reasoned exception for a deliberate implementation/protocol test; keep internal names private. In multiline imports, place the exception on the affected imported name so formatting preserves its scope.
 
 ## Config
 

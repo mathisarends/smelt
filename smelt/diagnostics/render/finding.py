@@ -48,7 +48,7 @@ def render_finding(
         if violation.expected:
             out.extend(_expected(violation, violation.expected))
     if shown_hint:
-        out.append(wrap("Hint: ", shown_hint))
+        out.append(wrap("Repair: ", shown_hint))
     return "\n".join(out)
 
 

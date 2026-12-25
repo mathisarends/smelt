@@ -9,7 +9,7 @@ Three or more functions repeat the same inline Annotated parameter contract.
 
 ## Why
 
-Repeated bounds, patterns and aliases can drift. This opt-in hint compares the base type and all ordered metadata structurally in one module, ignoring formatting. It resolves typing and typing_extensions imports, skips overload declarations and counts each function once. Existing type aliases, shadowed wrappers and repeated parameters of one function stay quiet. Identical constraints alone cannot establish shared meaning.
+Repeated bounds, patterns and aliases can drift. This opt-in rule compares the base type and all ordered metadata structurally in one module, ignoring formatting. It resolves typing and typing_extensions imports, skips overload declarations and counts each function once. Existing type aliases, shadowed wrappers and repeated parameters of one function stay quiet. Identical constraints alone cannot establish shared meaning.
 
 ## Bad
 

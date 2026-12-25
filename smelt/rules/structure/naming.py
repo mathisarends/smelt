@@ -91,7 +91,7 @@ class DuplicateModulePrefix(Rule):
             "The import graph resolves aliases and relative imports and respects "
             "architecture.import_graph.type_checking. Tests, transitive imports, "
             "package names and dunder filenames do not count. Smelt reports one "
-            "hint per package and prefix on the first participating module in "
+            "finding per package and prefix on the first participating module in "
             "lexical order. The evidence lists each caller and its imports. "
             "Shared callers alone cannot establish that the modules belong together."
         ),
@@ -159,8 +159,8 @@ class RedundantModuleName(Rule):
             "xes, zes, ches or shes endings. Leading underscores are preserved. "
             "Substrings, names with no remaining responsibility, package names, "
             "dunder modules and separately discovered tests are outside scope. "
-            "Source-root directory names are not package context. Findings are "
-            "advisory because repetition may serve a published API or domain meaning."
+            "Source-root directory names are not package context. Check whether "
+            "the repeated name has a distinct domain meaning or belongs to a published API."
         ),
         bad="backend/features/cars/application/car_exporter.py",
         good="backend/features/cars/application/exporter.py",

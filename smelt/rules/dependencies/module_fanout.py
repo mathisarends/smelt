@@ -21,8 +21,8 @@ class ModuleImportFanout(Rule):
             "used by the caller, not at their defining modules. Standard-library and "
             "third-party imports never count; TYPE_CHECKING imports follow the existing "
             "architecture.import_graph.type_checking policy. Initializers and declared "
-            "composition roots are exempt by default. This is a design hint, not proof "
-            "of excessive coupling; reducing imports alone does not simplify a design."
+            "composition roots are exempt by default. Review the responsibilities "
+            "of the caller before combining dependencies."
         ),
         bad="# app/client.py\nfrom app.users.read import Read\nfrom app.users.write import Write\nfrom app.billing.pay import Pay",
         good="# app/client.py, after deliberate facade review\nfrom app.users import Read, Write\nfrom app.billing import Pay",

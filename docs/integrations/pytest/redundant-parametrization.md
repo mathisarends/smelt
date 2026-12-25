@@ -9,7 +9,7 @@ A pytest decorator supplies a single fixed scalar to one parameter.
 
 ## Why
 
-Reading a constant at its use avoids following a test argument back to a one-row table. The hint requires one resolved pytest.mark.parametrize decorator with only argnames and argvalues. It skips pytest.param wrappers, additional marks or options, dynamic values, request arguments, visible fixture bindings and custom ID hooks. External fixtures and plugins may still depend on the case.
+Reading a constant at its use avoids following a test argument back to a one-row table. The rule requires one resolved pytest.mark.parametrize decorator with only argnames and argvalues. It skips pytest.param wrappers, additional marks or options, dynamic values, request arguments, visible fixture bindings and custom ID hooks. External fixtures and plugins may still depend on the case.
 
 ## Bad
 

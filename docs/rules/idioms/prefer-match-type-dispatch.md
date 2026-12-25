@@ -9,7 +9,7 @@ Review a same-subject isinstance/elif chain or run of exiting isinstance guards 
 
 ## Why
 
-Long type-dispatch chains can be clearer as class patterns and guards. This opt-in hint recognizes positive builtin isinstance tests over the same simple name, optionally followed by and guards. It also treats a maximal run of adjacent guards on the same subject as one chain when every guard has no elif or else and its body ends in an unconditional return or raise: each later guard then only runs after the earlier tests failed. A guard that can fall through, an exit only in a nested branch, a statement between guards, another subject, a negative test or continue/break exits end the run. Other independent adjacent if statements are preserved, and each whole supported chain is reported once. It is a readability suggestion, not proof of equivalent class-pattern behavior.
+Long type-dispatch chains can be clearer as class patterns and guards. This opt-in rule recognizes positive builtin isinstance tests over the same simple name, optionally followed by and guards. It also treats a maximal run of adjacent guards on the same subject as one chain when every guard has no elif or else and its body ends in an unconditional return or raise: each later guard then only runs after the earlier tests failed. A guard that can fall through, an exit only in a nested branch, a statement between guards, another subject, a negative test or continue/break exits end the run. Other independent adjacent if statements are preserved, and each whole supported chain is reported once. It is a readability suggestion, not proof of equivalent class-pattern behavior.
 
 ## Bad
 

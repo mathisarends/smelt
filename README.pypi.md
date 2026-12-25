@@ -35,8 +35,8 @@ src/shop/application/checkout.py:2:42  architecture/forbidden-layer-dependency
   application must not depend on infrastructure
     from shop.infrastructure.database import SqlOrderRepository
   Allowed: application → domain
-  Hint: Move what application needs into a layer it may depend on (domain), or invert
-        the dependency behind an abstraction.
+  Repair: Move what application needs into a layer it may depend on (domain), or invert
+          the dependency behind an abstraction.
 ```
 
 ## Why Smelt?

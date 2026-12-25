@@ -12,7 +12,7 @@ An expression builds a dictionary of three or more entries and immediately reads
 
 ## Why
 
-An inline translation table can hide a second decision inside a calculation, assignment or argument. This hint checks direct subscripts and get calls with one or two positional arguments. Keys must be literals or simple name references, including dotted attributes. Values may be dynamic. A complete return expression can already describe a named translation. Lookups embedded in that return are still checked. Named mappings, dictionary comprehensions, unpacking, computed keys, writes and deletes stay outside this rule.
+An inline translation table can hide a second decision inside a calculation, assignment or argument. This rule checks direct subscripts and get calls with one or two positional arguments. Keys must be literals or simple name references, including dotted attributes. Values may be dynamic. A complete return expression can already describe a named translation. Lookups embedded in that return are still checked. Named mappings, dictionary comprehensions, unpacking, computed keys, writes and deletes stay outside this rule.
 
 ## Bad
 

@@ -269,7 +269,7 @@ def test_the_root_cannot_declare_members_inline(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("path", ["services/api/src/api", "tools/example"])
-def test_misplaced_workspace_config_warns_and_loads_root(
+def test_misplaced_workspace_config_reports_a_diagnostic_and_loads_root(
     tmp_path: Path, path: str
 ) -> None:
     misplaced = f"{path}/smelt.yaml"
@@ -278,9 +278,9 @@ def test_misplaced_workspace_config_warns_and_loads_root(
     loaded = load_config(root / misplaced)
 
     assert loaded.root == root.resolve()
-    [warning] = loaded.diagnostics
-    assert warning.source == misplaced
-    assert "ignored config" in warning.message
+    [diagnostic] = loaded.diagnostics
+    assert diagnostic.source == misplaced
+    assert "ignored config" in diagnostic.message
 
 
 def test_member_without_workspace_opt_in_explains_root_setting(tmp_path: Path) -> None:

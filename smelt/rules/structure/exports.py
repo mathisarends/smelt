@@ -28,7 +28,7 @@ class ReexportOnlyModule(Rule):
         summary="An ordinary module consists entirely of explicit re-exports.",
         rationale=(
             "A module that only forwards names adds another import path to maintain. "
-            "This opt-in hint looks for direct imports marked by same-name aliases "
+            "This opt-in rule looks for direct imports marked by same-name aliases "
             "or a single literal __all__ list or tuple covering every import binding. "
             "A module docstring and future imports are allowed. The check is limited "
             "to ordinary production modules with distinct, unambiguous bindings. "

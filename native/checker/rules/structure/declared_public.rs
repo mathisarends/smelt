@@ -43,7 +43,7 @@ fn symbol(finding: &StructureFinding) -> Option<String> {
     Some(format!("{module}.{name}"))
 }
 
-/// A configuration warning for each declared name that no analyzed module defines.
+/// A configuration diagnostic for each declared name that no analyzed module defines.
 ///
 /// Only the module and its top-level names are verified: a declared class member
 /// stays silent as long as its class exists.

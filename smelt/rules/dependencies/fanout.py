@@ -14,8 +14,8 @@ class PackageImportFanout(Rule):
         summary="One caller spreads a package API across several import paths.",
         rationale=(
             "Repeated imports of neighboring implementation modules can indicate a "
-            "missing package API. This is an opt-in design hint, not proof of poor "
-            "architecture. Count distinct target modules per source file and contracted "
+            "missing package API. The threshold counts distinct target modules "
+            "per source file and contracted "
             "package, including its facade when mixed with implementation imports, "
             "not statements, symbols, or imports across the whole repository. "
             "Findings include missing static exports and a cycle witness for the "
@@ -33,9 +33,9 @@ class PackageImportFanout(Rule):
             "Consider exporting the caller's supported API from the package facade. "
             "Use proposed_exports to review missing re-exports. A cycle_check of "
             "cycle blocks bundling: keep the imports or resolve dependency direction "
-            "first. No automatic rewrite is performed. If these "
-            "independent dependencies are intentional, retain them or adjust the "
-            "advisory threshold. Declare public: ['.'] to enforce facade-only imports."
+            "first. No automatic rewrite is performed. Document an exception "
+            "when the caller needs independent dependencies. Declare public: ['.'] "
+            "to enforce facade-only imports."
         ),
         canonical=(
             "Import a package's API through its facade instead of several "

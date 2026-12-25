@@ -20,7 +20,7 @@ struct PolicyName<'a> {
     dependency: &'a str,
 }
 
-/// A configuration warning for each policy name that no analyzed import, first-party
+/// A configuration diagnostic for each policy name that no analyzed import, first-party
 /// module, installed module or declared distribution matches.
 ///
 /// Distribution and import names can differ (`PyYAML` and `yaml`). A declared

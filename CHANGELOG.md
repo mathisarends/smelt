@@ -23,6 +23,7 @@ for older projects, workspace overrides and CI.
   failures are `2`. Configuration diagnostics also count as findings.
 - Read `summary.findings` in check JSON schema 4. Drop severity filters,
   including those on rule metadata. The `hint` of a violation is repair text.
+  The terminal and GitHub render this text under `Repair`.
   In context JSON schema 2 read `rule_details` entries by `state` and
   use `diagnostics` for configuration findings. Debt stays at version 3.
 - Python callers should iterate the rule objects in `active_rules` directly.

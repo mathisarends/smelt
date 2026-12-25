@@ -40,7 +40,7 @@ def _handler(body: str, *, contract: str = "", header: str = HEADER) -> str:
     )
 
 
-def test_warns_only_when_enabled_and_keeps_the_empty_contract(tmp_path: Path) -> None:
+def test_reports_only_when_enabled_and_keeps_the_empty_contract(tmp_path: Path) -> None:
     root = _project(
         tmp_path,
         HEADER

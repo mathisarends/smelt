@@ -17,7 +17,7 @@ class MissingCaseId(Rule):
         summary="At least two container cases in a pytest table lack explicit IDs.",
         rationale=(
             "A failure such as samples1 can send a reader back to count rows. "
-            "This hint groups unnamed rows of a direct pytest.mark.parametrize list or tuple "
+            "This rule groups unnamed rows of a direct pytest.mark.parametrize list or tuple "
             "when every value in a row is a list, tuple, dictionary or set expression. "
             "A single string name takes the entire row as its value. A sequence of names unpacks it. "
             "Set max_string_length to also count single-column strings or bytes longer than "
@@ -63,7 +63,7 @@ class RedundantParametrization(Rule):
         summary="A pytest decorator supplies a single fixed scalar to one parameter.",
         rationale=(
             "Reading a constant at its use avoids following a test argument back to a one-row table. "
-            "The hint requires one resolved pytest.mark.parametrize decorator with only argnames "
+            "The rule requires one resolved pytest.mark.parametrize decorator with only argnames "
             "and argvalues. It skips pytest.param wrappers, additional marks or options, dynamic "
             "values, request arguments, visible fixture bindings and custom ID hooks. "
             "External fixtures and plugins may still depend on the case."
@@ -91,7 +91,7 @@ class ParameterDependentBranch(Rule):
     requires = frozenset({Index.TESTS})
     doc = RuleDoc(
         summary="A parametrized test checks an outcome only in a branch on its parameter.",
-        rationale="Parametrization promises one scenario with different data. A branch on the parameter turns the test into several scenarios that share one body, so a reader cannot see which checks belong to which case and a check in the branch does not run for the others. This opt-in hint reports a test when an if statement or a match on names from a direct pytest.mark.parametrize decorator encloses a recognized outcome check. The condition may read attributes and items of a parameter, but no other name. Branches that only prepare input, rebound parameters, indirect parameters, parametrized fixtures and class or module level marks are outside the check. By default conditional expressions are ignored. Set expected_values to true to also review a top-level assert whose right side selects two distinct scalar literals with a conditional expression. Equality accepts scalar literals, identity accepts True, False and None. The condition must read only direct parameters and constants. A local assigned once before the comparison and read only there also qualifies. An existing guarded check takes precedence.",
+        rationale="Parametrization promises one scenario with different data. A branch on the parameter turns the test into several scenarios that share one body, so a reader cannot see which checks belong to which case and a check in the branch does not run for the others. This opt-in rule reports a test when an if statement or a match on names from a direct pytest.mark.parametrize decorator encloses a recognized outcome check. The condition may read attributes and items of a parameter, but no other name. Branches that only prepare input, rebound parameters, indirect parameters, parametrized fixtures and class or module level marks are outside the check. By default conditional expressions are ignored. Set expected_values to true to also review a top-level assert whose right side selects two distinct scalar literals with a conditional expression. Equality accepts scalar literals, identity accepts True, False and None. The condition must read only direct parameters and constants. A local assigned once before the comparison and read only there also qualifies. An existing guarded check takes precedence.",
         bad="@pytest.mark.parametrize('kind', ['file', 'directory'])\ndef test_delete(kind):\n    request = delete(kind)\n    assert request.method == 'DELETE'\n    if kind == 'directory':\n        assert request.params['recursive'] == 'true'",
         good="@pytest.mark.parametrize(\n    ('kind', 'params'),\n    [('file', {}), ('directory', {'recursive': 'true'})],\n)\ndef test_delete(kind, params):\n    request = delete(kind)\n    assert request.method == 'DELETE'\n    assert request.params == params",
         fix="Pass the differing expectation as a parameter so every case runs the same checks, or write one test per scenario when setup or assertions differ.",

@@ -15,7 +15,7 @@ class FacadeExportGap(Rule):
         rationale=(
             "A contract's min_importers_to_export threshold counts distinct analyzed modules outside "
             "the defining package, aggregating aliases and static re-export chains. "
-            "One advisory finding per symbol and facade is anchored at the definition. "
+            "One finding per symbol and facade is anchored at the definition. "
             "Tests count only with count_tests: true; TYPE_CHECKING-only imports never "
             "count. Private names, module imports, namespace packages, uncertain bindings "
             "and recognized dynamic facade exports are skipped. Existing package exports and "

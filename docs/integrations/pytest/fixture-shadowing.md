@@ -9,7 +9,7 @@ A module-level test fixture shadows an ancestor conftest fixture.
 
 ## Why
 
-Tests requesting the same fixture name in different modules can run with different setup. This opt-in hint compares module-level pytest and pytest-asyncio fixtures to the nearest ancestor conftest.py that declares the same registered name. Literal name= aliases are honored. A local fixture that asks for the previous fixture by name is an intentional extension. Nested conftest overrides are also allowed. Dynamic aliases, fixtures registered by plugins, and class-local fixtures are outside the check.
+Tests requesting the same fixture name in different modules can run with different setup. This opt-in rule compares module-level pytest and pytest-asyncio fixtures to the nearest ancestor conftest.py that declares the same registered name. Literal name= aliases are honored. A local fixture that asks for the previous fixture by name is an intentional extension. Nested conftest overrides are also allowed. Dynamic aliases, fixtures registered by plugins, and class-local fixtures are outside the check.
 
 ## Bad
 

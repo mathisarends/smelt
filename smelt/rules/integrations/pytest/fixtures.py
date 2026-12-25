@@ -15,7 +15,7 @@ class DuplicateFixtureName(Rule):
         summary="A module-level test fixture shadows an ancestor conftest fixture.",
         rationale=(
             "Tests requesting the same fixture name in different modules can run "
-            "with different setup. This opt-in hint compares module-level "
+            "with different setup. This opt-in rule compares module-level "
             "pytest and pytest-asyncio fixtures to the nearest ancestor "
             "conftest.py that declares the same registered name. Literal name= "
             "aliases are honored. A local fixture that asks for the previous "
