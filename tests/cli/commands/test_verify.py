@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import json
 import shutil
+import tomllib
 from typing import TYPE_CHECKING
 
 import pytest
@@ -48,6 +50,127 @@ def test_verify_clean_project(
     assert "1 module" in out
     assert "All checks passed." in out
     assert not (project / ".ruff_cache").exists()
+
+
+def test_verify_rejects_replaced_ruff_selection_even_when_ruff_passes(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    config = project / "pyproject.toml"
+    original = """\
+[tool.ruff]
+extend = "ruff.base.toml"
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B", "BLE", "UP", "ASYNC", "ANN"]
+"""
+    config.write_text(original, encoding="utf-8")
+    assert main(["policy", "sync"]) == 0
+    capsys.readouterr()
+
+    code, out, err = run_cli(capsys, "verify")
+
+    assert code == 1, (out, err)
+    assert "Policy       Ruff rules overridden" in out
+    assert "pyproject.toml:4" in out
+    assert "ARG" in out
+    assert "FBT" in out
+    assert 'extend-select = ["ANN"]' in out
+    assert "Ruff         0 violations with current settings" in out
+    assert "Smelt        1 module" in out
+    assert "All checks passed." not in out
+    assert config.read_text(encoding="utf-8") == original
+
+
+def test_verify_points_to_the_intermediate_ruff_file_in_github(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(["policy", "sync"]) == 0
+    write_project(
+        project,
+        {
+            ".ruff.toml": 'extend = "config/team.toml"\n',
+            "config/team.toml": """\
+                extend = "../ruff.base.toml"
+                [lint]
+                select = ["B", "F"]
+                """,
+        },
+    )
+    capsys.readouterr()
+
+    code, out, err = run_cli(capsys, "verify", "--format", "github")
+
+    assert code == 1, (out, err)
+    assert "::error file=config/team.toml,line=3" in out
+    assert "Remove select" in out
+    assert "extend-select = []" not in out
+
+
+def test_verify_allows_deliberate_per_file_replacement(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (project / "ruff.toml").write_text(
+        'extend = "ruff.base.toml"\n[lint.per-file-ignores]\n"cli.py" = ["E501"]\n',
+        encoding="utf-8",
+    )
+    assert main(["policy", "sync"]) == 0
+    capsys.readouterr()
+
+    code, out, err = run_cli(capsys, "verify")
+
+    assert code == 0, (out, err)
+    assert "ruff.toml:2" in out
+    assert "extend-per-file-ignores" in out
+    assert "All checks passed." in out
+
+
+@pytest.mark.parametrize(
+    "selection",
+    [
+        pytest.param('select = ["ALL"]', id="all"),
+        pytest.param('extend-select = ["ANN"]', id="additions"),
+        pytest.param('ignore = ["FBT"]', id="local-exception"),
+    ],
+)
+def test_verify_preserves_project_ruff_choices(
+    project: Path, capsys: pytest.CaptureFixture[str], selection: str
+) -> None:
+    (project / "ruff.toml").write_text(
+        f'extend = "ruff.base.toml"\n[lint]\n{selection}\n', encoding="utf-8"
+    )
+    assert main(["policy", "sync"]) == 0
+    capsys.readouterr()
+
+    _, out, _ = run_cli(capsys, "verify")
+
+    assert "Policy       up to date" in out
+    assert "Missing shared selectors" not in out
+
+
+def test_verify_allows_shared_selectors_restored_by_the_project(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(["policy", "sync"]) == 0
+    base = tomllib.loads((project / "ruff.base.toml").read_text(encoding="utf-8"))
+    restored = [
+        code
+        for code in base["lint"]["select"]
+        if code != "F" and not code.startswith("PL")
+    ]
+    write_project(
+        project,
+        {
+            "team.toml": 'extend = "ruff.base.toml"\n[lint]\nselect = ["F"]\n',
+            "ruff.toml": 'extend = "team.toml"\n[lint]\n'
+            f"extend-select = {json.dumps([*restored, 'PL'])}\n",
+        },
+    )
+    capsys.readouterr()
+
+    code, out, err = run_cli(capsys, "verify")
+
+    assert code == 0, (out, err)
+    assert "Policy       up to date" in out
+    assert "Missing shared selectors" not in out
 
 
 @pytest.mark.parametrize("output", ["text", "github"])
@@ -114,10 +237,16 @@ def test_private_bases_with_the_same_filenames_do_not_opt_in(
     project: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     (project / "smelt.base.yml").write_bytes(b"style: {comments: forbid}\n")
-    (project / "ruff.base.toml").write_bytes(b"line-length = 100\n")
+    (project / "ruff.base.toml").write_bytes(
+        b'line-length = 100\n[lint]\nselect = ["E"]\n'
+    )
+    (project / "ruff.toml").write_bytes(
+        b'extend = "ruff.base.toml"\n[lint]\nselect = ["F"]\n'
+    )
     code, out, err = run_cli(capsys, "verify")
     assert code == 0, (out, err)
     assert "no managed copies" in out
+    assert "Missing shared selectors" not in out
 
 
 def test_a_broken_ruff_config_does_not_hide_smelt_findings(

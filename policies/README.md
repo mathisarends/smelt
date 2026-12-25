@@ -278,7 +278,24 @@ ignore = ["PLR0911"]
 "scripts/**" = ["T20"]
 ```
 
-`select` and `per-file-ignores` replace the shared lists completely.
+`select` replaces the inherited rule selection. With managed copies,
+`smelt verify` fails if the replacement drops shared selectors. It names
+the file and line, shows examples and suggests how to keep local additions.
+`smelt policy sync` and `smelt policy show` give the same advice without
+changing Ruff settings or failing the command.
+
+For example, replace `select = ["E4", "F", "ANN"]` with
+`extend-select = ["ANN"]`. The base already selects `E` and `F`. If a file
+already has `extend-select`, keep its entries and add `ANN` there.
+If the base covers every entry, delete `select`.
+
+Smelt follows the root Ruff configuration's `extend` chain and compares
+selectors, including broader prefixes and `ALL`. It counts local
+`extend-select` entries and leaves explicit `ignore` choices alone.
+Ruff still checks the project with its current settings.
+
+`per-file-ignores` replaces the shared file exceptions. Smelt suggests
+`extend-per-file-ignores` and allows a deliberate replacement.
 To restore a check ignored for a path, `extend-select` is insufficient.
 If you deliberately replace `per-file-ignores`, retain the other exceptions
 you need and review that table on every upgrade.

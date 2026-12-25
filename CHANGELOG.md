@@ -304,7 +304,7 @@ root `pyproject.toml`. In a uv workspace, only the root needs these steps.
 | `Policy  inactive copies` | One of the two files is not extended. The next lines name the setting, steps 4 and 5. |
 | `Policy  out of date` | A copy was edited, or a copy or schema line belongs to another release. Move edits out, then run `smelt policy sync`. |
 | `Ruff is missing` | The `policy` extra is not installed, step 2. |
-| Ruff reports far fewer rules than `ruff.base.toml` lists | The project still has its own `select`, step 5. |
+| `Policy  Ruff rules overridden` | Ruff's `select` drops shared selectors. Remove it and keep local additions in `extend-select`, step 5. |
 | `Formatting  failed` only in `smelt verify`, not in the old hooks | Ruff also formats Python blocks in Markdown. Run `uv run ruff format`. A remaining Ruff format hook needs `types_or: [python, pyi, markdown]`. |
 | Tests fail or are skipped because a package is missing | uv removed extras or groups, step 2. |
 
@@ -329,6 +329,11 @@ extends: [team.base.yml]
 
 ### All changes
 
+- `smelt verify` exits with code 1 when a Ruff `select` drops selectors from
+  the managed `ruff.base.toml`. It shows where the selection changes and
+  suggests an `extend-select` that preserves local additions. Replacing
+  `per-file-ignores` produces a hint. `smelt policy sync` and `smelt policy show`
+  give the same advice. `smelt policy check` still checks only copies and schema lines.
 - The documentation, the agent skill and `smelt --help` no longer tell agents to
   run `smelt context` before an edit. The recommended loop is: write code in the
   style of its neighbors, run `smelt check --changed` and fix the findings. The

@@ -222,7 +222,7 @@ _GITHUB_LEVEL = {
 
 def render_github(report: Report) -> str:
     prefix = report.repository_prefix
-    lines = [_github_line(v, prefix) for v in report.violations]
+    lines = [github_annotation(v, prefix) for v in report.violations]
     lines.extend(
         f"::{_GITHUB_LEVEL[diagnostic.severity]} file={_escape_property(posixpath.join(prefix, diagnostic.path))},title=Smelt configuration::{_escape_data(f'{diagnostic.key}: {diagnostic.message}')}"
         for diagnostic in report.configuration_diagnostics
@@ -239,7 +239,7 @@ def render_github(report: Report) -> str:
     return "\n".join(lines) + "\n"
 
 
-def _github_line(violation: Violation, prefix: str = "") -> str:
+def github_annotation(violation: Violation, prefix: str = "") -> str:
     properties: list[str] = []
     if violation.path:
         properties.append(
