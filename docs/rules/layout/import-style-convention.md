@@ -4,7 +4,6 @@ An import does not follow the package's declared relative/absolute style.
 
 - **Category:** layout
 - **Activation:** policy — Enabled when style or a package override sets imports.
-- **Severity when active:** error
 - **Automatic fix:** some findings carry a fix
 - **Guide:** Follow the package's relative/absolute import style
 

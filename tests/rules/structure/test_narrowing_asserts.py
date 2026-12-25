@@ -8,7 +8,7 @@ from tests.helpers import violations, write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
+CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
 SELECT = CheckOptions(select=("idioms/duplicate-narrowing-assert",))
 
 
@@ -153,7 +153,7 @@ def test_is_opt_in(tmp_path: Path) -> None:
     enabled = _project(
         tmp_path / "enabled",
         source,
-        config=CONFIG + "rules: {idioms/duplicate-narrowing-assert: warning}\n",
+        config=CONFIG + "rules: {idioms/duplicate-narrowing-assert: on}\n",
     )
     assert [item.code for item in violations(enabled)].count(
         "idioms/duplicate-narrowing-assert"

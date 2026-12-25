@@ -216,7 +216,7 @@ fn visit(
     // The Python CLI names the release to upgrade to.
     if let Some(referring) = &referring
         && let Some(Yaml::Int(version)) = raw.get("version")
-        && *version > READ_VERSION
+        && *version != READ_VERSION
     {
         return Err(ConfigError::one(
             "extends",
@@ -258,7 +258,7 @@ fn visit(
 }
 
 /// The configuration format this release reads.
-const READ_VERSION: i128 = 4;
+const READ_VERSION: i128 = 5;
 const BASE_FORMS: &str =
     "each base must be a local relative file path; list several bases to apply them in order";
 const PACKAGE_BASES: &str = "bases from installed packages (pkg:) were removed; run `smelt policy sync` and set extends: [smelt.base.yml]";

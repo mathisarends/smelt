@@ -1,15 +1,15 @@
-version: 3
+version: 5
 project:
   workspace: uv
   source_roots: [src]
 rules:
-  architecture/uncovered-source: error
-  tests/missing-outcome-check: warning
-  architecture/forbidden-layer-dependency: error
-  architecture/cross-feature-import: error
-  architecture/member-boundary: error
-  architecture/undeclared-member-dependency: error
-  complexity/excess-positional-parameters: {severity: warning, max: 3}
+  architecture/uncovered-source: on
+  tests/missing-outcome-check: on
+  architecture/forbidden-layer-dependency: on
+  architecture/cross-feature-import: on
+  architecture/member-boundary: on
+  architecture/undeclared-member-dependency: on
+  complexity/excess-positional-parameters: {state: on, max: 3}
 architecture:
   members:
     services/*: {may_depend_on: [packages/*]}

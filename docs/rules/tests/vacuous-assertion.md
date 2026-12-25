@@ -4,7 +4,6 @@ Every recognized outcome can be skipped or pass trivially on empty input.
 
 - **Category:** tests
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** warning
 - **Automatic fix:** none; repair by hand
 - **Guide:** Check expected presence or the complete result, not only checks that pass on empty data
 

@@ -4,14 +4,13 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from smelt.diagnostics.violation import Severity
 from smelt.engine.check import CheckOptions
 from tests.helpers import violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
+CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
 SELECT = CheckOptions(select=("complexity/duplicate-function",))
 HELPER = (
     "def {name}(exact: bool) -> str:\n"
@@ -160,7 +159,7 @@ def test_ignores_small_bodies_nested_functions_and_tests(
 
 
 def test_compares_within_each_root_package(tmp_path: Path) -> None:
-    config = "version: 3\nproject: {root_packages: [app, other]}\n"
+    config = "version: 5\nproject: {root_packages: [app, other]}\n"
     root = _project(
         tmp_path,
         {
@@ -188,14 +187,14 @@ def test_truncates_long_copy_lists(tmp_path: Path) -> None:
     ) == (7, 5, True)
 
 
-def test_rule_is_opt_in_and_uses_configured_severity(tmp_path: Path) -> None:
+def test_rule_is_opt_in_and_blocks_when_enabled(tmp_path: Path) -> None:
     files = {"app/tools/keyboard.py": _helper(), "app/tools/typing.py": _helper()}
     assert violations(_project(tmp_path / "default", files)) == []
-    config = CONFIG + "rules: {complexity/duplicate-function: warning}\n"
+    config = CONFIG + "rules: {complexity/duplicate-function: on}\n"
     found = violations(_project(tmp_path / "enabled", files, config=config))
-    assert [(item.code, item.severity) for item in found] == [
-        ("complexity/duplicate-function", Severity.WARNING),
-        ("complexity/duplicate-function", Severity.WARNING),
+    assert [item.code for item in found] == [
+        "complexity/duplicate-function",
+        "complexity/duplicate-function",
     ]
 
 

@@ -8,7 +8,6 @@ from smelt.diagnostics.fixes import Fix, FixAvailability
 from smelt.diagnostics.violation import (
     Category,
     ImportLink,
-    Severity,
     Violation,
     docs_url,
 )
@@ -57,10 +56,13 @@ class RuleContract(Protocol):
     code: str
     name: str
     category: Category
-    default_severity: Severity
     requires: frozenset[Index]
     integration: Integration | None
     import_roots: frozenset[str]
+
+    @property
+    def enabled_by_default(self) -> bool:
+        """Whether the rule runs in a minimal project."""
 
     @property
     def summary(self) -> str:
@@ -78,7 +80,6 @@ class Rule:
     code: str
     name: str
     category: Category
-    default_severity: Severity = Severity.ERROR
     requires: frozenset[Index] = frozenset()
     integration: Integration | None = None
     import_roots: frozenset[str] = frozenset()
@@ -124,7 +125,6 @@ class Rule:
         return Violation(
             code=self.code,
             rule=self.name,
-            severity=self.default_severity,
             message=message,
             path=path,
             line=line,

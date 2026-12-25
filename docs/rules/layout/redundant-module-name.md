@@ -4,7 +4,6 @@ A module filename repeats context already supplied by an ancestor package.
 
 - **Category:** layout
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Do not repeat the package name in a module file name
 - **Smell:** A module file name repeats the name of a package above it, as in cars/application/car_exporter.py.
@@ -29,7 +28,7 @@ backend/features/cars/application/exporter.py
 
 ## How to fix
 
-Review the shorter filename and update imports and facade exports when renaming. An occupied module/package name is not suggested. No files are renamed automatically. Enable with rules: {layout/redundant-module-name: hint}, globally or in a style override, or --select layout/redundant-module-name. Use a package off override or a reasoned file suppression for intentional public names.
+Review the shorter filename and update imports and facade exports when renaming. An occupied module/package name is not suggested. No files are renamed automatically. Enable with rules: {layout/redundant-module-name: on}, globally or in a style override, or --select layout/redundant-module-name. Use a package off override or a reasoned file suppression for intentional public names.
 
 ## Config
 

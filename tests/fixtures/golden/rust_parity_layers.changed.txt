@@ -1,20 +1,20 @@
 modules: 56, suppressed: 0, in debt: 0
 coverage: {"excluded": 0, "facade": 13, "governed": 21, "test_support": 0, "unclassified": 22, "uncovered": 0} complete=False
-architecture/composition-root-leak extras/boot_copy.py:1:23 error extras.boot_copy must not import the composition root core.boot
-architecture/forbidden-layer-dependency core/kernel/inner_copy.py:3:33 error kernel must not depend on web
-architecture/unclassified-module core/boot_copy.py:None:None warning core.boot_copy is not part of a feature, layer, shared or composition root
-architecture/unclassified-module core/loose_copy.py:None:None warning core.loose_copy is not part of a feature, layer, shared or composition root
-architecture/unclassified-module core/twin_copy.py:None:None warning core.twin_copy is not part of a feature, layer, shared or composition root
-architecture/unclassified-module core/web/__init___copy.py:None:None warning core.web.__init___copy is not part of a feature, layer, shared or composition root
-architecture/unclassified-module core/web/other/__init___copy.py:None:None warning core.web.other.__init___copy is not part of a feature, layer, shared or composition root
-architecture/unclassified-module extras/boot_copy.py:None:None warning extras.boot_copy is not part of a feature, layer, shared or composition root
-architecture/unclassified-module extras/kernel/shallow_copy.py:None:None warning extras.kernel.shallow_copy is not part of a feature, layer, shared or composition root
-architecture/unclassified-module extras/web/__init___copy.py:None:None warning extras.web.__init___copy is not part of a feature, layer, shared or composition root
-architecture/unclassified-module wired/a/providers_copy.py:None:None warning wired.a.providers_copy is not part of a feature, layer, shared or composition root
-architecture/unclassified-module wired/b/sub/__init___copy.py:None:None warning wired.b.sub.__init___copy is not part of a feature, layer, shared or composition root
-complexity/duplicate-function core/twin.py:1:1 warning Function repeated repeats repeated in core/twin_copy.py
-complexity/duplicate-function core/twin_copy.py:1:1 warning Function repeated repeats repeated in core/twin.py
-complexity/unused-definition core/twin_copy.py:1:1 warning function repeated has no observed use
-layout/definition-order core/literal_a.py:6:None error imports appear after later definition groups
-layout/definition-order extras/literal_b.py:6:None error imports appear after later definition groups
-layout/definition-order extras/twin.py:7:None error imports appear after later definition groups
+architecture/composition-root-leak extras/boot_copy.py:1:23 extras.boot_copy must not import the composition root core.boot
+architecture/forbidden-layer-dependency core/kernel/inner_copy.py:3:33 kernel must not depend on web
+architecture/unclassified-module core/boot_copy.py:None:None core.boot_copy is not part of a feature, layer, shared or composition root
+architecture/unclassified-module core/loose_copy.py:None:None core.loose_copy is not part of a feature, layer, shared or composition root
+architecture/unclassified-module core/twin_copy.py:None:None core.twin_copy is not part of a feature, layer, shared or composition root
+architecture/unclassified-module core/web/__init___copy.py:None:None core.web.__init___copy is not part of a feature, layer, shared or composition root
+architecture/unclassified-module core/web/other/__init___copy.py:None:None core.web.other.__init___copy is not part of a feature, layer, shared or composition root
+architecture/unclassified-module extras/boot_copy.py:None:None extras.boot_copy is not part of a feature, layer, shared or composition root
+architecture/unclassified-module extras/kernel/shallow_copy.py:None:None extras.kernel.shallow_copy is not part of a feature, layer, shared or composition root
+architecture/unclassified-module extras/web/__init___copy.py:None:None extras.web.__init___copy is not part of a feature, layer, shared or composition root
+architecture/unclassified-module wired/a/providers_copy.py:None:None wired.a.providers_copy is not part of a feature, layer, shared or composition root
+architecture/unclassified-module wired/b/sub/__init___copy.py:None:None wired.b.sub.__init___copy is not part of a feature, layer, shared or composition root
+complexity/duplicate-function core/twin.py:1:1 Function repeated repeats repeated in core/twin_copy.py
+complexity/duplicate-function core/twin_copy.py:1:1 Function repeated repeats repeated in core/twin.py
+complexity/unused-definition core/twin_copy.py:1:1 function repeated has no observed use
+layout/definition-order core/literal_a.py:6:None imports appear after later definition groups
+layout/definition-order extras/literal_b.py:6:None imports appear after later definition groups
+layout/definition-order extras/twin.py:7:None imports appear after later definition groups

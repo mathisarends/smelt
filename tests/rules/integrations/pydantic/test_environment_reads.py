@@ -7,7 +7,7 @@ from tests.helpers import MEMBER_BOUNDARIES, codes_at, violations, write_project
 
 _RULE = "pydantic/prefer-settings"
 _SELECTED = CheckOptions(select=(_RULE,))
-_CONFIG = "version: 4\nproject: {root_packages: [app]}\n"
+_CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
 _SETTINGS = """\
     from pydantic_settings import BaseSettings
     class ServerSettings(BaseSettings):
@@ -125,7 +125,7 @@ def test_tests_may_read_the_environment(tmp_path: Path) -> None:
     write_project(
         root,
         {
-            "smelt.yml": "version: 4\nproject: {root_packages: [app], test_roots: [tests]}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app], test_roots: [tests]}\n",
             "tests/test_worker.py": """\
                 import os
                 def test_port():

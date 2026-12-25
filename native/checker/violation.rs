@@ -27,7 +27,6 @@ pub struct Violation {
     pub code: String,
     pub rule: String,
     pub category: String,
-    pub severity: String,
     pub message: String,
     pub path: String,
     pub line: Option<usize>,
@@ -68,7 +67,6 @@ impl Violation {
             "id": self.finding_id(),
             "code": self.code,
             "rule": self.rule,
-            "severity": self.severity,
             "category": self.category,
             "message": self.message,
             // A project-wide finding has no path.

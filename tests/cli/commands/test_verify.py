@@ -23,7 +23,7 @@ def project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         {
             "pyproject.toml": '[tool.ruff]\nextend = "ruff.base.toml"\n',
             "smelt.yml": """\
-                version: 4
+                version: 5
                 extends: [smelt.base.yml]
                 project: {root_packages: [app]}
                 """,
@@ -211,7 +211,7 @@ def test_verify_rejects_unused_copies_even_when_current(
 ) -> None:
     assert main(["policy", "sync"]) == 0
     (project / "smelt.yml").write_text(
-        "version: 4\nproject: {root_packages: [app]}\n", encoding="utf-8"
+        "version: 5\nproject: {root_packages: [app]}\n", encoding="utf-8"
     )
     (project / ".ruff.toml").write_bytes(b"line-length = 100\n")
     assert main(["policy", "check"]) == 0
@@ -289,8 +289,8 @@ def test_verify_without_policy_still_fails_on_smelt_warnings(
 ) -> None:
     (project / "pyproject.toml").write_bytes(b"[tool.ruff]\n")
     (project / "smelt.yml").write_text(
-        "version: 4\nproject: {root_packages: [app]}\n"
-        "rules: {modeling/prefer-error-name: warning}\n",
+        "version: 5\nproject: {root_packages: [app]}\n"
+        "rules: {modeling/prefer-error-name: on}\n",
         encoding="utf-8",
     )
     (project / "app/example.py").write_bytes(

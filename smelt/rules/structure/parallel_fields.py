@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.base import Rule, RuleDoc
 
 
@@ -7,7 +7,6 @@ class ParallelRecordFields(Rule):
     name = "modeling/parallel-record-fields"
     code = name
     category = Category.MODELING
-    default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary="Stored sequence fields of one instance are paired by position.",
@@ -60,7 +59,7 @@ class ParallelRecordFields(Rule):
             "one sequence of named records and update construction and consumers "
             "together. Preserve length validation and iteration order. Deliberate "
             "column storage may retain a reasoned suppression. No automatic rewrite "
-            "or correctness claim is made. Enable rules: {modeling/parallel-record-fields: hint}, "
+            "or correctness claim is made. Enable rules: {modeling/parallel-record-fields: on}, "
             "or select modeling/parallel-record-fields."
         ),
         canonical=(

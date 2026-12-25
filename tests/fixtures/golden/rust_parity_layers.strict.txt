@@ -1,39 +1,39 @@
 modules: 48, suppressed: 0, in debt: 0
 coverage: {"excluded": 0, "facade": 13, "governed": 20, "test_support": 0, "unclassified": 15, "uncovered": 0} complete=False
-architecture/composition-root-leak core/logic/rules.py:1:23 error core.logic.rules must not import the composition root core.boot
-architecture/composition-root-leak core/logic/rules.py:2:31 error core.logic.rules must not import the wiring module core.logic.wiring
-architecture/forbidden-layer-dependency core/kernel/__init__.py:1:30 error kernel must not depend on logic
-architecture/forbidden-layer-dependency core/kernel/inner.py:3:33 error kernel must not depend on web
-architecture/forbidden-layer-dependency core/logic/rules.py:4:33 error logic must not depend on web
-architecture/forbidden-layer-dependency core/model/base.py:2:8 error model must not import pydantic (model allows only: attrs)
-architecture/forbidden-layer-dependency core/model/base.py:3:30 error model must not depend on logic
-architecture/forbidden-layer-dependency core/web/api/routes.py:3:29 error web must not depend on model
-architecture/forbidden-layer-dependency extras/kernel/deep/__init__.py:1:31 error kernel must not depend on logic
-architecture/forbidden-layer-dependency extras/logic/more.py:1:33 error logic must not depend on web
-architecture/forbidden-layer-dependency extras/model/data.py:1:8 error model must not import yaml (model allows only: attrs)
-architecture/uncovered-source core/kinds.py:None:None error core/kinds.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source core/literal_a.py:None:None error core/literal_a.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source core/loose.py:None:None error core/loose.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source core/twin.py:None:None error core/twin.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source core/unknown/piece.py:None:None error core/unknown/piece.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source core/web/other/view.py:None:None error core/web/other/view.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source extras/kernel/shallow.py:None:None error extras/kernel/shallow.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source extras/kind_use.py:None:None error extras/kind_use.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source extras/literal_b.py:None:None error extras/literal_b.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source extras/loose.py:None:None error extras/loose.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source extras/twin.py:None:None error extras/twin.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source plain/deep/leaf.py:None:None error plain/deep/leaf.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source plain/mod.py:None:None error plain/mod.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source wired/a/thing.py:None:None error wired/a/thing.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source wired/b/sub/leaf.py:None:None error wired/b/sub/leaf.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/unknown-layer core/unknown/__init__.py:None:None error core contains package unknown, which is not a declared layer (model, logic, kernel, web)
-architecture/unknown-layer core/web/other/__init__.py:None:None error core contains package other, which is not a declared layer (model, logic, kernel, web)
-architecture/unknown-layer plain/deep/__init__.py:None:None error plain contains package deep, which is not a declared layer (model, logic, kernel, web)
-architecture/unknown-layer wired/a/__init__.py:None:None error wired contains package a, which is not a declared layer (model, logic, kernel, web)
-architecture/unknown-layer wired/b/__init__.py:None:None error wired contains package b, which is not a declared layer (model, logic, kernel, web)
-complexity/unused-definition core/twin.py:1:1 warning function repeated has no observed use
-complexity/unused-definition extras/twin.py:1:1 warning function repeated has no observed use
-layout/file-name-convention compose.dev.yml:None:None error filename must use docker-compose: compose.dev.yml
-layout/file-name-convention compose.yaml:None:None error filename must use docker-compose: compose.yaml
-layout/module-name-convention core/unknown/piece.py:None:None error module name "piece" is not allowed (core.unknown.piece)
-modeling/redundant-str-enum-value extras/kind_use.py:3:9 hint consider Kind.ONE directly; StrEnum members are already strings
+architecture/composition-root-leak core/logic/rules.py:1:23 core.logic.rules must not import the composition root core.boot
+architecture/composition-root-leak core/logic/rules.py:2:31 core.logic.rules must not import the wiring module core.logic.wiring
+architecture/forbidden-layer-dependency core/kernel/__init__.py:1:30 kernel must not depend on logic
+architecture/forbidden-layer-dependency core/kernel/inner.py:3:33 kernel must not depend on web
+architecture/forbidden-layer-dependency core/logic/rules.py:4:33 logic must not depend on web
+architecture/forbidden-layer-dependency core/model/base.py:2:8 model must not import pydantic (model allows only: attrs)
+architecture/forbidden-layer-dependency core/model/base.py:3:30 model must not depend on logic
+architecture/forbidden-layer-dependency core/web/api/routes.py:3:29 web must not depend on model
+architecture/forbidden-layer-dependency extras/kernel/deep/__init__.py:1:31 kernel must not depend on logic
+architecture/forbidden-layer-dependency extras/logic/more.py:1:33 logic must not depend on web
+architecture/forbidden-layer-dependency extras/model/data.py:1:8 model must not import yaml (model allows only: attrs)
+architecture/uncovered-source core/kinds.py:None:None core/kinds.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source core/literal_a.py:None:None core/literal_a.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source core/loose.py:None:None core/loose.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source core/twin.py:None:None core/twin.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source core/unknown/piece.py:None:None core/unknown/piece.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source core/web/other/view.py:None:None core/web/other/view.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source extras/kernel/shallow.py:None:None extras/kernel/shallow.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source extras/kind_use.py:None:None extras/kind_use.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source extras/literal_b.py:None:None extras/literal_b.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source extras/loose.py:None:None extras/loose.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source extras/twin.py:None:None extras/twin.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source plain/deep/leaf.py:None:None plain/deep/leaf.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source plain/mod.py:None:None plain/mod.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source wired/a/thing.py:None:None wired/a/thing.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source wired/b/sub/leaf.py:None:None wired/b/sub/leaf.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/unknown-layer core/unknown/__init__.py:None:None core contains package unknown, which is not a declared layer (model, logic, kernel, web)
+architecture/unknown-layer core/web/other/__init__.py:None:None core contains package other, which is not a declared layer (model, logic, kernel, web)
+architecture/unknown-layer plain/deep/__init__.py:None:None plain contains package deep, which is not a declared layer (model, logic, kernel, web)
+architecture/unknown-layer wired/a/__init__.py:None:None wired contains package a, which is not a declared layer (model, logic, kernel, web)
+architecture/unknown-layer wired/b/__init__.py:None:None wired contains package b, which is not a declared layer (model, logic, kernel, web)
+complexity/unused-definition core/twin.py:1:1 function repeated has no observed use
+complexity/unused-definition extras/twin.py:1:1 function repeated has no observed use
+layout/file-name-convention compose.dev.yml:None:None filename must use docker-compose: compose.dev.yml
+layout/file-name-convention compose.yaml:None:None filename must use docker-compose: compose.yaml
+layout/module-name-convention core/unknown/piece.py:None:None module name "piece" is not allowed (core.unknown.piece)
+modeling/redundant-str-enum-value extras/kind_use.py:3:9 consider Kind.ONE directly; StrEnum members are already strings

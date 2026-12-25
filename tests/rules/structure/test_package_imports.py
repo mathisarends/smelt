@@ -4,14 +4,13 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from smelt.diagnostics.violation import Severity
 from smelt.engine.check import CheckOptions
 from tests.helpers import check, violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
+CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
 OPTIONS = CheckOptions(select=("api/prefer-facade-import",))
 EXPORTS = "from .observe import Observe\nfrom .models import Snapshot\n"
 CLIENT = (
@@ -139,7 +138,6 @@ def test_suggests_the_existing_common_package_without_changing_source(
     [finding] = violations(root, OPTIONS)
 
     assert finding.code == "api/prefer-facade-import"
-    assert finding.severity is Severity.HINT
     assert (finding.path, finding.line, finding.column) == ("app/client.py", 2, 1)
     assert finding.source_module == "app.client"
     assert finding.target_module == "app.observation.models"
@@ -301,7 +299,7 @@ def test_rule_is_off_by_default(tmp_path: Path) -> None:
 
 def test_explicit_settings_enable_the_rule(tmp_path: Path) -> None:
     [finding] = violations(
-        _project(tmp_path, config=CONFIG + "rules: {api/prefer-facade-import: hint}")
+        _project(tmp_path, config=CONFIG + "rules: {api/prefer-facade-import: on}")
     )
     assert finding.code == "api/prefer-facade-import"
 
@@ -310,7 +308,7 @@ def test_closest_package_can_disable_the_rule(tmp_path: Path) -> None:
     root = _project(
         tmp_path,
         config=CONFIG
-        + "rules: {api/prefer-facade-import: error}\n"
+        + "rules: {api/prefer-facade-import: on}\n"
         + "overrides:\n  local:\n    match: app\n"
         + "    rules: {api/prefer-facade-import: off}\n",
     )

@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.base import Rule, RuleDoc
 
 
@@ -7,7 +7,6 @@ class DuplicateClassName(Rule):
     name = "modeling/duplicate-class-name"
     code = name
     category = Category.MODELING
-    default_severity = Severity.WARNING
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary="Two modules of one package define a public class with the same name.",
@@ -44,7 +43,7 @@ class DuplicateClassName(Rule):
             "is meant, or merge them when they describe the same thing. A "
             "class that only exists as a private implementation detail can "
             "take a leading underscore. No automatic rewrite is performed. "
-            "Enable rules: {modeling/duplicate-class-name: warning}, or select modeling/duplicate-class-name."
+            "Enable rules: {modeling/duplicate-class-name: on}, or select modeling/duplicate-class-name."
         ),
         canonical="Give public classes in one package distinct names",
         config=("rules",),

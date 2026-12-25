@@ -10,7 +10,7 @@ from smelt.diagnostics.debt import Debt
 from smelt.diagnostics.groups import collapse_indirect, group_findings
 from smelt.diagnostics.render.machine import render_json
 from smelt.diagnostics.render.text import render_concise, render_text
-from smelt.diagnostics.violation import ImportLink, Severity, Violation
+from smelt.diagnostics.violation import ImportLink, Violation
 from smelt.engine.check import CheckOptions
 from tests.helpers import check, write_project
 
@@ -39,7 +39,7 @@ def test_shared_helper_has_one_repair_and_preserves_each_finding(
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
             "app/__init__.py": "",
             "tests/test_imports.py": SHARED_WAIT,
         },
@@ -68,7 +68,7 @@ def test_shared_helper_has_one_repair_and_preserves_each_finding(
     assert text.count("Bound this operation") == 1
     assert "test_first" in text
     assert "test_second" in text
-    assert report.summary.warnings == 2
+    assert report.summary.findings == 2
 
 
 def test_shared_polling_helper_has_one_repair(tmp_path: Path) -> None:
@@ -76,7 +76,7 @@ def test_shared_polling_helper_has_one_repair(tmp_path: Path) -> None:
         tmp_path,
         {
             "smelt.yml": (
-                "version: 3\nproject: {root_packages: [app]}\n"
+                "version: 5\nproject: {root_packages: [app]}\n"
                 "rules: {tests/unbounded-wait: {polling_loops: true}}\n"
             ),
             "app/__init__.py": "",
@@ -115,7 +115,7 @@ def test_shared_helper_groups_separate_operations_and_respect_suppression(
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
             "app/__init__.py": "",
             "tests/test_imports.py": source,
         },
@@ -139,30 +139,24 @@ def test_shared_helper_groups_separate_operations_and_respect_suppression(
     assert _grouped(suppressed.violations) == []
 
 
-def test_grouping_never_reintroduces_a_hidden_hint_or_filtered_finding(
+def test_grouping_never_reintroduces_a_filtered_finding(
     tmp_path: Path,
 ) -> None:
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
             "app/__init__.py": "",
             "tests/test_imports.py": SHARED_WAIT,
         },
     )
     report = check(tmp_path, CheckOptions(select=("tests/unbounded-wait",))).report
     first, second = report.violations
-    report = replace(
-        report,
-        violations=(
-            first,
-            replace(second, severity=Severity.HINT),
-        ),
-    )
-    assert _grouped(report.violations) == []
-    assert "test_second" not in render_concise(report)
+    assert len(_grouped((first, second))) == 1
+
     report = replace(report, violations=(first,))
     assert _grouped(report.violations) == []
+    assert "test_second" not in render_concise(report)
 
 
 def test_group_metadata_preserves_existing_finding_and_debt_identities(
@@ -171,7 +165,7 @@ def test_group_metadata_preserves_existing_finding_and_debt_identities(
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
             "app/__init__.py": "",
             "tests/test_imports.py": SHARED_WAIT,
         },
@@ -211,7 +205,6 @@ def _import(
     return Violation(
         code=code,
         rule="architecture/forbidden-layer-dependency",
-        severity=Severity.ERROR,
         message=f"{edge} in {path}",
         path=path,
         line=1,
@@ -371,7 +364,6 @@ class TestGroupFindings:
         cycle = Violation(
             code="architecture/import-cycle",
             rule="architecture/import-cycle",
-            severity=Severity.ERROR,
             message="import cycle",
             path="app/features/x.py",
             import_chain=chain,
@@ -390,7 +382,6 @@ class TestGroupFindings:
             return Violation(
                 code="tests/misplaced-test",
                 rule="tests/misplaced-test",
-                severity=Severity.ERROR,
                 message=f"{name} belongs in tests/auth/infrastructure/",
                 path=f"tests/auth/{name}",
                 expected={"path": f"tests/auth/infrastructure/{name}"},

@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 
 CONFIG = SmeltConfig.model_validate(
     {
-        "version": 3,
+        "version": 5,
         "project": {"root_packages": ["app"], "exclude": ["app/generated/**"]},
     }
 )

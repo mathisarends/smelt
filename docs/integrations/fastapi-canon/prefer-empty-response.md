@@ -4,7 +4,6 @@ A FastAPI Canon handler builds a bare Response for HTTP 204.
 
 - **Category:** fastapi-canon
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** warning
 - **Automatic fix:** none; repair by hand
 - **Guide:** For a bare FastAPI Canon 204, use response=CanonResponse.empty() and let the handler return None
 - **Smell:** A handler constructs a Response solely to send an empty HTTP 204.

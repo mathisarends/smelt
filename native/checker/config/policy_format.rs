@@ -1,4 +1,4 @@
-//! Expand v4 once, after composition and before validating the effective policy.
+//! Expand the policy once, after composition and before validating the effective policy.
 //! Keep in sync with smelt/config/policy_format.py.
 use super::errors::Issue;
 use super::models::DOTTED_LINE;
@@ -22,56 +22,30 @@ fn take(fields: &mut Fields, name: &str) -> Option<Yaml> {
     Some(fields.remove(index).1)
 }
 
-fn v4(value: &Yaml) -> bool {
-    matches!(value, Yaml::Int(4) | Yaml::Float(4.0))
-}
-
 pub(super) fn expand(raw: &mut Yaml) -> Result<(), Issue> {
-    let root_v4 = raw.get("version").is_some_and(v4);
-    let inherited = if root_v4 {
-        let default = raw
-            .get("architecture")
-            .and_then(|arch| arch.get("default_third_party"))
-            .cloned();
-        scope(raw, "")?;
-        default
-    } else {
-        None
-    };
+    let inherited = raw
+        .get("architecture")
+        .and_then(|arch| arch.get("default_third_party"))
+        .cloned();
+    scope(raw, "")?;
     if let Yaml::Map(fields) = raw
         && let Some(Yaml::Map(members)) = field(fields, "members")
     {
         for (name, member) in members {
-            let member_v4 = member.get("version").map_or(root_v4, v4);
-            if let Some(default) = &inherited {
-                inherit_third_party(member, default, member_v4);
+            if let Some(default) = &inherited
+                && let Yaml::Map(parts) = member
+                && let Some(Yaml::Map(arch)) = field(parts, "architecture")
+                && field(arch, "default_third_party").is_none()
+            {
+                arch.push((key("default_third_party"), default.clone()));
             }
-            if member_v4 {
-                scope(
-                    member,
-                    &format!("members.{}.", name.as_str().unwrap_or_default()),
-                )?;
-            }
+            scope(
+                member,
+                &format!("members.{}.", name.as_str().unwrap_or_default()),
+            )?;
         }
     }
     Ok(())
-}
-
-fn inherit_third_party(member: &mut Yaml, default: &Yaml, member_v4: bool) {
-    if let Yaml::Map(fields) = member
-        && let Some(Yaml::Map(arch)) = field(fields, "architecture")
-        && field(arch, "default_third_party").is_none()
-    {
-        if member_v4 {
-            arch.push((key("default_third_party"), default.clone()));
-        } else if let Some(Yaml::Map(layers)) = field(arch, "layers") {
-            for (_, layer) in layers {
-                if let Yaml::Map(spec) = layer {
-                    apply_default(spec, default);
-                }
-            }
-        }
-    }
 }
 
 fn scope(raw: &mut Yaml, prefix: &str) -> Result<(), Issue> {
@@ -79,7 +53,7 @@ fn scope(raw: &mut Yaml, prefix: &str) -> Result<(), Issue> {
         return Ok(());
     };
     if field(fields, "version").is_none() {
-        fields.push((key("version"), Yaml::Int(4)));
+        fields.push((key("version"), Yaml::Int(5)));
     }
     if let Some(Yaml::Map(project)) = field(fields, "project")
         && let Some(value @ Yaml::Map(_)) = field(project, "exclude")
@@ -157,7 +131,7 @@ fn architecture(arch: &mut Fields, prefix: &str) -> Result<(), Issue> {
     if field(arch, "optional_import_entries").is_some() {
         return Err(Issue::new(
             format!("{prefix}optional_import_entries"),
-            "use optional_imports.default_entries in version 4",
+            "use optional_imports.default_entries in version 5",
         ));
     }
     if let Some(Yaml::Map(optional)) = field(arch, "optional_imports") {
@@ -240,7 +214,7 @@ fn extras(raw: &mut Fields, path: &str) -> Result<(), Issue> {
     let Some(Yaml::Map(mut entries)) = take(raw, "extras").filter(|_| raw.is_empty()) else {
         return Err(Issue::new(
             path,
-            "expected extras and optional default_entries in version 4",
+            "expected extras and optional default_entries in version 5",
         ));
     };
     let defaults = match defaults {

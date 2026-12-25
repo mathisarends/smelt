@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, NotRequired, TypedDict, cast
 
 from smelt.analysis.context import Index
 from smelt.diagnostics.fixes import FixAvailability
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 
 from .activation import POLICIES
 from .base import Integration, RuleSet
@@ -32,7 +32,6 @@ class CatalogEntry(TypedDict):
     code: str
     name: str
     category: str
-    default_severity: str
     requires: list[str]
     enabled_by_default: bool
     architecture_scoped: bool
@@ -222,9 +221,8 @@ def catalog_metadata() -> list[CatalogEntry]:
             "code": rule.code,
             "name": rule.name,
             "category": rule.category.value,
-            "default_severity": rule.default_severity.value,
             "requires": sorted(index.value for index in rule.requires),
-            "enabled_by_default": getattr(rule, "enabled_by_default", False),
+            "enabled_by_default": rule.enabled_by_default,
             "architecture_scoped": getattr(rule, "architecture_scoped", False),
             "scope": getattr(rule, "scope", "source"),
             "fix_availability": getattr(
@@ -271,7 +269,6 @@ class _LazyRule:
             Integration(metadata["integration"]) if "integration" in metadata else None
         )
         self.import_roots = frozenset(metadata.get("import_roots", ()))
-        self.default_severity = Severity(metadata["default_severity"])
         self.requires = frozenset(Index(value) for value in metadata["requires"])
         self.scope = str(metadata["scope"])
         self.enabled_by_default = bool(metadata["enabled_by_default"])

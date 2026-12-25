@@ -10,14 +10,14 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 CONFIG = """
-version: 3
+version: 5
 project:
   root_packages: [app]
 architecture:
   composition_root: [app.bootstrap]
   layers:
     application:
-      path: application
+      root_path: application
       third_party: {default: allow, deny: [dishka]}
 """
 
@@ -99,17 +99,17 @@ class TestCompositionRootLeak:
             tmp_path,
             {
                 "smelt.yml": """
-                    version: 3
+                    version: 5
                     project: {root_packages: [app]}
                     architecture:
                       features: {root: app.features}
                       composition_root: [app.bootstrap]
                       wiring: [app.features.*.infrastructure.di]
                       layers:
-                        domain: {path: domain}
-                        application: {path: application, may_depend_on: [domain]}
-                        infrastructure: {path: infrastructure, may_depend_on: [application, domain]}
-                        presentation: {path: presentation, may_depend_on: [application]}
+                        domain: {feature_path: domain}
+                        application: {feature_path: application, may_depend_on: [domain]}
+                        infrastructure: {feature_path: infrastructure, may_depend_on: [application, domain]}
+                        presentation: {feature_path: presentation, may_depend_on: [application]}
                 """,
                 "app/__init__.py": "",
                 "app/bootstrap.py": "from app.features.auth.infrastructure import di\n",
@@ -157,15 +157,15 @@ class TestCompositionRootLeak:
             tmp_path,
             {
                 "smelt.yml": """
-                    version: 3
+                    version: 5
                     project: {root_packages: [app]}
                     architecture:
                       features: {root: app.features}
                       composition_root: [app.bootstrap]
                       wiring: [app.features.auth.infrastructure.di]
                       layers:
-                        application: {path: application}
-                        infrastructure: {path: infrastructure}
+                        application: {feature_path: application}
+                        infrastructure: {feature_path: infrastructure}
                 """,
                 "app/__init__.py": "",
                 "app/bootstrap.py": "",

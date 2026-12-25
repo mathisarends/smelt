@@ -4,7 +4,6 @@ A module logger is bound to a name other than the configured module_logger_name.
 
 - **Category:** layout
 - **Activation:** policy — Enabled when style or a package override sets module_logger_name.
-- **Severity when active:** error
 - **Automatic fix:** none; repair by hand
 - **Guide:** Bind the module logger to the configured module_logger_name
 - **Smell:** A module binds logging.getLogger(__name__) to a name other than the configured one.

@@ -4,7 +4,6 @@ A package initializer spells a re-export against its configured convention.
 
 - **Category:** api
 - **Activation:** policy — Enabled when style or a package override sets reexports to all or alias. Enable by rule setting or --select to check the built-in default.
-- **Severity when active:** warning
 - **Automatic fix:** some findings carry a fix
 - **Guide:** Follow the package's re-export convention in __init__.py
 

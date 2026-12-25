@@ -4,7 +4,6 @@ A function, method, class, constant or type alias has no observed use.
 
 - **Category:** complexity
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** warning
 - **Automatic fix:** none; repair by hand
 - **Guide:** Delete functions, methods, classes and constants that nothing uses
 - **Smell:** Nothing among the analyzed modules, tests and entry points refers to the definition.

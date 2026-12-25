@@ -28,14 +28,14 @@ class TestContext:
             tmp_path,
             {
                 "smelt.yml": """\
-                    version: 4
+                    version: 5
                     project: {root_packages: [app], test_roots: [tests]}
                     style: {docstrings: interfaces, comments: forbid}
                     rules:
-                      meta/missing-tool-suppression-reason: error
-                      api/prefer-facade-import: warning
-                      tests/private-access: error
-                      layout/definition-order: error
+                      meta/missing-tool-suppression-reason: on
+                      api/prefer-facade-import: on
+                      tests/private-access: on
+                      layout/definition-order: on
                     """,
                 "app/__init__.py": "",
                 "tests/lifecycles.py": "# Wake the waiter.\n",
@@ -80,8 +80,8 @@ class TestContext:
         (tmp_path / "app/__init__.py").write_text("")
         (tmp_path / "tests").mkdir()
         (tmp_path / "smelt.yml").write_text(
-            "version: 4\nproject: {root_packages: [app], test_roots: [tests]}\n"
-            "rules: {tests/private-access: warning, layout/definition-order: error}\n"
+            "version: 5\nproject: {root_packages: [app], test_roots: [tests]}\n"
+            "rules: {tests/private-access: on, layout/definition-order: on}\n"
         )
         monkeypatch.chdir(tmp_path)
         code, out, err = run_cli(capsys, "context", "tests/test_store.py", "--verbose")
@@ -173,7 +173,6 @@ class TestContext:
         assert {
             "rule": "architecture/forbidden-layer-dependency",
             "family": "architecture",
-            "severity": "error",
             "applies_to": "source",
             "instruction": "From layer domain, import no other layer",
         } in data["rules"]
@@ -278,17 +277,17 @@ def test_markdown_context_shares_check_limits_and_handles_planned_targets(
         tmp_path,
         {
             "smelt.yml": """
-version: 4
+version: 5
 project: {root_packages: [app], exclude: {vendor/**: External}}
 docs:
   budgets:
     "docs/**/*.md": 10
     "docs/page.md": 4
 rules:
-  docs/missing-document-budget: warning
+  docs/missing-document-budget: on
   docs/excess-paragraph-words: {max: 3}
   docs/excess-instruction-words: {max: 5}
-  layout/definition-order: error
+  layout/definition-order: on
 """,
             "app/__init__.py": "",
             "docs/page.md": "one two three",
@@ -348,13 +347,13 @@ def test_markdown_context_resolves_relative_paths_and_exceptions(
         tmp_path,
         {
             "smelt.yml": """
-version: 4
+version: 5
 project: {root_packages: [app]}
 docs:
   markdown: ["docs/*.md"]
   budgets: {docs/start.md: 2}
 rules:
-  docs/missing-document-budget: warning
+  docs/missing-document-budget: on
   docs/excess-paragraph-words: {max: 5}
 ignore:
   - rule: docs/missing-document-budget
@@ -433,7 +432,7 @@ class TestNative:
                 id="invalid-limit",
             ),
             pytest.param(
-                "{layout/definition-ordr: error}",
+                "{layout/definition-ordr: on}",
                 "app/domain",
                 r"did you mean \"layout/definition-order\"?",
                 id="unknown-rule",
@@ -446,7 +445,7 @@ class TestNative:
         write_project(
             tmp_path,
             {
-                "smelt.yml": "version: 4\nproject: {root_packages: [app]}\n"
+                "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n"
                 f"rules: {rules}\n",
                 "app/__init__.py": "",
                 "app/domain/__init__.py": "",

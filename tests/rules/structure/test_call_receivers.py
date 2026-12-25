@@ -4,15 +4,14 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from smelt.diagnostics.violation import Severity
 from smelt.engine.check import CheckOptions
 from tests.helpers import violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
-POLICY = "rules: {complexity/inline-constructor-receiver: warning}\n"
+CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
+POLICY = "rules: {complexity/inline-constructor-receiver: on}\n"
 SELECT = CheckOptions(select=("complexity/inline-constructor-receiver",))
 POINTER_TOOLS = """\
 from plugins import PointerTools, Param
@@ -49,9 +48,8 @@ def test_inline_pointer_tools_receiver_is_opt_in(tmp_path: Path) -> None:
     (root / "smelt.yml").write_text(CONFIG + POLICY, encoding="utf-8")
     [finding] = violations(root)
 
-    assert (finding.code, finding.severity, finding.path) == (
+    assert (finding.code, finding.path) == (
         "complexity/inline-constructor-receiver",
-        Severity.WARNING,
         "app/pointer.py",
     )
     assert (finding.line, finding.column, finding.end_column) == (3, 11, 25)

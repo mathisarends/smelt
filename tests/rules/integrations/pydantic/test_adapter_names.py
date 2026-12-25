@@ -19,7 +19,7 @@ def _project(tmp_path: Path, source: str) -> Path:
     return write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 4\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
             "app/__init__.py": "",
             "app/broker.py": source,
         },
@@ -120,8 +120,6 @@ def test_only_configured_production_modules_are_checked(tmp_path: Path) -> None:
     write_project(root, {"tests/test_broker.py": source})
     assert violations(root) == []
 
-    add_rules(root, {RULE: "error"})
+    add_rules(root, {RULE: "on"})
 
-    assert [(v.path, v.severity.value) for v in violations(root)] == [
-        ("app/broker.py", "error")
-    ]
+    assert [v.path for v in violations(root)] == ["app/broker.py"]

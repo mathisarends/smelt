@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.activation import POLICIES
 from smelt.rules.base import Rule, RuleDoc
 
@@ -8,7 +8,6 @@ class DiscriminatorNameConvention(Rule):
     name = "modeling/discriminator-name-convention"
     code = name
     category = Category.MODELING
-    default_severity = Severity.ERROR
     requires = frozenset({Index.FILES, Index.SYNTAX})
     activation = POLICIES["modeling/discriminator-name-convention"]
     doc = RuleDoc(

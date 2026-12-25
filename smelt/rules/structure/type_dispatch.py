@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.activation import POLICIES
 from smelt.rules.base import Rule, RuleDoc
 
@@ -9,7 +9,6 @@ class PreferMatchTypeDispatch(Rule):
     name = "idioms/prefer-match-type-dispatch"
     code = name
     category = Category.IDIOMS
-    default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary="Review a same-subject isinstance/elif chain or run of exiting isinstance guards for match/case under an explicit package policy.",

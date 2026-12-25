@@ -4,7 +4,6 @@ A Markdown file has no matching word budget.
 
 - **Category:** docs
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** error
 - **Automatic fix:** none; repair by hand
 - **Guide:** Give each Markdown page in scope a matching docs.budgets entry
 - **Smell:** A new guide falls outside all configured budgets.

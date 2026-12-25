@@ -1,7 +1,7 @@
 # A member that only refines rules.
-version: 3
+version: 5
 
 rules:
-  complexity/excess-positional-parameters: {severity: hint, reason: Tool helpers mirror CLI signatures.}
-  tests/private-access: {severity: warning, reason: Tool tests poke at helpers.}
-  api/missing-facade-export: hint
+  complexity/excess-positional-parameters: {state: on, reason: Tool helpers mirror CLI signatures.}
+  tests/private-access: {state: on, reason: Tool tests poke at helpers.}
+  api/missing-facade-export: on

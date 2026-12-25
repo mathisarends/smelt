@@ -16,12 +16,10 @@ pub struct Args {
     pub config: Option<String>,
     pub paths: Vec<String>,
     pub format: Option<Format>,
-    pub fail_on_warning: bool,
     /// The value of every `--select`, each a comma-separated list.
     pub select: Vec<String>,
     /// The value of every `--ignore`, each a comma-separated list.
     pub ignore: Vec<String>,
-    pub show_hints: bool,
     pub verbose: bool,
     pub no_color: bool,
     pub no_debt: bool,
@@ -52,13 +50,12 @@ impl Args {
 fn takes_value(name: &str) -> bool {
     matches!(
         name,
-        "--config" | "--format" | "--fail-on" | "--select" | "--ignore" | "--base"
+        "--config" | "--format" | "--select" | "--ignore" | "--base"
     )
 }
 
 fn flag(args: &mut Args, name: &str) -> Option<()> {
     match name {
-        "--show-hints" => args.show_hints = true,
         "--verbose" => args.verbose = true,
         "--no-color" => args.no_color = true,
         "--no-debt" => args.no_debt = true,
@@ -85,13 +82,6 @@ fn option(args: &mut Args, name: &str, value: String) -> Option<()> {
                 "github" => Format::Github,
                 _ => return None,
             });
-        }
-        "--fail-on" => {
-            args.fail_on_warning = match value.as_str() {
-                "error" => false,
-                "warning" => true,
-                _ => return None,
-            };
         }
         "--select" => args.select.push(value),
         "--ignore" => args.ignore.push(value),
@@ -205,15 +195,14 @@ mod tests {
 
     #[test]
     fn supported_checks_parse_and_others_fall_back() {
-        let args = parse(&arguments(
-            "--config a.yml check src tests --format=json --fail-on warning",
-        ))
-        .expect("supported");
+        let args =
+            parse(&arguments("--config a.yml check src tests --format=json")).expect("supported");
 
         assert_eq!(args.config.as_deref(), Some("a.yml"));
         assert_eq!(args.paths, ["src", "tests"]);
         assert_eq!(args.format(), Format::Json);
-        assert!(args.fail_on_warning);
+        assert!(parse(&arguments("check --fail-on warning")).is_none());
+        assert!(parse(&arguments("check --show-hints")).is_none());
         assert!(!args.compares());
         let changed = parse(&arguments("check --changed --base origin/main")).expect("supported");
         assert!(changed.changed);

@@ -12,6 +12,11 @@ from .policy_document import append_entry, child_mapping
 if TYPE_CHECKING:
     from smelt.rules.base import RuleContract, RuleSet
 
+_LEGACY_LIMIT_DEFAULTS = {
+    "tests/excess-patches": "error",
+    "docs/excess-instruction-words": "error",
+    "complexity/excess-positional-parameters": "warning",
+}
 _LEVELS = ("off", "hint", "warning", "error")
 
 
@@ -138,7 +143,7 @@ def _set_max(rules: CommentedMap, key: str, value: object) -> None:
 
 
 def _limit_severity(rule: RuleContract, *layers: object) -> str:
-    default = rule.default_severity.value
+    default = _LEGACY_LIMIT_DEFAULTS.get(rule.name, "hint")
     rank = severity_rank(default, default)
     for settings in layers:
         if not isinstance(settings, dict):

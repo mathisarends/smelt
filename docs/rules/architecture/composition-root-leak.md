@@ -4,7 +4,6 @@ A module imports the composition root or a declared wiring module.
 
 - **Category:** architecture
 - **Activation:** policy — Enabled when architecture.composition_root or architecture.wiring declares assembly boundaries.
-- **Severity when active:** error
 - **Automatic fix:** none; repair by hand
 - **Guide:** Receive dependencies as parameters; never import the composition root or wiring modules
 

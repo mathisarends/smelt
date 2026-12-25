@@ -27,8 +27,8 @@ PROJECTS = sorted(
     if (path / "smelt.yml").is_file()
 )
 VARIANTS = {
-    "default": ("--show-hints",),
-    "text": ("--format", "text", "--show-hints"),
+    "default": (),
+    "text": ("--format", "text"),
     "concise": ("--format", "concise", "--select", "ALL"),
     "json": (
         "--format",
@@ -38,7 +38,7 @@ VARIANTS = {
         "--strict-coverage",
         "--show-coverage",
     ),
-    "github": ("--format", "github", "--fail-on", "warning", "--no-debt"),
+    "github": ("--format", "github", "--no-debt"),
 }
 PYTHON_ONLY = {
     ("rust_parity_syntax_error", "concise"),
@@ -50,7 +50,7 @@ MEMBERS = (
     "rust_parity_workspace/services/api",
 )
 COMPARISONS = {
-    "changed": ("--changed", "--show-hints"),
+    "changed": ("--changed",),
     "json": ("--changed", "--format", "json", "--select", "ALL"),
     "base": ("--base", "base", "--format", "sarif"),
     "scoped": ("--changed", "shop", "--format", "concise"),
@@ -63,7 +63,7 @@ def exceptions_project(tmp_path: Path) -> Path:
     return write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
             "app/__init__.py": "",
             "app/exceptions.py": (
                 "class ParseException(Exception): ...\n\n\n"
@@ -86,7 +86,7 @@ def test_one_selected_rule_reports_its_brief_and_grouped_findings(
 
     out = capsys.readouterr().out
     assert out.startswith(
-        "modeling/prefer-error-name · error · off\n"
+        "modeling/prefer-error-name · off\n"
         "Name exception classes with an Error suffix and their module errors\n"
         "  Smell:    An exception class ends in Exception"
     )
@@ -102,7 +102,7 @@ def test_one_selected_rule_reports_its_brief_and_grouped_findings(
     ) in out
     assert out.endswith(
         "Done when this command reports no findings. "
-        "Then enable it: rules: {modeling/prefer-error-name: error}\n"
+        "Then enable it: rules: {modeling/prefer-error-name: on}\n"
         "Details: smelt explain modeling/prefer-error-name · evidence per finding: --verbose\n"
     )
 
@@ -161,7 +161,7 @@ def test_unchecked_rule_never_looks_clean(
 ) -> None:
     config = exceptions_project / "smelt.yml"
     config.write_text(
-        "version: 3\nproject: {root_packages: [app]}\n"
+        "version: 5\nproject: {root_packages: [app]}\n"
         "rules: {modeling/prefer-error-name: off}\n",
         encoding="utf-8",
     )
@@ -177,8 +177,8 @@ def test_an_enabled_rule_without_findings_names_no_entry_to_add(
 ) -> None:
     config = exceptions_project / "smelt.yml"
     config.write_text(
-        "version: 3\nproject: {root_packages: [app]}\n"
-        "rules: {typing/prefer-unquoted-annotations: warning}\n",
+        "version: 5\nproject: {root_packages: [app]}\n"
+        "rules: {typing/prefer-unquoted-annotations: on}\n",
         encoding="utf-8",
     )
 
@@ -196,9 +196,7 @@ def test_an_enabled_rule_without_findings_names_no_entry_to_add(
     )
 
     lines = capsys.readouterr().out.splitlines()
-    assert lines[0] == (
-        "typing/prefer-unquoted-annotations · warning · on in smelt.yml"
-    )
+    assert lines[0] == ("typing/prefer-unquoted-annotations · on in smelt.yml")
     assert lines[-4:] == [
         "0 findings",
         "",
@@ -220,7 +218,7 @@ def test_native_and_python_name_the_skipped_rule_in_json(
 ) -> None:
     config = exceptions_project / "smelt.yml"
     config.write_text(
-        "version: 3\nproject: {root_packages: [app]}\n"
+        "version: 5\nproject: {root_packages: [app]}\n"
         "rules: {modeling/prefer-error-name: off}\n",
         encoding="utf-8",
     )
@@ -382,9 +380,9 @@ def test_native_check_agrees_with_python_on_skip_reason_patterns(
         tmp_path,
         {
             "smelt.yml": (
-                "version: 3\n"
+                "version: 5\n"
                 "project: {root_packages: [app], test_roots: [tests]}\n"
-                f"rules: {{tests/missing-skip-reason: {{severity: error, reason_pattern: '{pattern}'}}}}\n"
+                f"rules: {{tests/missing-skip-reason: {{state: on, reason_pattern: '{pattern}'}}}}\n"
             ),
             "app/__init__.py": "",
             "tests/test_app.py": "import pytest\n@pytest.mark.skip\ndef test_app(): ...\n",
@@ -405,7 +403,7 @@ def test_test_support_conventions_have_native_parity(tmp_path: Path) -> None:
         tmp_path,
         {
             "smelt.yml": """\
-                version: 4
+                version: 5
                 project:
                   root_packages: [app]
                   test_roots: [tests]
@@ -413,8 +411,8 @@ def test_test_support_conventions_have_native_parity(tmp_path: Path) -> None:
                 style: {docstrings: interfaces, comments: forbid}
                 tests: {quality_exclude: [tests/lifecycles.py]}
                 rules:
-                  meta/missing-tool-suppression-reason: error
-                  tests/missing-outcome-check: warning
+                  meta/missing-tool-suppression-reason: on
+                  tests/missing-outcome-check: on
                 ignore:
                   - rule: layout/forbidden-comment
                     paths: [tests/fakes.py]
@@ -462,9 +460,9 @@ def test_opaque_assertion_has_the_same_native_and_python_report(tmp_path: Path) 
         tmp_path,
         {
             "smelt.yml": (
-                "version: 4\nproject: {root_packages: [app]}\n"
+                "version: 5\nproject: {root_packages: [app]}\n"
                 "tests: {quality_exclude: ['tests/excluded/**']}\n"
-                "rules: {tests/opaque-assertion: hint}\n"
+                "rules: {tests/opaque-assertion: on}\n"
             ),
             "app/__init__.py": "",
             "tests/test_export.py": source,
@@ -474,13 +472,13 @@ def test_opaque_assertion_has_the_same_native_and_python_report(tmp_path: Path) 
     args = ("--format", "json")
     code, report, fell_back = _check(tmp_path, args, native=True)
 
-    assert code == 0
+    assert code == 1
     assert not fell_back
     assert (code, report) == _check(tmp_path, args, native=False)[:2]
     [finding] = json.loads(report)["violations"]
     assert finding["rule"] == "tests/opaque-assertion"
     assert finding["path"] == "tests/test_export.py"
-    assert finding["severity"] == "hint"
+    assert "severity" not in finding
     assert (finding["line"], finding["column"]) == (2, 5)
     assert finding["fix"] is None
     assert b".csv" not in report
@@ -493,7 +491,7 @@ def test_the_native_check_takes_every_limit(tmp_path: Path) -> None:
     write_project(
         tmp_path,
         {
-            "smelt.yml": f"version: 4\nproject: {{root_packages: [app]}}\nrules: {{{limits}}}\n",
+            "smelt.yml": f"version: 5\nproject: {{root_packages: [app]}}\nrules: {{{limits}}}\n",
             "app/__init__.py": "",
             "app/core.py": (
                 "def save(first, second): ...\n\n\n"
@@ -522,7 +520,7 @@ def test_document_budgets_have_the_same_native_and_python_report(
         tmp_path,
         {
             "smelt.yml": """\
-version: 4
+version: 5
 project: {root_packages: [app]}
 docs:
   budgets:
@@ -550,13 +548,13 @@ def test_markdown_rules_have_the_same_native_and_python_report(tmp_path: Path) -
         tmp_path,
         {
             "smelt.yml": """
-version: 4
+version: 5
 project: {root_packages: [app]}
 docs:
   markdown: ["docs/**/*.md"]
   budgets: {"old/*.md": 10}
 rules:
-  docs/missing-document-budget: error
+  docs/missing-document-budget: on
   docs/excess-paragraph-words: {max: 2}
 """,
             "app/__init__.py": "",
@@ -586,7 +584,7 @@ def test_native_check_rejects_the_logger_names_python_rejects(
         tmp_path,
         {
             "smelt.yml": (
-                "version: 3\n"
+                "version: 5\n"
                 "project: {root_packages: [app]}\n"
                 f"style: {{module_logger_name: '{name}'}}\n"
             ),
@@ -609,14 +607,14 @@ def test_native_module_names_match_python_and_detect_staged_imports(
         tmp_path,
         {
             "smelt.yml": """\
-version: 4
+version: 5
 project: {root_packages: [app]}
 rules:
-  layout/excess-module-name-parts: {severity: error, max: 2}
+  layout/excess-module-name-parts: {state: on, max: 2}
 overrides:
   - match: app.auth
     rules:
-      layout/duplicate-module-prefix: warning
+      layout/duplicate-module-prefix: on
       layout/excess-module-name-parts: {max: 1}
 """,
             "app/auth/oauth_popup.py": "",
@@ -641,15 +639,12 @@ overrides:
     )
     _git(tmp_path, "add", "app/router.py")
     write_project(tmp_path, {"app/router.py": ""})
-    staged = ("--staged", "--format", "json", "--fail-on", "warning")
+    staged = ("--staged", "--format", "json")
     code, report, fell_back = _check(tmp_path, staged, native=True)
     assert (code, fell_back) == (1, False)
     assert (code, report) == _check(tmp_path, staged, native=False)[:2]
     [finding] = json.loads(report)["violations"]
-    assert (finding["rule"], finding["severity"]) == (
-        "layout/duplicate-module-prefix",
-        "warning",
-    )
+    assert finding["rule"] == "layout/duplicate-module-prefix"
 
 
 def test_native_boolean_limits_match_python_and_detect_changed_operands(
@@ -662,11 +657,11 @@ def test_native_boolean_limits_match_python_and_detect_changed_operands(
         tmp_path,
         {
             "smelt.yml": """\
-version: 4
+version: 5
 project: {root_packages: [app]}
 rules:
-  complexity/excess-boolean-terms: {severity: error, max: 3}
-  complexity/excess-boolean-nesting: hint
+  complexity/excess-boolean-terms: {state: on, max: 3}
+  complexity/excess-boolean-nesting: on
 overrides:
   - match: app.service
     rules:
@@ -709,8 +704,8 @@ def test_native_check_lists_ignore_entries_like_python(tmp_path: Path) -> None:
         tmp_path,
         {
             "smelt.yml": (
-                "version: 3\nproject: {root_packages: [app]}\n"
-                "rules: {complexity/excess-positional-parameters: error}\n"
+                "version: 5\nproject: {root_packages: [app]}\n"
+                "rules: {complexity/excess-positional-parameters: on}\n"
                 "ignore:\n  - {rule: complexity/excess-positional-parameters, "
                 "paths: [app/m.py], reason: External signature.}\n"
             ),
@@ -731,7 +726,7 @@ def test_native_check_lists_ignore_entries_like_python(tmp_path: Path) -> None:
     )
 
 
-@pytest.mark.parametrize("version", ["", "version: 3\n"], ids=["inherited", "legacy"])
+@pytest.mark.parametrize("version", ["", "version: 5\n"], ids=["inherited", "legacy"])
 def test_native_check_applies_workspace_default_to_member_layers(
     tmp_path: Path, version: str
 ) -> None:
@@ -740,7 +735,7 @@ def test_native_check_applies_workspace_default_to_member_layers(
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 4\nextends: base.yml\nproject: {workspace: uv}\n",
+            "smelt.yml": "version: 5\nextends: base.yml\nproject: {workspace: uv}\n",
             "base.yml": "architecture: {default_third_party: deny}\n",
             "pyproject.toml": '[tool.uv.workspace]\nmembers = ["api"]\n',
             "api/smelt.yml": version
@@ -779,8 +774,8 @@ def test_native_check_names_unjudged_ignore_entries_like_python(
         tmp_path,
         {
             "smelt.yml": (
-                "version: 4\nproject: {workspace: uv, root_packages: [alpha]}\n"
-                "rules: {modeling/duplicate-str-enum: error}\n"
+                "version: 5\nproject: {workspace: uv, root_packages: [alpha]}\n"
+                "rules: {modeling/duplicate-str-enum: on}\n"
                 "ignore:\n  - {rule: modeling/duplicate-str-enum, "
                 "paths: [a/src/alpha/gone.py], reason: Probe.}\n"
             ),
@@ -804,7 +799,7 @@ def test_native_check_names_unjudged_ignore_entries_like_python(
     ("base", "expected"),
     [
         pytest.param(
-            "local.yml", b"local.yml uses version 5, which smelt", id="newer-release"
+            "local.yml", b"local.yml uses version 6, which smelt", id="newer-release"
         ),
         pytest.param(
             "pkg:house_policy/base.yml", b"run `smelt policy sync`", id="package"
@@ -819,9 +814,9 @@ def test_native_check_leaves_an_unreadable_base_to_python(
     write_project(
         tmp_path,
         {
-            "local.yml": "version: 5\n",
+            "local.yml": "version: 6\n",
             "smelt.yml": (
-                f"version: 3\nextends: [{base}]\nproject: {{root_packages: [app]}}\n"
+                f"version: 5\nextends: [{base}]\nproject: {{root_packages: [app]}}\n"
             ),
             "app/__init__.py": "",
         },
@@ -843,11 +838,11 @@ def test_native_check_writes_workspace_layout_findings(tmp_path: Path) -> None:
         tmp_path,
         {
             "smelt.yml": (
-                "version: 3\n"
+                "version: 5\n"
                 "project: {workspace: uv, workspace_layout: src}\n"
                 "rules:\n"
-                "  architecture/undeclared-member-dependency: error\n"
-                "  layout/workspace-layout-convention: error\n"
+                "  architecture/undeclared-member-dependency: on\n"
+                "  layout/workspace-layout-convention: on\n"
             ),
             "pyproject.toml": '[tool.uv.workspace]\nmembers = ["services/*"]\n',
             "services/backend/pyproject.toml": '[project]\nname = "backend"\n',
@@ -869,7 +864,7 @@ def test_v4_checks_the_declared_imports_and_closest_rule(tmp_path: Path) -> None
         tmp_path,
         {
             "smelt.yml": """\
-version: 4
+version: 5
 project: {root_packages: [app]}
 architecture:
   layer_root: app
@@ -884,9 +879,9 @@ architecture:
       third_party: {default: allow, deny: [sqlalchemy]}
 overrides:
   - match: [app.application, app.presentation]
-    rules: {complexity/excess-positional-parameters: {severity: error, max: 1}}
+    rules: {complexity/excess-positional-parameters: {state: on, max: 1}}
   - match: app.presentation
-    rules: {complexity/excess-positional-parameters: {severity: error, max: 2}}
+    rules: {complexity/excess-positional-parameters: {state: on, max: 2}}
   - match: app.*
     rules: {complexity/excess-positional-parameters: off}
 """,
@@ -977,13 +972,13 @@ def test_partial_checks_leave_allowances_unassessed(
         tmp_path,
         {
             "smelt.yml": """
-            version: 3
+            version: 5
             project: {root_packages: [app]}
             architecture:
               features: {root: app}
-              layers: {domain: {path: domain}}
+              layers: {domain: {feature_path: domain}}
               cross_feature: {allow: ["domain -> domain"]}
-            rules: {meta/unused-allowance: hint}
+            rules: {meta/unused-allowance: on}
         """,
             "app/__init__.py": "",
             "app/orders/__init__.py": "",
@@ -1044,10 +1039,10 @@ def test_static_rules_run_natively_and_read_the_index(tmp_path: Path) -> None:
         tmp_path,
         {
             "smelt.yml": """
-            version: 4
+            version: 5
             project: {root_packages: [app]}
             extensions: [.smelt/rules/*.py]
-            rules: {project/forbidden-name: error}
+            rules: {project/forbidden-name: on}
         """,
             "app/__init__.py": "",
             file: declarations.replace("Helper", "Other"),
@@ -1085,7 +1080,7 @@ def test_native_check_reports_unmatched_policy_names_like_python(
         tmp_path,
         {
             "smelt.yml": (
-                "version: 3\nproject: {root_packages: [app]}\n"
+                "version: 5\nproject: {root_packages: [app]}\n"
                 "architecture:\n  importers:\n    yamll: {only: [app.other]}\n"
             ),
             "app/__init__.py": "",
@@ -1104,7 +1099,6 @@ def test_native_check_reports_unmatched_policy_names_like_python(
             "key": "architecture.importers.yamll",
             "message": "yamll matches no analyzed import, installed module or "
             "declared dependency; did you mean yaml?",
-            "severity": "warning",
         }
     ]
 
@@ -1122,8 +1116,8 @@ def test_debt_recorded_before_a_rename_still_matches(tmp_path: Path) -> None:
         tmp_path,
         {
             "smelt.yml": (
-                "version: 3\nproject: {root_packages: [app]}\ndebt: debt.json\n"
-                "rules: {pydantic/prefer-secret-type: error}\n"
+                "version: 5\nproject: {root_packages: [app]}\ndebt: debt.json\n"
+                "rules: {pydantic/prefer-secret-type: on}\n"
             ),
             "debt.json": json.dumps({"version": 3, "violations": [recorded]}),
             "app/__init__.py": "",
@@ -1149,8 +1143,8 @@ def test_native_check_lets_a_child_off_cancel_a_base_rule_without_its_policy(
     write_project(
         tmp_path,
         {
-            "base.yml": "rules: {typing/redundant-future-annotations: error}\n",
-            "smelt.yml": "version: 4\nextends: [base.yml]\nproject: {root_packages: [app]}\n"
+            "base.yml": "rules: {typing/redundant-future-annotations: on}\n",
+            "smelt.yml": "version: 5\nextends: [base.yml]\nproject: {root_packages: [app]}\n"
             "style: {future_annotations: forbid}\n"
             "rules: {typing/redundant-future-annotations: off}\n",
             "app/__init__.py": "",
@@ -1168,7 +1162,7 @@ def test_native_check_lets_a_child_off_cancel_a_base_rule_without_its_policy(
     ("project", "exit_code", "skipped"),
     [
         pytest.param("", 0, "missing_policy", id="dormant"),
-        pytest.param("rules: {modeling: hint}\n", 0, "missing_policy", id="capped"),
+        pytest.param("rules: {modeling: off}\n", 0, "disabled", id="family-off"),
         pytest.param(
             "rules: {modeling/prefer-domain-exception: off}\n", 0, "disabled", id="off"
         ),
@@ -1190,8 +1184,8 @@ def test_native_check_treats_dormant_rules_like_python(
     write_project(
         tmp_path,
         {
-            "base.yml": f"rules: {{{rule}: error}}\n",
-            "smelt.yml": "version: 4\nextends: [base.yml]\n"
+            "base.yml": f"rules: {{{rule}: on}}\n",
+            "smelt.yml": "version: 5\nextends: [base.yml]\n"
             f"project: {{root_packages: [app]}}\n{project}",
             "app/__init__.py": "class E(Exception): ...\n"
             "def f(): raise RuntimeError('x')\n",
@@ -1217,10 +1211,10 @@ def test_native_check_reports_an_own_entry_without_its_policy(tmp_path: Path) ->
     write_project(
         tmp_path,
         {
-            "base.yml": "rules: {modeling/prefer-domain-exception: error}\n",
-            "smelt.yml": "version: 4\nextends: [base.yml]\n"
+            "base.yml": "rules: {modeling/prefer-domain-exception: on}\n",
+            "smelt.yml": "version: 5\nextends: [base.yml]\n"
             "project: {root_packages: [app]}\n"
-            "rules: {modeling/prefer-domain-exception: error}\n",
+            "rules: {modeling/prefer-domain-exception: on}\n",
             "app/__init__.py": "",
         },
     )
@@ -1238,9 +1232,9 @@ def test_native_check_reads_extended_lists_like_python(tmp_path: Path) -> None:
     write_project(
         tmp_path,
         {
-            "base.yml": "rules: {layout/module-name-convention: error}\n"
+            "base.yml": "rules: {layout/module-name-convention: on}\n"
             "style: {forbidden_names: [utils]}\n",
-            "smelt.yml": "version: 4\nextends: [base.yml]\n"
+            "smelt.yml": "version: 5\nextends: [base.yml]\n"
             "project: {root_packages: [app]}\n"
             "style: {forbidden_names: {extend: [manager]}}\n",
             "app/__init__.py": "",
@@ -1264,13 +1258,13 @@ def test_inline_dict_lookup_has_native_parity(tmp_path: Path) -> None:
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 4\nproject: {root_packages: [app]}\nrules: {idioms/inline-dict-lookup: hint}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\nrules: {idioms/inline-dict-lookup: on}\n",
             "app/__init__.py": "rate = amount * {'': 1, 'k': 1000, 'm': 1000000}[scale]\n",
         },
     )
     args = ("--format", "json")
     code, report, fell_back = _check(tmp_path, args, native=True)
-    assert code == 0
+    assert code == 1
     assert not fell_back
     assert (code, report) == _check(tmp_path, args, native=False)[:2]
     [item] = json.loads(report)["violations"]
@@ -1284,7 +1278,7 @@ def test_discriminator_policy_has_native_parity(tmp_path: Path) -> None:
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 4\nproject: {root_packages: [app]}\nstyle: {discriminator_name: type}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\nstyle: {discriminator_name: type}\n",
             "app/__init__.py": "from typing import Annotated\nfrom pydantic import Field\nEvent = Annotated[A | B, Field(discriminator='kind')]\n",
         },
     )
@@ -1302,7 +1296,7 @@ def test_discriminator_position_has_native_parity(tmp_path: Path) -> None:
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 4\nproject: {root_packages: [app]}\nstyle: {discriminator_position: first}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\nstyle: {discriminator_position: first}\n",
             "app/__init__.py": "from dataclasses import dataclass\nfrom typing import Literal\n@dataclass\nclass Started:\n    sensor: str\n    kind: Literal['started'] = 'started'\n@dataclass\nclass Stopped:\n    kind: Literal['stopped']\n    reason: str\ntype Event = Started | Stopped\n",
         },
     )
@@ -1328,7 +1322,7 @@ def test_type_adapter_names_have_native_parity(tmp_path: Path) -> None:
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 4\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
             "app/__init__.py": "import pydantic as p\n_TRADES = p.TypeAdapter(list[Trade])\n",
         },
     )
@@ -1349,11 +1343,11 @@ def test_keyword_contract_and_final_actions_have_native_parity(tmp_path: Path) -
         tmp_path,
         {
             "smelt.yml": """\
-                version: 4
+                version: 5
                 project: {root_packages: [app]}
                 rules:
-                  pydantic/prefer-model: hint
-                  idioms/prefer-explicit-else: error
+                  pydantic/prefer-model: on
+                  idioms/prefer-explicit-else: on
                 """,
             "app/__init__.py": "import pydantic\n",
             "app/options.py": """\
@@ -1392,9 +1386,9 @@ def test_repeated_numeric_factor_has_native_parity(tmp_path: Path) -> None:
         tmp_path,
         {
             "smelt.yml": """\
-                version: 4
+                version: 5
                 project: {root_packages: [app]}
-                rules: {complexity/repeated-numeric-factor: hint}
+                rules: {complexity/repeated-numeric-factor: on}
                 """,
             "app/__init__.py": """\
                 def first(x): return x // 1024
@@ -1404,7 +1398,7 @@ def test_repeated_numeric_factor_has_native_parity(tmp_path: Path) -> None:
     )
     args = ("--format", "json")
     code, report, fell_back = _check(tmp_path, args, native=True)
-    assert code == 0
+    assert code == 1
     assert not fell_back
     assert (code, report) == _check(tmp_path, args, native=False)[:2]
     [item] = json.loads(report)["violations"]

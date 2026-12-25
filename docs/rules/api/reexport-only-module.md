@@ -4,7 +4,6 @@ An ordinary module consists entirely of explicit re-exports.
 
 - **Category:** api
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Import from the defining module or the package API; do not add re-export-only modules
 

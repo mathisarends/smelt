@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.base import Rule, RuleDoc
 
 
@@ -7,7 +7,6 @@ class DuplicateNarrowingAssert(Rule):
     name = "idioms/duplicate-narrowing-assert"
     code = name
     category = Category.IDIOMS
-    default_severity = Severity.WARNING
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary="Several methods of a class assert the same narrowing of a self attribute.",
@@ -47,7 +46,7 @@ class DuplicateNarrowingAssert(Rule):
             "Make the attribute required by constructing it before the object "
             "is used, or read it through one property or accessor that raises "
             "an error naming the missing setup step. No automatic rewrite is "
-            "performed. Enable rules: {idioms/duplicate-narrowing-assert: warning}, or "
+            "performed. Enable rules: {idioms/duplicate-narrowing-assert: on}, or "
             "select idioms/duplicate-narrowing-assert."
         ),
         canonical=(

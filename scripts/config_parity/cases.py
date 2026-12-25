@@ -108,33 +108,38 @@ _STRUCTURES = (
     "---\nversion: 2\n---\nversion: 2\n",
     "- a\n- b\n",
     "plain\n",
-    "version: 3\nversion: 2\n",
-    "version: 3\nproject: &p {root_packages: [app]}\nstyle: *p\n",
+    "version: 5\nversion: 2\n",
+    "version: 5\nproject: &p {root_packages: [app]}\nstyle: *p\n",
     "base: &b {root_packages: [app]}\nversion: 2\nproject:\n  <<: *b\n",
-    "version: 3\nproject:\n  <<: {root_packages: [app]}\n  root_packages: [other]\n",
-    "version: 3\nproject:\n  <<: [{root_packages: [app]}, {source_roots: [.]}]\n",
-    "version: 3\nproject:\n  <<: 1\n",
-    "version: 3\nproject: &p\n  self: *p\n",
-    "version: 3\nproject: {root_packages: [app]}\nrules: &r [*r]\n",
-    "version: 3\nproject: *missing\n",
-    "version: 3\nproject: {root_packages: [app]\n",
-    "version: 3\n  project: {}\n",
+    "version: 5\nproject:\n  <<: {root_packages: [app]}\n  root_packages: [other]\n",
+    "version: 5\nproject:\n  <<: [{root_packages: [app]}, {source_roots: [.]}]\n",
+    "version: 5\nproject:\n  <<: 1\n",
+    "version: 5\nproject: &p\n  self: *p\n",
+    "version: 5\nproject: {root_packages: [app]}\nrules: &r [*r]\n",
+    "version: 5\nproject: *missing\n",
+    "version: 5\nproject: {root_packages: [app]\n",
+    "version: 5\n  project: {}\n",
     "? [a]\n: 1\n",
     "1: a\n1.0: b\n",
     "true: a\n1: b\n",
-    "version: 3\nproject: {root_packages: [app]}\n1: x\n",
-    "version: 3\nproject: {root_packages: [app]}\n-1: x\n",
-    "version: 3\nproject: {root_packages: [app]}\nrules: {1: off}\n",
-    "version: 3\nproject: {root_packages: [app]}\nrules: {null: off}\n",
+    "version: 5\nproject: {root_packages: [app]}\n1: x\n",
+    "version: 5\nproject: {root_packages: [app]}\n-1: x\n",
+    "version: 5\nproject: {root_packages: [app]}\nrules: {1: off}\n",
+    "version: 5\nproject: {root_packages: [app]}\nrules: {null: off}\n",
     "\ufeffversion: 2\nproject: {root_packages: [app]}\n",
-    "version: 3\r\nproject: {root_packages: [app]}\r\n",
+    "version: 5\r\nproject: {root_packages: [app]}\r\n",
     "version: 1\n",
+    "version: 3\nproject: {root_packages: [app]}\n",
+    "version: 4\nproject: {root_packages: [app]}\n",
+    "version: 5\nrules: {layout/definition-order: error}\n",
+    "version: 5\nrules: {tests/excess-patches: {severity: warning, max: 1}}\n",
+    "version: 5\nrules: {modeling: hint}\n",
     "version: 3.0\nproject: {root_packages: [app]}\n",
     "version: '2'\nproject: {root_packages: [app]}\n",
     "version: true\nproject: {root_packages: [app]}\n",
 )
 SINGLE: JsonObject = {
-    "version": 3,
+    "version": 5,
     "project": {
         "root_packages": ["app"],
         "source_roots": ["."],
@@ -149,10 +154,10 @@ SINGLE: JsonObject = {
         "wiring": ["app.*.wiring"],
         "layers": {
             "domain": {
-                "path": "domain",
+                "feature_path": "domain",
                 "third_party": {"default": "deny", "allow": ["pydantic"]},
             },
-            "application": {"path": "application", "may_depend_on": ["domain"]},
+            "application": {"feature_path": "application", "may_depend_on": ["domain"]},
             "infrastructure": {
                 "modules": ["app.infra"],
                 "may_depend_on": ["application", "domain"],
@@ -235,11 +240,11 @@ SINGLE: JsonObject = {
         "timeout_helpers": ["tests.helpers.wait"],
     },
     "rules": {
-        "complexity/excess-positional-parameters": {"severity": "warning", "max": 4},
+        "complexity/excess-positional-parameters": {"state": "on", "max": 4},
         "complexity/excess-module-imports": {"max": 10, "reason": "large facade"},
-        "layout/excess-module-name-parts": {"severity": "hint", "max": 2},
-        "layout/duplicate-module-prefix": "hint",
-        "architecture/uncovered-source": "error",
+        "layout/excess-module-name-parts": {"state": "on", "max": 2},
+        "layout/duplicate-module-prefix": "on",
+        "architecture/uncovered-source": "on",
         "modeling": "off",
         "modeling/anonymous-dict-return": {"min_keys": 4},
         "tests/inline-cleanup": {"repeated_cleanup": {"min_tests": 2}},
@@ -262,9 +267,9 @@ SINGLE: JsonObject = {
 }
 DORMANT_BASE: JsonObject = {
     "rules": {
-        "api/missing-facade-export": "error",
-        "modeling/prefer-domain-exception": {"severity": "error", "reason": "shared"},
-        "typing/redundant-future-annotations": "error",
+        "api/missing-facade-export": "on",
+        "modeling/prefer-domain-exception": {"state": "on", "reason": "shared"},
+        "typing/redundant-future-annotations": "on",
     }
 }
 _DORMANT_PROJECTS: dict[str, JsonObject] = {
@@ -273,15 +278,15 @@ _DORMANT_PROJECTS: dict[str, JsonObject] = {
     "with a policy in one package": {
         "overrides": {"app": {"style": {"errors": {"base": "app.E"}}}}
     },
-    "with an own entry": {"rules": {"modeling/prefer-domain-exception": "error"}},
+    "with an own entry": {"rules": {"modeling/prefer-domain-exception": "on"}},
     "with an own parameter": {
-        "rules": {"modeling/prefer-domain-exception": {"severity": "hint"}}
+        "rules": {"modeling/prefer-domain-exception": {"state": "on"}}
     },
     "turned off": {"rules": {"modeling/prefer-domain-exception": "off"}},
-    "with a capped family": {"rules": {"modeling": "hint", "typing": "off"}},
+    "with disabled families": {"rules": {"modeling": "off", "typing": "off"}},
     "with an opposing policy": {"style": {"future_annotations": "forbid"}},
     "with an entry in one package": {
-        "overrides": {"app": {"rules": {"modeling/prefer-domain-exception": "error"}}}
+        "overrides": {"app": {"rules": {"modeling/prefer-domain-exception": "on"}}}
     },
 }
 LISTS_BASE: JsonObject = {
@@ -296,7 +301,7 @@ LISTS_BASE: JsonObject = {
     },
 }
 _LISTS_PROJECT: JsonObject = {
-    "version": 4,
+    "version": 5,
     "extends": ["lists.yml"],
     "project": {"root_packages": ["app"]},
     "architecture": {"import_graph": {"cycles": {"extend": ["layers", "modules"]}}},
@@ -341,16 +346,16 @@ _LISTS_EXTENSIONS: dict[str, JsonObject] = {
     },
 }
 WORKSPACE_ROOT: JsonObject = {
-    "version": 3,
+    "version": 5,
     "project": {"workspace": "uv"},
     "architecture": {
         "members": {"packages/a": {"may_depend_on": ["packages/b"]}},
     },
     "style": {"reexports": "all", "module_docstrings": "allow"},
-    "rules": {"complexity/excess-positional-parameters": "warning"},
+    "rules": {"complexity/excess-positional-parameters": "on"},
 }
 WORKSPACE_MEMBER: JsonObject = {
-    "version": 3,
+    "version": 5,
     "project": {"exclude": ["generated", {"path": "vendor", "reason": "vendored"}]},
     "style": {
         "module_docstrings": {"value": "require", "reason": "public library"},
@@ -366,7 +371,7 @@ WORKSPACE_MEMBER: JsonObject = {
         }
     },
     "rules": {
-        "complexity/forbidden-nested-conditional": "error",
+        "complexity/forbidden-nested-conditional": "on",
         "complexity/excess-positional-parameters": {"max": 3, "reason": "small api"},
     },
     "ignore": [
@@ -402,22 +407,22 @@ class Case:
 def single_cases(generator: random.Random, limit: int) -> Iterator[Case]:
     yield from _format_cases()
     yield Case("valid single project", "smelt.yml", dump(SINGLE))
-    minimal = {"version": 3, "project": {"root_packages": ["app"]}}
+    minimal = {"version": 5, "project": {"root_packages": ["app"]}}
     yield Case("minimal project", "smelt.yml", dump(minimal))
-    yield Case("discovered packages", "smelt.yml", dump({"version": 3, "project": {}}))
+    yield Case("discovered packages", "smelt.yml", dump({"version": 5, "project": {}}))
     for text in _STRUCTURES:
         yield Case(f"structure {text!r}", "smelt.yml", text)
     for scalar in _SCALARS:
         for key in ("reexports", "ordering", "call_argument_kinds"):
             text = (
-                "version: 3\nproject: {root_packages: [app]}\n"
+                "version: 5\nproject: {root_packages: [app]}\n"
                 f"style:\n  {key}: {scalar}\n"
             )
             yield Case(f"scalar {key}={scalar!r}", "smelt.yml", text)
         limit_rule = (
-            "version: 3\nproject: {root_packages: [app]}\n"
+            "version: 5\nproject: {root_packages: [app]}\n"
             f"tests:\n  mirror_suffixes: {scalar}\n"
-            f"rules:\n  complexity/excess-positional-parameters:\n    max: {scalar}\n    severity: warning\n"
+            f"rules:\n  complexity/excess-positional-parameters:\n    max: {scalar}\n    state: on\n"
         )
         yield Case(f"scalar limit={scalar!r}", "smelt.yml", limit_rule)
     yield from _sampled(
@@ -431,7 +436,7 @@ def single_cases(generator: random.Random, limit: int) -> Iterator[Case]:
 
 
 def workspace_cases(generator: random.Random, limit: int) -> Iterator[Case]:
-    root = WORKSPACE_ROOT | {"version": 4}
+    root = WORKSPACE_ROOT | {"version": 5}
     yield Case("v4 workspace", "smelt.yml", dump(root))
     yield Case(
         "v4 workspace default on v3 member layers",
@@ -439,7 +444,7 @@ def workspace_cases(generator: random.Random, limit: int) -> Iterator[Case]:
         dump(root | {"architecture": {"default_third_party": "deny"}}),
     )
     member = WORKSPACE_MEMBER | {
-        "version": 4,
+        "version": 5,
         "architecture": {
             "layer_root": "a",
             "layers": {"domain": {}, "app": {"may_depend_on": ["domain"]}},
@@ -466,7 +471,7 @@ def composed_cases(generator: random.Random, limit: int) -> Iterator[Case]:
         "style": {"reexports": "all"},
         "overrides": {"api": {"style": {"reexports": "alias"}}},
         "rules": {
-            "modeling": "warning",
+            "modeling": "off",
             "complexity/excess-positional-parameters": "off",
         },
         "ignore": [
@@ -502,7 +507,7 @@ def composed_cases(generator: random.Random, limit: int) -> Iterator[Case]:
         )
     for label, document in _DORMANT_PROJECTS.items():
         for bases in (["dormant.yml"], ["base.yml", "dormant.yml"]):
-            project = {"version": 4, "project": {"root_packages": ["app"]}}
+            project = {"version": 5, "project": {"root_packages": ["app"]}}
             yield Case(
                 f"dormant rule {label} extends {bases}",
                 "smelt.yml",
@@ -589,7 +594,7 @@ def _sampled(
 
 
 def _format_cases() -> Iterator[Case]:
-    project = "version: 4\nproject: {root_packages: [app], exclude: {'build/**': Generated.}}\n"
+    project = "version: 5\nproject: {root_packages: [app], exclude: {'build/**': Generated.}}\n"
     yield Case(
         "v4 policy",
         "smelt.yml",
@@ -602,7 +607,7 @@ docs:
     "**/SKILL.md": 500
 rules:
   docs/excess-paragraph-words: {max: 75}
-  docs/missing-document-budget: warning
+  docs/missing-document-budget: on
 architecture:
   features: {root: app.features}
   layer_root: app
@@ -630,10 +635,10 @@ architecture:
 overrides:
   - match: [app.core, app.platform]
     style: {reexports: all, future_annotations: when-needed}
-    rules: {layout/definition-order: error}
+    rules: {layout/definition-order: on}
   - match: app.platform
     style: {reexports: alias}
-    rules: {layout/definition-order: warning}
+    rules: {layout/definition-order: off}
 """,
     )
     for budgets in (

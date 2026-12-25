@@ -9,7 +9,7 @@ import pytest
 
 from smelt.config import ConfigError
 from smelt.diagnostics.debt import Debt, DebtEntry, fingerprint
-from smelt.diagnostics.violation import Severity, Violation
+from smelt.diagnostics.violation import Violation
 from smelt.engine.check import CheckOptions
 from smelt.engine.snippets import snippet_reader
 from tests.helpers import check, write_project
@@ -130,7 +130,7 @@ def test_grouped_edges_detect_replacement_and_prune_without_accepting_it(
         }
         changed = {"app/b.py": "", "app/d.py": "from app.api.item import Item\n"}
     else:
-        config = "overrides:\n  order: {match: app, rules: {layout/definition-order: error}, style: {ordering: {}}}\n"
+        config = "overrides:\n  order: {match: app, rules: {layout/definition-order: on}, style: {ordering: {}}}\n"
         files = {
             "app/item.py": "def _helper(): pass\ndef first(): pass\ndef second(): pass\n"
         }
@@ -140,7 +140,7 @@ def test_grouped_edges_detect_replacement_and_prune_without_accepting_it(
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\ndebt: debt.json\n"
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\ndebt: debt.json\n"
             + config,
             "app/__init__.py": "",
             **files,
@@ -174,7 +174,7 @@ def test_module_fanout_baseline_does_not_hide_a_replaced_dependency(
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\ndebt: debt.json\nrules: {complexity/excess-module-imports: {severity: hint, max: 1}}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\ndebt: debt.json\nrules: {complexity/excess-module-imports: {state: on, max: 1}}\n",
             "app/__init__.py": "",
             "app/client.py": source,
             "app/first.py": "First = 1\n",
@@ -205,7 +205,7 @@ def test_multiline_comprehension_baseline_does_not_hide_changed_logic(
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\ndebt: debt.json\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\ndebt: debt.json\n",
             "app/__init__.py": "",
             "app/client.py": source,
         },
@@ -235,7 +235,7 @@ def test_constructor_baseline_does_not_hide_an_added_decision(tmp_path: Path) ->
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\ndebt: debt.json\nrules: {complexity/excess-constructor-decisions: {severity: hint, max: 0}}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\ndebt: debt.json\nrules: {complexity/excess-constructor-decisions: {state: on, max: 0}}\n",
             "app/__init__.py": "",
             "app/client.py": source,
         },
@@ -263,7 +263,7 @@ def test_private_definition_baseline_does_not_hide_new_names(
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\ndebt: debt.json\nrules: {complexity/excess-private-definitions: {severity: hint, max: 0}}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\ndebt: debt.json\nrules: {complexity/excess-private-definitions: {state: on, max: 0}}\n",
             "app/__init__.py": "",
             "app/client.py": source,
         },
@@ -292,7 +292,7 @@ def test_identical_optional_occurrences_keep_their_multiplicity(tmp_path: Path) 
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\ndebt: debt.json\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\ndebt: debt.json\n",
             "app/__init__.py": "",
             "app/item.py": source,
         },
@@ -317,7 +317,6 @@ def test_fingerprints_use_rule_names_and_old_debt_requires_review(
     violation = Violation(
         code="architecture/forbidden-layer-dependency",
         rule="architecture/forbidden-layer-dependency",
-        severity=Severity.ERROR,
         message="m",
         path="app/a.py",
     )

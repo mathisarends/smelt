@@ -5,14 +5,13 @@ from typing import TYPE_CHECKING
 import pytest
 
 from smelt.diagnostics.debt import Debt
-from smelt.diagnostics.violation import Severity
 from smelt.engine.check import CheckOptions
 from tests.helpers import violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
+CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
 SELECT = CheckOptions(select=("modeling/parallel-record-fields",))
 
 
@@ -38,7 +37,6 @@ def test_groups_zip_sites_and_explains_field_declarations(tmp_path: Path) -> Non
         7,
         29,
     )
-    assert finding.severity == Severity.HINT
     assert finding.expected == {
         "class": "Layout",
         "fields": ["fields", "models"],
@@ -152,7 +150,7 @@ def test_opt_in_and_intentional_column_storage_suppression(tmp_path: Path) -> No
     )
     assert violations(root, SELECT) == []
     (root / "smelt.yml").write_text(
-        CONFIG + "rules: {modeling/parallel-record-fields: hint}\n", encoding="utf-8"
+        CONFIG + "rules: {modeling/parallel-record-fields: on}\n", encoding="utf-8"
     )
     assert violations(root) == []
     write_project(root, {"app/model.py": source.replace("# smelt:", "# reason:")})

@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.base import Integration, Rule, RuleDoc
 
 
@@ -9,7 +9,6 @@ class PreferEmptyResponse(Rule):
     name = "fastapi-canon/prefer-empty-response"
     code = name
     category = Category.FASTAPI_CANON
-    default_severity = Severity.WARNING
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary="A FastAPI Canon handler builds a bare Response for HTTP 204.",

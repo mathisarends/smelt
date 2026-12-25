@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.base import Integration, Rule, RuleDoc
 
 
@@ -9,7 +9,6 @@ class RedundantDishkaProvider(Rule):
     name = "dishka/redundant-provider"
     code = name
     category = Category.DISHKA
-    default_severity = Severity.HINT
     requires = frozenset({Index.FILES, Index.SYNTAX})
     doc = RuleDoc(
         summary="A Dishka provider method only forwards typed dependencies to a constructor.",

@@ -132,7 +132,7 @@ def _rule_lines(rule: RuleContract, settings: RuleSettings | None) -> list[str]:
     lines = [rule.name]
     if settings is not None and status is not None:
         origin = settings.status_origin(rule)
-        lines.append(f"Status:    {status.summary()} {origin}".rstrip())
+        lines.append(f"Status:    {status.state} {origin}".rstrip())
         lines.extend(
             f"Version:   {note}" for note in version_notes(settings, rule, status)
         )
@@ -142,8 +142,6 @@ def _rule_lines(rule: RuleContract, settings: RuleSettings | None) -> list[str]:
             )
         if status.state == "scoped" or settings.has_package_activation(rule.code):
             lines.append("Scope:     smelt context PATH --guide for local settings")
-    else:
-        lines.append(f"Default:   {rule.default_severity.value} (catalog)")
     brief = (
         ("Smell", doc.smell or doc.summary),
         ("No smell", doc.no_smell),

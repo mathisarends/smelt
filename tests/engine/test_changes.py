@@ -41,7 +41,7 @@ def test_removing_an_inherited_hook_exposes_an_unchanged_delegate(
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 4\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
             "app/__init__.py": "",
             "app/port.py": interface + "    def open(self): return self._events()\n",
             "app/frames.py": (
@@ -77,7 +77,7 @@ def test_changed_checks_find_new_deep_test_imports(
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\narchitecture:\n  packages:\n    api: {match: app.api, public: ['.'], min_imports_to_bundle: 2}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\narchitecture:\n  packages:\n    api: {match: app.api, public: ['.'], min_imports_to_bundle: 2}\n",
             "app/__init__.py": "",
             "app/api/__init__.py": "from .impl import Item\n",
             "app/api/impl.py": "class Item: pass\n",
@@ -120,7 +120,7 @@ def test_changed_budget_reports_growth_of_a_file_over_the_budget(
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": f"version: 3\nproject: {{root_packages: [app]}}\n{policy}\n",
+            "smelt.yml": f"version: 5\nproject: {{root_packages: [app]}}\n{policy}\n",
             "app/__init__.py": "",
             path: "word " * 160,
         },
@@ -145,7 +145,7 @@ def test_changed_literal_group_detects_new_sites_after_a_group_is_accepted(
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
             "app/__init__.py": "",
             "app/first.py": source,
             "app/second.py": source.replace("def first", "def second"),
@@ -178,7 +178,7 @@ def test_changed_deep_reexport_detects_a_new_name_in_an_existing_import(
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
             "app/__init__.py": "from .api.impl import Item\n",
             "app/api/__init__.py": "",
             "app/api/impl.py": "class Item: pass\nclass Other: pass\n",
@@ -204,7 +204,7 @@ def test_changed_foreign_reexport_detects_a_new_name_in_an_existing_import(
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
             "app/__init__.py": "",
             "app/api/__init__.py": "from ..impl import Item\n" + exports,
             "app/impl.py": "class Item: pass\nclass Other: pass\n",
@@ -234,7 +234,7 @@ def test_changed_module_fanout_detects_replaced_dependency_at_the_same_count(
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\nrules: {complexity/excess-module-imports: {severity: hint, max: 1}}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\nrules: {complexity/excess-module-imports: {state: on, max: 1}}\n",
             "app/__init__.py": "",
             "app/client.py": source,
             "app/first.py": "First = 1\n",
@@ -271,7 +271,7 @@ def test_changed_private_definitions_detect_new_names(
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\nrules: {complexity/excess-private-definitions: {severity: hint, max: 0}}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\nrules: {complexity/excess-private-definitions: {state: on, max: 0}}\n",
             "app/__init__.py": "",
             "app/client.py": source,
         },
@@ -313,7 +313,7 @@ def test_changed_multiline_comprehension_detects_new_logic_below_its_anchor(
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
             "app/__init__.py": "",
             "app/client.py": source,
         },
@@ -350,7 +350,7 @@ def test_changed_constructor_detects_an_added_decision_at_the_same_method(
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\nrules: {complexity/excess-constructor-decisions: {severity: hint, max: 0}}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\nrules: {complexity/excess-constructor-decisions: {state: on, max: 0}}\n",
             "app/__init__.py": "",
             "app/client.py": source,
         },
@@ -384,7 +384,7 @@ def test_changed_private_access_detects_an_owner_change_in_a_facade(
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
             "app/__init__.py": "from .first import Store as PublicStore\n",
             "app/first.py": "class Store:\n    _data = None\n",
             "app/second.py": "class Store:\n    _data = None\n",
@@ -411,7 +411,7 @@ def test_changed_filename_policy_reports_only_new_paths(tmp_path: Path) -> None:
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\nstyle: {file_naming: {yaml_extension: yml, compose_basename: compose}}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\nstyle: {file_naming: {yaml_extension: yml, compose_basename: compose}}\n",
             "app/__init__.py": "",
             "deploy/docker-compose.yaml": "",
         },
@@ -439,7 +439,7 @@ def test_changed_facade_gap_tracks_new_callers_at_an_unchanged_definition(
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\narchitecture:\n  packages:\n    api: {match: app.api, min_importers_to_export: 2}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\narchitecture:\n  packages:\n    api: {match: app.api, min_importers_to_export: 2}\n",
             "app/__init__.py": "",
             "app/api/__init__.py": "",
             "app/api/impl.py": "class Item: pass\n",
@@ -642,7 +642,7 @@ class TestChangedMode:
         self, repo: Path
     ) -> None:
         source = "class Controller:\n    def run(self):\n        self.browser.input.motor()\n"
-        add_rules(repo, {"complexity/excess-attribute-depth": "hint"})
+        add_rules(repo, {"complexity/excess-attribute-depth": "on"})
         write_project(repo, {"app/application/service.py": source})
         _git(repo, "add", "-A")
         _git(repo, "commit", "-qm", "existing navigation")
@@ -668,12 +668,12 @@ class TestChangedMode:
         [
             (
                 "visibility/prefer-private-symbol",
-                "rules: {visibility/prefer-private-symbol: warning}",
+                "rules: {visibility/prefer-private-symbol: on}",
                 "",
             ),
             (
                 "layout/misplaced-static-helper",
-                "rules: {layout/misplaced-static-helper: hint}",
+                "rules: {layout/misplaced-static-helper: on}",
                 "    @staticmethod\n",
             ),
         ],
@@ -705,7 +705,7 @@ class TestChangedMode:
         config = repo / "smelt.yml"
         config.write_text(
             config.read_text()
-            + "\noverrides:\n  members:\n    match: app\n    rules:\n      visibility/prefer-private-symbol: warning\n",
+            + "\noverrides:\n  members:\n    match: app\n    rules:\n      visibility/prefer-private-symbol: on\n",
             encoding="utf-8",
         )
         write_project(
@@ -754,7 +754,7 @@ class TestChangedMode:
         self, repo: Path, expected: tuple[str, int], policy: str, source: str, test: str
     ) -> None:
         code, line = expected
-        add_rules(repo, {policy: "warning"})
+        add_rules(repo, {policy: "on"})
         write_project(
             repo,
             {
@@ -796,7 +796,7 @@ class TestChangedMode:
     def test_extra_test_references_do_not_make_an_existing_visibility_finding_new(
         self, repo: Path, code: str, policy: str, source: str, test: str
     ) -> None:
-        add_rules(repo, {policy: "warning"})
+        add_rules(repo, {policy: "on"})
         write_project(
             repo,
             {
@@ -830,7 +830,7 @@ class TestChangedMode:
         *,
         expected: list[tuple[str, str, int]],
     ) -> None:
-        add_rules(repo, {"visibility/prefer-private-symbol": "warning"})
+        add_rules(repo, {"visibility/prefer-private-symbol": "on"})
         test = "from app.application.service import Worker\ndef test_state(): assert Worker().pending == []"
         files = {
             "app/application/service.py": "class Worker:\n    def __init__(self): self.pending = []",
@@ -855,7 +855,7 @@ class TestChangedMode:
         config = repo / "smelt.yml"
         config.write_text(
             config.read_text()
-            + "\noverrides:\n  order:\n    match: app\n    style:\n      ordering: {}\n    rules:\n      layout/definition-order: error\n",
+            + "\noverrides:\n  order:\n    match: app\n    style:\n      ordering: {}\n    rules:\n      layout/definition-order: on\n",
             encoding="utf-8",
         )
         write_project(
@@ -885,7 +885,7 @@ class TestChangedMode:
         config = repo / "smelt.yml"
         config.write_text(
             config.read_text()
-            + "\noverrides:\n  order:\n    match: app\n    style:\n      ordering: {}\n    rules:\n      layout/definition-order: error\n",
+            + "\noverrides:\n  order:\n    match: app\n    style:\n      ordering: {}\n    rules:\n      layout/definition-order: on\n",
             encoding="utf-8",
         )
         write_project(
@@ -915,7 +915,7 @@ class TestChangedMode:
         config = repo / "smelt.yml"
         config.write_text(
             config.read_text()
-            + "\noverrides:\n  order:\n    match: app\n    style:\n      ordering: {}\n    rules:\n      layout/definition-order: error\n",
+            + "\noverrides:\n  order:\n    match: app\n    style:\n      ordering: {}\n    rules:\n      layout/definition-order: on\n",
             encoding="utf-8",
         )
         write_project(
@@ -1043,7 +1043,7 @@ class TestChangedMode:
     def test_existing_coverage_gaps_remain_visible_in_changed_mode(
         self, repo: Path
     ) -> None:
-        add_rules(repo, {"architecture/uncovered-source": "error"})
+        add_rules(repo, {"architecture/uncovered-source": "on"})
         write_project(repo, {"client/api.py": "VALUE = 1\n"})
         _git(repo, "add", "-A")
         _git(repo, "commit", "-qm", "Existing coverage gap")
@@ -1093,7 +1093,7 @@ class TestChangedMode:
             repo,
             {
                 "smelt.yml": LAYERED_CONFIG
-                + "    presentation: {path: presentation}\n  import_graph: {transitive: true}\n",
+                + "    presentation: {root_path: presentation}\n  import_graph: {transitive: true}\n",
                 "app/__init__.py": "from app.infra.db import Db\n",
                 "app/infra/db.py": "class Db: pass\n",
                 "app/presentation/api.py": "class Api: pass\n",
@@ -1298,7 +1298,7 @@ def test_markdown_changes_and_debt_identify_rewrapped_paragraphs(
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 4\nproject: {root_packages: [app]}\nrules: {docs/excess-paragraph-words: {max: 3}}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\nrules: {docs/excess-paragraph-words: {max: 3}}\n",
             "app/__init__.py": "",
             "guide.md": "one two three four\n",
         },

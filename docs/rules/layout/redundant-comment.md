@@ -4,7 +4,6 @@ A comment or docstring only restates the name it documents.
 
 - **Category:** layout
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Avoid comments and docstrings that only repeat a name
 
@@ -34,7 +33,7 @@ class OrderRepository:
 
 ## How to fix
 
-Say why the code exists or what is non-obvious about it, or remove the comment. When layout/module-docstring-convention requires the docstring, the finding says so: write a better docstring instead of removing it. No source is rewritten. Enable rules: {layout/redundant-comment: hint}, or select layout/redundant-comment.
+Say why the code exists or what is non-obvious about it, or remove the comment. When layout/module-docstring-convention requires the docstring, the finding says so: write a better docstring instead of removing it. No source is rewritten. Enable rules: {layout/redundant-comment: on}, or select layout/redundant-comment.
 
 ## Config
 

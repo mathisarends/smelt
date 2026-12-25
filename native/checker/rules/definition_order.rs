@@ -60,7 +60,6 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
                 code: input.rule.code.clone(),
                 rule: input.rule.name.clone(),
                 category: input.rule.category.clone(),
-                severity: input.rule.default_severity.clone(),
                 message: finding.message,
                 path: source.path.clone(),
                 line: Some(finding.line),

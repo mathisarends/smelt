@@ -8,7 +8,7 @@ a check at each step:
 | After an edit | `smelt check --changed` |
 | When stuck | `smelt explain <rule>` |
 | At commit | the staged prek hook |
-| In CI | `smelt check --fail-on warning` |
+| In CI | `smelt check` |
 
 ## 1. Install the skill
 
@@ -48,7 +48,7 @@ repos:
     hooks:
       - id: smelt-staged
         name: smelt
-        entry: smelt check --staged --fail-on warning
+        entry: smelt check --staged
         language: python
         additional_dependencies: [smelt-cli==0.35.0]
         pass_filenames: false

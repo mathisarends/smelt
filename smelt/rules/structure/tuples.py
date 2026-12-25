@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.base import Rule, RuleDoc
 
 
@@ -7,7 +7,6 @@ class AnonymousTupleType(Rule):
     name = "modeling/anonymous-tuple-record"
     code = name
     category = Category.MODELING
-    default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary="A fixed-length tuple type leaves its fields unnamed.",
@@ -44,7 +43,7 @@ class AnonymousTupleType(Rule):
             "suppression. A public constructor needs a caller migration; where "
             "callers must keep passing a plain tuple, convert it to the record "
             "inside __init__. No automatic rewrite is performed. Enable rules: "
-            "{modeling/anonymous-tuple-record: hint}, or select modeling/anonymous-tuple-record."
+            "{modeling/anonymous-tuple-record: on}, or select modeling/anonymous-tuple-record."
         ),
         canonical=(
             "Name the fields of fixed-length tuples with a NamedTuple or "

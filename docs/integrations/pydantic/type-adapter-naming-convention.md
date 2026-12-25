@@ -4,7 +4,6 @@ A module-level Pydantic TypeAdapter has a name that omits its role.
 
 - **Category:** pydantic
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** warning
 - **Automatic fix:** none; repair by hand
 - **Guide:** End module-level Pydantic TypeAdapter names with _ADAPTER or _adapter
 - **Smell:** The name of a TypeAdapter looks like the data it validates.

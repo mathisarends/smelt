@@ -9,11 +9,11 @@ if TYPE_CHECKING:
 
 
 PARAMETER_BRANCH_POLICY = """
-    version: 3
+    version: 5
     project:
       root_packages: [app]
     rules:
-      tests/parameter-dependent-branch: hint
+      tests/parameter-dependent-branch: on
     """
 
 
@@ -170,7 +170,7 @@ def _case_project(root: Path, rules: str, source: str) -> Path:
     return write_project(
         root,
         {
-            "smelt.yml": f"version: 4\nproject: {{root_packages: [app]}}\nrules:\n  {rules}\n",
+            "smelt.yml": f"version: 5\nproject: {{root_packages: [app]}}\nrules:\n  {rules}\n",
             "app/__init__.py": "",
             "tests/test_cases.py": source,
         },
@@ -180,7 +180,7 @@ def _case_project(root: Path, rules: str, source: str) -> Path:
 def test_missing_case_id_groups_only_unnamed_container_rows(tmp_path: Path) -> None:
     root = _case_project(
         tmp_path,
-        "tests/missing-case-id: hint",
+        "tests/missing-case-id: on",
         """
         from pytest import mark as cases, param as row
 
@@ -219,7 +219,7 @@ def test_missing_case_id_groups_only_unnamed_container_rows(tmp_path: Path) -> N
 def test_case_id_distinguishes_tuple_values_from_columns(tmp_path: Path) -> None:
     root = _case_project(
         tmp_path,
-        "tests/missing-case-id: hint",
+        "tests/missing-case-id: on",
         """
         import pytest as pt
 
@@ -261,7 +261,7 @@ def test_case_id_length_limit_counts_characters_or_bytes_only_when_set(
         def test_two_columns(a, b): ...
         """
     assert (
-        violations(_case_project(tmp_path, "tests/missing-case-id: hint", source)) == []
+        violations(_case_project(tmp_path, "tests/missing-case-id: on", source)) == []
     )
     root = _case_project(
         tmp_path, "tests/missing-case-id: {max_string_length: 4}", source
@@ -275,7 +275,7 @@ def test_case_id_length_limit_counts_characters_or_bytes_only_when_set(
 def test_case_id_skips_named_indirect_and_ambiguous_tables(tmp_path: Path) -> None:
     root = _case_project(
         tmp_path,
-        "tests/missing-case-id: hint",
+        "tests/missing-case-id: on",
         """
         import pytest
 
@@ -323,7 +323,7 @@ def test_case_id_respects_custom_id_hooks_only_in_their_subtree(tmp_path: Path) 
         @pytest.mark.parametrize("samples", [[], [7]])
         def test_stdev(samples): ...
         """
-    root = _case_project(tmp_path, "tests/missing-case-id: hint", source)
+    root = _case_project(tmp_path, "tests/missing-case-id: on", source)
     write_project(
         root,
         {
@@ -340,7 +340,7 @@ def test_redundant_parametrization_points_at_a_fixed_direct_value(
 ) -> None:
     root = _case_project(
         tmp_path,
-        "tests/redundant-parametrization: hint",
+        "tests/redundant-parametrization: on",
         """
         from pytest import mark as cases
 
@@ -368,7 +368,7 @@ def test_redundant_parametrization_preserves_case_identity_and_setup(
 ) -> None:
     root = _case_project(
         tmp_path,
-        "tests/redundant-parametrization: hint",
+        "tests/redundant-parametrization: on",
         """
         import pytest as pt
 
@@ -422,9 +422,7 @@ def test_redundant_parametrization_preserves_case_identity_and_setup(
     assert violations(root) == []
 
 
-EXPECTED_VALUES = (
-    "tests/parameter-dependent-branch: {severity: hint, expected_values: true}"
-)
+EXPECTED_VALUES = "tests/parameter-dependent-branch: {state: on, expected_values: true}"
 
 
 def test_conditional_expected_value_is_an_opt_in_review(tmp_path: Path) -> None:
@@ -444,7 +442,7 @@ def test_conditional_expected_value_is_an_opt_in_review(tmp_path: Path) -> None:
             [line] = "lime\n".splitlines(keepends=keep_ends)
             assert line == expected_line
         """
-    default = _case_project(tmp_path, "tests/parameter-dependent-branch: hint", source)
+    default = _case_project(tmp_path, "tests/parameter-dependent-branch: on", source)
     assert violations(default) == []
     [finding] = violations(
         _case_project(

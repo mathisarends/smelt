@@ -4,7 +4,6 @@ A test asserts how long the code took.
 
 - **Category:** tests
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** warning
 - **Automatic fix:** none; repair by hand
 - **Guide:** Assert events or call counts, not how long the code took
 - **Smell:** The limit stands for a behaviour the test could check directly, such as caching, concurrency or an early return.

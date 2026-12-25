@@ -54,7 +54,7 @@ class Briefing:
     def to_json(self) -> dict[str, Any]:
         if self.target.document is not None:
             return {
-                "schema_version": 1,
+                "schema_version": 2,
                 "scope": self.target.kind,
                 "path": self.target.path,
                 "planned": self.target.planned,
@@ -71,7 +71,7 @@ class Briefing:
         policies = self.policies
         workspace = self.sources.workspace
         return {
-            "schema_version": 1,
+            "schema_version": 2,
             "scope": self.target.kind,
             "feature": self.target.feature,
             "feature_planned": self.feature_planned,
@@ -102,7 +102,7 @@ class Briefing:
             "rules": dict(self.rules),
             "rule_details": _serialized(self.rule_details),
             "style": _serialized(self.style),
-            "configuration_warnings": list(self.sources.warnings),
+            "configuration_diagnostics": list(self.sources.diagnostics),
             "dropped_entries": [i.to_json() for i in self.sources.dropped_entries],
             "member": workspace.member if workspace else None,
             "architecture_source": workspace.architecture if workspace else None,
@@ -162,7 +162,7 @@ def build_briefing(
         rule_details = {
             name: detail
             for name, detail in rule_details.items()
-            if target.document.applies(name) and detail.severity != "off"
+            if target.document.applies(name) and detail.state != "off"
         }
     if target.kind in (TargetKind.DOCUMENT, TargetKind.TEST):
         rules = {name: rules[name] for name in rule_details}

@@ -38,7 +38,7 @@ def test_document_budgets_reject_invalid_limits_and_paths(
     with pytest.raises(ConfigError, match=r"docs\.budgets"):
         parse_config(
             {
-                "version": 4,
+                "version": 5,
                 "project": {"root_packages": ["app"]},
                 "docs": {"budgets": budgets},
             }
@@ -51,7 +51,7 @@ def test_document_budgets_merge_across_bases(tmp_path: Path) -> None:
         {
             "base.yml": "docs: {budgets: {README.md: 30, CONTRIBUTING.md: 20}}\n",
             "smelt.yml": """\
-version: 4
+version: 5
 extends: [base.yml]
 project: {root_packages: [app]}
 docs:
@@ -74,7 +74,7 @@ docs:
 def test_defaults_only_fill_missing_placement_and_external_policy() -> None:
     config, warnings = parse_config(
         {
-            "version": 4,
+            "version": 5,
             "project": {"root_packages": ["app", "other"]},
             "architecture": {
                 "layer_root": "app",
@@ -116,7 +116,7 @@ def test_workspace_default_reaches_member_layers_after_composition(
         tmp_path,
         {
             "base.yml": "architecture: {default_third_party: deny}\n",
-            "smelt.yml": "version: 4\nextends: base.yml\nproject: {workspace: uv}\n",
+            "smelt.yml": "version: 5\nextends: base.yml\nproject: {workspace: uv}\n",
             "services/api/smelt.yml": """\
 architecture:
   layer_root: api
@@ -158,7 +158,7 @@ def test_workspace_default_rejects_incompatible_member_list(tmp_path: Path) -> N
         tmp_path,
         {
             "smelt.yml": """\
-version: 4
+version: 5
 project: {workspace: uv}
 architecture: {default_third_party: deny}
 """,
@@ -181,7 +181,7 @@ def test_feature_paths_and_grouped_edges_keep_their_direction(tmp_path: Path) ->
         tmp_path,
         {
             "smelt.yml": """\
-version: 4
+version: 5
 project: {root_packages: [app]}
 architecture:
   features: {root: app.features}
@@ -219,7 +219,7 @@ architecture:
       models: {imports: [pydantic_ai]}
 """,
             "smelt.yml": """\
-version: 4
+version: 5
 extends: base.yml
 project:
   root_packages: [app]
@@ -256,7 +256,7 @@ def test_targets_resolve_each_setting_by_specificity_then_order(tmp_path: Path) 
             "app/api/__init__.py": "",
             "app/cli/__init__.py": "",
             "smelt.yml": """\
-version: 4
+version: 5
 project: {root_packages: [app]}
 architecture:
   packages:
@@ -352,7 +352,7 @@ def test_invalid_v4_syntax_fails_before_checking(
     with pytest.raises(ConfigError, match=message):
         parse_config(
             {
-                "version": 4,
+                "version": 5,
                 "project": {"root_packages": ["app"]},
                 "architecture": architecture,
             }

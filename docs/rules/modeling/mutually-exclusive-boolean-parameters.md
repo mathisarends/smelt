@@ -4,7 +4,6 @@ A function rejects setting two boolean parameters together.
 
 - **Category:** modeling
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Review flag pairs explicitly rejected by a guard for a possible named mode
 

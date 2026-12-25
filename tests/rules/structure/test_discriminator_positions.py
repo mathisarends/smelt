@@ -6,7 +6,7 @@ from smelt.config import ConfigError, load_config
 from tests.helpers import codes_at, violations, write_project
 
 _RULE = "modeling/misplaced-discriminator"
-_CONFIG = "version: 4\nproject: {root_packages: [app]}\n"
+_CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
 _FIRST = _CONFIG + "style: {discriminator_position: first}\n"
 _LAST = _CONFIG + "style: {discriminator_position: last}\n"
 _IMPORTS = """\

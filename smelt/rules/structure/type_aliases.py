@@ -1,6 +1,6 @@
 from smelt.analysis.context import Index
 from smelt.diagnostics.fixes import FixAvailability
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.base import Rule, RuleDoc
 
 
@@ -8,7 +8,6 @@ class PreferTypeStatement(Rule):
     name = "typing/prefer-type-statement"
     code = name
     category = Category.TYPING
-    default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
     fix_availability = FixAvailability.ALWAYS
     doc = RuleDoc(
@@ -59,7 +58,7 @@ class PreferTypeStatement(Rule):
             "silently select a fallback model when they see no variants. Test the "
             "concrete models and compare generated OpenAPI and tool schemas, "
             "where Pydantic can add a named definition under $defs. "
-            "Enable rules: {typing/prefer-type-statement: hint}, or select "
+            "Enable rules: {typing/prefer-type-statement: on}, or select "
             "typing/prefer-type-statement."
         ),
         canonical="Declare type aliases with a type statement (type Pixel = Annotated[...])",

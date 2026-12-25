@@ -6,7 +6,6 @@ import pytest
 
 from smelt.config.errors import ConfigError
 from smelt.diagnostics.debt import Debt
-from smelt.diagnostics.violation import Severity
 from smelt.engine.check import CheckOptions
 from tests.helpers import violations, write_project
 
@@ -15,7 +14,7 @@ if TYPE_CHECKING:
 
 
 CONFIG = """
-version: 3
+version: 5
 project: {root_packages: [app], test_roots: [tests]}
 architecture:
   packages:
@@ -223,7 +222,6 @@ def test_reports_one_missing_name_at_its_definition_with_mixed_imports(
     [finding] = violations(root)
 
     assert finding.code == "api/missing-facade-export"
-    assert finding.severity is Severity.HINT
     assert (finding.path, finding.line, finding.column) == ("app/browser/base.py", 2, 1)
     assert finding.source_module == "app.browser.base"
     assert finding.target_module == "app.browser"

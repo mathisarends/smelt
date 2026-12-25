@@ -29,12 +29,12 @@ tests:
   forbidden_mock_paths: ["tests/domain/**"]
 
 rules:
-  tests/string-patch-target: error
-  tests/excess-patches: {severity: error, max: 2}
-  tests/missing-outcome-check: warning
-  tests/unbounded-wait: warning
-  tests/missing-await-assertion: warning
-  visibility/prefer-private-symbol: warning
+  tests/string-patch-target: on
+  tests/excess-patches: {state: on, max: 2}
+  tests/missing-outcome-check: on
+  tests/unbounded-wait: on
+  tests/missing-await-assertion: on
+  visibility/prefer-private-symbol: on
 ```
 
 ```text

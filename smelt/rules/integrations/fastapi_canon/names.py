@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.base import Integration, Rule, RuleDoc
 
 
@@ -9,7 +9,6 @@ class RedundantServerName(Rule):
     name = "fastapi-canon/redundant-server-name"
     code = name
     category = Category.FASTAPI_CANON
-    default_severity = Severity.WARNING
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary="A module's only FastAPI Canon server has a redundant prefix.",
@@ -28,7 +27,6 @@ class RedundantChannelName(Rule):
     name = "fastapi-canon/redundant-channel-name"
     code = name
     category = Category.FASTAPI_CANON
-    default_severity = Severity.WARNING
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary="A module's only FastAPI Canon channel has a redundant prefix.",

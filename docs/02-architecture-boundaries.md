@@ -53,7 +53,8 @@ architecture:
 ```
 
 The same rule checks both layer permissions and third-party restrictions.
-Configure `architecture/forbidden-layer-dependency` once to change its severity.
+Declaring the layers enables `architecture/forbidden-layer-dependency`.
+Turn it off only if the project does not enforce these boundaries.
 
 ```text
 src/shop/domain/pricing.py:1:8 architecture/forbidden-layer-dependency  domain must not import requests (domain allows only: pydantic)

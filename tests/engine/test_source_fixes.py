@@ -11,7 +11,7 @@ def test_edit_reaches_files_below_a_test_root(tmp_path: Path) -> None:
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app], test_roots: [tests]}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app], test_roots: [tests]}\n",
             "app/service.py": "value = 1\n",
             "tests/test_service.py": "expected = 1\n",
         },
@@ -28,7 +28,7 @@ def test_edit_between_preparation_and_write_is_preserved(tmp_path: Path) -> None
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
             "app/service.py": "value = 1\n",
         },
     )

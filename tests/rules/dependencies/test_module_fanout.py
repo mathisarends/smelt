@@ -5,14 +5,13 @@ from typing import TYPE_CHECKING
 import pytest
 
 from smelt.config import ConfigError
-from smelt.diagnostics.violation import Severity
 from smelt.engine.check import CheckOptions
 from tests.helpers import violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-CONFIG = "version: 3\nproject: {root_packages: [app, other]}\n"
+CONFIG = "version: 5\nproject: {root_packages: [app, other]}\n"
 SELECT = CheckOptions(select=("complexity/excess-module-imports",))
 IMPORTS = "from app.users.read import Read\nfrom app.users.write import Write\nfrom other.pay import Pay\n"
 
@@ -25,7 +24,6 @@ def test_counts_across_packages_and_groups_evidence(tmp_path: Path) -> None:
         "app/client.py",
         1,
     )
-    assert finding.severity == Severity.HINT
     assert finding.expected == {
         "max_module_imports": 2,
         "count": 3,
@@ -82,8 +80,7 @@ def test_reexports_count_at_the_facade_used_by_the_caller(tmp_path: Path) -> Non
     )
     assert violations(root, SELECT) == []
     (root / "smelt.yml").write_text(
-        CONFIG
-        + "rules: {complexity/excess-module-imports: {severity: hint, max: 1}}\n",
+        CONFIG + "rules: {complexity/excess-module-imports: {state: on, max: 1}}\n",
         encoding="utf-8",
     )
     [finding] = violations(root, SELECT)
@@ -98,7 +95,7 @@ def test_type_checking_imports_follow_existing_policy(
     root = _project(
         tmp_path,
         "from app.users.read import Read\nfrom app.users.write import Write\nfrom typing import TYPE_CHECKING\nif TYPE_CHECKING:\n    from other.pay import Pay\n",
-        settings=f"rules: {{complexity/excess-module-imports: {{severity: hint, max: 2}}}}\narchitecture:\n  import_graph: {{type_checking: {policy}}}\n",
+        settings=f"rules: {{complexity/excess-module-imports: {{state: on, max: 2}}}}\narchitecture:\n  import_graph: {{type_checking: {policy}}}\n",
     )
     assert len(violations(root, SELECT)) == count
 
@@ -107,7 +104,7 @@ def test_type_checking_imports_follow_existing_policy(
 def test_initializers_and_composition_roots_have_configurable_exemptions(
     tmp_path: Path, exempt: bool
 ) -> None:
-    settings = "rules: {complexity/excess-module-imports: {severity: hint, max: 2}}\n"
+    settings = "rules: {complexity/excess-module-imports: {state: on, max: 2}}\n"
     if not exempt:
         settings += "style: {module_import_exemptions: []}\n"
     settings += "architecture: {composition_root: [app.bootstrap]}\n"
@@ -124,7 +121,7 @@ def test_closest_package_threshold_and_empty_exemption_override(tmp_path: Path) 
         tmp_path,
         IMPORTS,
         settings="""\
-rules: {complexity/excess-module-imports: {severity: hint, max: 3}}
+rules: {complexity/excess-module-imports: {state: on, max: 3}}
 overrides:
   outer: {match: app, rules: {complexity/excess-module-imports: {max: 2}}}
   inner: {match: app.loose, rules: {complexity/excess-module-imports: {max: 3}}}
@@ -149,7 +146,7 @@ def test_contract_threshold_activates_only_the_configured_scope(tmp_path: Path) 
     root = _project(
         tmp_path,
         IMPORTS,
-        settings="overrides:\n  users: {match: app.users, rules: {complexity/excess-module-imports: {severity: hint, max: 0}}}\n",
+        settings="overrides:\n  users: {match: app.users, rules: {complexity/excess-module-imports: {state: on, max: 0}}}\n",
     )
     write_project(root, {"app/users/client.py": "from other.pay import Pay\n"})
     [finding] = violations(root)
@@ -165,7 +162,7 @@ def test_rule_selection_uses_the_default_limit_and_zero_is_supported(
         root,
         {
             "smelt.yml": CONFIG
-            + "rules: {complexity/excess-module-imports: {severity: hint, max: 0}}\n"
+            + "rules: {complexity/excess-module-imports: {state: on, max: 0}}\n"
         },
     )
     [finding] = violations(root)
@@ -182,7 +179,7 @@ def test_off_override_suppression_and_tests_are_respected(tmp_path: Path) -> Non
         tmp_path,
         IMPORTS,
         settings="""\
-rules: {complexity/excess-module-imports: {severity: warning, max: 2}}
+rules: {complexity/excess-module-imports: {state: on, max: 2}}
 overrides:
   quiet: {match: app.quiet, rules: {complexity/excess-module-imports: off}}
 """,
@@ -200,7 +197,7 @@ overrides:
         },
     )
     [finding] = violations(root)
-    assert (finding.path, finding.severity) == ("app/client.py", Severity.WARNING)
+    assert finding.path == "app/client.py"
 
 
 def test_imported_submodules_count_as_modules_but_exported_values_do_not(
@@ -237,7 +234,7 @@ def test_imported_submodules_count_as_modules_but_exported_values_do_not(
 @pytest.mark.parametrize(
     "settings",
     [
-        "rules: {complexity/excess-module-imports: {severity: hint, max: -1}}",
+        "rules: {complexity/excess-module-imports: {state: on, max: -1}}",
         "overrides: {bad: {match: app, rules: {complexity/excess-module-imports: {max: -1}}}}",
         "style: {module_import_exemptions: [unknown]}",
     ],
@@ -251,7 +248,7 @@ def _project(
     tmp_path: Path,
     caller: str,
     *,
-    settings: str = "rules: {complexity/excess-module-imports: {severity: hint, max: 2}}\n",
+    settings: str = "rules: {complexity/excess-module-imports: {state: on, max: 2}}\n",
 ) -> Path:
     return write_project(
         tmp_path,

@@ -2,9 +2,9 @@
 
 Browse these rules with `smelt explain dishka`. The imports below control discovery in `smelt rules --unconfigured`. Checks run only when configured or explicitly selected.
 
-| Rule | Reviewed files | Import (any) | Severity |
-| --- | --- | --- | --- |
-| [dishka/redundant-provider](redundant-provider.md) | source | `dishka` | hint |
+| Rule | Reviewed files | Import (any) |
+| --- | --- | --- |
+| [dishka/redundant-provider](redundant-provider.md) | source | `dishka` |
 
 ## Enable one rule
 

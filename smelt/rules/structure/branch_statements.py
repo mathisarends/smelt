@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.base import Rule, RuleDoc
 
 
@@ -7,7 +7,6 @@ class ExcessBranchStatements(Rule):
     name = "complexity/excess-branch-statements"
     code = name
     category = Category.COMPLEXITY
-    default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary="A branch body contains more statements than the configured limit.",
@@ -27,7 +26,7 @@ class ExcessBranchStatements(Rule):
             "cohesive step."
         ),
         bad=(
-            "# With rules: {complexity/excess-branch-statements: {severity: hint, max: 3}}\n"
+            "# With rules: {complexity/excess-branch-statements: {state: on, max: 3}}\n"
             "def close_order(order: Order, ledger: Ledger) -> Receipt:\n"
             "    if order.paid:\n"
             "        ledger.record(order.total)\n"
@@ -51,7 +50,7 @@ class ExcessBranchStatements(Rule):
             "Move the branch into a function named after the case it handles. "
             "When the other case is short, handle that one first with an early "
             "exit so the long part stops being a branch. Keep the order of side "
-            "effects. Enable rules: {complexity/excess-branch-statements: hint} or "
+            "effects. Enable rules: {complexity/excess-branch-statements: on} or "
             "select complexity/excess-branch-statements. Set max on the rule or a "
             "package override (default 10, minimum 1)."
         ),

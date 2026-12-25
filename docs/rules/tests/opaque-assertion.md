@@ -4,7 +4,6 @@ A membership assertion hides the compared values inside any().
 
 - **Category:** tests
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Show the values behind membership checks or add a safe failure message
 

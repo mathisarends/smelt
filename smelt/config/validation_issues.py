@@ -120,7 +120,7 @@ def _unknown_key_message(key: str, known: list[str], loc: tuple[str | int, ...])
     if key in _REMOVED_SWITCHES:
         return (
             message
-            + f"; this switch was removed: configure rules.{_REMOVED_SWITCHES[key]} with error, warning, hint or off instead"
+            + f"; this switch was removed: configure rules.{_REMOVED_SWITCHES[key]} with on or off instead"
         )
     if key == "enabled" and "ordering" in loc:
         return message + "; enable or disable rules.layout/definition-order instead"
@@ -166,7 +166,7 @@ _RETIRED_POLICY_KEYS: dict[tuple[str, ...], str] = {
     ): "project.coverage was replaced by the rule; set rules.architecture/uncovered-source to error (smelt config migrate does this)",
     **{
         (option,): f"{option} moved into the rule entry; write "
-        f"rules: {{{name}: {{severity: ..., max: ...}}}} in the same scope "
+        f"rules: {{{name}: {{state: on, max: ...}}}} in the same scope "
         "(smelt config migrate does this)"
         for option, name in LIMIT_RULES.items()
     },

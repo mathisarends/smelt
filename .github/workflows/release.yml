@@ -80,7 +80,7 @@ jobs:
         run: uv run --frozen python scripts/generate.py --check
       - run: uv run --frozen prek run --all-files --show-diff-on-failure
       - run: cargo test --release --locked
-      - run: uv run --frozen smelt check --strict-coverage --fail-on warning
+      - run: uv run --frozen smelt check --strict-coverage
       - run: uv build --no-sources --sdist
       - name: Install and smoke-test the source distribution
         run: uv run --frozen python scripts/smoke_distribution.py dist

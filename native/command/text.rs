@@ -1,5 +1,5 @@
 //! The text and concise reports, as `smelt.diagnostics.render.text` writes them.
-use super::finding::{Finding, Severity};
+use super::finding::Finding;
 use super::pytext::{display, fill, is_space, plural, squash};
 use super::report::{Report, group_findings, indirect_causes, is_transitive, merged_ordering};
 use serde_json::{Map, Value};
@@ -24,16 +24,7 @@ const SUPERSEDED: [(&str, &str); 1] = [("modules", "imports_by_package")];
 const BOLD: &str = "\x1b[1m";
 const GREEN: &str = "\x1b[32m";
 const RED: &str = "\x1b[31m";
-const YELLOW: &str = "\x1b[33m";
 const RESET: &str = "\x1b[0m";
-
-fn severity_color(severity: Severity) -> &'static str {
-    match severity {
-        Severity::Error => "\x1b[31m",
-        Severity::Warning => "\x1b[33m",
-        Severity::Hint => "\x1b[36m",
-    }
-}
 
 /// The text of a line of a project file; `Err` where the Python report fails.
 pub type LineReader<'a> = dyn FnMut(&str, u64) -> Result<String, ()> + 'a;
@@ -62,7 +53,6 @@ pub fn render(
     color: bool,
     concise: bool,
     compact: bool,
-    show_hints: bool,
     verbose: bool,
 ) -> Result<String, ()> {
     let style = Style {
@@ -71,18 +61,14 @@ pub fn render(
         compact,
         verbose,
     };
-    let shown: Vec<&Finding> = report
-        .violations
-        .iter()
-        .filter(|violation| show_hints || violation.severity != Severity::Hint)
-        .collect();
+    let shown: Vec<&Finding> = report.violations.iter().collect();
     let (listed, caused) = collapse_indirect(&shown, style.verbose);
     let mut blocks: Vec<String> = report
         .diagnostics
         .iter()
         .map(|diagnostic| {
             format!(
-                "warning: {}: {}: {}",
+                "{}: {}: {}",
                 diagnostic.path, diagnostic.key, diagnostic.message
             )
         })
@@ -180,7 +166,7 @@ pub fn render(
             }
         }
     }
-    lines.push(summary(report, &style, show_hints));
+    lines.push(summary(report, &style));
     Ok(lines.join("\n") + "\n")
 }
 
@@ -382,15 +368,11 @@ fn group_unclassified(violations: &[&Finding]) -> Vec<Finding> {
             .as_deref()
             .is_some_and(|path| !path.is_empty())
     };
-    let mut groups: HashMap<(&str, Severity, Option<&str>), Vec<usize>> = HashMap::new();
+    let mut groups: HashMap<(&str, Option<&str>), Vec<usize>> = HashMap::new();
     for (index, violation) in violations.iter().enumerate() {
         if gap(violation) {
             groups
-                .entry((
-                    violation.code.as_str(),
-                    violation.severity,
-                    violation.hint.as_deref(),
-                ))
+                .entry((violation.code.as_str(), violation.hint.as_deref()))
                 .or_default()
                 .push(index);
         }
@@ -401,11 +383,7 @@ fn group_unclassified(violations: &[&Finding]) -> Vec<Finding> {
             result.push((*violation).clone());
             continue;
         }
-        let group = &groups[&(
-            violation.code.as_str(),
-            violation.severity,
-            violation.hint.as_deref(),
-        )];
+        let group = &groups[&(violation.code.as_str(), violation.hint.as_deref())];
         if group[0] != index {
             continue;
         }
@@ -523,32 +501,12 @@ fn facades(violations: &[&Finding]) -> Vec<String> {
 }
 
 fn statistics(violations: &[&Finding], style: &Style) -> String {
-    let mut ordered = counted(violations.iter().map(|violation| {
-        (
-            violation.code.as_str(),
-            violation.rule.as_str(),
-            violation.severity,
-        )
-    }));
-    ordered.sort_by(|left, right| right.1.cmp(&left.1).then_with(|| left.0.0.cmp(right.0.0)));
+    let mut ordered = counted(violations.iter().map(|violation| violation.rule.as_str()));
+    ordered.sort_by(|left, right| right.1.cmp(&left.1).then_with(|| left.0.cmp(right.0)));
     let width = ordered[0].1.to_string().len();
-    let name_width = ordered
-        .iter()
-        .map(|((_, rule, _), _)| rule.chars().count())
-        .max()
-        .unwrap_or(0);
     ordered
         .iter()
-        .map(|((_, rule, severity), count)| {
-            format!(
-                "{count:>width$}  {}  {}",
-                style.paint(&format!("{rule:<name_width$}"), BOLD),
-                style.paint(
-                    &format!("[{}]", severity.value()),
-                    severity_color(*severity)
-                ),
-            )
-        })
+        .map(|(rule, count)| format!("{count:>width$}  {}", style.paint(rule, BOLD)))
         .collect::<Vec<_>>()
         .join("\n")
 }
@@ -607,12 +565,8 @@ fn render_violation(
             squash(&violation.message)
         ));
     }
-    let severity = style.paint(
-        &format!("[{}]", violation.severity.value()),
-        severity_color(violation.severity),
-    );
     let mut header = format!(
-        "{}  {}  {severity}",
+        "{}  {}",
         style.paint(&location, BOLD),
         style.paint(&violation.rule, BOLD)
     );
@@ -696,7 +650,7 @@ fn snippet(
     {
         let start = (column as i64 - 1 - indent as i64).max(0) as usize;
         let width = (end_column as i64 - column as i64).max(1) as usize;
-        let carets = style.paint(&"^".repeat(width), severity_color(violation.severity));
+        let carets = style.paint(&"^".repeat(width), RED);
         lines.push(format!("    {}{carets}", " ".repeat(start)));
     }
     Ok(lines)
@@ -923,19 +877,7 @@ pub fn ignore_usage(coverage: &Map<String, Value>) -> String {
     text
 }
 
-fn summary(report: &Report, style: &Style, show_hints: bool) -> String {
-    let errors = report.count(Severity::Error);
-    let warnings = report.count(Severity::Warning);
-    let hints = report.count(Severity::Hint);
-    let mut hint_text = plural(hints, "hint");
-    if !show_hints
-        && report
-            .violations
-            .iter()
-            .any(|violation| violation.severity == Severity::Hint)
-    {
-        hint_text.push_str(" (use --show-hints)");
-    }
+fn summary(report: &Report, style: &Style) -> String {
     let mut tail: Vec<String> = Vec::new();
     let scope = if report.workspace_totals() {
         " in workspace"
@@ -964,35 +906,22 @@ fn summary(report: &Report, style: &Style, show_hints: bool) -> String {
     tail.extend(fixable(&report.violations));
     if let Some((rule, reason)) = report.skipped {
         let label = format!("Not evaluated · {rule} · {}", reason.replace('_', " "));
-        if errors == 0 && warnings == 0 && hints == 0 {
+        if !report.failed() {
             tail.insert(0, label);
             return tail.join(" · ");
         }
         tail.push(label);
     }
-    if errors == 0 && warnings == 0 {
-        let mut parts = vec![clean_label(report, style, hints)];
-        if hints > 0 {
-            parts.push(hint_text);
-        }
-        parts.extend(tail);
-        return parts.join(" · ");
-    }
-    let mark = if report.failed() {
-        style.paint("✗", RED)
+    let label = if report.failed() {
+        format!("{} {}", style.paint("✗", RED), direct_count(report))
     } else {
-        style.paint("!", YELLOW)
+        clean_label(report, style)
     };
-    let mut counts = vec![
-        direct_count(report, Severity::Error, errors, "error"),
-        direct_count(report, Severity::Warning, warnings, "warning"),
-        hint_text,
-    ];
-    counts.extend(tail);
-    format!("{mark} {}", counts.join(" · "))
+    tail.insert(0, label);
+    tail.join(" · ")
 }
 
-fn clean_label(report: &Report, style: &Style, hints: usize) -> String {
+fn clean_label(report: &Report, style: &Style) -> String {
     if !style.compact {
         if report.categories.is_empty() {
             return style.paint("✓ nothing to check", GREEN);
@@ -1003,9 +932,6 @@ fn clean_label(report: &Report, style: &Style, hints: usize) -> String {
             .map(|category| style.paint(&format!("✓ {category}"), GREEN))
             .collect::<Vec<_>>()
             .join(" ");
-    }
-    if hints > 0 {
-        return style.paint("No errors or warnings", GREEN);
     }
     if report.rules.is_empty() {
         return "No active checks".to_owned();
@@ -1020,14 +946,14 @@ fn clean_label(report: &Report, style: &Style, hints: usize) -> String {
     )
 }
 
-/// `5 errors (1 direct)` when some of them are indirect import findings.
-fn direct_count(report: &Report, severity: Severity, total: usize, word: &str) -> String {
+fn direct_count(report: &Report) -> String {
+    let total = report.finding_count();
     let indirect = report
         .violations
         .iter()
-        .filter(|violation| violation.severity == severity && is_transitive(violation))
+        .filter(|violation| is_transitive(violation))
         .count();
-    let count = plural(total, word);
+    let count = plural(total, "finding");
     if indirect > 0 {
         format!("{count} ({} direct)", total - indirect)
     } else {

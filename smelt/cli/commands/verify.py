@@ -26,7 +26,6 @@ from smelt.cli.support import (
 from smelt.config.errors import ConfigError
 from smelt.diagnostics.render.machine import render_github
 from smelt.diagnostics.render.text import render_concise
-from smelt.diagnostics.violation import Severity
 from smelt.engine.check import CheckOptions
 from smelt.engine.check_run import run_check
 
@@ -55,12 +54,12 @@ def verify(args: argparse.Namespace, console: Console, cwd: Path) -> int:
         _result(console, "Policy", EXIT_ERROR, detail=str(exc))
         policy = EXIT_ERROR
     ruff = _ruff(loaded.root, console, github=github, policy_failed=policy != EXIT_OK)
-    report = run_check(loaded, CheckOptions(fail_on=Severity.WARNING)).report
+    report = run_check(loaded, CheckOptions()).report
     smelt = EXIT_VIOLATIONS if report.failed else EXIT_OK
     unit = "module" if report.modules == 1 else "modules"
     detail = "failed" if report.failed else f"{report.modules} {unit}"
     _result(console, "Smelt", smelt, detail=detail)
-    if report.failed or report.configuration_diagnostics or report.violations:
+    if report.failed:
         console.print(
             render_github(report) if github else render_concise(report), end=""
         )
@@ -85,11 +84,11 @@ def _policy(
         for issue in issues:
             console.print(f"    {issue}")
         return EXIT_VIOLATIONS
-    failed = any(issue.severity == Severity.ERROR for issue in ruff.overrides)
+    failed = bool(ruff.overrides)
     status = EXIT_VIOLATIONS if failed else EXIT_OK
     detail = "Ruff rules overridden" if failed else "up to date"
     _result(console, "Policy", status, detail=detail)
-    report_ruff_overrides(ruff.overrides, console, github=github)
+    report_ruff_overrides(ruff, console, github=github)
     return status
 
 

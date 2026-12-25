@@ -15,7 +15,7 @@ from smelt.config.models import (
 )
 from smelt.config.patterns import module_matches, module_prefixes
 from smelt.config.workspace import architecture_scopes
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.renames import selector_hint
 
 from .dormant import DormantRule, missing_policies
@@ -26,11 +26,10 @@ if TYPE_CHECKING:
     from smelt.analysis.context import AnalysisContext
     from smelt.config import LoadedConfig
     from smelt.config.documents import JsonObject
-    from smelt.config.models import RuleSetting
+    from smelt.config.models import RuleSetting, RuleSwitch
     from smelt.rules.base import RuleContract, RuleSet
 
 _STRICT_COVERAGE = "architecture/uncovered-source"
-_RANK = {"off": 0, "hint": 1, "warning": 2, "error": 3}
 _MINIMUM_MAX = {
     "complexity/excess-boolean-terms": 1,
     "complexity/excess-branch-statements": 1,
@@ -52,22 +51,14 @@ _LIMIT_OPTIONS = {code: option for option, code in LIMIT_RULES.items()}
 @dataclass(frozen=True, slots=True)
 class _Setting:
     selector: str
-    value: str
-    broad: bool
+    value: RuleSwitch
     location: str
     reason: str | None
     source: str | None
 
     @property
     def enables(self) -> bool:
-        return not self.broad and self.value != "off"
-
-    def apply(self, inherited: str | None) -> str | None:
-        if not self.broad or self.value == "off":
-            return self.value
-        if inherited is None:
-            return None
-        return min(inherited, self.value, key=_RANK.__getitem__)
+        return self.value == "on"
 
 
 class _BroadSetting(NamedTuple):
@@ -87,13 +78,9 @@ type RuleState = Literal["on", "scoped", "off", "needs policy"]
 @dataclass(frozen=True, slots=True)
 class RuleStatus:
     state: RuleState
-    severity: str | None = None
 
-    def summary(self) -> str:
-        return f"{self.state} ({self.severity})" if self.severity else self.state
-
-    def to_json(self) -> dict[str, str | None]:
-        return {"status": self.state, "severity": self.severity}
+    def to_json(self) -> dict[str, str]:
+        return {"status": self.state}
 
 
 type ActivationSource = Literal["default", "policy", "base", "project"]
@@ -124,17 +111,16 @@ class RuleUsage:
 
 
 def rule_usage(rule: RuleContract) -> RuleUsage:
-    severity = rule.default_severity.value
     options = []
     if (option := _LIMIT_OPTIONS.get(rule.code)) is not None:
         default = getattr(POLICY_DEFAULTS, option, None)
         options.append(
             f"max (default {default})" if default is not None else "max (required)"
         )
-        enable = f"rules: {{{rule.name}: {{severity: {severity}, max: {default if default is not None else '<n>'}}}}}"
+        enable = f"rules: {{{rule.name}: {{state: on, max: {default if default is not None else '<n>'}}}}}"
     else:
-        enable = f"rules: {{{rule.name}: {severity}}}"
-    if getattr(rule, "enabled_by_default", False):
+        enable = f"rules: {{{rule.name}: on}}"
+    if rule.enabled_by_default:
         enable = f"on by default; turn it off with rules: {{{rule.name}: off}}"
     options.extend(key for key in rule.config if key != "rules")
     activation = getattr(rule, "activation", None)
@@ -143,8 +129,8 @@ def rule_usage(rule: RuleContract) -> RuleUsage:
 
 
 def catalog_status(rule: RuleContract) -> RuleStatus:
-    if getattr(rule, "enabled_by_default", False):
-        return RuleStatus("on", rule.default_severity.value)
+    if rule.enabled_by_default:
+        return RuleStatus("on")
     activation = getattr(rule, "activation", None)
     needs = activation is not None and activation.required
     return RuleStatus("needs policy" if needs else "off")
@@ -152,7 +138,7 @@ def catalog_status(rule: RuleContract) -> RuleStatus:
 
 @dataclass(frozen=True, slots=True)
 class RuleDecision:
-    severity: Severity | None
+    enabled: bool
     location: str | None = None
     reason: str | None = None
     source: str | None = None
@@ -171,9 +157,6 @@ class RuleSettings:
         self.loaded = loaded
         self.rules = rules
         self.codes = rules.selectors()
-        self._defaults = {
-            rule.code: rule.default_severity.value for rule in rules.rules
-        }
         self._project_rules = _project_rule_codes(rules)
         self.selector_rules: dict[str, list[str]] = {}
         self.dormant: dict[str, DormantRule] = {}
@@ -191,35 +174,16 @@ class RuleSettings:
         self._validate_settings(pending, validate=validate)
 
     def validate_packages(self, ctx: AnalysisContext) -> None:
-        seen: dict[str, dict[str, tuple[str, bool]]] = {}
-        issues: list[ConfigIssue] = []
-        for contract in ctx.contracts.resolved:
-            if contract.spec.override_order:
-                continue
-            known = seen.setdefault(contract.package, {})
-            for code, setting in self._packages[contract.name].items():
-                value = (setting.value, setting.broad and setting.value != "off")
-                previous = known.setdefault(code, value)
-                if previous != value:
-                    issues.append(
-                        ConfigIssue(
-                            f"overrides.{contract.name}.rules",
-                            f"conflicting {code} settings for {contract.package}",
-                        )
-                    )
-        if issues:
-            raise ConfigError(issues, self.source)
         self._validate_member_overrides(ctx)
-        self._validate_scoped_selectors(ctx)
 
     def status(self, rule: RuleContract) -> RuleStatus:
         value = self.global_value(rule)
         if value not in (None, "off"):
-            return RuleStatus("on", value)
+            return RuleStatus("on")
         if self.has_package_activation(rule.code):
             return RuleStatus("scoped")
-        if (dormant := self.dormant.get(rule.code)) is not None:
-            return RuleStatus("needs policy", dormant.severity)
+        if rule.code in self.dormant:
+            return RuleStatus("needs policy")
         activation = getattr(rule, "activation", None)
         if value is not None or activation is None:
             return RuleStatus("off")
@@ -228,8 +192,7 @@ class RuleSettings:
         return RuleStatus("off")
 
     def status_origin(self, rule: RuleContract) -> str:
-        value = rule.default_severity.value if self._default_enabled(rule) else None
-        winner = self._deciding_setting(rule.code, value)
+        winner = self._deciding_setting(rule.code)
         display = self.loaded.display_source
         if winner is not None:
             return f"in {display(winner.source)}"
@@ -237,21 +200,21 @@ class RuleSettings:
             return f"in {dormant.file}"
         if rule.code in self._implied:
             return f"by its policy in {display(self._policy_source(rule))}"
-        if getattr(rule, "enabled_by_default", False):
+        if rule.enabled_by_default:
             return "by default"
         return ""
 
     def origin(self, rule: RuleContract) -> RuleOrigin | None:
-        default = bool(getattr(rule, "enabled_by_default", False))
+        default = rule.enabled_by_default
         by_policy = not default and self._activated_by_policy(rule)
-        value = rule.default_severity.value if default or by_policy else None
+        value = "on" if default or by_policy else None
         winner = None
         parameters: JsonObject = {}
         for layer, (entries, source) in zip(
             self._layers, self._root_entries(), strict=True
         ):
             if (setting := layer.get(rule.code)) is not None:
-                updated = setting.apply(value)
+                updated = setting.value
                 if updated != value:
                     winner = (setting.location, setting.source)
                 value = updated
@@ -277,14 +240,14 @@ class RuleSettings:
             if (setting := settings.get(code)) is not None
         )
 
-    def severity_for_path(
+    def enabled_for_path(
         self,
         rule: RuleContract,
         ctx: AnalysisContext,
         path: str | None,
         *,
         selected: bool = False,
-    ) -> Severity | None:
+    ) -> bool:
         source = ctx.files.source_for_path(path) if path else None
         module = source.module if source else None
         if module is None and path:
@@ -298,9 +261,9 @@ class RuleSettings:
                             parts.pop()
                         module = ".".join(parts)
                         break
-        return self.severity(rule, ctx, module, path=path, selected=selected)
+        return self.enabled(rule, ctx, module, path=path, selected=selected)
 
-    def severity(
+    def enabled(
         self,
         rule: RuleContract,
         ctx: AnalysisContext,
@@ -308,8 +271,8 @@ class RuleSettings:
         *,
         path: str | None = None,
         selected: bool = False,
-    ) -> Severity | None:
-        return self.decision(rule, ctx, module, path=path, selected=selected).severity
+    ) -> bool:
+        return self.decision(rule, ctx, module, path=path, selected=selected).enabled
 
     def decision(
         self,
@@ -320,35 +283,19 @@ class RuleSettings:
         path: str | None = None,
         selected: bool = False,
     ) -> RuleDecision:
-        value = rule.default_severity.value if self._default_enabled(rule) else None
         winner = None
         for setting in self._target_settings(rule.code, ctx, module=module, path=path):
-            updated = setting.apply(value)
-            if not setting.broad or setting.value == "off" or updated != value:
-                winner = setting
-            value = updated
-        if value is None and selected:
-            value = rule.default_severity.value
-        severity = Severity(value) if value not in (None, "off") else None
-        return (
-            RuleDecision(severity, winner.location, winner.reason, source=winner.source)
-            if winner
-            else RuleDecision(severity)
+            winner = setting
+        if winner is None:
+            return RuleDecision(selected or self._default_enabled(rule))
+        return RuleDecision(
+            winner.enables, winner.location, winner.reason, source=winner.source
         )
 
     def policy_enablements(
         self,
     ) -> list[tuple[RuleContract, tuple[tuple[str, ...], ...]]]:
         return self._enablements
-
-    def migration_severity(self, rule: RuleContract, location: tuple[str, ...]) -> str:
-        default = rule.default_severity.value
-        severity = self._apply_layers(rule.code, default)
-        match location:
-            case ("overrides", name, "rules"):
-                if (setting := self._packages[name].get(rule.code)) is not None:
-                    severity = setting.apply(severity)
-        return severity or default
 
     def project_option(self, rule: RuleContract) -> ProjectOption | None:
         if self.global_value(rule) in (None, "off"):
@@ -374,10 +321,10 @@ class RuleSettings:
     def member_value(self, rule: RuleContract, member: str) -> str | None:
         value = self.global_value(rule)
         setting = self._members[member].get(rule.code)
-        return setting.apply(value) if setting is not None else value
+        return setting.value if setting is not None else value
 
     def global_value(self, rule: RuleContract) -> str | None:
-        default = rule.default_severity.value if self._default_enabled(rule) else None
+        default = "on" if self._default_enabled(rule) else None
         return self._apply_layers(rule.code, default)
 
     def unconfigured_codes(self) -> set[str]:
@@ -387,7 +334,7 @@ class RuleSettings:
             *self._packages.values(),
             *self._implied_packages.values(),
         )
-        named = {code for code, setting in settings if not setting.broad}
+        named = {code for code, setting in settings if setting.selector in self.codes}
         return {
             rule.code
             for rule in self.rules.rules
@@ -440,7 +387,6 @@ class RuleSettings:
     def _validate_settings(self, pending: list[ConfigIssue], *, validate: bool) -> None:
         pending.extend(self._scoped_root_limit_issues())
         if validate:
-            self._validate_root_broad(self.loaded, pending)
             self._suspend_dormant_rules()
         pending.extend(self._unknown_ignore_issues())
         if pending:
@@ -494,10 +440,10 @@ class RuleSettings:
             issues = [
                 ConfigIssue(
                     f"members.{path}.rules.{_STRICT_COVERAGE}",
-                    "strict coverage must remain an error; use reasoned project.exclude entries instead",
+                    "strict coverage must stay on; use reasoned project.exclude entries instead",
                 )
                 for path, setting in declared.items()
-                if setting.value != "error"
+                if setting.value == "off"
             ]
         else:
             issues = [
@@ -510,21 +456,6 @@ class RuleSettings:
             ]
         if issues:
             raise ConfigError(issues, self.source)
-        guards = [
-            layer[_STRICT_COVERAGE]
-            for layer in self._layers
-            if _STRICT_COVERAGE in layer
-        ]
-        if self._strict_guard() and guards[-1].value != "error":
-            raise ConfigError(
-                [
-                    ConfigIssue(
-                        guards[-1].location,
-                        "architecture/uncovered-source is a guard and always reports errors; use error or off",
-                    )
-                ],
-                self.source,
-            )
 
     def _validate_project_rule_scopes(self) -> None:
         for name, settings in self._packages.items():
@@ -630,11 +561,7 @@ class RuleSettings:
 
     def _scoped_rule_names(self) -> set[str]:
         settings = _all_settings(*self._members.values(), *self._packages.values())
-        return {
-            code
-            for code, setting in settings
-            if not setting.broad or setting.value == "off"
-        }
+        return {code for code, _ in settings}
 
     def _declared_enablements(
         self,
@@ -642,7 +569,7 @@ class RuleSettings:
         result: list[tuple[RuleContract, tuple[tuple[str, ...], ...]]] = []
         for rule in self.rules.rules:
             activation = getattr(rule, "activation", None)
-            if activation is None or getattr(rule, "enabled_by_default", False):
+            if activation is None or rule.enabled_by_default:
                 continue
             declared = any(activation.matches(policy) for policy in self._policies)
             if not declared or self._apply_layers(rule.code, None) is not None:
@@ -691,14 +618,13 @@ class RuleSettings:
             if self._is_own(source)
         ]
         for rule, policy in missing_policies(self.rules, self._policies):
-            severity = self._apply_layers(rule.code, None)
-            decision = self._deciding_setting(rule.code, None)
-            if decision is None or severity in (None, "off"):
+            decision = self._deciding_setting(rule.code)
+            if decision is None or not decision.enables:
                 continue
             if any(rule.code in layer and layer[rule.code].enables for layer in own):
                 continue
             file = self.loaded.display_source(decision.source)
-            self.dormant[rule.code] = DormantRule(rule.name, severity, file, policy)
+            self.dormant[rule.code] = DormantRule(rule.name, file, policy)
         self._layers = [
             {code: entry for code, entry in layer.items() if code not in self.dormant}
             for layer in self._layers
@@ -723,10 +649,10 @@ class RuleSettings:
             )
             if location is None:
                 continue
-            severity = f"{location}.severity"
+            state = f"{location}.state"
             issues.append(
                 ConfigIssue(
-                    severity if severity in self.loaded.origins else location,
+                    state if state in self.loaded.origins else location,
                     f"{rule.name} is enabled but its policy is missing; it requires that "
                     f"{policy[0].lower()}{policy[1:]}",
                 )
@@ -740,23 +666,14 @@ class RuleSettings:
             return self._apply_layers(rule.code, None)
         return self.global_value(rule)
 
-    def _deciding_setting(self, code: str, value: str | None) -> _Setting | None:
-        winner = None
-        for layer in self._layers:
-            if (setting := layer.get(code)) is not None:
-                updated = setting.apply(value)
-                if not setting.broad or setting.value == "off" or updated != value:
-                    winner = setting
-                value = updated
-        return winner
+    def _apply_layers(self, code: str, value: str | None) -> str | None:
+        setting = self._deciding_setting(code)
+        return setting.value if setting is not None else value
 
-    def _apply_layers(
-        self, code: str, value: str | None, *, upto: int | None = None
-    ) -> str | None:
-        for layer in self._layers[:upto]:
-            if (setting := layer.get(code)) is not None:
-                value = setting.apply(value)
-        return value
+    def _deciding_setting(self, code: str) -> _Setting | None:
+        return next(
+            (layer[code] for layer in reversed(self._layers) if code in layer), None
+        )
 
     def _validate_member_overrides(self, ctx: AnalysisContext | None = None) -> None:
         if self._base_loaded is None:
@@ -789,9 +706,7 @@ class RuleSettings:
                 issues.extend(
                     ConfigIssue(
                         f"{scope.location}.{selector}",
-                        self._weakening_message(
-                            selector, affected, scope.rules[selector]
-                        ),
+                        self._weakening_message(selector, affected),
                     )
                     for selector, affected in lowered.items()
                 )
@@ -820,7 +735,7 @@ class RuleSettings:
                         rule, root_ctx, member=member, pattern=scope.pattern
                     )
                 )
-            if _RANK[setting.value] < max(_RANK[value] for value in values):
+            if not setting.enables and "on" in values:
                 lowered.setdefault(setting.selector, []).append(rule)
         return lowered
 
@@ -840,19 +755,20 @@ class RuleSettings:
                     for prefix in module_prefixes(source.module)
                 )
             ):
-                severity = self.severity(rule, ctx, source.module, path=source.path)
-                yield severity.value if severity is not None else "off"
+                yield (
+                    "on"
+                    if self.enabled(rule, ctx, source.module, path=source.path)
+                    else "off"
+                )
 
-    def _weakening_message(
-        self, selector: str, affected: list[RuleContract], setting: RuleSetting
-    ) -> str:
+    def _weakening_message(self, selector: str, affected: list[RuleContract]) -> str:
         if self._broad_selection(selector) is None:
             label = affected[0].name
         else:
             kind = "family " if selector != ALL_RULES else ""
             count = len(affected)
             label = f"{kind}{selector} ({count} {'rule' if count == 1 else 'rules'})"
-        return f"lowering {label} below the inherited root severity requires {{severity: {setting}, reason: '...'}}"
+        return f"disabling inherited {label} requires {{state: off, reason: '...'}}"
 
     def _member_for(
         self, ctx: AnalysisContext, module: str | None, path: str | None
@@ -872,10 +788,7 @@ class RuleSettings:
         )
 
     def _default_enabled(self, rule: RuleContract) -> bool:
-        return (
-            bool(getattr(rule, "enabled_by_default", False))
-            or rule.code in self._implied
-        )
+        return rule.enabled_by_default or rule.code in self._implied
 
     def _package_enablements(self) -> dict[str, dict[str, _Setting]]:
         implied: dict[str, dict[str, _Setting]] = {name: {} for name in self._packages}
@@ -887,8 +800,7 @@ class RuleSettings:
                         where = contract.style_location or f"overrides.{name}"
                         implied[name][rule.code] = _Setting(
                             rule.name,
-                            rule.default_severity.value,
-                            broad=False,
+                            "on",
                             location=f"{where}.{getattr(getattr(rule, 'activation', None), 'option', None)}",
                             reason=None,
                             source=None,
@@ -916,7 +828,7 @@ class RuleSettings:
         }
         result: dict[str, _Setting] = {}
         for setting, codes in self._broad_settings(raw, location, source=source):
-            if _raw_value(raw[setting.selector]) == "on":
+            if _raw_value(raw[setting.selector]) != "off":
                 message = self._broad_help(setting.selector)
                 issues.append(ConfigIssue(setting.location, message))
                 continue
@@ -940,20 +852,34 @@ class RuleSettings:
                 )
             else:
                 individual.add(named)
-                severity = _raw_value(value) or "on"
                 result[named] = _Setting(
                     key,
-                    self._defaults[named] if severity == "on" else severity,
-                    broad=False,
+                    _raw_value(value) or "on",
                     location=f"{location}.{key}",
                     reason=value.reason if isinstance(value, RuleOverride) else None,
                     source=source,
                 )
+        self._record_selectors(raw, location, result)
         if pending is not None:
             pending.extend(issues)
         elif issues:
             raise ConfigError(issues, self.source)
         return result
+
+    def _record_selectors(
+        self,
+        raw: Mapping[str, RuleSetting],
+        location: str,
+        result: Mapping[str, _Setting],
+    ) -> None:
+        for selector in raw:
+            if self._broad_selection(selector) is not None:
+                self.selector_rules[f"{location}.{selector}"] = [
+                    rule.name
+                    for rule in self.rules.rules
+                    if (entry := result.get(rule.code)) is not None
+                    and entry.selector == selector
+                ]
 
     def _broad_settings(
         self, raw: Mapping[str, RuleSetting], location: str, *, source: str | None
@@ -968,7 +894,6 @@ class RuleSettings:
             setting = _Setting(
                 key,
                 _raw_value(value) or "on",
-                broad=True,
                 location=f"{location}.{key}",
                 reason=value.reason if isinstance(value, RuleOverride) else None,
                 source=source,
@@ -990,12 +915,12 @@ class RuleSettings:
                 issues.append(
                     ConfigIssue(
                         where,
-                        "max belongs to an individual rule; families and ALL can only disable or cap",
+                        "max belongs to an individual rule; families and ALL can only disable",
                     )
                 )
             elif (code := self.codes.get(key)) is not None:
                 issues.extend(_limit_issues(code, value.max, where))
-            elif value.severity is None:
+            elif value.state is None:
                 issues.append(
                     ConfigIssue(
                         f"{location}.{key}",
@@ -1021,113 +946,6 @@ class RuleSettings:
             return frozenset({_STRICT_COVERAGE})
         return frozenset()
 
-    def _validate_scoped_selectors(self, ctx: AnalysisContext) -> None:
-        config = self.config
-        for name, member in config.members.items():
-            if not any(self._broad_selection(key) for key in member.rules):
-                continue
-            paths = [
-                path
-                for path in ctx.files.all_python_paths()
-                if path.startswith(name + "/")
-            ]
-            active = {
-                rule.code
-                for rule in self.rules.rules
-                if any(
-                    self.severity_for_path(rule, ctx, path) is not None
-                    for path in paths
-                )
-            }
-            self._validate_broad(
-                member.rules,
-                f"members.{name}.rules",
-                self._members[name],
-                active=active,
-            )
-        contracts = config.structure.contracts
-        for name, contract in contracts.items():
-            if not any(self._broad_selection(key) for key in contract.rules):
-                continue
-            packages = [
-                resolved.package
-                for resolved in ctx.contracts.resolved
-                if resolved.name == name
-            ]
-            active = {
-                rule.code
-                for rule in self.rules.rules
-                if any(
-                    self.severity(rule, ctx, package) is not None
-                    for package in packages
-                )
-            }
-            self._validate_broad(
-                contract.rules,
-                f"overrides.{name}.rules",
-                self._packages[name],
-                active=active,
-            )
-
-    def _validate_root_broad(
-        self, loaded: LoadedConfig, pending: list[ConfigIssue]
-    ) -> None:
-        settings = _all_settings(*self._members.values(), *self._packages.values())
-        scoped = {code for code, setting in settings if setting.enables}
-        for index, layer in enumerate(loaded.config.rule_layers):
-            active = scoped | {
-                rule.code
-                for rule in self.rules.rules
-                if self._apply_layers(
-                    rule.code,
-                    rule.default_severity.value
-                    if self._default_enabled(rule)
-                    else None,
-                    upto=index,
-                )
-                not in (None, "off")
-            }
-            try:
-                self._validate_broad(layer, "rules", self._layers[index], active=active)
-            except ConfigError as exc:
-                pending.extend(exc.issues)
-
-    def _validate_broad(
-        self,
-        raw: Mapping[str, RuleSetting],
-        location: str,
-        entries: Mapping[str, _Setting],
-        *,
-        active: set[str] | None = None,
-    ) -> None:
-        broad = {
-            key: set(selection[1])
-            for key in raw
-            if (selection := self._broad_selection(key)) is not None
-        }
-        if not broad:
-            return
-        if active is None:
-            active = {
-                rule.code
-                for rule in self.rules.rules
-                if self.global_value(rule) not in (None, "off")
-            }
-        active.update(code for code, setting in entries.items() if setting.enables)
-        issues = []
-        for key, codes in broad.items():
-            path = f"{location}.{key}"
-            if _raw_value(raw[key]) != "off" and not active.intersection(codes):
-                issues.append(ConfigIssue(path, self._broad_help(key)))
-            selected = active & {
-                code for code, setting in entries.items() if setting.selector == key
-            }
-            self.selector_rules[path] = [
-                rule.name for rule in self.rules.rules if rule.code in selected
-            ]
-        if issues:
-            raise ConfigError(issues, self.source)
-
     def _broad_help(self, key: str) -> str:
         selection = self._broad_selection(key)
         codes = frozenset(selection[1]) if selection else frozenset()
@@ -1136,7 +954,7 @@ class RuleSettings:
 
     def _broad_selection(self, key: str) -> tuple[int, tuple[str, ...]] | None:
         if key == ALL_RULES:
-            return 0, tuple(self._defaults)
+            return 0, tuple(self.codes.values())
         if (family := self.rules.family_codes(key)) is not None:
             return 1, family
         return None
@@ -1173,7 +991,7 @@ def unknown_selectors(raw: Mapping[str, object], rules: RuleSet) -> list[ConfigI
 def _merged_parameters(inherited: JsonObject, entry: RuleSetting) -> JsonObject:
     if not isinstance(entry, RuleOverride):
         return {}
-    own = entry.model_dump(mode="json", exclude={"severity"}, exclude_unset=True)
+    own = entry.model_dump(mode="json", exclude={"state"}, exclude_unset=True)
     merged = dict(inherited)
     for name, value in own.items():
         previous = merged.get(name)
@@ -1232,5 +1050,5 @@ def _limit(setting: RuleSetting) -> int | None:
     return setting.max if isinstance(setting, RuleOverride) else None
 
 
-def _raw_value(setting: RuleSetting) -> str | None:
-    return setting.severity if isinstance(setting, RuleOverride) else setting
+def _raw_value(setting: RuleSetting) -> RuleSwitch | None:
+    return setting.state if isinstance(setting, RuleOverride) else setting

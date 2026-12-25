@@ -104,14 +104,14 @@ def _integration_pages(rules: Sequence[RuleContract]) -> dict[str, str]:
             "The imports below control discovery in `smelt rules --unconfigured`. "
             "Checks run only when configured or explicitly selected.",
             "",
-            "| Rule | Reviewed files | Import (any) | Severity |",
-            "| --- | --- | --- | --- |",
+            "| Rule | Reviewed files | Import (any) |",
+            "| --- | --- | --- |",
         ]
         for rule in members:
             filename = rule.code.split("/", 1)[1] + ".md"
             imports = ", ".join(f"`{root}`" for root in sorted(rule.import_roots))
             lines.append(
-                f"| [{rule.name}]({filename}) | {rule_meta(rule).scope} | {imports} | {rule.default_severity.value} |"
+                f"| [{rule.name}]({filename}) | {rule_meta(rule).scope} | {imports} |"
             )
             files[f"{directory}/{filename}"] = _rule_page(rule)
             files[f"{DOCS_DIR}/{rule.code}.md"] = (
@@ -164,7 +164,6 @@ def _rule_page(rule: RuleContract) -> str:
         "",
         f"- **Category:** {meta.category.value}",
         f"- **Activation:** {meta.activation.mode} — {meta.activation.description}",
-        f"- **Severity when active:** {meta.default_severity.value}",
         f"- **Automatic fix:** {_FIX_AVAILABILITY[meta.fix]}",
         f"- **Guide:** {doc.canonical}",
         *(
@@ -216,14 +215,14 @@ def _rule_index(rules: list[RuleContract]) -> str:
         "",
         "See [library integrations](../integrations/README.md) and [project rules](../project-rules.md).",
         "",
-        "| Rule | Category | Activation | Severity |",
-        "| --- | --- | --- | --- |",
+        "| Rule | Category | Activation |",
+        "| --- | --- | --- |",
     ]
     for rule in rules:
         meta = rule_meta(rule)
         lines.append(
             f"| [{rule.name}]({rule.name}.md) | "
-            f"{meta.category.value} | {meta.activation.mode} | {meta.default_severity.value} |"
+            f"{meta.category.value} | {meta.activation.mode} |"
         )
     lines += [
         "",

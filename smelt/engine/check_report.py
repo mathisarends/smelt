@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from smelt.diagnostics.report import ConfigurationDiagnostic, Report
-from smelt.diagnostics.violation import Category, Severity, Violation
+from smelt.diagnostics.violation import Category, Violation
 
 from .paths import project_paths
 from .rules.selection import rule_meta, skipped_rule
@@ -28,10 +28,10 @@ def build_report(
     project: ProjectAnalysis,
     *,
     findings: DebtComparison,
-    active: list[tuple[RuleContract, Severity]],
+    active: list[RuleContract],
 ) -> Report:
     analyzed = project.result.analysis
-    categories = {rule.category for rule, _ in active}
+    categories = {rule.category for rule in active}
     checked_files = sum(options.includes(path) for path in analyzed.paths)
     coverage = analyzed.coverage
     if not options.show_coverage:
@@ -40,9 +40,8 @@ def build_report(
         violations=tuple(sorted(findings.violations, key=Violation.sort_key)),
         modules=analyzed.modules,
         categories=tuple(c for c in _CATEGORY_ORDER if c in categories),
-        rules=tuple(rule_meta(rule) for rule, _ in active),
+        rules=tuple(rule_meta(rule) for rule in active),
         skipped=skipped_rule(settings, options.select, active),
-        fail_on=options.fail_on,
         suppressed=analyzed.suppressed,
         ignored=analyzed.ignored,
         in_debt=findings.in_debt,
@@ -52,19 +51,21 @@ def build_report(
         coverage=coverage,
         project=project_paths(settings.loaded),
         configuration_diagnostics=tuple(
-            _configuration_diagnostics(settings.loaded, analyzed.configuration_warnings)
+            _configuration_diagnostics(
+                settings.loaded, analyzed.configuration_diagnostics
+            )
         ),
     )
 
 
 def _configuration_diagnostics(
-    loaded: LoadedConfig, warnings: tuple[Mapping[str, str], ...]
+    loaded: LoadedConfig, diagnostics: tuple[Mapping[str, str], ...]
 ) -> Iterator[ConfigurationDiagnostic]:
-    for issue in loaded.warnings:
+    for issue in loaded.diagnostics:
         yield ConfigurationDiagnostic(
             issue.source or loaded.path.name, issue.path, issue.message
         )
-    for warning in warnings:
+    for diagnostic in diagnostics:
         yield ConfigurationDiagnostic(
-            warning["source"], warning["key"], warning["message"]
+            diagnostic["source"], diagnostic["key"], diagnostic["message"]
         )

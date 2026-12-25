@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.activation import POLICIES
 from smelt.rules.base import Rule, RuleDoc
 
@@ -8,7 +8,6 @@ class RedundantComment(Rule):
     name = "layout/redundant-comment"
     code = name
     category = Category.LAYOUT
-    default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary="A comment or docstring only restates the name it documents.",
@@ -48,7 +47,7 @@ class RedundantComment(Rule):
             "Say why the code exists or what is non-obvious about it, or remove the "
             "comment. When layout/module-docstring-convention requires the "
             "docstring, the finding says so: write a better docstring instead of "
-            "removing it. No source is rewritten. Enable rules: {layout/redundant-comment: hint}, or "
+            "removing it. No source is rewritten. Enable rules: {layout/redundant-comment: on}, or "
             "select layout/redundant-comment."
         ),
         canonical="Avoid comments and docstrings that only repeat a name",
@@ -61,7 +60,6 @@ class ForbiddenComment(Rule):
     name = "layout/forbidden-comment"
     code = name
     category = Category.LAYOUT
-    default_severity = Severity.ERROR
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         before_edit=True,

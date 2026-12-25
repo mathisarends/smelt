@@ -4,7 +4,6 @@ A fixed-length tuple type leaves its fields unnamed.
 
 - **Category:** modeling
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Name the fields of fixed-length tuples with a NamedTuple or frozen dataclass
 
@@ -35,7 +34,7 @@ class Connections:
 
 ## How to fix
 
-Introduce a NamedTuple (keeps unpacking and indexing) or a frozen dataclass that names each field, and use it in place of the tuple. Keep a tuple whose shape an external API dictates with a reasoned suppression. A public constructor needs a caller migration; where callers must keep passing a plain tuple, convert it to the record inside __init__. No automatic rewrite is performed. Enable rules: {modeling/anonymous-tuple-record: hint}, or select modeling/anonymous-tuple-record.
+Introduce a NamedTuple (keeps unpacking and indexing) or a frozen dataclass that names each field, and use it in place of the tuple. Keep a tuple whose shape an external API dictates with a reasoned suppression. A public constructor needs a caller migration; where callers must keep passing a plain tuple, convert it to the record inside __init__. No automatic rewrite is performed. Enable rules: {modeling/anonymous-tuple-record: on}, or select modeling/anonymous-tuple-record.
 
 ## Config
 

@@ -5,7 +5,6 @@ from typing import TYPE_CHECKING
 import pytest
 
 from smelt.config.errors import ConfigError
-from smelt.diagnostics.violation import Severity
 from smelt.engine.check import CheckOptions
 from tests.helpers import check, violations, write_project
 
@@ -13,7 +12,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 CONFIG = """
-version: 3
+version: 5
 project: {root_packages: [app]}
 architecture:
   packages:
@@ -126,12 +125,11 @@ def test_three_distinct_modules_suggest_the_common_application_facade(
     found = outcome.report.violations
 
     assert len(found) == 1
-    assert found[0].severity is Severity.HINT
     assert found[0].expected is not None
     assert found[0].expected["package"] == "app.user.application"
     assert found[0].expected["count"] == 3
     assert len(found[0].expected["modules"]) == 3
-    assert not outcome.report.failed
+    assert outcome.report.failed
 
 
 def test_symbols_and_repeated_statements_do_not_inflate_module_count(
@@ -158,7 +156,9 @@ def test_grouped_module_imports_count_separate_dependencies(tmp_path: Path) -> N
     assert found[0].expected["count"] == 3
 
 
-def test_no_hint_for_public_symbols_already_bundled_at_facade(tmp_path: Path) -> None:
+def test_no_finding_for_public_symbols_already_bundled_at_facade(
+    tmp_path: Path,
+) -> None:
     _project(
         tmp_path, "from app.user.application import GetUser, UpdateUser, DeleteUser\n"
     )
@@ -198,7 +198,7 @@ def test_counts_are_per_file_not_across_all_callers(tmp_path: Path) -> None:
     assert violations(tmp_path, OPTIONS) == []
 
 
-def test_threshold_is_configurable_and_can_fail_with_explicit_hint_threshold(
+def test_configured_threshold_fails_the_check(
     tmp_path: Path,
 ) -> None:
     _project(
@@ -209,9 +209,7 @@ def test_threshold_is_configurable_and_can_fail_with_explicit_hint_threshold(
 
     outcome = check(
         tmp_path,
-        CheckOptions(
-            select=("api/excess-package-import-paths",), fail_on=Severity.HINT
-        ),
+        CheckOptions(select=("api/excess-package-import-paths",)),
     )
 
     assert outcome.report.failed
@@ -230,7 +228,7 @@ def test_type_checking_imports_follow_existing_policy(
     assert len(violations(tmp_path, OPTIONS)) == count
 
 
-def test_bundling_hints_are_disabled_without_explicit_threshold(tmp_path: Path) -> None:
+def test_bundling_requires_an_explicit_threshold(tmp_path: Path) -> None:
     _project(
         tmp_path,
         "from app.user.application import get_user, update_user, delete_user",

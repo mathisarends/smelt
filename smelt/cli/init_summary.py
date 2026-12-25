@@ -4,7 +4,6 @@ from typing import TYPE_CHECKING
 
 from smelt.analysis.errors import AnalysisError
 from smelt.config import load_config
-from smelt.diagnostics.violation import Severity
 from smelt.engine.check import CheckOptions
 from smelt.engine.check_run import run_check
 
@@ -53,22 +52,18 @@ def violation_summary(path: Path) -> str:
     except AnalysisError as exc:
         return f"Could not check the inferred config: {exc}"
     report = outcome.report
-    errors = report.count(Severity.ERROR)
-    warnings = report.count(Severity.WARNING)
-    checked = sum(
-        not getattr(rule, "enabled_by_default", False) for rule, _ in outcome.active
-    )
+    count = report.finding_count
+    checked = sum(not rule.enabled_by_default for rule in outcome.active)
     scope = (
         f"The inferred config checks {checked} rule{'s' * (checked != 1)} beyond the baseline"
         if checked
         else "The inferred config declares no policy and names no rule, so only the baseline checks run"
     )
     next_step = "`smelt rules --unconfigured` lists the rules left to decide."
-    if not errors and not warnings:
+    if not count:
         return f"{scope} and yields no violations. {next_step}"
     return (
-        f"{scope} and yields {errors} error{'s' * (errors != 1)} and "
-        f"{warnings} warning{'s' * (warnings != 1)}. Review {path.name}, then run "
+        f"{scope} and yields {count} finding{'s' * (count != 1)}. Review {path.name}, then run "
         f"`smelt check`, or `smelt debt` to adopt incrementally. {next_step}"
     )
 

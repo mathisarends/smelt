@@ -4,7 +4,6 @@ A direct caller appears after same-visibility helpers it calls.
 
 - **Category:** layout
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** hint
 - **Automatic fix:** some findings carry a fix
 - **Guide:** Place a caller before the helpers it calls within the same visibility group
 - **Smell:** A function or method is defined below same-visibility helpers it calls, so the module reads bottom-up.
@@ -37,7 +36,7 @@ def parse():
 
 ## How to fix
 
-Review placing the caller before its helper within the same public/private group. Preserve defaults, decorators, annotations, rebinding and execution barriers. check --fix moves the caller, with the comment lines directly above it, before its earliest helper; it leaves callers whose defaults or annotations read names bound by the definitions they would pass. layout/definition-order independently handles public-first ordering and its bounded fixer. Enable rules: {layout/callee-before-caller: hint} or select layout/callee-before-caller; package overrides and reasoned suppressions apply.
+Review placing the caller before its helper within the same public/private group. Preserve defaults, decorators, annotations, rebinding and execution barriers. check --fix moves the caller, with the comment lines directly above it, before its earliest helper; it leaves callers whose defaults or annotations read names bound by the definitions they would pass. layout/definition-order independently handles public-first ordering and its bounded fixer. Enable rules: {layout/callee-before-caller: on} or select layout/callee-before-caller; package overrides and reasoned suppressions apply.
 
 ## Config
 

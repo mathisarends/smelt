@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.activation import POLICIES
 from smelt.rules.base import Rule, RuleDoc
 
@@ -9,7 +9,6 @@ class MissingRequiredModule(Rule):
     name = "api/missing-required-module"
     code = name
     category = Category.API
-    default_severity = Severity.ERROR
     requires = frozenset({Index.FILES})
     doc = RuleDoc(
         summary="A package is missing a required module or public entry point.",

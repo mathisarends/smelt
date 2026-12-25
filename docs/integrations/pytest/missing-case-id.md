@@ -4,7 +4,6 @@ At least two container cases in a pytest table lack explicit IDs.
 
 - **Category:** tests
 - **Activation:** policy — Enabled when rules.tests/missing-case-id.max_string_length sets the limit for single-column text or bytes. Enable by rule setting or --select to check the built-in default.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Name container cases with pytest.param(..., id=...) so a failure identifies the scenario
 

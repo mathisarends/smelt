@@ -4,7 +4,6 @@ Several functions repeat a numeric factor in at least three calculations.
 
 - **Category:** complexity
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Review numeric factors repeated in three calculations across multiple functions
 - **Smell:** Several functions repeat the same unnamed arithmetic factor.

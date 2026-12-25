@@ -4,7 +4,6 @@ Three or more functions repeat the same inline Annotated parameter contract.
 
 - **Category:** typing
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Review identical Annotated parameter contracts repeated across functions
 

@@ -4,7 +4,6 @@
     "code": "api/deep-reexport",
     "name": "api/deep-reexport",
     "category": "api",
-    "default_severity": "warning",
     "requires": [
       "files",
       "syntax"
@@ -26,7 +25,6 @@
     "code": "api/excess-package-import-paths",
     "name": "api/excess-package-import-paths",
     "category": "api",
-    "default_severity": "hint",
     "requires": [
       "imports",
       "syntax"
@@ -54,7 +52,6 @@
     "code": "api/forbidden-module-import",
     "name": "api/forbidden-module-import",
     "category": "api",
-    "default_severity": "error",
     "requires": [
       "imports",
       "syntax"
@@ -83,7 +80,6 @@
     "code": "api/forbidden-symbol-import",
     "name": "api/forbidden-symbol-import",
     "category": "api",
-    "default_severity": "error",
     "requires": [
       "imports"
     ],
@@ -110,7 +106,6 @@
     "code": "api/foreign-reexport",
     "name": "api/foreign-reexport",
     "category": "api",
-    "default_severity": "warning",
     "requires": [
       "files",
       "syntax"
@@ -134,7 +129,6 @@
     "code": "api/misplaced-dunder-all",
     "name": "api/misplaced-dunder-all",
     "category": "api",
-    "default_severity": "error",
     "requires": [
       "syntax"
     ],
@@ -156,7 +150,6 @@
     "code": "api/missing-facade-export",
     "name": "api/missing-facade-export",
     "category": "api",
-    "default_severity": "hint",
     "requires": [
       "imports",
       "syntax"
@@ -183,7 +176,6 @@
     "code": "api/missing-required-module",
     "name": "api/missing-required-module",
     "category": "api",
-    "default_severity": "error",
     "requires": [
       "files"
     ],
@@ -208,7 +200,6 @@
     "code": "api/prefer-facade-import",
     "name": "api/prefer-facade-import",
     "category": "api",
-    "default_severity": "hint",
     "requires": [
       "syntax"
     ],
@@ -236,7 +227,6 @@
     "code": "api/reexport-convention",
     "name": "api/reexport-convention",
     "category": "api",
-    "default_severity": "warning",
     "requires": [
       "syntax"
     ],
@@ -263,7 +253,6 @@
     "code": "api/reexport-only-module",
     "name": "api/reexport-only-module",
     "category": "api",
-    "default_severity": "hint",
     "requires": [
       "syntax"
     ],
@@ -285,7 +274,6 @@
     "code": "architecture/composition-root-leak",
     "name": "architecture/composition-root-leak",
     "category": "architecture",
-    "default_severity": "error",
     "requires": [
       "imports"
     ],
@@ -313,7 +301,6 @@
     "code": "architecture/cross-feature-import",
     "name": "architecture/cross-feature-import",
     "category": "architecture",
-    "default_severity": "error",
     "requires": [
       "imports"
     ],
@@ -341,7 +328,6 @@
     "code": "architecture/eager-optional-import",
     "name": "architecture/eager-optional-import",
     "category": "architecture",
-    "default_severity": "error",
     "requires": [
       "imports"
     ],
@@ -367,7 +353,6 @@
     "code": "architecture/forbidden-importer",
     "name": "architecture/forbidden-importer",
     "category": "architecture",
-    "default_severity": "error",
     "requires": [
       "imports"
     ],
@@ -393,7 +378,6 @@
     "code": "architecture/forbidden-layer-dependency",
     "name": "architecture/forbidden-layer-dependency",
     "category": "architecture",
-    "default_severity": "error",
     "requires": [
       "imports"
     ],
@@ -421,7 +405,6 @@
     "code": "architecture/import-cycle",
     "name": "architecture/import-cycle",
     "category": "architecture",
-    "default_severity": "error",
     "requires": [
       "imports"
     ],
@@ -444,7 +427,6 @@
     "code": "architecture/member-boundary",
     "name": "architecture/member-boundary",
     "category": "architecture",
-    "default_severity": "error",
     "requires": [
       "imports",
       "workspace"
@@ -472,7 +454,6 @@
     "code": "architecture/shared-imports-feature",
     "name": "architecture/shared-imports-feature",
     "category": "architecture",
-    "default_severity": "error",
     "requires": [
       "imports"
     ],
@@ -501,7 +482,6 @@
     "code": "architecture/unclassified-module",
     "name": "architecture/unclassified-module",
     "category": "architecture",
-    "default_severity": "warning",
     "requires": [
       "files"
     ],
@@ -524,7 +504,6 @@
     "code": "architecture/uncovered-source",
     "name": "architecture/uncovered-source",
     "category": "architecture",
-    "default_severity": "error",
     "requires": [
       "files"
     ],
@@ -548,7 +527,6 @@
     "code": "architecture/undeclared-member-dependency",
     "name": "architecture/undeclared-member-dependency",
     "category": "architecture",
-    "default_severity": "error",
     "requires": [
       "imports",
       "workspace"
@@ -576,7 +554,6 @@
     "code": "architecture/unknown-layer",
     "name": "architecture/unknown-layer",
     "category": "architecture",
-    "default_severity": "error",
     "requires": [
       "files"
     ],
@@ -598,7 +575,6 @@
     "code": "complexity/duplicate-function",
     "name": "complexity/duplicate-function",
     "category": "complexity",
-    "default_severity": "warning",
     "requires": [
       "syntax"
     ],
@@ -619,7 +595,6 @@
     "code": "complexity/duplicate-parameter-group",
     "name": "complexity/duplicate-parameter-group",
     "category": "complexity",
-    "default_severity": "hint",
     "requires": [
       "files",
       "syntax"
@@ -641,7 +616,6 @@
     "code": "complexity/excess-attribute-depth",
     "name": "complexity/excess-attribute-depth",
     "category": "complexity",
-    "default_severity": "hint",
     "requires": [
       "syntax"
     ],
@@ -668,7 +642,6 @@
     "code": "complexity/excess-boolean-nesting",
     "name": "complexity/excess-boolean-nesting",
     "category": "complexity",
-    "default_severity": "hint",
     "requires": [
       "syntax"
     ],
@@ -690,7 +663,6 @@
     "code": "complexity/excess-boolean-terms",
     "name": "complexity/excess-boolean-terms",
     "category": "complexity",
-    "default_severity": "hint",
     "requires": [
       "syntax"
     ],
@@ -712,7 +684,6 @@
     "code": "complexity/excess-branch-statements",
     "name": "complexity/excess-branch-statements",
     "category": "complexity",
-    "default_severity": "hint",
     "requires": [
       "syntax"
     ],
@@ -734,7 +705,6 @@
     "code": "complexity/excess-comprehension-steps",
     "name": "complexity/excess-comprehension-steps",
     "category": "complexity",
-    "default_severity": "hint",
     "requires": [
       "syntax"
     ],
@@ -756,7 +726,6 @@
     "code": "complexity/excess-constructor-decisions",
     "name": "complexity/excess-constructor-decisions",
     "category": "complexity",
-    "default_severity": "hint",
     "requires": [
       "syntax"
     ],
@@ -778,7 +747,6 @@
     "code": "complexity/excess-constructor-parameters",
     "name": "complexity/excess-constructor-parameters",
     "category": "complexity",
-    "default_severity": "hint",
     "requires": [
       "syntax"
     ],
@@ -800,7 +768,6 @@
     "code": "complexity/excess-module-imports",
     "name": "complexity/excess-module-imports",
     "category": "complexity",
-    "default_severity": "hint",
     "requires": [
       "imports"
     ],
@@ -829,7 +796,6 @@
     "code": "complexity/excess-positional-parameters",
     "name": "complexity/excess-positional-parameters",
     "category": "complexity",
-    "default_severity": "warning",
     "requires": [
       "syntax"
     ],
@@ -851,7 +817,6 @@
     "code": "complexity/excess-private-definitions",
     "name": "complexity/excess-private-definitions",
     "category": "complexity",
-    "default_severity": "hint",
     "requires": [
       "syntax"
     ],
@@ -873,7 +838,6 @@
     "code": "complexity/forbidden-generator-unpacking",
     "name": "complexity/forbidden-generator-unpacking",
     "category": "complexity",
-    "default_severity": "warning",
     "requires": [
       "syntax"
     ],
@@ -895,7 +859,6 @@
     "code": "complexity/forbidden-nested-conditional",
     "name": "complexity/forbidden-nested-conditional",
     "category": "complexity",
-    "default_severity": "hint",
     "requires": [
       "syntax"
     ],
@@ -917,7 +880,6 @@
     "code": "complexity/inline-call-argument",
     "name": "complexity/inline-call-argument",
     "category": "complexity",
-    "default_severity": "hint",
     "requires": [
       "syntax"
     ],
@@ -939,7 +901,6 @@
     "code": "complexity/inline-constructor-receiver",
     "name": "complexity/inline-constructor-receiver",
     "category": "complexity",
-    "default_severity": "hint",
     "requires": [
       "syntax"
     ],
@@ -961,7 +922,6 @@
     "code": "complexity/repeated-numeric-factor",
     "name": "complexity/repeated-numeric-factor",
     "category": "complexity",
-    "default_severity": "hint",
     "requires": [
       "syntax"
     ],
@@ -983,7 +943,6 @@
     "code": "complexity/unused-definition",
     "name": "complexity/unused-definition",
     "category": "complexity",
-    "default_severity": "warning",
     "requires": [
       "member_usage",
       "model",
@@ -1009,7 +968,6 @@
     "code": "dishka/redundant-provider",
     "name": "dishka/redundant-provider",
     "category": "dishka",
-    "default_severity": "hint",
     "requires": [
       "files",
       "syntax"
@@ -1036,7 +994,6 @@
     "code": "docs/excess-document-words",
     "name": "docs/excess-document-words",
     "category": "docs",
-    "default_severity": "error",
     "requires": [
       "files"
     ],
@@ -1063,7 +1020,6 @@
     "code": "docs/excess-instruction-words",
     "name": "docs/excess-instruction-words",
     "category": "docs",
-    "default_severity": "error",
     "requires": [
       "files"
     ],
@@ -1090,7 +1046,6 @@
     "code": "docs/excess-paragraph-words",
     "name": "docs/excess-paragraph-words",
     "category": "docs",
-    "default_severity": "hint",
     "requires": [
       "files"
     ],
@@ -1118,7 +1073,6 @@
     "code": "docs/missing-document-budget",
     "name": "docs/missing-document-budget",
     "category": "docs",
-    "default_severity": "error",
     "requires": [
       "files"
     ],
@@ -1142,7 +1096,6 @@
     "code": "fastapi-canon/contract-in-router",
     "name": "fastapi-canon/contract-in-router",
     "category": "fastapi-canon",
-    "default_severity": "warning",
     "requires": [
       "syntax"
     ],
@@ -1168,7 +1121,6 @@
     "code": "fastapi-canon/prefer-empty-response",
     "name": "fastapi-canon/prefer-empty-response",
     "category": "fastapi-canon",
-    "default_severity": "warning",
     "requires": [
       "syntax"
     ],
@@ -1194,7 +1146,6 @@
     "code": "fastapi-canon/redundant-channel-name",
     "name": "fastapi-canon/redundant-channel-name",
     "category": "fastapi-canon",
-    "default_severity": "warning",
     "requires": [
       "syntax"
     ],
@@ -1220,7 +1171,6 @@
     "code": "fastapi-canon/redundant-server-name",
     "name": "fastapi-canon/redundant-server-name",
     "category": "fastapi-canon",
-    "default_severity": "warning",
     "requires": [
       "syntax"
     ],
@@ -1246,7 +1196,6 @@
     "code": "fastapi/missing-route-contract",
     "name": "fastapi/missing-route-contract",
     "category": "fastapi",
-    "default_severity": "error",
     "requires": [
       "syntax"
     ],
@@ -1272,7 +1221,6 @@
     "code": "fastapi/redundant-router-name",
     "name": "fastapi/redundant-router-name",
     "category": "fastapi",
-    "default_severity": "error",
     "requires": [
       "syntax"
     ],
@@ -1299,7 +1247,6 @@
     "code": "idioms/bundled-instance-assignment",
     "name": "idioms/bundled-instance-assignment",
     "category": "idioms",
-    "default_severity": "error",
     "requires": [
       "syntax"
     ],
@@ -1321,7 +1268,6 @@
     "code": "idioms/conditional-dict-unpacking",
     "name": "idioms/conditional-dict-unpacking",
     "category": "idioms",
-    "default_severity": "warning",
     "requires": [
       "syntax"
     ],
@@ -1343,7 +1289,6 @@
     "code": "idioms/duplicate-narrowing-assert",
     "name": "idioms/duplicate-narrowing-assert",
     "category": "idioms",
-    "default_severity": "warning",
     "requires": [
       "syntax"
     ],
@@ -1364,7 +1309,6 @@
     "code": "idioms/fallback-on-falsy-value",
     "name": "idioms/fallback-on-falsy-value",
     "category": "idioms",
-    "default_severity": "warning",
     "requires": [
       "syntax"
     ],
@@ -1386,7 +1330,6 @@
     "code": "idioms/forbidden-broad-suppress",
     "name": "idioms/forbidden-broad-suppress",
     "category": "idioms",
-    "default_severity": "warning",
     "requires": [
       "syntax"
     ],
@@ -1408,7 +1351,6 @@
     "code": "idioms/inline-dict-lookup",
     "name": "idioms/inline-dict-lookup",
     "category": "idioms",
-    "default_severity": "hint",
     "requires": [
       "syntax"
     ],
@@ -1430,7 +1372,6 @@
     "code": "idioms/loop-invariant-collection",
     "name": "idioms/loop-invariant-collection",
     "category": "idioms",
-    "default_severity": "hint",
     "requires": [
       "syntax"
     ],
@@ -1452,7 +1393,6 @@
     "code": "idioms/prefer-callable-instance",
     "name": "idioms/prefer-callable-instance",
     "category": "idioms",
-    "default_severity": "hint",
     "requires": [
       "syntax"
     ],
@@ -1474,7 +1414,6 @@
     "code": "idioms/prefer-explicit-else",
     "name": "idioms/prefer-explicit-else",
     "category": "idioms",
-    "default_severity": "warning",
     "requires": [
       "syntax"
     ],
@@ -1496,7 +1435,6 @@
     "code": "idioms/prefer-match-type-dispatch",
     "name": "idioms/prefer-match-type-dispatch",
     "category": "idioms",
-    "default_severity": "hint",
     "requires": [
       "syntax"
     ],
@@ -1523,7 +1461,6 @@
     "code": "idioms/redundant-getattr",
     "name": "idioms/redundant-getattr",
     "category": "idioms",
-    "default_severity": "hint",
     "requires": [
       "files",
       "syntax"
@@ -1545,7 +1482,6 @@
     "code": "idioms/redundant-name-alias",
     "name": "idioms/redundant-name-alias",
     "category": "idioms",
-    "default_severity": "hint",
     "requires": [
       "syntax"
     ],
@@ -1566,7 +1502,6 @@
     "code": "layout/callee-before-caller",
     "name": "layout/callee-before-caller",
     "category": "layout",
-    "default_severity": "hint",
     "requires": [
       "syntax"
     ],
@@ -1588,7 +1523,6 @@
     "code": "layout/definition-order",
     "name": "layout/definition-order",
     "category": "layout",
-    "default_severity": "error",
     "requires": [
       "ordering"
     ],
@@ -1612,7 +1546,6 @@
     "code": "layout/duplicate-module-prefix",
     "name": "layout/duplicate-module-prefix",
     "category": "layout",
-    "default_severity": "hint",
     "requires": [
       "imports"
     ],
@@ -1635,7 +1568,6 @@
     "code": "layout/excess-module-name-parts",
     "name": "layout/excess-module-name-parts",
     "category": "layout",
-    "default_severity": "hint",
     "requires": [
       "files"
     ],
@@ -1657,7 +1589,6 @@
     "code": "layout/file-name-convention",
     "name": "layout/file-name-convention",
     "category": "layout",
-    "default_severity": "error",
     "requires": [
       "files"
     ],
@@ -1685,7 +1616,6 @@
     "code": "layout/forbidden-comment",
     "name": "layout/forbidden-comment",
     "category": "layout",
-    "default_severity": "error",
     "requires": [
       "syntax"
     ],
@@ -1711,7 +1641,6 @@
     "code": "layout/forbidden-docstring",
     "name": "layout/forbidden-docstring",
     "category": "layout",
-    "default_severity": "error",
     "requires": [
       "files",
       "syntax"
@@ -1740,7 +1669,6 @@
     "code": "layout/import-style-convention",
     "name": "layout/import-style-convention",
     "category": "layout",
-    "default_severity": "error",
     "requires": [
       "syntax"
     ],
@@ -1768,7 +1696,6 @@
     "code": "layout/misplaced-module-logger",
     "name": "layout/misplaced-module-logger",
     "category": "layout",
-    "default_severity": "warning",
     "requires": [
       "syntax"
     ],
@@ -1790,7 +1717,6 @@
     "code": "layout/misplaced-private-constant",
     "name": "layout/misplaced-private-constant",
     "category": "layout",
-    "default_severity": "warning",
     "requires": [
       "syntax"
     ],
@@ -1812,7 +1738,6 @@
     "code": "layout/misplaced-static-helper",
     "name": "layout/misplaced-static-helper",
     "category": "layout",
-    "default_severity": "hint",
     "requires": [
       "member_usage"
     ],
@@ -1835,7 +1760,6 @@
     "code": "layout/module-docstring-convention",
     "name": "layout/module-docstring-convention",
     "category": "layout",
-    "default_severity": "error",
     "requires": [
       "syntax"
     ],
@@ -1861,7 +1785,6 @@
     "code": "layout/module-logger-name-convention",
     "name": "layout/module-logger-name-convention",
     "category": "layout",
-    "default_severity": "error",
     "requires": [
       "syntax"
     ],
@@ -1887,7 +1810,6 @@
     "code": "layout/module-name-convention",
     "name": "layout/module-name-convention",
     "category": "layout",
-    "default_severity": "error",
     "requires": [
       "files"
     ],
@@ -1914,7 +1836,6 @@
     "code": "layout/redundant-comment",
     "name": "layout/redundant-comment",
     "category": "layout",
-    "default_severity": "hint",
     "requires": [
       "syntax"
     ],
@@ -1935,7 +1856,6 @@
     "code": "layout/redundant-module-name",
     "name": "layout/redundant-module-name",
     "category": "layout",
-    "default_severity": "hint",
     "requires": [
       "files"
     ],
@@ -1957,7 +1877,6 @@
     "code": "layout/workspace-layout-convention",
     "name": "layout/workspace-layout-convention",
     "category": "layout",
-    "default_severity": "error",
     "requires": [
       "files"
     ],
@@ -1985,7 +1904,6 @@
     "code": "meta/missing-rule-policy",
     "name": "meta/missing-rule-policy",
     "category": "meta",
-    "default_severity": "warning",
     "requires": [],
     "enabled_by_default": true,
     "architecture_scoped": false,
@@ -2007,7 +1925,6 @@
     "code": "meta/missing-suppression-reason",
     "name": "meta/missing-suppression-reason",
     "category": "meta",
-    "default_severity": "error",
     "requires": [],
     "enabled_by_default": true,
     "architecture_scoped": false,
@@ -2027,7 +1944,6 @@
     "code": "meta/missing-tool-suppression-reason",
     "name": "meta/missing-tool-suppression-reason",
     "category": "meta",
-    "default_severity": "warning",
     "requires": [
       "syntax"
     ],
@@ -2049,7 +1965,6 @@
     "code": "meta/resolved-debt",
     "name": "meta/resolved-debt",
     "category": "meta",
-    "default_severity": "warning",
     "requires": [],
     "enabled_by_default": true,
     "architecture_scoped": false,
@@ -2068,7 +1983,6 @@
     "code": "meta/uncovered-package-facade",
     "name": "meta/uncovered-package-facade",
     "category": "meta",
-    "default_severity": "hint",
     "requires": [],
     "enabled_by_default": true,
     "architecture_scoped": false,
@@ -2088,7 +2002,6 @@
     "code": "meta/unused-allowance",
     "name": "meta/unused-allowance",
     "category": "meta",
-    "default_severity": "hint",
     "requires": [
       "imports"
     ],
@@ -2111,7 +2024,6 @@
     "code": "meta/unused-suppression",
     "name": "meta/unused-suppression",
     "category": "meta",
-    "default_severity": "warning",
     "requires": [],
     "enabled_by_default": true,
     "architecture_scoped": false,
@@ -2131,7 +2043,6 @@
     "code": "modeling/anonymous-dict-return",
     "name": "modeling/anonymous-dict-return",
     "category": "modeling",
-    "default_severity": "hint",
     "requires": [
       "syntax"
     ],
@@ -2158,7 +2069,6 @@
     "code": "modeling/anonymous-tuple-record",
     "name": "modeling/anonymous-tuple-record",
     "category": "modeling",
-    "default_severity": "hint",
     "requires": [
       "syntax"
     ],
@@ -2179,7 +2089,6 @@
     "code": "modeling/dataclass-field-mutation",
     "name": "modeling/dataclass-field-mutation",
     "category": "modeling",
-    "default_severity": "hint",
     "requires": [
       "syntax"
     ],
@@ -2200,7 +2109,6 @@
     "code": "modeling/discriminator-name-convention",
     "name": "modeling/discriminator-name-convention",
     "category": "modeling",
-    "default_severity": "error",
     "requires": [
       "files",
       "syntax"
@@ -2227,7 +2135,6 @@
     "code": "modeling/duplicate-class-name",
     "name": "modeling/duplicate-class-name",
     "category": "modeling",
-    "default_severity": "warning",
     "requires": [
       "syntax"
     ],
@@ -2248,7 +2155,6 @@
     "code": "modeling/duplicate-str-enum",
     "name": "modeling/duplicate-str-enum",
     "category": "modeling",
-    "default_severity": "hint",
     "requires": [
       "files",
       "syntax"
@@ -2271,7 +2177,6 @@
     "code": "modeling/excess-literal-key-lookups",
     "name": "modeling/excess-literal-key-lookups",
     "category": "modeling",
-    "default_severity": "hint",
     "requires": [
       "files",
       "syntax"
@@ -2294,7 +2199,6 @@
     "code": "modeling/forbidden-class-affix",
     "name": "modeling/forbidden-class-affix",
     "category": "modeling",
-    "default_severity": "error",
     "requires": [
       "syntax"
     ],
@@ -2321,7 +2225,6 @@
     "code": "modeling/implicit-duration-unit",
     "name": "modeling/implicit-duration-unit",
     "category": "modeling",
-    "default_severity": "warning",
     "requires": [
       "syntax"
     ],
@@ -2342,7 +2245,6 @@
     "code": "modeling/misplaced-discriminator",
     "name": "modeling/misplaced-discriminator",
     "category": "modeling",
-    "default_severity": "error",
     "requires": [
       "files",
       "syntax"
@@ -2369,7 +2271,6 @@
     "code": "modeling/missing-dataclass-option",
     "name": "modeling/missing-dataclass-option",
     "category": "modeling",
-    "default_severity": "warning",
     "requires": [
       "syntax"
     ],
@@ -2395,7 +2296,6 @@
     "code": "modeling/mutable-field-in-frozen-dataclass",
     "name": "modeling/mutable-field-in-frozen-dataclass",
     "category": "modeling",
-    "default_severity": "warning",
     "requires": [
       "syntax"
     ],
@@ -2417,7 +2317,6 @@
     "code": "modeling/mutually-exclusive-boolean-parameters",
     "name": "modeling/mutually-exclusive-boolean-parameters",
     "category": "modeling",
-    "default_severity": "hint",
     "requires": [
       "syntax"
     ],
@@ -2439,7 +2338,6 @@
     "code": "modeling/parallel-mapping-fields",
     "name": "modeling/parallel-mapping-fields",
     "category": "modeling",
-    "default_severity": "hint",
     "requires": [
       "files",
       "syntax"
@@ -2462,7 +2360,6 @@
     "code": "modeling/parallel-record-fields",
     "name": "modeling/parallel-record-fields",
     "category": "modeling",
-    "default_severity": "hint",
     "requires": [
       "syntax"
     ],
@@ -2484,7 +2381,6 @@
     "code": "modeling/prefer-domain-exception",
     "name": "modeling/prefer-domain-exception",
     "category": "modeling",
-    "default_severity": "warning",
     "requires": [
       "syntax"
     ],
@@ -2510,7 +2406,6 @@
     "code": "modeling/prefer-error-name",
     "name": "modeling/prefer-error-name",
     "category": "modeling",
-    "default_severity": "error",
     "requires": [
       "files",
       "syntax"
@@ -2533,7 +2428,6 @@
     "code": "modeling/prefer-project-base-class",
     "name": "modeling/prefer-project-base-class",
     "category": "modeling",
-    "default_severity": "warning",
     "requires": [
       "syntax"
     ],
@@ -2559,7 +2453,6 @@
     "code": "modeling/prefer-str-enum-alias",
     "name": "modeling/prefer-str-enum-alias",
     "category": "modeling",
-    "default_severity": "hint",
     "requires": [
       "files",
       "syntax"
@@ -2583,7 +2476,6 @@
     "code": "modeling/prefer-str-enum-discriminator",
     "name": "modeling/prefer-str-enum-discriminator",
     "category": "modeling",
-    "default_severity": "hint",
     "requires": [
       "syntax"
     ],
@@ -2606,7 +2498,6 @@
     "code": "modeling/prefer-str-enum-dispatch",
     "name": "modeling/prefer-str-enum-dispatch",
     "category": "modeling",
-    "default_severity": "hint",
     "requires": [
       "files",
       "syntax"
@@ -2630,7 +2521,6 @@
     "code": "modeling/redundant-str-enum-value",
     "name": "modeling/redundant-str-enum-value",
     "category": "modeling",
-    "default_severity": "hint",
     "requires": [
       "syntax"
     ],
@@ -2651,7 +2541,6 @@
     "code": "modeling/str-enum-value-convention",
     "name": "modeling/str-enum-value-convention",
     "category": "modeling",
-    "default_severity": "hint",
     "requires": [
       "syntax"
     ],
@@ -2678,7 +2567,6 @@
     "code": "pydantic/forbidden-settings-default",
     "name": "pydantic/forbidden-settings-default",
     "category": "pydantic",
-    "default_severity": "warning",
     "requires": [
       "syntax"
     ],
@@ -2705,7 +2593,6 @@
     "code": "pydantic/mutable-field-in-frozen-model",
     "name": "pydantic/mutable-field-in-frozen-model",
     "category": "pydantic",
-    "default_severity": "hint",
     "requires": [
       "syntax"
     ],
@@ -2732,7 +2619,6 @@
     "code": "pydantic/prefer-copy-replace",
     "name": "pydantic/prefer-copy-replace",
     "category": "pydantic",
-    "default_severity": "hint",
     "requires": [
       "syntax"
     ],
@@ -2759,7 +2645,6 @@
     "code": "pydantic/prefer-model",
     "name": "pydantic/prefer-model",
     "category": "pydantic",
-    "default_severity": "hint",
     "requires": [
       "files",
       "syntax"
@@ -2786,7 +2671,6 @@
     "code": "pydantic/prefer-secret-type",
     "name": "pydantic/prefer-secret-type",
     "category": "pydantic",
-    "default_severity": "warning",
     "requires": [
       "syntax"
     ],
@@ -2813,7 +2697,6 @@
     "code": "pydantic/prefer-settings",
     "name": "pydantic/prefer-settings",
     "category": "pydantic",
-    "default_severity": "hint",
     "requires": [
       "files",
       "syntax"
@@ -2840,7 +2723,6 @@
     "code": "pydantic/type-adapter-naming-convention",
     "name": "pydantic/type-adapter-naming-convention",
     "category": "pydantic",
-    "default_severity": "warning",
     "requires": [
       "syntax"
     ],
@@ -2866,7 +2748,6 @@
     "code": "tests/bundled-exception-cases",
     "name": "tests/bundled-exception-cases",
     "category": "tests",
-    "default_severity": "hint",
     "requires": [
       "test_syntax"
     ],
@@ -2892,7 +2773,6 @@
     "code": "tests/duplicate-test-double",
     "name": "tests/duplicate-test-double",
     "category": "tests",
-    "default_severity": "hint",
     "requires": [
       "test_syntax"
     ],
@@ -2915,7 +2795,6 @@
     "code": "tests/echoed-expectation",
     "name": "tests/echoed-expectation",
     "category": "tests",
-    "default_severity": "warning",
     "requires": [
       "test_syntax"
     ],
@@ -2938,7 +2817,6 @@
     "code": "tests/elapsed-time-assertion",
     "name": "tests/elapsed-time-assertion",
     "category": "tests",
-    "default_severity": "warning",
     "requires": [
       "test_syntax"
     ],
@@ -2960,7 +2838,6 @@
     "code": "tests/excess-patches",
     "name": "tests/excess-patches",
     "category": "tests",
-    "default_severity": "error",
     "requires": [
       "test_syntax"
     ],
@@ -2986,7 +2863,6 @@
     "code": "tests/fixture-shadowing",
     "name": "tests/fixture-shadowing",
     "category": "tests",
-    "default_severity": "hint",
     "requires": [
       "test_syntax"
     ],
@@ -3013,7 +2889,6 @@
     "code": "tests/forbidden-mock",
     "name": "tests/forbidden-mock",
     "category": "tests",
-    "default_severity": "error",
     "requires": [
       "test_syntax"
     ],
@@ -3039,7 +2914,6 @@
     "code": "tests/forbidden-test-import",
     "name": "tests/forbidden-test-import",
     "category": "tests",
-    "default_severity": "error",
     "requires": [
       "imports",
       "test_syntax"
@@ -3063,7 +2937,6 @@
     "code": "tests/independent-case-loop",
     "name": "tests/independent-case-loop",
     "category": "tests",
-    "default_severity": "hint",
     "requires": [
       "test_syntax"
     ],
@@ -3090,7 +2963,6 @@
     "code": "tests/inline-cleanup",
     "name": "tests/inline-cleanup",
     "category": "tests",
-    "default_severity": "hint",
     "requires": [
       "test_syntax"
     ],
@@ -3117,7 +2989,6 @@
     "code": "tests/misplaced-test",
     "name": "tests/misplaced-test",
     "category": "tests",
-    "default_severity": "error",
     "requires": [
       "files",
       "syntax"
@@ -3147,7 +3018,6 @@
     "code": "tests/missing-await-assertion",
     "name": "tests/missing-await-assertion",
     "category": "tests",
-    "default_severity": "warning",
     "requires": [
       "test_syntax"
     ],
@@ -3169,7 +3039,6 @@
     "code": "tests/missing-case-id",
     "name": "tests/missing-case-id",
     "category": "tests",
-    "default_severity": "hint",
     "requires": [
       "test_syntax"
     ],
@@ -3200,7 +3069,6 @@
     "code": "tests/missing-mock-spec",
     "name": "tests/missing-mock-spec",
     "category": "tests",
-    "default_severity": "hint",
     "requires": [
       "test_syntax"
     ],
@@ -3223,7 +3091,6 @@
     "code": "tests/missing-outcome-check",
     "name": "tests/missing-outcome-check",
     "category": "tests",
-    "default_severity": "warning",
     "requires": [
       "test_syntax"
     ],
@@ -3246,7 +3113,6 @@
     "code": "tests/missing-skip-reason",
     "name": "tests/missing-skip-reason",
     "category": "tests",
-    "default_severity": "warning",
     "requires": [
       "test_syntax"
     ],
@@ -3269,7 +3135,6 @@
     "code": "tests/nondeterministic-data",
     "name": "tests/nondeterministic-data",
     "category": "tests",
-    "default_severity": "warning",
     "requires": [
       "test_syntax"
     ],
@@ -3291,7 +3156,6 @@
     "code": "tests/opaque-assertion",
     "name": "tests/opaque-assertion",
     "category": "tests",
-    "default_severity": "hint",
     "requires": [
       "test_syntax"
     ],
@@ -3313,7 +3177,6 @@
     "code": "tests/parameter-dependent-branch",
     "name": "tests/parameter-dependent-branch",
     "category": "tests",
-    "default_severity": "hint",
     "requires": [
       "test_syntax"
     ],
@@ -3345,7 +3208,6 @@
     "code": "tests/private-access",
     "name": "tests/private-access",
     "category": "tests",
-    "default_severity": "error",
     "requires": [
       "test_syntax"
     ],
@@ -3367,7 +3229,6 @@
     "code": "tests/real-time-wait",
     "name": "tests/real-time-wait",
     "category": "tests",
-    "default_severity": "warning",
     "requires": [
       "test_syntax"
     ],
@@ -3389,7 +3250,6 @@
     "code": "tests/redundant-parametrization",
     "name": "tests/redundant-parametrization",
     "category": "tests",
-    "default_severity": "hint",
     "requires": [
       "test_syntax"
     ],
@@ -3415,7 +3275,6 @@
     "code": "tests/string-patch-target",
     "name": "tests/string-patch-target",
     "category": "tests",
-    "default_severity": "error",
     "requires": [
       "test_syntax"
     ],
@@ -3437,7 +3296,6 @@
     "code": "tests/stubbed-subject",
     "name": "tests/stubbed-subject",
     "category": "tests",
-    "default_severity": "warning",
     "requires": [
       "test_syntax"
     ],
@@ -3459,7 +3317,6 @@
     "code": "tests/unbounded-wait",
     "name": "tests/unbounded-wait",
     "category": "tests",
-    "default_severity": "warning",
     "requires": [
       "test_syntax"
     ],
@@ -3487,7 +3344,6 @@
     "code": "tests/vacuous-assertion",
     "name": "tests/vacuous-assertion",
     "category": "tests",
-    "default_severity": "warning",
     "requires": [
       "test_syntax"
     ],
@@ -3510,7 +3366,6 @@
     "code": "typing/deprecated-async-contextmanager-return",
     "name": "typing/deprecated-async-contextmanager-return",
     "category": "typing",
-    "default_severity": "warning",
     "requires": [
       "syntax"
     ],
@@ -3532,7 +3387,6 @@
     "code": "typing/duplicate-annotated-type",
     "name": "typing/duplicate-annotated-type",
     "category": "typing",
-    "default_severity": "hint",
     "requires": [
       "syntax"
     ],
@@ -3554,7 +3408,6 @@
     "code": "typing/duplicate-literal-type",
     "name": "typing/duplicate-literal-type",
     "category": "typing",
-    "default_severity": "hint",
     "requires": [
       "syntax"
     ],
@@ -3576,7 +3429,6 @@
     "code": "typing/forbidden-future-annotations",
     "name": "typing/forbidden-future-annotations",
     "category": "typing",
-    "default_severity": "error",
     "requires": [
       "syntax"
     ],
@@ -3602,7 +3454,6 @@
     "code": "typing/implicit-keyword-contract",
     "name": "typing/implicit-keyword-contract",
     "category": "typing",
-    "default_severity": "warning",
     "requires": [
       "files",
       "syntax"
@@ -3625,7 +3476,6 @@
     "code": "typing/literal-duplicates-enum",
     "name": "typing/literal-duplicates-enum",
     "category": "typing",
-    "default_severity": "hint",
     "requires": [
       "syntax"
     ],
@@ -3647,7 +3497,6 @@
     "code": "typing/prefer-inline-type-parameters",
     "name": "typing/prefer-inline-type-parameters",
     "category": "typing",
-    "default_severity": "hint",
     "requires": [
       "syntax"
     ],
@@ -3670,7 +3519,6 @@
     "code": "typing/prefer-named-mapping-key",
     "name": "typing/prefer-named-mapping-key",
     "category": "typing",
-    "default_severity": "hint",
     "requires": [
       "files",
       "syntax"
@@ -3693,7 +3541,6 @@
     "code": "typing/prefer-narrow-string-parameter",
     "name": "typing/prefer-narrow-string-parameter",
     "category": "typing",
-    "default_severity": "hint",
     "requires": [
       "files",
       "syntax"
@@ -3716,7 +3563,6 @@
     "code": "typing/prefer-self-return",
     "name": "typing/prefer-self-return",
     "category": "typing",
-    "default_severity": "hint",
     "requires": [
       "syntax"
     ],
@@ -3739,7 +3585,6 @@
     "code": "typing/prefer-type-statement",
     "name": "typing/prefer-type-statement",
     "category": "typing",
-    "default_severity": "hint",
     "requires": [
       "syntax"
     ],
@@ -3762,7 +3607,6 @@
     "code": "typing/prefer-unquoted-annotations",
     "name": "typing/prefer-unquoted-annotations",
     "category": "typing",
-    "default_severity": "hint",
     "requires": [
       "syntax"
     ],
@@ -3785,7 +3629,6 @@
     "code": "typing/redundant-future-annotations",
     "name": "typing/redundant-future-annotations",
     "category": "typing",
-    "default_severity": "hint",
     "requires": [
       "syntax"
     ],
@@ -3811,7 +3654,6 @@
     "code": "typing/redundant-optional-collection",
     "name": "typing/redundant-optional-collection",
     "category": "typing",
-    "default_severity": "hint",
     "requires": [
       "syntax"
     ],
@@ -3833,7 +3675,6 @@
     "code": "typing/untyped-dict-field",
     "name": "typing/untyped-dict-field",
     "category": "typing",
-    "default_severity": "warning",
     "requires": [
       "files",
       "syntax"
@@ -3856,7 +3697,6 @@
     "code": "typing/untyped-dict-return",
     "name": "typing/untyped-dict-return",
     "category": "typing",
-    "default_severity": "warning",
     "requires": [
       "files",
       "syntax"
@@ -3879,7 +3719,6 @@
     "code": "visibility/foreign-private-access",
     "name": "visibility/foreign-private-access",
     "category": "visibility",
-    "default_severity": "warning",
     "requires": [
       "syntax"
     ],
@@ -3907,7 +3746,6 @@
     "code": "visibility/prefer-private-symbol",
     "name": "visibility/prefer-private-symbol",
     "category": "visibility",
-    "default_severity": "warning",
     "requires": [
       "member_usage",
       "model",
@@ -3939,7 +3777,6 @@
     "code": "visibility/redundant-private-delegate",
     "name": "visibility/redundant-private-delegate",
     "category": "visibility",
-    "default_severity": "hint",
     "requires": [
       "files",
       "syntax"

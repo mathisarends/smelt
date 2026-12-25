@@ -62,7 +62,7 @@ def test_shared_rules_are_binding_when_the_project_supplies_the_policy(
     expected: list[str],
 ) -> None:
     (project / "smelt.yml").write_text(
-        "version: 4\nextends: [smelt.base.yml]\n"
+        "version: 5\nextends: [smelt.base.yml]\n"
         "project: {root_packages: [app]}\narchitecture: {shared: [app]}\n"
         f"{policy}\n",
         encoding="utf-8",

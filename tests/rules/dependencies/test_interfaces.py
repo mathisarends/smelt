@@ -12,7 +12,7 @@ if TYPE_CHECKING:
 
 
 CONFIG = """
-version: 3
+version: 5
 project:
   root_packages: [app]
 architecture:
@@ -342,7 +342,7 @@ def test_layer_boundaries_still_reject_public_but_illegal_import(
 ) -> None:
     config = (
         CONFIG
-        + "\n  layers:\n    domain: {path: domain}\n    implementation: {path: orders}\n"
+        + "\n  layers:\n    domain: {root_path: domain}\n    implementation: {root_path: orders}\n"
     )
     _project(tmp_path, "", config=config)
     write_project(

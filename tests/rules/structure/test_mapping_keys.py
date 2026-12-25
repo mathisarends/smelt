@@ -2,13 +2,12 @@ from pathlib import Path
 
 import pytest
 
-from smelt.diagnostics.violation import Severity
 from smelt.engine.check import CheckOptions
 from tests.helpers import violations, write_project
 
 _RULE = "typing/prefer-named-mapping-key"
 _SELECTED = CheckOptions(select=(_RULE,))
-_CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
+_CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
 _PRODUCER = """\
     from app.domain import RunSummary
 
@@ -53,7 +52,6 @@ def test_mappings_in_three_modules_are_reported_once_with_each_location(
 
     [found] = violations(root, _SELECTED)
 
-    assert found.severity is Severity.HINT
     assert found.message == "4 mappings of RunSummary use str keys across 3 modules"
     assert (found.path, found.line, found.column) == ("app/processing.py", 5, 15)
     assert found.expected == {
@@ -221,7 +219,7 @@ def test_tests_and_other_root_packages_do_not_count(tmp_path: Path) -> None:
     write_project(
         root,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app, tool], test_roots: [tests]}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app, tool], test_roots: [tests]}\n",
             "tool/__init__.py": _PRODUCER,
             "tests/test_storage.py": _PRODUCER,
         },

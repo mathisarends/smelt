@@ -49,8 +49,8 @@ class TestInferConfig:
         assert inferred is not None
         text = render_config(inferred)
         examples = [
-            "#   architecture/import-cycle: error",
-            "#   architecture/unclassified-module: warning",
+            "#   architecture/import-cycle: on",
+            "#   architecture/unclassified-module: on",
         ]
         assert all(example in text for example in examples)
 
@@ -61,8 +61,8 @@ class TestInferConfig:
 
         loaded = load_config(tmp_path / "smelt.yml")
 
-        assert loaded.config.rules["architecture/import-cycle"] == "error"
-        assert loaded.config.rules["architecture/unclassified-module"] == "warning"
+        assert loaded.config.rules["architecture/import-cycle"] == "on"
+        assert loaded.config.rules["architecture/unclassified-module"] == "on"
 
     def test_workspace_member_scaffolding_does_not_become_a_package(
         self, tmp_path: Path
@@ -150,8 +150,8 @@ class TestInferConfig:
         assert inferred.features_root == "backend.features"
         assert inferred.composition_root == ["backend.main", "backend.lifespan"]
         assert inferred.wiring == ["backend.features.auth.infrastructure.di"]
-        config, warnings = load_rendered(tmp_path, render_config(inferred))
-        assert warnings == ()
+        config, diagnostics = load_rendered(tmp_path, render_config(inferred))
+        assert diagnostics == ()
         assert config.architecture.wiring == tuple(inferred.wiring)
 
     def test_namespace_member_joins_and_skipped_members_are_named(
@@ -184,8 +184,8 @@ class TestInferConfig:
             "  # not analyzed: workspace member web "
             "(no Python package in src/ or the member directory)\n"
         ) in rendered
-        config, warnings = load_rendered(tmp_path, rendered)
-        assert warnings == ()
+        config, diagnostics = load_rendered(tmp_path, rendered)
+        assert diagnostics == ()
         assert config.project.root_packages == ("backend", "e2e_stack")
 
     def test_features_root_with_layers(self, tmp_path: Path) -> None:
@@ -243,8 +243,8 @@ class TestInferConfig:
         assert loaded.config.architecture.layers
         assert loaded.config.rules == {}
         report = run_check(loaded, CheckOptions()).report
-        assert [(item.rule, item.severity.value) for item in report.violations] == [
-            ("architecture/forbidden-layer-dependency", "error")
+        assert [item.rule for item in report.violations] == [
+            "architecture/forbidden-layer-dependency"
         ]
 
     def test_feature_pattern_without_container(self, tmp_path: Path) -> None:
@@ -315,8 +315,8 @@ class TestDddWorkspace:
 
         assert inferred is not None
         assert inferred.mirror is not None
-        config, warnings = load_rendered(tmp_path, render_config(inferred))
-        assert warnings == ()
+        config, diagnostics = load_rendered(tmp_path, render_config(inferred))
+        assert diagnostics == ()
         assert config.tests.mirror == "{root}/{path}/test_{module}.py"
         assert config.tests.layout == "none"
         assert config.structure.forbidden_names == ()

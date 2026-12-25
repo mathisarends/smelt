@@ -11,7 +11,7 @@ from tests.helpers import check, violations, write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-CONFIG = "version: 3\nproject: {root_packages: [app], test_roots: [tests]}\n"
+CONFIG = "version: 5\nproject: {root_packages: [app], test_roots: [tests]}\n"
 OPTIONS = CheckOptions(select=("tests/missing-skip-reason",))
 
 
@@ -227,14 +227,14 @@ def test_opt_in_production_code_and_quality_exclusions(tmp_path: Path) -> None:
     assert violations(tmp_path) == []
     write_project(
         tmp_path,
-        {"smelt.yml": CONFIG + "rules: {tests/missing-skip-reason: warning}\n"},
+        {"smelt.yml": CONFIG + "rules: {tests/missing-skip-reason: on}\n"},
     )
     assert [v.path for v in violations(tmp_path)] == ["tests/test_sync.py"]
     write_project(
         tmp_path,
         {
             "smelt.yml": CONFIG + "tests: {quality_exclude: [tests/test_sync.py]}\n"
-            "rules: {tests/missing-skip-reason: warning}\n"
+            "rules: {tests/missing-skip-reason: on}\n"
         },
     )
     assert violations(tmp_path) == []

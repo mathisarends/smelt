@@ -4,7 +4,6 @@ A definition or call site hides its keyword contract.
 
 - **Category:** typing
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** warning
 - **Automatic fix:** none; repair by hand
 - **Guide:** Declare accepted keywords explicitly and pass arguments by name instead of unpacking a mapping
 

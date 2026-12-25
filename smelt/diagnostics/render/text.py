@@ -6,14 +6,12 @@ from typing import TYPE_CHECKING, NamedTuple
 
 from smelt.diagnostics.group_records import ImportCounts, SharedHelper
 from smelt.diagnostics.groups import collapse_indirect, group_findings
-from smelt.diagnostics.violation import Severity, Violation
 
 from .condense import condense_coverage, condense_import_order
 from .coverage import coverage_lines
 from .finding import render_finding
 from .style import (
     BOLD,
-    SEVERITY_COLORS,
     TextStyle,
     plural,
     wrap,
@@ -25,6 +23,7 @@ if TYPE_CHECKING:
 
     from smelt.diagnostics.group_records import FindingGroup
     from smelt.diagnostics.report import LineReader, Report
+    from smelt.diagnostics.violation import Violation
 
 
 _TOP_EDGES = 5
@@ -37,7 +36,6 @@ def render_text(  # noqa: PLR0913 - CLI rendering options
     *,
     color: bool = False,
     compact: bool = False,
-    show_hints: bool = False,
     statistics: bool = False,
     by: str = "rule",
     verbose: bool = False,
@@ -46,7 +44,6 @@ def render_text(  # noqa: PLR0913 - CLI rendering options
         report,
         read_line,
         TextStyle(color=color, compact=compact, statistics_by=by, verbose=verbose),
-        show_hints=show_hints,
         statistics=statistics,
     )
 
@@ -54,7 +51,6 @@ def render_text(  # noqa: PLR0913 - CLI rendering options
 def render_concise(
     report: Report,
     *,
-    show_hints: bool = False,
     statistics: bool = False,
     by: str = "rule",
     verbose: bool = False,
@@ -63,7 +59,6 @@ def render_concise(
         report,
         lambda _path, _line: "",
         TextStyle(color=False, concise=True, statistics_by=by, verbose=verbose),
-        show_hints=show_hints,
         statistics=statistics,
     )
 
@@ -73,17 +68,12 @@ def _render(
     read_line: LineReader,
     style: TextStyle,
     *,
-    show_hints: bool,
     statistics: bool,
 ) -> str:
-    shown = [
-        violation
-        for violation in report.violations
-        if show_hints or violation.severity is not Severity.HINT
-    ]
+    shown = list(report.violations)
     listed, caused = collapse_indirect(shown, verbose=style.verbose)
     blocks: list[str] = [
-        f"{diagnostic.severity.value}: {diagnostic.path}: {diagnostic.key}: {diagnostic.message}"
+        f"{diagnostic.path}: {diagnostic.key}: {diagnostic.message}"
         for diagnostic in report.configuration_diagnostics
     ]
     shared: dict[_Repair, int] = {}
@@ -121,7 +111,7 @@ def _render(
             "packages and external/dynamic consumers were not assessed; review them before renaming."
         )
     lines.extend(coverage_lines(report, style))
-    lines.append(summary_line(report, style, show_hints=show_hints))
+    lines.append(summary_line(report, style))
     return "\n".join(lines) + "\n"
 
 
@@ -243,14 +233,11 @@ def _member_statistics(violations: Sequence[Violation]) -> str:
 
 
 def _statistics(violations: Sequence[Violation], style: TextStyle) -> str:
-    counts = Counter((v.code, v.rule, v.severity) for v in violations)
-    ordered = sorted(counts.items(), key=lambda item: (-item[1], item[0][0]))
+    counts = Counter(v.rule for v in violations)
+    ordered = sorted(counts.items(), key=lambda item: (-item[1], item[0]))
     width = len(str(ordered[0][1]))
-    name_width = max(len(rule) for (_, rule, _), _ in ordered)
     return "\n".join(
-        f"{count:>{width}}  {style(rule.ljust(name_width), BOLD)}  "
-        + style(f"[{severity.value}]", SEVERITY_COLORS[severity])
-        for (_, rule, severity), count in ordered
+        f"{count:>{width}}  {style(rule, BOLD)}" for rule, count in ordered
     )
 
 

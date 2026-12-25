@@ -4,7 +4,6 @@ Code that could use pydantic-settings reads an environment variable directly.
 
 - **Category:** pydantic
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Read environment variables through pydantic-settings classes
 - **Smell:** A setting is read and converted where it is used, outside the settings classes.

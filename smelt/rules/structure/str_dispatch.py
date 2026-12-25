@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.base import Rule, RuleDoc
 
 
@@ -7,7 +7,6 @@ class PreferStrEnumDispatch(Rule):
     name = "modeling/prefer-str-enum-dispatch"
     code = name
     category = Category.MODELING
-    default_severity = Severity.HINT
     requires = frozenset({Index.FILES, Index.SYNTAX})
     doc = RuleDoc(
         summary="Branches compare an input with strings also spelled elsewhere in the package.",

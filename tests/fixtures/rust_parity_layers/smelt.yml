@@ -1,5 +1,5 @@
 # A layer grid without features, across two root packages.
-version: 3
+version: 5
 
 project:
   root_packages: [core, extras, plain, wired]
@@ -11,16 +11,16 @@ architecture:
   wiring: ["core.*.wiring", "wired.*.providers"]
   layers:
     model:
-      path: model
+      root_path: model
       third_party: {default: deny, allow: [attrs]}
     logic:
-      path: logic
+      root_path: logic
       may_depend_on: [model]
     kernel:
       modules: [core.kernel, extras.kernel.deep]
       may_depend_on: [model]
     web:
-      path: web.api
+      root_path: web.api
       may_depend_on: [logic]
   import_graph:
     type_checking: include

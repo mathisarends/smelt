@@ -18,7 +18,7 @@ a finding that says what broke and how to fix it.
 Application code must not depend on infrastructure. Use a port.
 ```
 
-**The same rule in a version 4 `smelt.yml`:**
+**The same rule in `smelt.yml`**
 
 ```yaml
 architecture:
@@ -31,7 +31,7 @@ architecture:
 **And what an agent sees when it breaks it:**
 
 ```text
-src/shop/application/checkout.py:2:42  architecture/forbidden-layer-dependency  [error]
+src/shop/application/checkout.py:2:42  architecture/forbidden-layer-dependency
   application must not depend on infrastructure
     from shop.infrastructure.database import SqlOrderRepository
   Allowed: application → domain
@@ -59,8 +59,9 @@ smelt init                  # draft smelt.yml from your layout
 smelt check                 # enforce it
 ```
 
-`smelt init` writes [YAML version 4](docs/upgrading.md#upgrade-to-yaml-version-4).
-Version 3 files still work. For older files, see the [version 3 migration](docs/upgrading.md#upgrade-to-yaml-version-3).
+`smelt init` writes [YAML version 5](docs/upgrading.md#upgrade-to-yaml-version-5).
+Every finding from an active rule fails the check. Try a rule with
+`smelt check --select <rule>` before enabling it in your project.
 
 For Ruff and Smelt together, run `uv add --dev "smelt-cli[policy]"` and
 `uv run smelt verify`. To share the same conventions across repositories,
@@ -68,12 +69,12 @@ For Ruff and Smelt together, run `uv add --dev "smelt-cli[policy]"` and
 
 | You want to… | Command |
 | --- | --- |
-| Check the project | `smelt check --fail-on warning` |
+| Check the project | `smelt check` |
 | Check policy, Ruff, formatting and Smelt | `smelt verify` |
 | Update the shared settings | `smelt policy sync` |
 | Check the copies or inspect local settings | `smelt policy check` or `smelt policy show` |
 | Check only your changes | `smelt check --changed` |
-| Check the commit | `smelt check --staged --fail-on warning` |
+| Check the commit | `smelt check --staged` |
 | See which policy applies to a file | `smelt context src/shop/application/refunds.py` |
 | Check a Markdown word budget | `smelt context README.md` |
 | Browse rule families | `smelt rules` |
@@ -94,7 +95,7 @@ repos:
     hooks:
       - id: smelt-staged
         name: smelt
-        entry: smelt check --staged --fail-on warning
+        entry: smelt check --staged
         language: python
         additional_dependencies: [smelt-cli==0.35.0]
         pass_filenames: false
@@ -102,7 +103,7 @@ repos:
         require_serial: true
 ```
 
-Run `smelt check --fail-on warning` in CI. See [integrations](docs/integrations.md).
+Run `smelt check` in CI. See [integrations](docs/integrations.md).
 
 ## Documentation
 

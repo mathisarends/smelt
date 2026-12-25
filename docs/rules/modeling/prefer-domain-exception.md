@@ -4,7 +4,6 @@ Production code raises a builtin exception instead of the project hierarchy.
 
 - **Category:** modeling
 - **Activation:** policy — Enabled when style or a package override sets errors, including {}.
-- **Severity when active:** warning
 - **Automatic fix:** none; repair by hand
 - **Guide:** Raise the project's exception hierarchy instead of builtin exceptions
 

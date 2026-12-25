@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.base import Rule, RuleDoc
 
 
@@ -7,7 +7,6 @@ class ComplexComprehension(Rule):
     name = "complexity/excess-comprehension-steps"
     code = name
     category = Category.COMPLEXITY
-    default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary="A comprehension combines too many iteration or decision steps.",
@@ -25,8 +24,8 @@ class ComplexComprehension(Rule):
         fix=(
             "Name the per-item decision or use an explicit loop. Preserve generator "
             "laziness, iteration/filter order and conditional evaluation. No automatic "
-            "rewrite is performed. Enable rules: {complexity/excess-comprehension-steps: hint} or "
-            "select complexity/excess-comprehension-steps; set max on the entry, e.g. {severity: hint, max: 2}. "
+            "rewrite is performed. Enable rules: {complexity/excess-comprehension-steps: on} or "
+            "select complexity/excess-comprehension-steps; set max on the entry, e.g. {state: on, max: 2}. "
             "The limit defaults to 1; an entry in a style override's rules can "
             "permit intentional flattening."
         ),

@@ -4,14 +4,13 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from smelt.diagnostics.violation import Severity
 from smelt.engine.check import CheckOptions
 from tests.helpers import violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
+CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
 OPTIONS = CheckOptions(select=("pydantic/forbidden-settings-default",))
 
 
@@ -56,7 +55,6 @@ def test_reports_fields_with_a_fallback(
 ) -> None:
     [finding] = violations(_project(tmp_path, _field(declaration)), OPTIONS)
     field = declaration.partition(":")[0]
-    assert finding.severity is Severity.WARNING
     assert (finding.path, finding.line, finding.column) == ("app/settings.py", 5, 5)
     assert finding.message == f"settings field Settings.{field} declares a default"
     assert finding.expected == {
@@ -173,10 +171,10 @@ def test_settings_default_rule_is_opt_in_and_suppressible(tmp_path: Path) -> Non
     root = _project(tmp_path, _field("port: int = 80"))
     assert violations(root) == []
     (root / "smelt.yml").write_text(
-        CONFIG + "rules: {pydantic/forbidden-settings-default: error}\n",
+        CONFIG + "rules: {pydantic/forbidden-settings-default: on}\n",
         encoding="utf-8",
     )
-    assert [item.severity for item in violations(root)] == [Severity.ERROR]
+    assert len(violations(root)) == 1
     (root / "app/settings.py").write_text(
         _field(
             "port: int = 80  # smelt: ignore[pydantic/forbidden-settings-default] -- Same port everywhere."

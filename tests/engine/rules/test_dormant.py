@@ -16,11 +16,11 @@ if TYPE_CHECKING:
 
 EXCEPTION = "modeling/prefer-domain-exception"
 EXPORT = "api/missing-facade-export"
-PROJECT = "version: 4\nextends: [base.yml]\nproject: {root_packages: [app]}\n"
+PROJECT = "version: 5\nextends: [base.yml]\nproject: {root_packages: [app]}\n"
 WORKSPACE = {
     "pyproject.toml": '[tool.uv.workspace]\nmembers = ["packages/*"]\n',
-    "base.yml": f"rules: {{{EXPORT}: error}}\n",
-    "smelt.yml": "version: 4\nextends: [base.yml]\nproject: {workspace: uv}\n",
+    "base.yml": f"rules: {{{EXPORT}: on}}\n",
+    "smelt.yml": "version: 5\nextends: [base.yml]\nproject: {workspace: uv}\n",
     "packages/core/core/__init__.py": "",
     "packages/core/core/api/__init__.py": "",
 }
@@ -41,7 +41,7 @@ def _status(settings: RuleSettings, name: str = EXCEPTION) -> RuleStatus:
 
 def _project(root: Path, extra: str = "", **bases: str) -> RuleSettings:
     files = {f"{name}.yml": text for name, text in bases.items()}
-    files.setdefault("base.yml", f"rules: {{{EXCEPTION}: error}}\n")
+    files.setdefault("base.yml", f"rules: {{{EXCEPTION}: on}}\n")
     return _settings(
         write_project(
             root, files | {"smelt.yml": PROJECT + extra, "app/__init__.py": ""}
@@ -55,23 +55,20 @@ def test_an_inherited_rule_waits_for_the_policy_of_the_project(tmp_path: Path) -
     assert settings.dormant == {
         EXCEPTION: DormantRule(
             EXCEPTION,
-            "error",
             "base.yml",
             "style or a package override sets errors, including {}.",
         )
     }
-    assert _status(settings) == RuleStatus("needs policy", "error")
+    assert _status(settings) == RuleStatus("needs policy")
     assert EXCEPTION not in settings.unconfigured_codes()
 
 
 @pytest.mark.parametrize(
-    ("base", "entry"),
+    "base",
     [
-        pytest.param("warning", "warning", id="severity"),
-        pytest.param(
-            "{severity: warning, reason: Shared.}", "warning", id="with-a-reason"
-        ),
-        pytest.param("'on'", "warning", id="catalog-severity"),
+        pytest.param("on", id="explicit"),
+        pytest.param("{state: on, reason: Shared.}", id="with-a-reason"),
+        pytest.param("'on'", id="quoted"),
     ],
 )
 @pytest.mark.parametrize(
@@ -84,12 +81,12 @@ def test_an_inherited_rule_waits_for_the_policy_of_the_project(tmp_path: Path) -
         ),
     ],
 )
-def test_a_declared_policy_wakes_the_rule_at_the_inherited_severity(
-    tmp_path: Path, policy: str, *, base: str, entry: str
+def test_a_declared_policy_wakes_the_rule_from_the_base(
+    tmp_path: Path, policy: str, *, base: str
 ) -> None:
     settings = _project(tmp_path, policy, base=f"rules: {{{EXCEPTION}: {base}}}\n")
 
-    assert _status(settings) == RuleStatus("on", entry)
+    assert _status(settings) == RuleStatus("on")
     assert settings.dormant == {}
 
 
@@ -108,35 +105,31 @@ def test_the_policy_of_one_package_checks_only_that_package(tmp_path: Path) -> N
 
     found = [item for item in violations(tmp_path) if item.rule == EXCEPTION]
 
-    assert [(item.path, item.severity.value) for item in found] == [
-        ("app/a/__init__.py", "error")
-    ]
+    assert [item.path for item in found] == ["app/a/__init__.py"]
 
 
 def test_a_parameter_that_is_the_policy_wakes_the_rule(tmp_path: Path) -> None:
     rule = "docs/excess-paragraph-words"
-    base = f"rules: {{{rule}: warning}}\n"
+    base = f"rules: {{{rule}: on}}\n"
 
     asleep = _project(tmp_path / "asleep", base=base)
     awake = _project(tmp_path / "awake", f"rules: {{{rule}: {{max: 60}}}}\n", base=base)
 
-    assert _status(asleep, rule) == RuleStatus("needs policy", "warning")
-    assert _status(awake, rule) == RuleStatus("on", "warning")
+    assert _status(asleep, rule) == RuleStatus("needs policy")
+    assert _status(awake, rule) == RuleStatus("on")
 
 
-def test_the_last_of_several_bases_decides_the_dormant_severity(tmp_path: Path) -> None:
+def test_the_last_of_several_bases_owns_the_dormant_rule(tmp_path: Path) -> None:
     settings = _project(
         tmp_path,
         base="extends: [first.yml, team/second.yml]\n",
-        first=f"rules: {{{EXCEPTION}: error, {EXPORT}: 'off'}}\n",
-        **{"team/second": f"rules: {{{EXCEPTION}: hint, {EXPORT}: error}}\n"},
+        first=f"rules: {{{EXCEPTION}: on, {EXPORT}: 'off'}}\n",
+        **{"team/second": f"rules: {{{EXCEPTION}: on, {EXPORT}: on}}\n"},
     )
 
-    assert {
-        code: (item.severity, item.file) for code, item in settings.dormant.items()
-    } == {
-        EXCEPTION: ("hint", "team/second.yml"),
-        EXPORT: ("error", "team/second.yml"),
+    assert {code: item.file for code, item in settings.dormant.items()} == {
+        EXCEPTION: "team/second.yml",
+        EXPORT: "team/second.yml",
     }
 
 
@@ -156,25 +149,25 @@ def test_a_rule_the_project_turns_off_is_off_and_not_dormant(
     assert settings.dormant == {}
 
 
-def test_a_family_cap_applies_before_and_after_the_rule_wakes(tmp_path: Path) -> None:
-    cap = "rules: {modeling: hint}\n"
+def test_a_family_disable_applies_even_after_the_policy_is_declared(
+    tmp_path: Path,
+) -> None:
+    settings = _project(
+        tmp_path, "rules: {modeling: off}\nstyle: {errors: {base: app.E}}\n"
+    )
 
-    asleep = _project(tmp_path / "asleep", cap)
-    awake = _project(tmp_path / "awake", f"{cap}style: {{errors: {{base: app.E}}}}\n")
-
-    assert _status(asleep) == RuleStatus("needs policy", "hint")
-    assert asleep.dormant[EXCEPTION].file == "smelt.yml"
-    assert _status(awake) == RuleStatus("on", "hint")
+    assert _status(settings) == RuleStatus("off")
+    assert settings.dormant == {}
 
 
 @pytest.mark.parametrize(
     ("base", "entry", "path"),
     [
-        pytest.param("error", "error", f"rules.{EXCEPTION}", id="repeated"),
+        pytest.param("on", "on", f"rules.{EXCEPTION}", id="repeated"),
         pytest.param(
-            "{severity: error, reason: Shared.}",
-            "{severity: warning, reason: Ours.}",
-            f"rules.{EXCEPTION}.severity",
+            "{state: on, reason: Shared.}",
+            "{state: on, reason: Ours.}",
+            f"rules.{EXCEPTION}.state",
             id="merged-mapping",
         ),
     ],
@@ -198,7 +191,7 @@ def test_an_entry_in_a_package_override_still_needs_the_policy(tmp_path: Path) -
     with pytest.raises(ConfigError, match="policy is missing"):
         _project(
             tmp_path,
-            f"overrides: [{{match: app, rules: {{{EXCEPTION}: error}}}}]\n",
+            f"overrides: [{{match: app, rules: {{{EXCEPTION}: on}}}}]\n",
         )
 
 
@@ -215,7 +208,7 @@ def test_an_entry_of_a_workspace_root_or_member_still_needs_the_policy(
     write_project(tmp_path, WORKSPACE)
     path = tmp_path / file
     before = path.read_text(encoding="utf-8") if path.exists() else ""
-    path.write_text(f"{before}rules: {{{EXPORT}: error}}\n", encoding="utf-8")
+    path.write_text(f"{before}rules: {{{EXPORT}: on}}\n", encoding="utf-8")
 
     with pytest.raises(ConfigError, match="policy is missing") as caught:
         _settings(tmp_path)
@@ -235,8 +228,8 @@ def test_the_policy_of_a_workspace_member_wakes_the_rule_of_the_root(
         )
     )
 
-    assert _status(asleep, EXPORT) == RuleStatus("needs policy", "error")
-    assert _status(awake, EXPORT) == RuleStatus("on", "error")
+    assert _status(asleep, EXPORT) == RuleStatus("needs policy")
+    assert _status(awake, EXPORT) == RuleStatus("on")
 
 
 @pytest.mark.parametrize(
@@ -249,11 +242,13 @@ def test_a_member_gives_a_reason_to_turn_an_inherited_rule_off(
     member = tmp_path / "packages/core/smelt.yml"
     member.write_text(f"{policy}rules: {{{EXPORT}: 'off'}}\n", encoding="utf-8")
 
-    with pytest.raises(ConfigError, match="lowering api/missing-facade-export"):
+    with pytest.raises(
+        ConfigError, match="disabling inherited api/missing-facade-export"
+    ):
         _settings(tmp_path)
 
     member.write_text(
-        f"{policy}rules: {{{EXPORT}: {{severity: 'off', reason: Internal.}}}}\n",
+        f"{policy}rules: {{{EXPORT}: {{state: 'off', reason: Internal.}}}}\n",
         encoding="utf-8",
     )
     assert bool(_settings(tmp_path).dormant) == (not policy)
@@ -268,14 +263,13 @@ def test_a_dormant_rule_gives_no_instruction(tmp_path: Path) -> None:
 
 
 def test_a_dormant_rule_names_what_it_waits_for() -> None:
-    rule = DormantRule(EXPORT, "error", "base.yml", "A package API sets x.")
+    rule = DormantRule(EXPORT, "base.yml", "A package API sets x.")
 
     assert rule.summary() == (
-        f"{EXPORT} (error in base.yml) is dormant until a package API sets x"
+        f"{EXPORT} (enabled in base.yml) is dormant until a package API sets x"
     )
     assert json.loads(json.dumps(rule.to_json())) == {
         "rule": EXPORT,
-        "severity": "error",
         "file": "base.yml",
         "waits_for": "a package API sets x",
     }

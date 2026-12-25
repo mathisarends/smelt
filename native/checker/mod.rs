@@ -102,6 +102,9 @@ const SYNTAX_FREE: [&str; 3] = ["files", "model", "workspace"];
 #[derive(Deserialize)]
 pub struct Options {
     config: PathBuf,
+    /// Proposed policy files for a read-only migration review.
+    #[serde(default)]
+    preview: BTreeMap<PathBuf, String>,
     /// Rule codes the run is narrowed to; empty runs the configured rules.
     #[serde(default)]
     select: Vec<String>,
@@ -154,9 +157,9 @@ pub(crate) struct Outcome {
     pub(crate) suppressed: usize,
     /// The findings YAML `ignore` entries hid.
     pub(crate) ignored: usize,
-    /// Configuration warnings only a complete check can judge, each with its key,
+    /// Configuration diagnostics only a complete check can judge, each with its key,
     /// source and message.
-    pub(crate) configuration_warnings: Vec<Value>,
+    pub(crate) configuration_diagnostics: Vec<Value>,
     pub(crate) coverage: Value,
     pub(crate) modules: usize,
     pub(crate) paths: Vec<String>,
@@ -260,7 +263,7 @@ fn respond_to_check() -> i32 {
                 "violations": outcome.violations,
                 "suppressed": outcome.suppressed,
                 "ignored": outcome.ignored,
-                "configuration_warnings": outcome.configuration_warnings,
+                "configuration_diagnostics": outcome.configuration_diagnostics,
                 "coverage": outcome.coverage,
                 "modules": outcome.modules,
                 "paths": outcome.paths,
@@ -465,6 +468,11 @@ impl From<String> for Failure {
 }
 
 fn run(options: Options) -> Result<Outcome, Failure> {
+    let _preview: Vec<_> = options
+        .preview
+        .into_iter()
+        .map(|(path, text)| vfs::Mount::file(path, text.into_bytes()))
+        .collect();
     if let Some(entries) = &options.search_path {
         analysis::installed::use_search_path(entries.clone());
     }
@@ -753,13 +761,7 @@ fn check_files(
         .iter()
         .map(|rule| (rule.name.as_str(), rule.code.as_str()))
         .collect();
-    let meta_rule = |code: &str| {
-        meta_rules
-            .iter()
-            .copied()
-            .find(|rule| rule.code == code)
-            .map(|rule| (rule, settings.active_severity(rule)))
-    };
+    let meta_rule = |code: &str| meta_rules.iter().copied().find(|rule| rule.code == code);
     let audit = SuppressionAudit {
         unused: meta_rule("meta/unused-suppression"),
         reason: meta_rule("meta/missing-suppression-reason"),
@@ -787,7 +789,7 @@ fn check_files(
         .partition(|rule| IMPORT_RULES.contains(&rule.code.as_str()));
     // meta/unused-allowance consumes graph evidence even when selected on its own. Its
     // decision waits for the full coverage inventory, like other meta rules.
-    if let Some((rule, _)) = meta_rule("meta/unused-allowance") {
+    if let Some(rule) = meta_rule("meta/unused-allowance") {
         import_rules.push(rule);
     }
     let (structure_rules, file_rules): (Vec<&CatalogRule>, Vec<&CatalogRule>) = other_rules
@@ -872,7 +874,7 @@ fn check_files(
             && meta_rule("meta/uncovered-package-facade").is_some()
             && configured.contains("api/prefer-facade-import"));
     let mut ownership_issues = Vec::new();
-    let (mut violations, suppressed, ignored, warnings, coverage, digests, features) = (|| {
+    let (mut violations, suppressed, ignored, diagnostics, coverage, digests, features) = (|| {
         let parsed = profile::time("parse sources", || parse_sources(&sources, needs_syntax))?;
         let source_pairs: Vec<(&SourceFile, &ParsedSource)> =
             sources.iter().copied().zip(&parsed).collect();
@@ -952,9 +954,9 @@ fn check_files(
         let mut unresolved = Vec::new();
         // Internal: what each optional-import entry loads, for `smelt context`.
         let mut startup = Vec::new();
-        let mut warnings = Vec::new();
+        let mut diagnostics = Vec::new();
         if configuration_findings && find_active("docs/excess-document-words").is_some() {
-            warnings.extend(structure::unmatched_budgets(request, &files));
+            diagnostics.extend(structure::unmatched_budgets(request, &files));
         }
         if !import_rules.is_empty() || !structure_rules.is_empty() {
             let imports = if import_rules.is_empty() {
@@ -974,7 +976,7 @@ fn check_files(
                     .iter()
                     .any(|rule| rule.code == "visibility/prefer-private-symbol")
             {
-                warnings.extend(structure::stale_public_symbols(
+                diagnostics.extend(structure::stale_public_symbols(
                     request,
                     &contracts,
                     &files,
@@ -989,7 +991,7 @@ fn check_files(
                 ));
                 if configuration_findings {
                     let active = |code: &str| import_rules.iter().any(|rule| rule.code == code);
-                    warnings.extend(dependencies::unmatched(
+                    diagnostics.extend(dependencies::unmatched(
                         request,
                         &files,
                         index,
@@ -1004,8 +1006,8 @@ fn check_files(
                          structure_rules: &[&CatalogRule],
                          model: &ArchitectureModel<'_>|
              -> Result<(Vec<Violation>, Vec<_>), String> {
-                let severity = |rule, module: &str, path: &str| {
-                    settings.severity(rule, &contracts, module, path, analysis.selected)
+                let enabled = |rule, module: &str, path: &str| {
+                    settings.enabled(rule, &contracts, module, path, analysis.selected)
                 };
                 // Graph and structure rules share no lazily built facts, so they run together.
                 let graph_findings = || {
@@ -1031,7 +1033,7 @@ fn check_files(
                         uv_workspace: request.project.uv_workspace,
                         workspace: OnceLock::new(),
                     };
-                    dependencies::findings(import_rules, &context, scope, severity)
+                    dependencies::findings(import_rules, &context, scope, enabled)
                 };
                 let structure_findings = || {
                     if structure_rules.is_empty() {
@@ -1060,7 +1062,7 @@ fn check_files(
                         definitions: OnceLock::new(),
                         discriminated_unions: OnceLock::new(),
                     };
-                    structure::findings(structure_rules, &context, severity)
+                    structure::findings(structure_rules, &context, enabled)
                 };
                 let (graph, structure) = rayon::join(graph_findings, structure_findings);
                 let (mut found, allowances) = graph?;
@@ -1143,7 +1145,7 @@ fn check_files(
                 &test_pairs,
                 members.as_deref().unwrap_or_default(),
                 request.tests.duplicate_test_double_min_modules,
-                |path| settings.severity(rule, &contracts, "", path, analysis.selected),
+                |path| settings.enabled(rule, &contracts, "", path, analysis.selected),
             ));
         }
         if let Some(rule) = test_rules
@@ -1154,7 +1156,7 @@ fn check_files(
                 rule,
                 &all_test_pairs,
                 &test_pairs,
-                |path| settings.severity(rule, &contracts, "", path, analysis.selected),
+                |path| settings.enabled(rule, &contracts, "", path, analysis.selected),
             ));
         }
         let test_modules = if test_rules.is_empty() {
@@ -1234,8 +1236,7 @@ fn check_files(
         // Configuration findings come after suppressions, which cannot reach YAML.
         let configuration_span = profile::span("configuration findings");
         let mut configuration = Vec::new();
-        if let Some((rule, severity)) =
-            meta_rule("meta/missing-rule-policy").filter(|_| configuration_findings)
+        if let Some(rule) = meta_rule("meta/missing-rule-policy").filter(|_| configuration_findings)
         {
             let inputs = PolicyInputs {
                 catalog: &catalog,
@@ -1245,9 +1246,9 @@ fn check_files(
                 request,
                 configured: &configured,
             };
-            configuration.extend(missing_rule_policies(&inputs, rule, severity));
+            configuration.extend(missing_rule_policies(&inputs, rule));
         }
-        if let Some((rule, severity)) =
+        if let Some(rule) =
             meta_rule("meta/uncovered-package-facade").filter(|_| configuration_findings)
             && configured.contains("api/prefer-facade-import")
         {
@@ -1265,7 +1266,7 @@ fn check_files(
                 .into_iter()
                 .filter(|evidence| !ignores.excludes(evidence))
                 .collect();
-            configuration.extend(uncovered_facades(&inputs, &evidence, rule, severity));
+            configuration.extend(uncovered_facades(&inputs, &evidence, rule));
         }
         violations.extend(
             configuration
@@ -1335,14 +1336,14 @@ fn check_files(
             .as_array()
             .is_none_or(Vec::is_empty)
         {
-            warnings.clear();
+            diagnostics.clear();
         }
         drop(coverage_span);
         Ok::<_, String>((
             violations,
             suppressed,
             usage.ignored,
-            warnings,
+            diagnostics,
             coverage,
             digests,
             features,
@@ -1386,7 +1387,7 @@ fn check_files(
         violations: report,
         suppressed,
         ignored,
-        configuration_warnings: warnings,
+        configuration_diagnostics: diagnostics,
         coverage,
         modules: files.sources.len(),
         paths,
@@ -1450,18 +1451,14 @@ impl Analysis<'_> {
     fn file(&self, source: &SourceFile, parsed: &ParsedSource) -> Vec<Violation> {
         let mut found = Vec::new();
         for rule in self.active {
-            for mut violation in rules::check(rule, source, parsed, self.project) {
-                let severity = self.settings.severity(
-                    rule,
-                    self.project.contracts,
-                    &source.module,
-                    &source.path,
-                    self.selected,
-                );
-                if let Some(severity) = severity {
-                    violation.severity = severity.to_owned();
-                    found.push(violation);
-                }
+            if self.settings.enabled(
+                rule,
+                self.project.contracts,
+                &source.module,
+                &source.path,
+                self.selected,
+            ) {
+                found.extend(rules::check(rule, source, parsed, self.project));
             }
         }
         found
@@ -1476,14 +1473,13 @@ impl Analysis<'_> {
     ) -> Vec<Violation> {
         let mut found = Vec::new();
         for rule in rules {
-            let severity =
-                self.settings
-                    .severity(rule, self.project.contracts, "", &test.path, self.selected);
-            let Some(severity) = severity else {
+            if !self
+                .settings
+                .enabled(rule, self.project.contracts, "", &test.path, self.selected)
+            {
                 continue;
-            };
+            }
             for mut violation in rules::check(rule, test, parsed, self.project) {
-                violation.severity = severity.to_owned();
                 violation.source_module = None;
                 found.push(violation);
             }
@@ -1503,26 +1499,21 @@ impl Analysis<'_> {
                 .forbidden_mocks
                 .iter()
                 .any(|pattern| pattern.matches(module.path))
-                && self
-                    .settings
-                    .severity(rule, self.project.contracts, "", module.path, self.selected)
-                    .is_some()
+                && self.settings.enabled(
+                    rule,
+                    self.project.contracts,
+                    "",
+                    module.path,
+                    self.selected,
+                )
         });
         for rule in test_rules {
             // A test belongs to no package, so package settings do not reach it.
-            let severity = self.settings.severity(
-                rule,
-                self.project.contracts,
-                "",
-                module.path,
-                self.selected,
-            );
-            let Some(severity) = severity else {
-                continue;
-            };
-            for mut violation in testing::check(rule, module, project, mock_banned) {
-                violation.severity = severity.to_owned();
-                found.push(violation);
+            if self
+                .settings
+                .enabled(rule, self.project.contracts, "", module.path, self.selected)
+            {
+                found.extend(testing::check(rule, module, project, mock_banned));
             }
         }
         found

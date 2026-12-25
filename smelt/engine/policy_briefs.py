@@ -68,7 +68,7 @@ class RuleActivation:
 
 @dataclass(frozen=True, slots=True)
 class RuleDetail:
-    severity: str
+    state: str
     scope: str
     family: Category
     activation: RuleActivation
@@ -80,7 +80,7 @@ class RuleDetail:
 
     def to_json(self) -> dict[str, str | None]:
         return {
-            "severity": self.severity,
+            "state": self.state,
             "scope": self.scope,
             "family": self.family.value,
             **self.activation.to_json(),
@@ -132,16 +132,16 @@ def rule_brief(
 ) -> tuple[dict[str, str], dict[str, RuleDetail]]:
     rules = build_rule_set(loaded, lazy=True)
     policy = RuleSettings(rules, loaded)
-    severities: dict[str, str] = {}
+    states: dict[str, str] = {}
     details: dict[str, RuleDetail] = {}
     applicable = list(rules.rules)
     if module is None and path and ctx.files.is_test_path(path):
         applicable = _rules_for_test_file(ctx, rules, path)
     for rule in applicable:
         decision = policy.decision(rule, ctx, module, path=path)
-        severity = decision.severity.value if decision.severity else "off"
-        severities[rule.name] = severity
-        if decision.severity is None and decision.location is None:
+        state = "on" if decision.enabled else "off"
+        states[rule.name] = state
+        if not decision.enabled and decision.location is None:
             continue
         if decision.location:
             origin = PolicyOrigin(
@@ -155,9 +155,9 @@ def rule_brief(
                 rule, loaded, style=style, member=ctx.workspace.member_for_path(path)
             )
         details[rule.name] = RuleDetail(
-            severity, getattr(rule, "scope", "source"), rule.category, activation
+            state, getattr(rule, "scope", "source"), rule.category, activation
         )
-    return severities, details
+    return states, details
 
 
 def layer_assignment(
@@ -227,7 +227,7 @@ def _activation(
     member: str | None,
 ) -> RuleActivation:
     activation = getattr(rule, "activation", None)
-    if getattr(rule, "enabled_by_default", False) or activation is None:
+    if rule.enabled_by_default or activation is None:
         return RuleActivation("baseline")
     if (option := style.get(activation.option)) is not None:
         return RuleActivation("policy", option.origin)

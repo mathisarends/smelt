@@ -57,7 +57,7 @@ DDD_WORKSPACE = {
 def load_rendered(root: Path, text: str) -> tuple[SmeltConfig, tuple[ConfigIssue, ...]]:
     write_project(root, {"smelt.yml": text})
     loaded = load_config(root / "smelt.yml")
-    return loaded.config, loaded.warnings
+    return loaded.config, loaded.diagnostics
 
 
 @pytest.fixture(scope="module")

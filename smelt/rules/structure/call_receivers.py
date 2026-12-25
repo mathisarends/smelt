@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.base import Rule, RuleDoc
 
 
@@ -7,7 +7,6 @@ class InlineConstructorReceiver(Rule):
     name = "complexity/inline-constructor-receiver"
     code = name
     category = Category.COMPLEXITY
-    default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary="A method is called directly on a newly constructed instance.",
@@ -44,7 +43,7 @@ class InlineConstructorReceiver(Rule):
             "statement and use that variable as the method receiver. Review "
             "whether keeping the instance bound affects its lifetime. No "
             "automatic rewrite is performed. Enable "
-            "rules: {complexity/inline-constructor-receiver: warning} globally "
+            "rules: {complexity/inline-constructor-receiver: on} globally "
             "or in a package override, or select complexity/inline-constructor-receiver."
         ),
         canonical=(

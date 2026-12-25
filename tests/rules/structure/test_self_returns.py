@@ -27,7 +27,7 @@ def _project(root: Path, source: str, *, python: str = "3.12") -> Path:
         root,
         {
             "smelt.yml": (
-                "version: 4\nproject:\n  root_packages: [app]\n"
+                "version: 5\nproject:\n  root_packages: [app]\n"
                 f'  python_version: "{python}"\n'
             ),
             "app/__init__.py": "",

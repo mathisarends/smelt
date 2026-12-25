@@ -2,7 +2,7 @@ from smelt.analysis.context import Index
 from smelt.diagnostics.fixes import (
     FixAvailability,
 )
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.base import Rule, RuleDoc
 
 
@@ -10,7 +10,6 @@ class PreferInlineTypeParameters(Rule):
     name = "typing/prefer-inline-type-parameters"
     code = name
     category = Category.TYPING
-    default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
     fix_availability = FixAvailability.SOMETIMES
     doc = RuleDoc(
@@ -44,7 +43,7 @@ class PreferInlineTypeParameters(Rule):
             "module-level TypeVar, ParamSpec or TypeVarTuple declarations without "
             "variance or defaults, and removes declarations and imports nothing "
             "else uses; inferred variance can differ from the declared one. Enable "
-            "rules: {typing/prefer-inline-type-parameters: hint}, or select typing/prefer-inline-type-parameters."
+            "rules: {typing/prefer-inline-type-parameters: on}, or select typing/prefer-inline-type-parameters."
         ),
         canonical=(
             "Declare type parameters inline (class Box[T]:) instead of a "

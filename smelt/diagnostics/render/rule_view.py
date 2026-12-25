@@ -57,7 +57,6 @@ def render_rule_view(report: Report, brief: RuleBrief, read_line: LineReader) ->
         rest = render_text(
             replace(report, violations=tuple(others), skipped=None),
             read_line,
-            show_hints=True,
         )
         lines.extend(["", "Other findings in this run:", rest.rstrip("\n")])
     return "\n".join(lines) + "\n"

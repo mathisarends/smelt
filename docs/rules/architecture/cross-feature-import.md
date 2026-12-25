@@ -4,7 +4,6 @@ A feature imports another feature outside the allowed layer pairs.
 
 - **Category:** architecture
 - **Activation:** policy — Enabled when architecture.features defines feature boundaries.
-- **Severity when active:** error
 - **Automatic fix:** none; repair by hand
 - **Guide:** Import another feature only through an allowed cross-feature relationship
 

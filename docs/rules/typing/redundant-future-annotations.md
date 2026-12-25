@@ -4,7 +4,6 @@ Review an annotations future import with no detected postponement need.
 
 - **Category:** typing
 - **Activation:** policy — Enabled when style or a package override sets future_annotations to when-needed.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Drop from __future__ import annotations when no annotation needs postponing
 

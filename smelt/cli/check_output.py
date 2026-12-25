@@ -41,7 +41,6 @@ def print_report(
             console.print(
                 render_concise(
                     report,
-                    show_hints=args.show_hints or args.verbose or options.changed,
                     statistics=args.statistics,
                     by=args.by,
                     verbose=args.verbose,
@@ -71,7 +70,6 @@ def _print_text(
             read_line,
             color=use_color(console.out, disabled=args.no_color),
             compact=args.format is None and not args.verbose and not args.show_coverage,
-            show_hints=args.show_hints or args.verbose or options.changed,
             statistics=args.statistics,
             by=args.by,
             verbose=args.verbose,
@@ -104,10 +102,6 @@ def _rule_brief(
     usage = rule_usage(rule)
     settings = RuleSettings(outcome.rules, loaded)
     status = settings.status(rule)
-    severity = status.severity or next(
-        (level.value for active, level in outcome.active if active.code == rule.code),
-        rule.default_severity.value,
-    )
     skipped = ""
     if outcome.report.skipped:
         match outcome.report.skipped.reason:
@@ -120,7 +114,7 @@ def _rule_brief(
     return RuleBrief(
         code=rule.code,
         name=rule.name,
-        status=f"{severity} · {status.state} {settings.status_origin(rule)}".rstrip(),
+        status=f"{status.state} {settings.status_origin(rule)}".rstrip(),
         instruction=doc.canonical,
         smell=doc.smell or doc.summary,
         no_smell=doc.no_smell,

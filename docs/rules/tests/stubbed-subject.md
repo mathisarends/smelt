@@ -4,7 +4,6 @@ A test replaces a method or a private collaborator of the production object it e
 
 - **Category:** tests
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** warning
 - **Automatic fix:** none; repair by hand
 - **Guide:** Inject collaborators instead of replacing parts of the object under test
 - **Smell:** The test replaces part of the object it tests, so it checks its own stubs and breaks when the object is restructured.

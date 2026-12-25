@@ -19,7 +19,7 @@ style:
   dataclass_options: [frozen]
 architecture: {import_graph: {cycles: [modules]}}
 """
-PROJECT = "version: 4\nextends: [base.yml]\nproject: {root_packages: [app]}\n"
+PROJECT = "version: 5\nextends: [base.yml]\nproject: {root_packages: [app]}\n"
 
 
 def _load(root: Path, project: str, **bases: str) -> LoadedConfig:
@@ -236,7 +236,7 @@ def test_a_workspace_member_writes_complete_lists(tmp_path: Path) -> None:
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 4\nproject: {workspace: uv}\n"
+            "smelt.yml": "version: 5\nproject: {workspace: uv}\n"
             "style: {dataclass_options: [frozen]}\n",
             "pyproject.toml": "[tool.uv.workspace]\nmembers = ['packages/*']\n",
             "packages/a/pyproject.toml": "[project]\nname = 'a'\nversion = '0'\n",

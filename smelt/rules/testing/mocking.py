@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.activation import POLICIES
 from smelt.rules.base import Rule, RuleDoc
 
@@ -63,7 +63,6 @@ class DuplicateTestDouble(Rule):
     name = "tests/duplicate-test-double"
     code = name
     category = Category.TESTS
-    default_severity = Severity.HINT
     requires = frozenset({Index.TESTS})
     doc = RuleDoc(
         summary="Several test modules in one member define doubles of the same project port.",
@@ -101,7 +100,6 @@ class MissingMockSpec(Rule):
     name = "tests/missing-mock-spec"
     code = name
     category = Category.TESTS
-    default_severity = Severity.HINT
     requires = frozenset({Index.TESTS})
     doc = RuleDoc(
         summary="A mock stands in for an object without specifying its interface.",
@@ -136,7 +134,6 @@ class StubbedSubject(Rule):
     name = "tests/stubbed-subject"
     code = name
     category = Category.TESTS
-    default_severity = Severity.WARNING
     requires = frozenset({Index.TESTS})
     doc = RuleDoc(
         summary="A test replaces a method or a private collaborator of the production object it exercises.",

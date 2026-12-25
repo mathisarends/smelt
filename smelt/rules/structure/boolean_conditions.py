@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.base import Rule, RuleDoc
 
 _SCOPE = (
@@ -17,7 +17,6 @@ class ExcessBooleanTerms(Rule):
     name = "complexity/excess-boolean-terms"
     code = name
     category = Category.COMPLEXITY
-    default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary="A condition combines more terms than the configured limit.",
@@ -56,7 +55,6 @@ class ExcessBooleanNesting(Rule):
     name = "complexity/excess-boolean-nesting"
     code = name
     category = Category.COMPLEXITY
-    default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary="A condition switches between and/or operators too often on one path.",

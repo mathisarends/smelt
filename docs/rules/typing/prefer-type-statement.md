@@ -4,7 +4,6 @@ A type alias is a plain assignment on a Python 3.12+ target.
 
 - **Category:** typing
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** hint
 - **Automatic fix:** every finding carries a fix
 - **Guide:** Declare type aliases with a type statement (type Pixel = Annotated[...])
 
@@ -36,7 +35,7 @@ type State = Literal["checked", "unchecked"]
 
 ## How to fix
 
-Write type before the name; check --fix --unsafe-fixes does that. The rewrite is unsafe because the name becomes a TypeAliasType. In other modules, get_args(Alias) then returns an empty tuple and needs Alias.__value__, and isinstance(value, Alias) raises TypeError. Check runtime consumers such as discriminator factories, which can silently select a fallback model when they see no variants. Test the concrete models and compare generated OpenAPI and tool schemas, where Pydantic can add a named definition under $defs. Enable rules: {typing/prefer-type-statement: hint}, or select typing/prefer-type-statement.
+Write type before the name; check --fix --unsafe-fixes does that. The rewrite is unsafe because the name becomes a TypeAliasType. In other modules, get_args(Alias) then returns an empty tuple and needs Alias.__value__, and isinstance(value, Alias) raises TypeError. Check runtime consumers such as discriminator factories, which can silently select a fallback model when they see no variants. Test the concrete models and compare generated OpenAPI and tool schemas, where Pydantic can add a named definition under $defs. Enable rules: {typing/prefer-type-statement: on}, or select typing/prefer-type-statement.
 
 ## Config
 

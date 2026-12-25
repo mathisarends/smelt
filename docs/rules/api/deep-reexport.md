@@ -4,7 +4,6 @@ A package initializer re-exports a name through a deeper import path.
 
 - **Category:** api
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** warning
 - **Automatic fix:** none; repair by hand
 - **Guide:** Re-export through the immediate subpackage's initializer
 - **Smell:** A package initializer re-exports a name from a module inside a subpackage, bypassing that subpackage's initializer.

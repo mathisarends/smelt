@@ -2,151 +2,151 @@
 
 See [library integrations](../integrations/README.md) and [project rules](../project-rules.md).
 
-| Rule | Category | Activation | Severity |
-| --- | --- | --- | --- |
-| [api/deep-reexport](api/deep-reexport.md) | api | explicit | warning |
-| [api/excess-package-import-paths](api/excess-package-import-paths.md) | api | policy | hint |
-| [api/forbidden-module-import](api/forbidden-module-import.md) | api | policy | error |
-| [api/forbidden-symbol-import](api/forbidden-symbol-import.md) | api | policy | error |
-| [api/foreign-reexport](api/foreign-reexport.md) | api | explicit | warning |
-| [api/misplaced-dunder-all](api/misplaced-dunder-all.md) | api | explicit | error |
-| [api/missing-facade-export](api/missing-facade-export.md) | api | policy | hint |
-| [api/missing-required-module](api/missing-required-module.md) | api | policy | error |
-| [api/prefer-facade-import](api/prefer-facade-import.md) | api | policy | hint |
-| [api/reexport-convention](api/reexport-convention.md) | api | policy | warning |
-| [api/reexport-only-module](api/reexport-only-module.md) | api | explicit | hint |
-| [architecture/composition-root-leak](architecture/composition-root-leak.md) | architecture | policy | error |
-| [architecture/cross-feature-import](architecture/cross-feature-import.md) | architecture | policy | error |
-| [architecture/eager-optional-import](architecture/eager-optional-import.md) | architecture | policy | error |
-| [architecture/forbidden-importer](architecture/forbidden-importer.md) | architecture | policy | error |
-| [architecture/forbidden-layer-dependency](architecture/forbidden-layer-dependency.md) | architecture | policy | error |
-| [architecture/import-cycle](architecture/import-cycle.md) | architecture | explicit | error |
-| [architecture/member-boundary](architecture/member-boundary.md) | architecture | policy | error |
-| [architecture/shared-imports-feature](architecture/shared-imports-feature.md) | architecture | policy | error |
-| [architecture/unclassified-module](architecture/unclassified-module.md) | architecture | explicit | warning |
-| [architecture/uncovered-source](architecture/uncovered-source.md) | architecture | explicit | error |
-| [architecture/undeclared-member-dependency](architecture/undeclared-member-dependency.md) | architecture | policy | error |
-| [architecture/unknown-layer](architecture/unknown-layer.md) | architecture | default | error |
-| [complexity/duplicate-function](complexity/duplicate-function.md) | complexity | explicit | warning |
-| [complexity/duplicate-parameter-group](complexity/duplicate-parameter-group.md) | complexity | explicit | hint |
-| [complexity/excess-attribute-depth](complexity/excess-attribute-depth.md) | complexity | policy | hint |
-| [complexity/excess-boolean-nesting](complexity/excess-boolean-nesting.md) | complexity | explicit | hint |
-| [complexity/excess-boolean-terms](complexity/excess-boolean-terms.md) | complexity | explicit | hint |
-| [complexity/excess-branch-statements](complexity/excess-branch-statements.md) | complexity | explicit | hint |
-| [complexity/excess-comprehension-steps](complexity/excess-comprehension-steps.md) | complexity | explicit | hint |
-| [complexity/excess-constructor-decisions](complexity/excess-constructor-decisions.md) | complexity | explicit | hint |
-| [complexity/excess-constructor-parameters](complexity/excess-constructor-parameters.md) | complexity | explicit | hint |
-| [complexity/excess-module-imports](complexity/excess-module-imports.md) | complexity | policy | hint |
-| [complexity/excess-positional-parameters](complexity/excess-positional-parameters.md) | complexity | explicit | warning |
-| [complexity/excess-private-definitions](complexity/excess-private-definitions.md) | complexity | explicit | hint |
-| [complexity/forbidden-generator-unpacking](complexity/forbidden-generator-unpacking.md) | complexity | explicit | warning |
-| [complexity/forbidden-nested-conditional](complexity/forbidden-nested-conditional.md) | complexity | explicit | hint |
-| [complexity/inline-call-argument](complexity/inline-call-argument.md) | complexity | explicit | hint |
-| [complexity/inline-constructor-receiver](complexity/inline-constructor-receiver.md) | complexity | explicit | hint |
-| [complexity/repeated-numeric-factor](complexity/repeated-numeric-factor.md) | complexity | explicit | hint |
-| [complexity/unused-definition](complexity/unused-definition.md) | complexity | explicit | warning |
-| [docs/excess-document-words](docs/excess-document-words.md) | docs | policy | error |
-| [docs/excess-instruction-words](docs/excess-instruction-words.md) | docs | policy | error |
-| [docs/excess-paragraph-words](docs/excess-paragraph-words.md) | docs | policy | hint |
-| [docs/missing-document-budget](docs/missing-document-budget.md) | docs | explicit | error |
-| [idioms/bundled-instance-assignment](idioms/bundled-instance-assignment.md) | idioms | explicit | error |
-| [idioms/conditional-dict-unpacking](idioms/conditional-dict-unpacking.md) | idioms | explicit | warning |
-| [idioms/duplicate-narrowing-assert](idioms/duplicate-narrowing-assert.md) | idioms | explicit | warning |
-| [idioms/fallback-on-falsy-value](idioms/fallback-on-falsy-value.md) | idioms | explicit | warning |
-| [idioms/forbidden-broad-suppress](idioms/forbidden-broad-suppress.md) | idioms | explicit | warning |
-| [idioms/inline-dict-lookup](idioms/inline-dict-lookup.md) | idioms | explicit | hint |
-| [idioms/loop-invariant-collection](idioms/loop-invariant-collection.md) | idioms | explicit | hint |
-| [idioms/prefer-callable-instance](idioms/prefer-callable-instance.md) | idioms | explicit | hint |
-| [idioms/prefer-explicit-else](idioms/prefer-explicit-else.md) | idioms | explicit | warning |
-| [idioms/prefer-match-type-dispatch](idioms/prefer-match-type-dispatch.md) | idioms | policy | hint |
-| [idioms/redundant-getattr](idioms/redundant-getattr.md) | idioms | explicit | hint |
-| [idioms/redundant-name-alias](idioms/redundant-name-alias.md) | idioms | explicit | hint |
-| [layout/callee-before-caller](layout/callee-before-caller.md) | layout | explicit | hint |
-| [layout/definition-order](layout/definition-order.md) | layout | explicit | error |
-| [layout/duplicate-module-prefix](layout/duplicate-module-prefix.md) | layout | explicit | hint |
-| [layout/excess-module-name-parts](layout/excess-module-name-parts.md) | layout | explicit | hint |
-| [layout/file-name-convention](layout/file-name-convention.md) | layout | policy | error |
-| [layout/forbidden-comment](layout/forbidden-comment.md) | layout | policy | error |
-| [layout/forbidden-docstring](layout/forbidden-docstring.md) | layout | policy | error |
-| [layout/import-style-convention](layout/import-style-convention.md) | layout | policy | error |
-| [layout/misplaced-module-logger](layout/misplaced-module-logger.md) | layout | explicit | warning |
-| [layout/misplaced-private-constant](layout/misplaced-private-constant.md) | layout | explicit | warning |
-| [layout/misplaced-static-helper](layout/misplaced-static-helper.md) | layout | explicit | hint |
-| [layout/module-docstring-convention](layout/module-docstring-convention.md) | layout | policy | error |
-| [layout/module-logger-name-convention](layout/module-logger-name-convention.md) | layout | policy | error |
-| [layout/module-name-convention](layout/module-name-convention.md) | layout | policy | error |
-| [layout/redundant-comment](layout/redundant-comment.md) | layout | explicit | hint |
-| [layout/redundant-module-name](layout/redundant-module-name.md) | layout | explicit | hint |
-| [layout/workspace-layout-convention](layout/workspace-layout-convention.md) | layout | policy | error |
-| [meta/missing-rule-policy](meta/missing-rule-policy.md) | meta | default | warning |
-| [meta/missing-suppression-reason](meta/missing-suppression-reason.md) | meta | default | error |
-| [meta/missing-tool-suppression-reason](meta/missing-tool-suppression-reason.md) | meta | explicit | warning |
-| [meta/resolved-debt](meta/resolved-debt.md) | meta | default | warning |
-| [meta/uncovered-package-facade](meta/uncovered-package-facade.md) | meta | default | hint |
-| [meta/unused-allowance](meta/unused-allowance.md) | meta | explicit | hint |
-| [meta/unused-suppression](meta/unused-suppression.md) | meta | default | warning |
-| [modeling/anonymous-dict-return](modeling/anonymous-dict-return.md) | modeling | policy | hint |
-| [modeling/anonymous-tuple-record](modeling/anonymous-tuple-record.md) | modeling | explicit | hint |
-| [modeling/dataclass-field-mutation](modeling/dataclass-field-mutation.md) | modeling | explicit | hint |
-| [modeling/discriminator-name-convention](modeling/discriminator-name-convention.md) | modeling | policy | error |
-| [modeling/duplicate-class-name](modeling/duplicate-class-name.md) | modeling | explicit | warning |
-| [modeling/duplicate-str-enum](modeling/duplicate-str-enum.md) | modeling | explicit | hint |
-| [modeling/excess-literal-key-lookups](modeling/excess-literal-key-lookups.md) | modeling | explicit | hint |
-| [modeling/forbidden-class-affix](modeling/forbidden-class-affix.md) | modeling | policy | error |
-| [modeling/implicit-duration-unit](modeling/implicit-duration-unit.md) | modeling | explicit | warning |
-| [modeling/misplaced-discriminator](modeling/misplaced-discriminator.md) | modeling | policy | error |
-| [modeling/missing-dataclass-option](modeling/missing-dataclass-option.md) | modeling | policy | warning |
-| [modeling/mutable-field-in-frozen-dataclass](modeling/mutable-field-in-frozen-dataclass.md) | modeling | explicit | warning |
-| [modeling/mutually-exclusive-boolean-parameters](modeling/mutually-exclusive-boolean-parameters.md) | modeling | explicit | hint |
-| [modeling/parallel-mapping-fields](modeling/parallel-mapping-fields.md) | modeling | explicit | hint |
-| [modeling/parallel-record-fields](modeling/parallel-record-fields.md) | modeling | explicit | hint |
-| [modeling/prefer-domain-exception](modeling/prefer-domain-exception.md) | modeling | policy | warning |
-| [modeling/prefer-error-name](modeling/prefer-error-name.md) | modeling | explicit | error |
-| [modeling/prefer-project-base-class](modeling/prefer-project-base-class.md) | modeling | policy | warning |
-| [modeling/prefer-str-enum-alias](modeling/prefer-str-enum-alias.md) | modeling | explicit | hint |
-| [modeling/prefer-str-enum-discriminator](modeling/prefer-str-enum-discriminator.md) | modeling | explicit | hint |
-| [modeling/prefer-str-enum-dispatch](modeling/prefer-str-enum-dispatch.md) | modeling | explicit | hint |
-| [modeling/redundant-str-enum-value](modeling/redundant-str-enum-value.md) | modeling | explicit | hint |
-| [modeling/str-enum-value-convention](modeling/str-enum-value-convention.md) | modeling | policy | hint |
-| [tests/duplicate-test-double](tests/duplicate-test-double.md) | tests | explicit | hint |
-| [tests/echoed-expectation](tests/echoed-expectation.md) | tests | explicit | warning |
-| [tests/elapsed-time-assertion](tests/elapsed-time-assertion.md) | tests | explicit | warning |
-| [tests/excess-patches](tests/excess-patches.md) | tests | policy | error |
-| [tests/forbidden-mock](tests/forbidden-mock.md) | tests | policy | error |
-| [tests/forbidden-test-import](tests/forbidden-test-import.md) | tests | explicit | error |
-| [tests/independent-case-loop](tests/independent-case-loop.md) | tests | policy | hint |
-| [tests/inline-cleanup](tests/inline-cleanup.md) | tests | policy | hint |
-| [tests/misplaced-test](tests/misplaced-test.md) | tests | policy | error |
-| [tests/missing-await-assertion](tests/missing-await-assertion.md) | tests | explicit | warning |
-| [tests/missing-mock-spec](tests/missing-mock-spec.md) | tests | explicit | hint |
-| [tests/missing-outcome-check](tests/missing-outcome-check.md) | tests | explicit | warning |
-| [tests/missing-skip-reason](tests/missing-skip-reason.md) | tests | explicit | warning |
-| [tests/nondeterministic-data](tests/nondeterministic-data.md) | tests | explicit | warning |
-| [tests/opaque-assertion](tests/opaque-assertion.md) | tests | explicit | hint |
-| [tests/private-access](tests/private-access.md) | tests | explicit | error |
-| [tests/real-time-wait](tests/real-time-wait.md) | tests | explicit | warning |
-| [tests/string-patch-target](tests/string-patch-target.md) | tests | explicit | error |
-| [tests/stubbed-subject](tests/stubbed-subject.md) | tests | explicit | warning |
-| [tests/unbounded-wait](tests/unbounded-wait.md) | tests | policy | warning |
-| [tests/vacuous-assertion](tests/vacuous-assertion.md) | tests | explicit | warning |
-| [typing/deprecated-async-contextmanager-return](typing/deprecated-async-contextmanager-return.md) | typing | explicit | warning |
-| [typing/duplicate-annotated-type](typing/duplicate-annotated-type.md) | typing | explicit | hint |
-| [typing/duplicate-literal-type](typing/duplicate-literal-type.md) | typing | explicit | hint |
-| [typing/forbidden-future-annotations](typing/forbidden-future-annotations.md) | typing | policy | error |
-| [typing/implicit-keyword-contract](typing/implicit-keyword-contract.md) | typing | explicit | warning |
-| [typing/literal-duplicates-enum](typing/literal-duplicates-enum.md) | typing | explicit | hint |
-| [typing/prefer-inline-type-parameters](typing/prefer-inline-type-parameters.md) | typing | explicit | hint |
-| [typing/prefer-named-mapping-key](typing/prefer-named-mapping-key.md) | typing | explicit | hint |
-| [typing/prefer-narrow-string-parameter](typing/prefer-narrow-string-parameter.md) | typing | explicit | hint |
-| [typing/prefer-self-return](typing/prefer-self-return.md) | typing | explicit | hint |
-| [typing/prefer-type-statement](typing/prefer-type-statement.md) | typing | explicit | hint |
-| [typing/prefer-unquoted-annotations](typing/prefer-unquoted-annotations.md) | typing | explicit | hint |
-| [typing/redundant-future-annotations](typing/redundant-future-annotations.md) | typing | policy | hint |
-| [typing/redundant-optional-collection](typing/redundant-optional-collection.md) | typing | explicit | hint |
-| [typing/untyped-dict-field](typing/untyped-dict-field.md) | typing | explicit | warning |
-| [typing/untyped-dict-return](typing/untyped-dict-return.md) | typing | explicit | warning |
-| [visibility/foreign-private-access](visibility/foreign-private-access.md) | visibility | policy | warning |
-| [visibility/prefer-private-symbol](visibility/prefer-private-symbol.md) | visibility | policy | warning |
-| [visibility/redundant-private-delegate](visibility/redundant-private-delegate.md) | visibility | explicit | hint |
+| Rule | Category | Activation |
+| --- | --- | --- |
+| [api/deep-reexport](api/deep-reexport.md) | api | explicit |
+| [api/excess-package-import-paths](api/excess-package-import-paths.md) | api | policy |
+| [api/forbidden-module-import](api/forbidden-module-import.md) | api | policy |
+| [api/forbidden-symbol-import](api/forbidden-symbol-import.md) | api | policy |
+| [api/foreign-reexport](api/foreign-reexport.md) | api | explicit |
+| [api/misplaced-dunder-all](api/misplaced-dunder-all.md) | api | explicit |
+| [api/missing-facade-export](api/missing-facade-export.md) | api | policy |
+| [api/missing-required-module](api/missing-required-module.md) | api | policy |
+| [api/prefer-facade-import](api/prefer-facade-import.md) | api | policy |
+| [api/reexport-convention](api/reexport-convention.md) | api | policy |
+| [api/reexport-only-module](api/reexport-only-module.md) | api | explicit |
+| [architecture/composition-root-leak](architecture/composition-root-leak.md) | architecture | policy |
+| [architecture/cross-feature-import](architecture/cross-feature-import.md) | architecture | policy |
+| [architecture/eager-optional-import](architecture/eager-optional-import.md) | architecture | policy |
+| [architecture/forbidden-importer](architecture/forbidden-importer.md) | architecture | policy |
+| [architecture/forbidden-layer-dependency](architecture/forbidden-layer-dependency.md) | architecture | policy |
+| [architecture/import-cycle](architecture/import-cycle.md) | architecture | explicit |
+| [architecture/member-boundary](architecture/member-boundary.md) | architecture | policy |
+| [architecture/shared-imports-feature](architecture/shared-imports-feature.md) | architecture | policy |
+| [architecture/unclassified-module](architecture/unclassified-module.md) | architecture | explicit |
+| [architecture/uncovered-source](architecture/uncovered-source.md) | architecture | explicit |
+| [architecture/undeclared-member-dependency](architecture/undeclared-member-dependency.md) | architecture | policy |
+| [architecture/unknown-layer](architecture/unknown-layer.md) | architecture | default |
+| [complexity/duplicate-function](complexity/duplicate-function.md) | complexity | explicit |
+| [complexity/duplicate-parameter-group](complexity/duplicate-parameter-group.md) | complexity | explicit |
+| [complexity/excess-attribute-depth](complexity/excess-attribute-depth.md) | complexity | policy |
+| [complexity/excess-boolean-nesting](complexity/excess-boolean-nesting.md) | complexity | explicit |
+| [complexity/excess-boolean-terms](complexity/excess-boolean-terms.md) | complexity | explicit |
+| [complexity/excess-branch-statements](complexity/excess-branch-statements.md) | complexity | explicit |
+| [complexity/excess-comprehension-steps](complexity/excess-comprehension-steps.md) | complexity | explicit |
+| [complexity/excess-constructor-decisions](complexity/excess-constructor-decisions.md) | complexity | explicit |
+| [complexity/excess-constructor-parameters](complexity/excess-constructor-parameters.md) | complexity | explicit |
+| [complexity/excess-module-imports](complexity/excess-module-imports.md) | complexity | policy |
+| [complexity/excess-positional-parameters](complexity/excess-positional-parameters.md) | complexity | explicit |
+| [complexity/excess-private-definitions](complexity/excess-private-definitions.md) | complexity | explicit |
+| [complexity/forbidden-generator-unpacking](complexity/forbidden-generator-unpacking.md) | complexity | explicit |
+| [complexity/forbidden-nested-conditional](complexity/forbidden-nested-conditional.md) | complexity | explicit |
+| [complexity/inline-call-argument](complexity/inline-call-argument.md) | complexity | explicit |
+| [complexity/inline-constructor-receiver](complexity/inline-constructor-receiver.md) | complexity | explicit |
+| [complexity/repeated-numeric-factor](complexity/repeated-numeric-factor.md) | complexity | explicit |
+| [complexity/unused-definition](complexity/unused-definition.md) | complexity | explicit |
+| [docs/excess-document-words](docs/excess-document-words.md) | docs | policy |
+| [docs/excess-instruction-words](docs/excess-instruction-words.md) | docs | policy |
+| [docs/excess-paragraph-words](docs/excess-paragraph-words.md) | docs | policy |
+| [docs/missing-document-budget](docs/missing-document-budget.md) | docs | explicit |
+| [idioms/bundled-instance-assignment](idioms/bundled-instance-assignment.md) | idioms | explicit |
+| [idioms/conditional-dict-unpacking](idioms/conditional-dict-unpacking.md) | idioms | explicit |
+| [idioms/duplicate-narrowing-assert](idioms/duplicate-narrowing-assert.md) | idioms | explicit |
+| [idioms/fallback-on-falsy-value](idioms/fallback-on-falsy-value.md) | idioms | explicit |
+| [idioms/forbidden-broad-suppress](idioms/forbidden-broad-suppress.md) | idioms | explicit |
+| [idioms/inline-dict-lookup](idioms/inline-dict-lookup.md) | idioms | explicit |
+| [idioms/loop-invariant-collection](idioms/loop-invariant-collection.md) | idioms | explicit |
+| [idioms/prefer-callable-instance](idioms/prefer-callable-instance.md) | idioms | explicit |
+| [idioms/prefer-explicit-else](idioms/prefer-explicit-else.md) | idioms | explicit |
+| [idioms/prefer-match-type-dispatch](idioms/prefer-match-type-dispatch.md) | idioms | policy |
+| [idioms/redundant-getattr](idioms/redundant-getattr.md) | idioms | explicit |
+| [idioms/redundant-name-alias](idioms/redundant-name-alias.md) | idioms | explicit |
+| [layout/callee-before-caller](layout/callee-before-caller.md) | layout | explicit |
+| [layout/definition-order](layout/definition-order.md) | layout | explicit |
+| [layout/duplicate-module-prefix](layout/duplicate-module-prefix.md) | layout | explicit |
+| [layout/excess-module-name-parts](layout/excess-module-name-parts.md) | layout | explicit |
+| [layout/file-name-convention](layout/file-name-convention.md) | layout | policy |
+| [layout/forbidden-comment](layout/forbidden-comment.md) | layout | policy |
+| [layout/forbidden-docstring](layout/forbidden-docstring.md) | layout | policy |
+| [layout/import-style-convention](layout/import-style-convention.md) | layout | policy |
+| [layout/misplaced-module-logger](layout/misplaced-module-logger.md) | layout | explicit |
+| [layout/misplaced-private-constant](layout/misplaced-private-constant.md) | layout | explicit |
+| [layout/misplaced-static-helper](layout/misplaced-static-helper.md) | layout | explicit |
+| [layout/module-docstring-convention](layout/module-docstring-convention.md) | layout | policy |
+| [layout/module-logger-name-convention](layout/module-logger-name-convention.md) | layout | policy |
+| [layout/module-name-convention](layout/module-name-convention.md) | layout | policy |
+| [layout/redundant-comment](layout/redundant-comment.md) | layout | explicit |
+| [layout/redundant-module-name](layout/redundant-module-name.md) | layout | explicit |
+| [layout/workspace-layout-convention](layout/workspace-layout-convention.md) | layout | policy |
+| [meta/missing-rule-policy](meta/missing-rule-policy.md) | meta | default |
+| [meta/missing-suppression-reason](meta/missing-suppression-reason.md) | meta | default |
+| [meta/missing-tool-suppression-reason](meta/missing-tool-suppression-reason.md) | meta | explicit |
+| [meta/resolved-debt](meta/resolved-debt.md) | meta | default |
+| [meta/uncovered-package-facade](meta/uncovered-package-facade.md) | meta | default |
+| [meta/unused-allowance](meta/unused-allowance.md) | meta | explicit |
+| [meta/unused-suppression](meta/unused-suppression.md) | meta | default |
+| [modeling/anonymous-dict-return](modeling/anonymous-dict-return.md) | modeling | policy |
+| [modeling/anonymous-tuple-record](modeling/anonymous-tuple-record.md) | modeling | explicit |
+| [modeling/dataclass-field-mutation](modeling/dataclass-field-mutation.md) | modeling | explicit |
+| [modeling/discriminator-name-convention](modeling/discriminator-name-convention.md) | modeling | policy |
+| [modeling/duplicate-class-name](modeling/duplicate-class-name.md) | modeling | explicit |
+| [modeling/duplicate-str-enum](modeling/duplicate-str-enum.md) | modeling | explicit |
+| [modeling/excess-literal-key-lookups](modeling/excess-literal-key-lookups.md) | modeling | explicit |
+| [modeling/forbidden-class-affix](modeling/forbidden-class-affix.md) | modeling | policy |
+| [modeling/implicit-duration-unit](modeling/implicit-duration-unit.md) | modeling | explicit |
+| [modeling/misplaced-discriminator](modeling/misplaced-discriminator.md) | modeling | policy |
+| [modeling/missing-dataclass-option](modeling/missing-dataclass-option.md) | modeling | policy |
+| [modeling/mutable-field-in-frozen-dataclass](modeling/mutable-field-in-frozen-dataclass.md) | modeling | explicit |
+| [modeling/mutually-exclusive-boolean-parameters](modeling/mutually-exclusive-boolean-parameters.md) | modeling | explicit |
+| [modeling/parallel-mapping-fields](modeling/parallel-mapping-fields.md) | modeling | explicit |
+| [modeling/parallel-record-fields](modeling/parallel-record-fields.md) | modeling | explicit |
+| [modeling/prefer-domain-exception](modeling/prefer-domain-exception.md) | modeling | policy |
+| [modeling/prefer-error-name](modeling/prefer-error-name.md) | modeling | explicit |
+| [modeling/prefer-project-base-class](modeling/prefer-project-base-class.md) | modeling | policy |
+| [modeling/prefer-str-enum-alias](modeling/prefer-str-enum-alias.md) | modeling | explicit |
+| [modeling/prefer-str-enum-discriminator](modeling/prefer-str-enum-discriminator.md) | modeling | explicit |
+| [modeling/prefer-str-enum-dispatch](modeling/prefer-str-enum-dispatch.md) | modeling | explicit |
+| [modeling/redundant-str-enum-value](modeling/redundant-str-enum-value.md) | modeling | explicit |
+| [modeling/str-enum-value-convention](modeling/str-enum-value-convention.md) | modeling | policy |
+| [tests/duplicate-test-double](tests/duplicate-test-double.md) | tests | explicit |
+| [tests/echoed-expectation](tests/echoed-expectation.md) | tests | explicit |
+| [tests/elapsed-time-assertion](tests/elapsed-time-assertion.md) | tests | explicit |
+| [tests/excess-patches](tests/excess-patches.md) | tests | policy |
+| [tests/forbidden-mock](tests/forbidden-mock.md) | tests | policy |
+| [tests/forbidden-test-import](tests/forbidden-test-import.md) | tests | explicit |
+| [tests/independent-case-loop](tests/independent-case-loop.md) | tests | policy |
+| [tests/inline-cleanup](tests/inline-cleanup.md) | tests | policy |
+| [tests/misplaced-test](tests/misplaced-test.md) | tests | policy |
+| [tests/missing-await-assertion](tests/missing-await-assertion.md) | tests | explicit |
+| [tests/missing-mock-spec](tests/missing-mock-spec.md) | tests | explicit |
+| [tests/missing-outcome-check](tests/missing-outcome-check.md) | tests | explicit |
+| [tests/missing-skip-reason](tests/missing-skip-reason.md) | tests | explicit |
+| [tests/nondeterministic-data](tests/nondeterministic-data.md) | tests | explicit |
+| [tests/opaque-assertion](tests/opaque-assertion.md) | tests | explicit |
+| [tests/private-access](tests/private-access.md) | tests | explicit |
+| [tests/real-time-wait](tests/real-time-wait.md) | tests | explicit |
+| [tests/string-patch-target](tests/string-patch-target.md) | tests | explicit |
+| [tests/stubbed-subject](tests/stubbed-subject.md) | tests | explicit |
+| [tests/unbounded-wait](tests/unbounded-wait.md) | tests | policy |
+| [tests/vacuous-assertion](tests/vacuous-assertion.md) | tests | explicit |
+| [typing/deprecated-async-contextmanager-return](typing/deprecated-async-contextmanager-return.md) | typing | explicit |
+| [typing/duplicate-annotated-type](typing/duplicate-annotated-type.md) | typing | explicit |
+| [typing/duplicate-literal-type](typing/duplicate-literal-type.md) | typing | explicit |
+| [typing/forbidden-future-annotations](typing/forbidden-future-annotations.md) | typing | policy |
+| [typing/implicit-keyword-contract](typing/implicit-keyword-contract.md) | typing | explicit |
+| [typing/literal-duplicates-enum](typing/literal-duplicates-enum.md) | typing | explicit |
+| [typing/prefer-inline-type-parameters](typing/prefer-inline-type-parameters.md) | typing | explicit |
+| [typing/prefer-named-mapping-key](typing/prefer-named-mapping-key.md) | typing | explicit |
+| [typing/prefer-narrow-string-parameter](typing/prefer-narrow-string-parameter.md) | typing | explicit |
+| [typing/prefer-self-return](typing/prefer-self-return.md) | typing | explicit |
+| [typing/prefer-type-statement](typing/prefer-type-statement.md) | typing | explicit |
+| [typing/prefer-unquoted-annotations](typing/prefer-unquoted-annotations.md) | typing | explicit |
+| [typing/redundant-future-annotations](typing/redundant-future-annotations.md) | typing | policy |
+| [typing/redundant-optional-collection](typing/redundant-optional-collection.md) | typing | explicit |
+| [typing/untyped-dict-field](typing/untyped-dict-field.md) | typing | explicit |
+| [typing/untyped-dict-return](typing/untyped-dict-return.md) | typing | explicit |
+| [visibility/foreign-private-access](visibility/foreign-private-access.md) | visibility | policy |
+| [visibility/prefer-private-symbol](visibility/prefer-private-symbol.md) | visibility | policy |
+| [visibility/redundant-private-delegate](visibility/redundant-private-delegate.md) | visibility | explicit |
 
 `smelt rules --all` includes all integrations and loaded project rules.

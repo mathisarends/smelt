@@ -18,10 +18,10 @@ from tests.helpers import LAYERED_CONFIG, MEMBER_BOUNDARIES, check, write_projec
 
 pytestmark = pytest.mark.skipif(shutil.which("git") is None, reason="needs git")
 
-CONFIG = """version: 3
+CONFIG = """version: 5
 project: {root_packages: [app]}
 overrides:
-  api: {match: app, rules: {visibility/prefer-private-symbol: warning}}
+  api: {match: app, rules: {visibility/prefer-private-symbol: on}}
 """
 
 
@@ -35,8 +35,8 @@ def test_staged_constructor_change_exposes_an_unchanged_provider(
     write_project(
         repo,
         {
-            "smelt.yml": "version: 4\nproject: {root_packages: [app]}\n"
-            "rules: {dishka/redundant-provider: error}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n"
+            "rules: {dishka/redundant-provider: on}\n",
             "app/__init__.py": "",
             "app/service.py": original,
             "app/wiring.py": (
@@ -118,17 +118,17 @@ def test_staged_member_reason_cannot_be_supplied_by_an_unstaged_repair(
         {
             **MEMBER_BOUNDARIES,
             "smelt.yml": MEMBER_BOUNDARIES["smelt.yml"]
-            + "rules: {complexity/excess-positional-parameters: error,"
-            + " architecture/member-boundary: error,"
-            + " architecture/undeclared-member-dependency: error}\n",
-            "services/api/smelt.yml": "rules: {complexity/excess-positional-parameters: warning}\n",
+            + "rules: {complexity/excess-positional-parameters: on,"
+            + " architecture/member-boundary: on,"
+            + " architecture/undeclared-member-dependency: on}\n",
+            "services/api/smelt.yml": "rules: {complexity/excess-positional-parameters: off}\n",
         },
     )
     _git(repo, "add", ".")
     write_project(
         repo,
         {
-            "services/api/smelt.yml": "rules: {complexity/excess-positional-parameters: {severity: warning, reason: Migration review.}}\n"
+            "services/api/smelt.yml": "rules: {complexity/excess-positional-parameters: {state: off, reason: Migration review.}}\n"
         },
     )
     monkeypatch.chdir(repo)
@@ -154,7 +154,7 @@ def test_staged_member_scope_uses_workspace_paths_and_metadata(
 ) -> None:
     files = {
         **MEMBER_BOUNDARIES,
-        "smelt.yml": "version: 3\nproject: {workspace: uv, source_roots: [src]}\nrules: {complexity/excess-positional-parameters: {severity: warning, max: 1}}\n",
+        "smelt.yml": "version: 5\nproject: {workspace: uv, source_roots: [src]}\nrules: {complexity/excess-positional-parameters: {state: on, max: 1}}\n",
         "services/api/src/api/http.py": "def helper(first, second):\n    return first\n",
         "packages/core/src/core/model.py": "def helper(first, second):\n    return first\n",
     }
@@ -165,9 +165,7 @@ def test_staged_member_scope_uses_workspace_paths_and_metadata(
     monkeypatch.chdir(repo / "services/api")
     options = ["--config", "smelt.yml"] if explicit else []
 
-    status = main(
-        ["check", "--staged", "--fail-on", "warning", "--format", "json", *options]
-    )
+    status = main(["check", "--staged", "--format", "json", *options])
     report = json.loads(capsys.readouterr().out)
 
     assert status == 1
@@ -184,7 +182,7 @@ def test_staged_literal_groups_use_staged_sources_and_policy(
     write_project(
         repo,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\nrules: {typing/duplicate-literal-type: warning}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\nrules: {typing/duplicate-literal-type: on}\n",
             "app/first.py": source,
         },
     )
@@ -235,7 +233,7 @@ def test_staged_optional_default_uses_grouped_debt_and_staged_function_identity(
         repo,
         {
             "smelt.yml": CONFIG
-            + "debt: debt.json\nrules: {idioms/fallback-on-falsy-value: warning}\n",
+            + "debt: debt.json\nrules: {idioms/fallback-on-falsy-value: on}\n",
             "app/storage.py": original,
         },
     )
@@ -300,8 +298,6 @@ def _check(
             str(root / "smelt.yml"),
             "--format",
             "json",
-            "--fail-on",
-            "warning",
             *args,
         ]
     )
@@ -333,7 +329,7 @@ def test_tracked_directory_link_preserves_new_findings(
     _git(repo, "add", "app/consumer.py")
     monkeypatch.chdir(repo)
 
-    status = main(["check", mode, "--format", "json", "--fail-on", "warning"])
+    status = main(["check", mode, "--format", "json"])
     report = json.loads(capsys.readouterr().out)
 
     assert status == 1
@@ -345,9 +341,9 @@ def test_tracked_directory_link_preserves_new_findings(
 def test_staged_redundant_module_name_uses_index_paths(
     repo: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    config = """version: 3
+    config = """version: 5
 project: {root_packages: [app]}
-rules: {layout/redundant-module-name: warning}
+rules: {layout/redundant-module-name: on}
 """
     write_project(repo, {"smelt.yml": config, "app/cars/application/exporter.py": ""})
     _git(repo, "add", ".")
@@ -375,7 +371,7 @@ def test_staged_filename_policy_uses_the_index_and_tracks_renames(
     write_project(
         repo,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n" + policy,
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n" + policy,
             "deploy/compose.yml": "services: {}\n",
         },
     )
@@ -466,7 +462,7 @@ def test_staged_inheritance_uses_parent_blobs(
     write_project(
         repo,
         {
-            "policy/base.yml": "version: 3\nproject: {root_packages: [app]}\nrules: {visibility/prefer-private-symbol: warning}\n",
+            "policy/base.yml": "version: 5\nproject: {root_packages: [app]}\nrules: {visibility/prefer-private-symbol: on}\n",
             "smelt.yml": "extends: policy/base.yml\n",
         },
     )
@@ -484,7 +480,7 @@ def test_staged_inheritance_uses_parent_blobs(
     assert _check(repo, capsys) == staged
 
     (repo / "policy/base.yml").write_text(
-        "version: 3\nproject: {root_packages: [app]}\nrules: {visibility/prefer-private-symbol: off}\n",
+        "version: 5\nproject: {root_packages: [app]}\nrules: {visibility/prefer-private-symbol: off}\n",
         encoding="utf-8",
     )
     _git(repo, "add", "policy/base.yml")
@@ -504,7 +500,7 @@ def test_changed_inheritance_checks_old_and_new_sources_with_current_policy(
     write_project(
         repo,
         {
-            "base.yml": "version: 3\nproject: {root_packages: [app]}\nrules: {visibility/prefer-private-symbol: warning}\n",
+            "base.yml": "version: 5\nproject: {root_packages: [app]}\nrules: {visibility/prefer-private-symbol: on}\n",
             "smelt.yml": "extends: base.yml\n",
         },
     )
@@ -520,8 +516,6 @@ def test_changed_inheritance_checks_old_and_new_sources_with_current_policy(
             "--changed",
             "--format",
             "json",
-            "--fail-on",
-            "warning",
         ]
     )
     report = json.loads(capsys.readouterr().out)
@@ -538,7 +532,7 @@ def test_staged_facade_gap_uses_index_callers_and_exports(
     write_project(
         repo,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\narchitecture:\n  packages:\n    api: {match: app.api, min_importers_to_export: 2}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\narchitecture:\n  packages:\n    api: {match: app.api, min_importers_to_export: 2}\n",
             "app/api/__init__.py": "",
             "app/api/impl.py": "class Item: pass\n",
             "app/first.py": caller,
@@ -553,7 +547,7 @@ def test_staged_facade_gap_uses_index_callers_and_exports(
         repo, {"app/api/__init__.py": "from .impl import Item\n", "app/second.py": ""}
     )
     code, report = _check(repo, capsys, "--select", "api/missing-facade-export")
-    assert code == 0
+    assert code == 1
     [finding] = report["violations"]
     assert finding["path"] == "app/api/impl.py"
     assert finding["expected"]["count"] == 2
@@ -573,7 +567,7 @@ def test_staged_facade_gap_uses_index_callers_and_exports(
 def test_staged_test_imports_use_index_callers_policy_and_exports(
     repo: Path, capsys: pytest.CaptureFixture[str], code: str, *, count: int
 ) -> None:
-    config = "version: 3\nproject: {root_packages: [app]}\narchitecture:\n  packages:\n    api: {match: app.api, public: ['.'], min_imports_to_bundle: 2}\n"
+    config = "version: 5\nproject: {root_packages: [app]}\narchitecture:\n  packages:\n    api: {match: app.api, public: ['.'], min_imports_to_bundle: 2}\n"
     write_project(
         repo,
         {
@@ -693,7 +687,7 @@ def test_first_commit_and_removed_working_config(
     _git(empty, "add", ".")
     (empty / "smelt.yml").unlink()
     monkeypatch.chdir(empty)
-    code = main(["check", "--staged", "--format", "json", "--fail-on", "warning"])
+    code = main(["check", "--staged", "--format", "json"])
     report = json.loads(capsys.readouterr().out)
     assert code == 1
     assert report["comparison"]["head"] is None
@@ -724,8 +718,6 @@ def test_nested_config_and_sibling_source_roots(
             str(repo / "policy/architecture.yml"),
             "--format",
             "json",
-            "--fail-on",
-            "warning",
         ]
     )
     report = json.loads(capsys.readouterr().out)
@@ -750,9 +742,9 @@ def test_staged_python_metadata_determines_version_aware_findings(
 ) -> None:
     (repo / "smelt.yml").write_text(
         CONFIG.replace(
-            "rules: {visibility/prefer-private-symbol: warning}",
+            "rules: {visibility/prefer-private-symbol: on}",
             "style: {future_annotations: when-needed},"
-            " rules: {typing/forbidden-future-annotations: error}",
+            " rules: {typing/forbidden-future-annotations: on}",
         )
     )
     (repo / "pyproject.toml").write_text('[project]\nrequires-python = ">=3.14"\n')
@@ -883,7 +875,7 @@ def test_staged_policy_wins_over_its_working_tree_copy(
     config = repo / "smelt.yml"
     config.write_text(
         CONFIG.replace(
-            "visibility/prefer-private-symbol: warning",
+            "visibility/prefer-private-symbol: on",
             "visibility/prefer-private-symbol: off",
         )
     )
@@ -898,9 +890,9 @@ def test_staged_results_and_baseline_follow_installed_package_exports(
     write_project(
         repo,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n"
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n"
             "style: {third_party_reexports: [vendor]}\n"
-            "rules: {api/prefer-facade-import: warning}\n",
+            "rules: {api/prefer-facade-import: on}\n",
             "app/existing.py": "from vendor.routing import Router\n",
             "README.md": "Original notes.\n",
         },
@@ -1005,8 +997,6 @@ def test_text_feedback_names_the_decision_and_shows_the_staged_source(
                 "--staged",
                 "--config",
                 str(repo / "smelt.yml"),
-                "--fail-on",
-                "warning",
                 "--format",
                 "text",
                 "--no-color",
@@ -1056,9 +1046,9 @@ def test_last_unpack_use_changes_unchanged_declarations(
         repo,
         {
             "smelt.yml": """\
-                version: 4
+                version: 5
                 project: {root_packages: [app]}
-                rules: {pydantic/prefer-model: error, meta/unused-suppression: error}
+                rules: {pydantic/prefer-model: on, meta/unused-suppression: on}
                 """,
             "app/validation.py": "import pydantic\n",
             "app/options.py": """\
@@ -1098,7 +1088,7 @@ def test_staged_markdown_checks_use_index_policy_and_text(
     monkeypatch.chdir(repo)
     staged = (
         CONFIG
-        + "rules:\n  docs/missing-document-budget: error\n  docs/excess-paragraph-words: {max: 2}\n"
+        + "rules:\n  docs/missing-document-budget: on\n  docs/excess-paragraph-words: {max: 2}\n"
     )
     write_project(repo, {"smelt.yml": staged, "README.md": "Three staged words.\n"})
     _git(repo, "add", ".")

@@ -5,12 +5,12 @@ from dataclasses import asdict, dataclass
 from typing import TYPE_CHECKING, Any, Literal
 
 from .fixes import FixAvailability, FixReport
-from .violation import Category, Severity, Violation
 
 if TYPE_CHECKING:
     from smelt.config.documents import JsonObject
 
     from .coverage import CoverageReport
+    from .violation import Category, Violation
 
 type LineReader = Callable[[str, int], str]
 
@@ -20,14 +20,12 @@ class ConfigurationDiagnostic:
     path: str
     key: str
     message: str
-    severity: Severity = Severity.WARNING
 
     def to_json(self) -> dict[str, str]:
         return {
             "path": self.path,
             "key": self.key,
             "message": self.message,
-            "severity": self.severity.value,
         }
 
 
@@ -51,7 +49,6 @@ class RuleMeta:
     code: str
     name: str
     category: Category
-    default_severity: Severity
     enabled_by_default: bool
     summary: str
     docs_url: str
@@ -67,7 +64,6 @@ class RuleMeta:
         data: dict[str, Any] = {
             "name": self.name,
             "category": self.category.value,
-            "default_severity": self.default_severity.value,
             "enabled_by_default": self.enabled_by_default,
             "summary": self.summary,
             "docs_url": self.docs_url,
@@ -122,9 +118,7 @@ class ProjectPaths:
 
 @dataclass(frozen=True, slots=True)
 class FindingSummary:
-    errors: int
-    warnings: int
-    hints: int
+    findings: int
     modules: int
     suppressed: int
     ignored: int
@@ -141,7 +135,6 @@ class Report:
     categories: tuple[Category, ...]
     rules: tuple[RuleMeta, ...] = ()
     skipped: SkippedRule | None = None
-    fail_on: Severity = Severity.ERROR
     suppressed: int = 0
     ignored: int = 0
     in_debt: int = 0
@@ -153,12 +146,9 @@ class Report:
     fixes: FixReport | None = None
     configuration_diagnostics: tuple[ConfigurationDiagnostic, ...] = ()
 
-    def count(self, severity: Severity) -> int:
-        return sum(1 for v in self.violations if v.severity is severity) + sum(
-            1
-            for diagnostic in self.configuration_diagnostics
-            if diagnostic.severity is severity
-        )
+    @property
+    def finding_count(self) -> int:
+        return len(self.violations) + len(self.configuration_diagnostics)
 
     @property
     def workspace_totals(self) -> bool:
@@ -166,10 +156,7 @@ class Report:
 
     @property
     def failed(self) -> bool:
-        return any(v.severity.at_least(self.fail_on) for v in self.violations) or any(
-            diagnostic.severity.at_least(self.fail_on)
-            for diagnostic in self.configuration_diagnostics
-        )
+        return self.finding_count > 0
 
     @property
     def status(self) -> str:
@@ -182,9 +169,7 @@ class Report:
     @property
     def summary(self) -> FindingSummary:
         return FindingSummary(
-            errors=self.count(Severity.ERROR),
-            warnings=self.count(Severity.WARNING),
-            hints=self.count(Severity.HINT),
+            findings=self.finding_count,
             modules=self.modules,
             suppressed=self.suppressed,
             ignored=self.ignored,

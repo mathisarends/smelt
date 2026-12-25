@@ -22,6 +22,7 @@ from .sources import CHECK_EXIT_CODES, SELF_CHECK, executable, shared_sources
 
 _LAYERS = ("config", "model", "analysis", "rules", "engine", "cli")
 _WARM_UPS = 1
+_NAMED_PLACEMENTS = 4
 _CONFIG = """\
 version: {version}
 
@@ -51,28 +52,28 @@ tests:
   layout: mirror
 
 rules:
-  architecture/forbidden-layer-dependency: error
-  architecture/import-cycle: error
-  architecture/uncovered-source: error
-  api/prefer-facade-import: warning
-  layout/definition-order: error
-  layout/file-name-convention: warning
-  layout/module-name-convention: error
-  layout/callee-before-caller: warning
-  modeling/missing-dataclass-option: warning
-  modeling/str-enum-value-convention: warning
-  modeling/duplicate-class-name: warning
-  complexity/excess-positional-parameters: {{severity: warning, max: 3}}
-  complexity/excess-attribute-depth: warning
-  complexity/duplicate-function: warning
-  visibility/prefer-private-symbol: warning
-  visibility/foreign-private-access: warning
-  idioms/redundant-name-alias: warning
-  typing/duplicate-literal-type: hint
-  tests/misplaced-test: error
-  tests/private-access: warning
-  tests/vacuous-assertion: warning
-  tests/missing-outcome-check: warning
+  architecture/forbidden-layer-dependency: on
+  architecture/import-cycle: on
+  architecture/uncovered-source: on
+  api/prefer-facade-import: on
+  layout/definition-order: on
+  layout/file-name-convention: on
+  layout/module-name-convention: on
+  layout/callee-before-caller: on
+  modeling/missing-dataclass-option: on
+  modeling/str-enum-value-convention: on
+  modeling/duplicate-class-name: on
+  complexity/excess-positional-parameters: {{max: 3}}
+  complexity/excess-attribute-depth: on
+  complexity/duplicate-function: on
+  visibility/prefer-private-symbol: on
+  visibility/foreign-private-access: on
+  idioms/redundant-name-alias: on
+  typing/duplicate-literal-type: on
+  tests/misplaced-test: on
+  tests/private-access: on
+  tests/vacuous-assertion: on
+  tests/missing-outcome-check: on
 """
 _MODULE = '''\
 """Module {index} of the {layer} layer."""
@@ -117,11 +118,10 @@ def test_build_{index}_keeps_the_name() -> None:
 def _policy(smelt: Path) -> tuple[int, str]:
     output = subprocess.check_output([str(smelt), "config", "schema"])
     schema = json.loads(output)
-    if reference := schema["properties"]["version"].get("$ref"):
-        readable_versions = schema["$defs"][reference.rsplit("/", 1)[-1]]["enum"]
-        version = min(readable_versions)
-    else:
-        version = schema["properties"]["version"]["const"]
+    field = schema["properties"]["version"]
+    if reference := field.get("$ref"):
+        field = schema["$defs"][reference.rsplit("/", 1)[-1]]
+    version = field["const"] if "const" in field else min(field["enum"])
     rules = schema["$defs"]["RuleSettings"]["properties"]
     policy = _CONFIG
     if "layout/module-name-convention" not in rules:
@@ -131,16 +131,16 @@ def _policy(smelt: Path) -> tuple[int, str]:
             )
             .replace("api/prefer-facade-import", "imports/prefer-package-import")
             .replace(
-                "  layout/module-name-convention: error",
-                "  layout/forbidden-module-name: error\n  layout/forbidden-private-module: error",
+                "  layout/module-name-convention: on",
+                "  layout/forbidden-module-name: on\n  layout/forbidden-private-module: on",
             )
             .replace(
-                "  visibility/prefer-private-symbol: warning",
-                "  visibility/internal-public-member: warning\n"
-                "  visibility/internal-public-module-symbol: warning\n"
-                "  visibility/internal-public-attribute: warning\n"
-                "  visibility/test-only-public-function: warning\n"
-                "  visibility/test-only-public-attribute: warning",
+                "  visibility/prefer-private-symbol: on",
+                "  visibility/internal-public-member: on\n"
+                "  visibility/internal-public-module-symbol: on\n"
+                "  visibility/internal-public-attribute: on\n"
+                "  visibility/test-only-public-function: on\n"
+                "  visibility/test-only-public-attribute: on",
             )
         )
     return version, policy
@@ -244,8 +244,9 @@ def main() -> None:
 
 def write_corpus(root: Path, modules: int, *, version: int, policy: str) -> None:
     chooser = random.Random(modules)  # noqa: S311 -- A reproducible layout, not a secret.
+    placement = "root_path" if version >= _NAMED_PLACEMENTS else "path"
     layers = "\n".join(
-        f"    {layer}:\n      path: {layer}\n      may_depend_on: [{', '.join(_LAYERS[:i])}]"
+        f"    {layer}:\n      {placement}: {layer}\n      may_depend_on: [{', '.join(_LAYERS[:i])}]"
         for i, layer in enumerate(_LAYERS)
     )
     (root / "smelt.yml").write_text(
@@ -304,7 +305,7 @@ def write_parameter_groups(root: Path, *, version: int) -> None:
     (root / "smelt.yml").write_text(
         f"version: {version}\n"
         "project: {root_packages: [handlers]}\n"
-        "rules: {complexity/duplicate-parameter-group: hint}\n",
+        "rules: {complexity/duplicate-parameter-group: on}\n",
         encoding="utf-8",
     )
     (package / "__init__.py").touch()
@@ -359,21 +360,26 @@ def benchmark(
 
 
 def verify_parameter_groups(smelt: Path, root: Path) -> None:
-    output = subprocess.check_output(
+    result = subprocess.run(
         [
             str(smelt),
             "check",
             "--select",
             "complexity/duplicate-parameter-group",
-            "--show-hints",
             "--format",
             "json",
         ],
         cwd=root,
+        capture_output=True,
+        check=False,
     )
+    if result.returncode not in CHECK_EXIT_CODES:
+        raise RuntimeError(
+            f"{smelt} could not check parameter groups: {result.stderr!r}"
+        )
     groups = sorted(
         item["expected"]["functions"]
-        for item in json.loads(output)["violations"]
+        for item in json.loads(result.stdout)["violations"]
         if item["rule"] == "complexity/duplicate-parameter-group"
     )
     if groups != [30] * 8 + [240]:
@@ -437,7 +443,6 @@ def workloads(
                 "check",
                 "--select",
                 "complexity/duplicate-parameter-group",
-                "--show-hints",
                 "--format",
                 "concise",
             ],

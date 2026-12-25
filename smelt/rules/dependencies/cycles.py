@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.base import Rule, RuleDoc
 
 
@@ -8,7 +8,6 @@ class ImportCycle(Rule):
     code = name
     architecture_scoped = True
     category = Category.ARCHITECTURE
-    default_severity = Severity.ERROR
     requires = frozenset({Index.IMPORTS})
     doc = RuleDoc(
         summary="Import cycles between architecture nodes or explicitly selected concrete modules.",

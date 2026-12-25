@@ -4,7 +4,6 @@ A known test wait has no local deadline, or the scheduler clock is replaced.
 
 - **Category:** tests
 - **Activation:** policy — Enabled when rules.tests/unbounded-wait.polling_loops is true. Enable by rule setting or --select to check the built-in default.
-- **Severity when active:** warning
 - **Automatic fix:** none; repair by hand
 - **Guide:** Bound every wait in tests with a timeout
 
@@ -29,7 +28,7 @@ def test_import():
 
 ## How to fix
 
-Use a timeout at the blocking process boundary or around a known async wait. When replacing the scheduler clock, retain an independent real-time guard such as a parent-process timeout. For a polling loop, await a public completion signal within a deadline chosen for the test, or put the loop inside that deadline. Do not expose private state to get a signal. Preserve bounded polling at real external boundaries. Findings sharing the same helper operation and diagnosis form a shared_helper presentation group with one repair and every affected test call site. JSON retains individual findings and identities; grouping does not change suppression, debt, severity totals or changed/staged scope.
+Use a timeout at the blocking process boundary or around a known async wait. When replacing the scheduler clock, retain an independent real-time guard such as a parent-process timeout. For a polling loop, await a public completion signal within a deadline chosen for the test, or put the loop inside that deadline. Do not expose private state to get a signal. Preserve bounded polling at real external boundaries. Findings sharing the same helper operation and diagnosis form a shared_helper presentation group with one repair and every affected test call site. JSON retains individual findings and identities; grouping does not change suppression, debt, finding totals or changed/staged scope.
 
 ## Config
 

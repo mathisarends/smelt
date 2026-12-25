@@ -39,7 +39,7 @@ overrides:
   legacy: {match: app.legacy, style: {dataclass_options: []}}
 
 rules:
-  complexity/excess-positional-parameters: {severity: warning, max: 3}
+  complexity/excess-positional-parameters: {state: on, max: 3}
 ```
 
 Browse the [rule catalog](rules/README.md) for typing, idioms, package APIs,
@@ -82,8 +82,8 @@ architecture:
     "packages/*": {may_depend_on: []}
 ```
 
-Members can add their own `smelt.yml`; lowering an inherited severity needs a
-reason. See [uv workspaces](configuration.md#uv-workspaces).
+Members can add their own `smelt.yml`. [Give a reason](configuration.md#reasoned-member-exceptions)
+when disabling a rule inherited from the workspace.
 
 ## Reference
 

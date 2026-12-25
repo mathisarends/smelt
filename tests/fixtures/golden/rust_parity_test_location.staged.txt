@@ -1,26 +1,26 @@
 modules: 23, suppressed: 0, in debt: 0
 coverage: {"excluded": 0, "facade": 9, "governed": 0, "test_support": 1, "unclassified": 14, "uncovered": 0} complete=False
-architecture/uncovered-source app/billing/__init___copy.py:None:None error app/billing/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/billing/payment.py:None:None error app/billing/payment.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/billing/stripe/__init___copy.py:None:None error app/billing/stripe/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/errors.py:None:None error app/errors.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/health/__init___copy.py:None:None error app/health/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/health/presentation/router.py:None:None error app/health/presentation/router.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/memory.py:None:None error app/memory.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/memory_copy.py:None:None error app/memory_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/orders/repository.py:None:None error app/orders/repository.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/orders/service.py:None:None error app/orders/service.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/orders/service_copy.py:None:None error app/orders/service_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/other/service.py:None:None error app/other/service.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/session/__init___copy.py:None:None error app/session/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/session/infrastructure/repository.py:None:None error app/session/infrastructure/repository.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-complexity/unused-definition app/errors.py:2:1 warning class Failure has no observed use
-complexity/unused-definition app/memory.py:1:1 warning function remember has no observed use
-complexity/unused-definition app/memory_copy.py:1:1 warning function remember has no observed use
-complexity/unused-definition app/orders/service_copy.py:1:1 warning function place has no observed use
-tests/misplaced-test tests/app/billing/test_payment_copy.py:None:None error test_payment_copy.py has no source module at its mirrored path app/app/billing/payment_copy.py
-tests/misplaced-test tests/billing/test_invoice.py:None:None error test_invoice.py has no source module at its mirrored path app/billing/invoice.py
-tests/misplaced-test tests/billing/test_invoise_copy.py:None:None error test_invoise_copy.py has no source module at its mirrored path app/billing/invoise_copy.py
-tests/misplaced-test tests/health/presentation/test_health_presentation_router_copy.py:None:None error test_health_presentation_router_copy.py has no source module at its mirrored path app/health/presentation/health_presentation_router_copy.py
-tests/misplaced-test tests/test_orders_copy.py:None:None error test_orders_copy.py has no source module at its mirrored path app/orders_copy.py
-tests/misplaced-test tests/test_session_infrastructure_repository_copy.py:None:None error test_session_infrastructure_repository_copy.py has no source module at its mirrored path app/session_infrastructure_repository_copy.py
+architecture/uncovered-source app/billing/__init___copy.py:None:None app/billing/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source app/billing/payment.py:None:None app/billing/payment.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source app/billing/stripe/__init___copy.py:None:None app/billing/stripe/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source app/errors.py:None:None app/errors.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source app/health/__init___copy.py:None:None app/health/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source app/health/presentation/router.py:None:None app/health/presentation/router.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source app/memory.py:None:None app/memory.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source app/memory_copy.py:None:None app/memory_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source app/orders/repository.py:None:None app/orders/repository.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source app/orders/service.py:None:None app/orders/service.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source app/orders/service_copy.py:None:None app/orders/service_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source app/other/service.py:None:None app/other/service.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source app/session/__init___copy.py:None:None app/session/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source app/session/infrastructure/repository.py:None:None app/session/infrastructure/repository.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+complexity/unused-definition app/errors.py:2:1 class Failure has no observed use
+complexity/unused-definition app/memory.py:1:1 function remember has no observed use
+complexity/unused-definition app/memory_copy.py:1:1 function remember has no observed use
+complexity/unused-definition app/orders/service_copy.py:1:1 function place has no observed use
+tests/misplaced-test tests/app/billing/test_payment_copy.py:None:None test_payment_copy.py has no source module at its mirrored path app/app/billing/payment_copy.py
+tests/misplaced-test tests/billing/test_invoice.py:None:None test_invoice.py has no source module at its mirrored path app/billing/invoice.py
+tests/misplaced-test tests/billing/test_invoise_copy.py:None:None test_invoise_copy.py has no source module at its mirrored path app/billing/invoise_copy.py
+tests/misplaced-test tests/health/presentation/test_health_presentation_router_copy.py:None:None test_health_presentation_router_copy.py has no source module at its mirrored path app/health/presentation/health_presentation_router_copy.py
+tests/misplaced-test tests/test_orders_copy.py:None:None test_orders_copy.py has no source module at its mirrored path app/orders_copy.py
+tests/misplaced-test tests/test_session_infrastructure_repository_copy.py:None:None test_session_infrastructure_repository_copy.py has no source module at its mirrored path app/session_infrastructure_repository_copy.py

@@ -12,8 +12,8 @@ if TYPE_CHECKING:
 
 OPTIONS = CheckOptions(select=("complexity/duplicate-parameter-group",))
 CONFIG = (
-    "version: 3\nproject: {root_packages: [app]}\n"
-    "rules: {complexity/duplicate-parameter-group: hint}\n"
+    "version: 5\nproject: {root_packages: [app]}\n"
+    "rules: {complexity/duplicate-parameter-group: on}\n"
 )
 GROUP = (
     "event_name: str, event_type: type, max_queue_size: int, overflow, timeout_seconds"
@@ -38,7 +38,6 @@ def test_a_group_forwarded_across_modules_is_reported_once(tmp_path: Path) -> No
         },
     )
     assert (finding.path, finding.line) == ("app/client.py", 2)
-    assert finding.severity.value == "hint"
     assert "travel together through 3 functions in 3 modules" in finding.message
     assert finding.expected is not None
     assert finding.expected["parameters"] == [
@@ -197,7 +196,7 @@ def test_the_rule_is_opt_in(tmp_path: Path) -> None:
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
             "app/__init__.py": "",
             "app/one.py": f"def first({GROUP}): ...\ndef second({GROUP}): ...\n",
             "app/two.py": f"def third({GROUP}): ...\n",

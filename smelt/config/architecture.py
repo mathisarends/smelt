@@ -348,12 +348,12 @@ class PackageBoundary(PackageTarget):
     min_imports_to_bundle: int | None = Field(
         default=None,
         ge=2,
-        description="Suggest a package facade when one outside source module imports this many distinct paths within the package, counting a mixed facade/implementation import too (api/excess-package-import-paths, hint). Includes proposed exports and runtime cycle evidence; no automatic rewrite.",
+        description="Suggest a package facade when one outside source module imports this many distinct paths within the package, counting a mixed facade/implementation import too (api/excess-package-import-paths). Includes proposed exports and runtime cycle evidence; no automatic rewrite.",
     )
     min_importers_to_export: int | None = Field(
         default=None,
         ge=2,
-        description="Review a missing facade export when this many distinct outside modules import a public implementation name (api/missing-facade-export, hint). Counts runtime source imports by default; no automatic API changes.",
+        description="Review a missing facade export when this many distinct outside modules import a public implementation name (api/missing-facade-export). Counts runtime source imports by default; no automatic API changes.",
     )
     count_tests: bool = Field(
         default=False,
@@ -370,11 +370,11 @@ class PackageBoundary(PackageTarget):
 
     def declares_policy(self) -> bool:
         entry_points = bool(self.required) or self.public is not None
-        facade_hints = (
+        facade_checks = (
             self.min_imports_to_bundle is not None
             or self.min_importers_to_export is not None
         )
-        return entry_points or facade_hints or bool(self.public_symbols)
+        return entry_points or facade_checks or bool(self.public_symbols)
 
     @field_validator("required")
     @classmethod

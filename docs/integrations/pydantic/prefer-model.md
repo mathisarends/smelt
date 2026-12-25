@@ -4,7 +4,6 @@ A package that prefers validated models declares a TypedDict.
 
 - **Category:** pydantic
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Prefer Pydantic models for validated inputs and keep TypedDict for required mapping contracts
 - **Smell:** An input contract relies on unvalidated dictionary fields.

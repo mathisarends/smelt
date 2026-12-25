@@ -4,7 +4,6 @@ Mapping fields of one class share a key and are changed by the same methods.
 
 - **Category:** modeling
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Store values that share a key and change together as one record per key, not in parallel mappings
 - **Smell:** A later change updates one mapping and leaves a stale entry in the other.

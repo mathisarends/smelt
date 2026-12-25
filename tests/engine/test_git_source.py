@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.skipif(shutil.which("git") is None, reason="needs git")
 
 CONFIG = SmeltConfig.model_validate(
-    {"version": 3, "project": {"root_packages": ["app"]}}
+    {"version": 5, "project": {"root_packages": ["app"]}}
 )
 
 

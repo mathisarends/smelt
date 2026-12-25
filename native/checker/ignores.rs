@@ -233,7 +233,7 @@ impl<'a> Ignores<'a> {
         &self,
         request: &Request,
         scope: &CheckedScope<'_>,
-        unused: Option<(&CatalogRule, &str)>,
+        unused: Option<&CatalogRule>,
     ) -> Result<IgnoreUsage, String> {
         let mut usage = IgnoreUsage::default();
         for rule in &self.entries {
@@ -247,9 +247,7 @@ impl<'a> Ignores<'a> {
                 "ignored": hidden,
             }));
             let idle = rule.unused_patterns();
-            let Some((meta, severity)) =
-                unused.filter(|_| !idle.is_empty() && scope.ran_rules_of(rule))
-            else {
+            let Some(meta) = unused.filter(|_| !idle.is_empty() && scope.ran_rules_of(rule)) else {
                 continue;
             };
             if !scope.knows_files_of(rule)? {
@@ -271,7 +269,7 @@ impl<'a> Ignores<'a> {
                 });
                 usage
                     .unused
-                    .push(finding((meta, severity), source, message, expected, hint));
+                    .push(finding(meta, source, message, expected, hint));
                 continue;
             }
             for (kind, pattern) in idle {
@@ -285,13 +283,9 @@ impl<'a> Ignores<'a> {
                 });
                 let hint = "Remove this pattern and keep the rest of the entry, which is in use. \
                             A pattern that matches no file hides nothing.";
-                usage.unused.push(finding(
-                    (meta, severity),
-                    source.clone(),
-                    message,
-                    expected,
-                    hint,
-                ));
+                usage
+                    .unused
+                    .push(finding(meta, source.clone(), message, expected, hint));
             }
         }
         Ok(usage)
@@ -300,7 +294,7 @@ impl<'a> Ignores<'a> {
 
 /// A meta/unused-suppression finding about the configuration file `path`.
 fn finding(
-    (rule, severity): (&CatalogRule, &str),
+    rule: &CatalogRule,
     path: String,
     message: String,
     expected: Value,
@@ -310,7 +304,6 @@ fn finding(
         code: rule.code.clone(),
         rule: rule.name.clone(),
         category: rule.category.clone(),
-        severity: severity.to_owned(),
         message,
         path,
         line: None,

@@ -10,7 +10,6 @@ from pathlib import Path
 import smelt.rules
 from smelt.analysis.context import Index
 from smelt.config.models import SmeltConfig
-from smelt.diagnostics.violation import Severity
 from smelt.rules.base import Rule, RuleContract
 from smelt.rules.registry import build_rule_set
 
@@ -83,7 +82,6 @@ def test_lazy_selection_preserves_catalog_metadata() -> None:
         for attribute in (
             "name",
             "category",
-            "default_severity",
             "requires",
             "scope",
             "integration",
@@ -101,7 +99,7 @@ def test_a_check_imports_no_rule_implementation(tmp_path: Path) -> None:
     (tmp_path / "app").mkdir()
     (tmp_path / "app/__init__.py").write_text("def helper(): pass\n")
     (tmp_path / "smelt.yml").write_text(
-        "version: 3\nproject: {root_packages: [app]}\nrules: {visibility/prefer-private-symbol: warning}\n"
+        "version: 5\nproject: {root_packages: [app]}\nrules: {visibility/prefer-private-symbol: on}\n"
     )
     script = """
 import sys
@@ -135,9 +133,7 @@ def _catalog_problems(rule: RuleContract) -> list[str]:
         "finding must not use a retired qualifier": not finding.startswith(
             _RETIRED_QUALIFIERS
         ),
-        "default severity must be a Severity": isinstance(
-            rule.default_severity, Severity
-        ),
+        "activation must be explicit": isinstance(rule.enabled_by_default, bool),
         "requires must be a frozenset of Index": isinstance(rule.requires, frozenset)
         and all(isinstance(index, Index) for index in rule.requires),
         "RuleDoc needs summary, rationale, bad, good, fix and canonical": all(

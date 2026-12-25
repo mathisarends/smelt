@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.base import Rule, RuleDoc
 
 
@@ -7,7 +7,6 @@ class StatefulDataclass(Rule):
     name = "modeling/dataclass-field-mutation"
     code = name
     category = Category.MODELING
-    default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary="A dataclass mutates its own fields after construction.",
@@ -72,7 +71,7 @@ class StatefulDataclass(Rule):
             "dataclasses.replace. When the object genuinely accumulates state, "
             "make it a plain class whose scratch attributes are private, or "
             "move the accumulation into a separate builder. No automatic "
-            "rewrite is performed. Enable rules: {modeling/dataclass-field-mutation: hint}, "
+            "rewrite is performed. Enable rules: {modeling/dataclass-field-mutation: on}, "
             "or select modeling/dataclass-field-mutation. Package overrides and reasoned inline "
             "suppressions are supported."
         ),

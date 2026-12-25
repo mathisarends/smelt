@@ -4,7 +4,6 @@ A condition combines more terms than the configured limit.
 
 - **Category:** complexity
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Keep conditions within the term limit by naming separate decisions
 - **Smell:** One condition joins more terms than the configured maximum.

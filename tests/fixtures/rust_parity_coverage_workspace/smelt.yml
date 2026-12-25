@@ -1,5 +1,5 @@
 # Strict coverage across a uv workspace and its members.
-version: 3
+version: 5
 
 project:
   workspace: uv
@@ -8,10 +8,10 @@ project:
 architecture:
   layers:
     domain:
-      path: domain
+      root_path: domain
     application:
-      path: application
+      root_path: application
       may_depend_on: [domain]
 
 rules:
-  architecture/uncovered-source: error
+  architecture/uncovered-source: on

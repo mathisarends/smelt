@@ -4,7 +4,6 @@ A test or fixture sleeps for a fixed time.
 
 - **Category:** tests
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** warning
 - **Automatic fix:** none; repair by hand
 - **Guide:** Wait for an event, future or queue, or inject a clock; do not sleep
 - **Smell:** The sleep gives background work time to finish, or lets a real timeout expire.

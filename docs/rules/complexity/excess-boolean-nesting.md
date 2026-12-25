@@ -4,7 +4,6 @@ A condition switches between and/or operators too often on one path.
 
 - **Category:** complexity
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Limit switches between and/or operators along each path in a condition
 - **Smell:** One path through a condition alternates operators too often.

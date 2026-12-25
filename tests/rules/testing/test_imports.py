@@ -10,7 +10,7 @@ from tests.helpers import violations, write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-CONFIG = "version: 4\nproject: {root_packages: [app]}\n"
+CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
 RULE = "tests/forbidden-test-import"
 
 
@@ -50,7 +50,7 @@ def test_only_discovered_test_modules_are_targets(tmp_path: Path) -> None:
     write_project(
         tmp_path,
         {
-            "smelt.yml": CONFIG + f"rules: {{{RULE}: error}}\n",
+            "smelt.yml": CONFIG + f"rules: {{{RULE}: on}}\n",
             "app/test_images.py": "original = 1",
             "tests/conftest.py": "shared = 2",
             "tests/images.py": "from .test_models import Model",
@@ -72,7 +72,7 @@ def test_quality_exclusions_apply_to_the_importer(tmp_path: Path) -> None:
         tmp_path,
         {
             "smelt.yml": CONFIG
-            + f"rules: {{{RULE}: warning}}\n"
+            + f"rules: {{{RULE}: on}}\n"
             + "tests: {quality_exclude: ['tests/generated/**']}\n",
             "app/__init__.py": "",
             "tests/generated/images_test.py": "from ..test_models import Model",

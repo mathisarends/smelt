@@ -24,7 +24,7 @@ def test_the_schema_identifies_itself_by_the_main_branch_url() -> None:
 
 
 def test_a_modeline_moves_to_the_schema_of_the_installed_release() -> None:
-    policy = "# yaml-language-server: $schema={}\nversion: 3\n"
+    policy = "# yaml-language-server: $schema={}\nversion: 5\n"
     outdated = policy.format(schema_url("0.23.0"))
     assert update_schema_url(outdated, "0.25.0") == policy.format(schema_url("0.25.0"))
 
@@ -33,5 +33,5 @@ def test_a_modeline_moves_to_the_schema_of_the_installed_release() -> None:
     "location", [SCHEMA_ID, ".smelt.schema.json", "https://example.com/v0.23.0.json"]
 )
 def test_other_schema_locations_stay_as_written(location: str) -> None:
-    policy = f"# yaml-language-server: $schema={location}\nversion: 3\n"
+    policy = f"# yaml-language-server: $schema={location}\nversion: 5\n"
     assert update_schema_url(policy, "0.25.0") == policy

@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.base import Rule, RuleDoc
 
 
@@ -7,7 +7,6 @@ class RedundantPrivateDelegate(Rule):
     name = "visibility/redundant-private-delegate"
     code = name
     category = Category.VISIBILITY
-    default_severity = Severity.HINT
     requires = frozenset({Index.FILES, Index.SYNTAX})
     doc = RuleDoc(
         summary="A method only forwards its parameters to a private method used nowhere else.",

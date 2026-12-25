@@ -61,7 +61,7 @@ fn validate_section(entries: &[(&str, &Yaml)]) -> Option<Value> {
         .map(|(name, value)| (key(name), (*value).clone()))
         .collect();
     let document = Yaml::Map(vec![
-        (key("version"), Yaml::Int(3)),
+        (key("version"), Yaml::Int(5)),
         (key("project"), Yaml::Map(Vec::new())),
         (key("architecture"), Yaml::Map(section)),
     ]);
@@ -123,7 +123,7 @@ fn has_layout(architecture: &Value) -> bool {
         .any(|key| !NON_LAYOUT.contains(&key.as_str()))
 }
 
-/// Errors and warnings; each architecture is checked against its own packages.
+/// Errors and diagnostics; each architecture is checked against its own packages.
 pub fn validate_semantics(config: &Value) -> (Vec<Issue>, Vec<Issue>) {
     let scopes = architecture_scopes(config);
     let root_packages = string_list(config["project"].get("root_packages"));
@@ -143,7 +143,7 @@ pub fn validate_semantics(config: &Value) -> (Vec<Issue>, Vec<Issue>) {
     }
     root.run();
     root.contracts(config, &root_packages);
-    let (mut errors, mut warnings) = (root.errors, root.warnings);
+    let (mut errors, mut diagnostics) = (root.errors, root.diagnostics);
     if scopes
         .first()
         .is_some_and(|scope| scope.packages.is_empty())
@@ -177,9 +177,9 @@ pub fn validate_semantics(config: &Value) -> (Vec<Issue>, Vec<Issue>) {
         );
         member.run();
         errors.append(&mut member.errors);
-        warnings.append(&mut member.warnings);
+        diagnostics.append(&mut member.diagnostics);
     }
-    (errors, warnings)
+    (errors, diagnostics)
 }
 
 fn is_nonempty(value: &Value) -> bool {
@@ -205,7 +205,7 @@ struct Checker<'a> {
     location: String,
     member_owners: BTreeMap<String, String>,
     errors: Vec<Issue>,
-    warnings: Vec<Issue>,
+    diagnostics: Vec<Issue>,
 }
 
 impl<'a> Checker<'a> {
@@ -216,7 +216,7 @@ impl<'a> Checker<'a> {
             location,
             member_owners: BTreeMap::new(),
             errors: Vec::new(),
-            warnings: Vec::new(),
+            diagnostics: Vec::new(),
         }
     }
 
@@ -300,7 +300,7 @@ impl<'a> Checker<'a> {
             seen.entry(path.to_owned()).or_insert_with(|| name.clone());
         }
         if let Some(cycle) = find_layer_cycle(&architecture["layers"]) {
-            self.warnings.push(Issue::new(
+            self.diagnostics.push(Issue::new(
                 format!("{}.layers", self.location),
                 format!("cyclic may_depend_on: {}", cycle.join(" -> ")),
             ));
@@ -409,7 +409,7 @@ impl<'a> Checker<'a> {
             let existing = &by_prefix[slot];
             let path = format!("{location}.{}", existing.key);
             if existing.layer == binding.layer {
-                self.warnings.push(Issue::new(
+                self.diagnostics.push(Issue::new(
                     path,
                     format!(
                         "\"{}\" is also declared at {location}.{}",
@@ -440,7 +440,7 @@ impl<'a> Checker<'a> {
             if let Some(parent) = parent
                 && parent.layer == binding.layer
             {
-                self.warnings.push(Issue::new(
+                self.diagnostics.push(Issue::new(
                     format!("{location}.{}", binding.key),
                     format!(
                         "redundant layer assignment: \"{}\" inherits \"{}\" from \"{}\" ({location}.{})",

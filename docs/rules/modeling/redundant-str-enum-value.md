@@ -4,7 +4,6 @@ Review .value on a known StrEnum member for direct use of the member.
 
 - **Category:** modeling
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Use a StrEnum member directly instead of its .value
 

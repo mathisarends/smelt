@@ -52,7 +52,7 @@ jobs:
       - run: uv run --frozen prek run --all-files --show-diff-on-failure
       - name: Check the repository against its own policy
         if: ${{ !cancelled() }}
-        run: uv run --frozen smelt check --strict-coverage --fail-on warning --format github
+        run: uv run --frozen smelt check --strict-coverage --format github
 
   # The oldest and newest Python on Linux plus one Windows run. In the recorded
   # history no failure was specific to macOS or to a Python version in between.

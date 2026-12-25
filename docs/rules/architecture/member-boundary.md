@@ -4,7 +4,6 @@ A workspace member imports a member outside its may_depend_on allowlist.
 
 - **Category:** architecture
 - **Activation:** policy — Enabled when architecture.members declares workspace member boundaries.
-- **Severity when active:** error
 - **Automatic fix:** none; repair by hand
 - **Guide:** Import other workspace members only as architecture.members allows
 

@@ -4,7 +4,6 @@ A dictionary unpacks a conditional expression with **.
 
 - **Category:** idioms
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** warning
 - **Automatic fix:** none; repair by hand
 - **Guide:** Build optional dictionary fields explicitly or use a model serializer
 - **Smell:** Readers have to reconstruct which fields exist from conditional ** expansions.

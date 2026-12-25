@@ -5,7 +5,6 @@ from typing import TYPE_CHECKING
 import pytest
 
 from smelt.diagnostics.debt import Debt
-from smelt.diagnostics.violation import Severity
 from smelt.engine.check import CheckOptions
 from smelt.engine.snippets import snippet_reader
 from tests.helpers import check, violations, write_project
@@ -13,7 +12,7 @@ from tests.helpers import check, violations, write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
+CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
 OPTIONS = CheckOptions(select=("typing/duplicate-literal-type",))
 SOURCE = """from typing import Literal
 def first(button: Literal["left", "right"]): pass
@@ -54,7 +53,6 @@ def message(count: Literal[1, 2], button: Literal["left", "right"]) -> str:
     }
     assert [(v.line, v.column) for v in found] == [(3, 29), (4, 30)]
     for finding in found:
-        assert finding.severity is Severity.HINT
         assert finding.expected is not None
         assert finding.expected["count"] == 2
         assert finding.expected["automatic_rewrite"] is False
@@ -138,7 +136,7 @@ def test_does_not_group_separate_roots_or_test_files(tmp_path: Path) -> None:
     root = _project(
         tmp_path,
         "from typing import Literal\nx: Literal[1, 2]\n",
-        "version: 3\nproject: {root_packages: [app, other]}\n",
+        "version: 5\nproject: {root_packages: [app, other]}\n",
     )
     write_project(
         root,
@@ -151,16 +149,16 @@ def test_does_not_group_separate_roots_or_test_files(tmp_path: Path) -> None:
     assert not violations(root, OPTIONS)
 
 
-def test_opt_in_severity_package_overrides_and_suppressions(tmp_path: Path) -> None:
+def test_opt_in_package_overrides_and_suppressions(tmp_path: Path) -> None:
     root = _project(tmp_path)
     assert not violations(root)
     assert (
         len(violations(root, CheckOptions(select=("typing/duplicate-literal-type",))))
         == 1
     )
-    config = CONFIG + "rules: {typing/duplicate-literal-type: warning}\n"
+    config = CONFIG + "rules: {typing/duplicate-literal-type: on}\n"
     (root / "smelt.yml").write_text(config, encoding="utf-8")
-    assert violations(root)[0].severity is Severity.WARNING
+    assert len(violations(root)) == 1
     (root / "smelt.yml").write_text(
         config + "overrides:\n"
         "    local: {match: app, rules: {typing/duplicate-literal-type: off}}\n",
@@ -255,7 +253,6 @@ def test_reports_a_literal_that_repeats_the_values_of_a_string_enum(
     [finding] = violations(root, ENUM_OPTIONS)
 
     assert finding.code == "typing/literal-duplicates-enum"
-    assert finding.severity is Severity.HINT
     assert finding.path == "app/orders.py"
     assert (finding.line, finding.column) == (3, 13)
     assert finding.message == (
@@ -361,7 +358,7 @@ def test_ignores_enums_of_another_root_package_and_test_files(tmp_path: Path) ->
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app, other]}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app, other]}\n",
             "app/__init__.py": "",
             "app/sides.py": SIDES,
             "other/__init__.py": "",
@@ -376,9 +373,9 @@ def test_enum_literal_review_is_opt_in_and_suppressible(tmp_path: Path) -> None:
     orders = 'from typing import Literal\nside: Literal["buy", "sell"]\n'
     root = _trading(tmp_path, orders)
     assert not violations(root)
-    config = CONFIG + "rules: {typing/literal-duplicates-enum: warning}\n"
+    config = CONFIG + "rules: {typing/literal-duplicates-enum: on}\n"
     (root / "smelt.yml").write_text(config, encoding="utf-8")
-    assert [item.severity for item in violations(root)] == [Severity.WARNING]
+    assert len(violations(root)) == 1
     (root / "app/orders.py").write_text(
         "from typing import Literal\n"
         'side: Literal["buy", "sell"]  # smelt: ignore[typing/literal-duplicates-enum] -- Wire contract of the venue.\n',

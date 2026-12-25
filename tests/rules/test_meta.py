@@ -11,10 +11,10 @@ from tests.helpers import check, violations, write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-CONFIG = "version: 3\nproject: {root_packages: [app], test_roots: [tests]}\n"
+CONFIG = "version: 5\nproject: {root_packages: [app], test_roots: [tests]}\n"
 TOOL_REASON = CheckOptions(select=("meta/missing-tool-suppression-reason",))
 SUPPORT_CONFIG = (
-    "version: 3\nproject: {root_packages: [app], test_roots: [tests]}\n"
+    "version: 5\nproject: {root_packages: [app], test_roots: [tests]}\n"
     "architecture:\n  packages:\n    orders: {match: app.orders, public: [api]}\n"
 )
 
@@ -149,8 +149,7 @@ def test_opt_in_excluded_paths_and_unchanged_smelt_reason_rule(
     write_project(
         tmp_path,
         {
-            "smelt.yml": CONFIG
-            + "rules: {meta/missing-tool-suppression-reason: warning}\n",
+            "smelt.yml": CONFIG + "rules: {meta/missing-tool-suppression-reason: on}\n",
         },
     )
     assert [v.code for v in violations(tmp_path)] == [
@@ -159,10 +158,10 @@ def test_opt_in_excluded_paths_and_unchanged_smelt_reason_rule(
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject:\n  root_packages: [app]\n"
+            "smelt.yml": "version: 5\nproject:\n  root_packages: [app]\n"
             "  test_roots: [tests]\n  exclude:\n"
             "    - {path: app/api.py, reason: Generated client.}\n"
-            "rules: {meta/missing-tool-suppression-reason: warning}\n",
+            "rules: {meta/missing-tool-suppression-reason: on}\n",
         },
     )
     assert violations(tmp_path) == []
@@ -258,7 +257,7 @@ def test_fix_renames_a_rule_that_moved_to_its_library_family(tmp_path: Path) -> 
     write_project(
         tmp_path,
         {
-            "smelt.yml": CONFIG + "rules: {pydantic/prefer-secret-type: error}\n",
+            "smelt.yml": CONFIG + "rules: {pydantic/prefer-secret-type: on}\n",
             "app/__init__.py": "",
             "app/api.py": source.format("frameworks/prefer-secret-type"),
         },

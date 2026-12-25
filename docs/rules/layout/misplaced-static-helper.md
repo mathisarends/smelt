@@ -4,7 +4,6 @@ An internal static helper can be reviewed for extraction to a private module fun
 
 - **Category:** layout
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Write internal static helpers as private module functions, not @staticmethod
 

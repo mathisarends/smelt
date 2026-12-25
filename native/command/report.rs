@@ -1,13 +1,13 @@
 //! The check report and its machine formats, as
 //! `smelt.diagnostics.render.machine` writes them.
-use super::finding::{Finding, Severity};
+use super::finding::Finding;
 use super::policy::Rule;
 use super::pyjson::{indented, sorted_compact};
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeSet, HashMap};
 use std::fmt::Write;
 
-const JSON_SCHEMA_VERSION: u64 = 3;
+const JSON_SCHEMA_VERSION: u64 = 4;
 const SARIF_SCHEMA: &str = "https://json.schemastore.org/sarif-2.1.0.json";
 const TOOL_URI: &str = "https://github.com/mathisarends/smelt";
 /// The coverage keys `--format json` keeps without `--show-coverage`.
@@ -24,17 +24,11 @@ const COVERAGE_SUMMARY: [&str; 8] = [
 const CYCLE: &str = "architecture/import-cycle";
 const TEST_LOCATION: &str = "tests/misplaced-test";
 
-/// A configuration warning the report lists before the findings.
+/// A configuration finding listed before code violations.
 pub struct Diagnostic {
     pub path: String,
     pub key: String,
     pub message: String,
-}
-
-impl Diagnostic {
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
 }
 
 pub struct Report<'a> {
@@ -43,7 +37,6 @@ pub struct Report<'a> {
     pub categories: Vec<&'a str>,
     pub rules: Vec<&'a Rule>,
     pub skipped: Option<(&'a str, &'static str)>,
-    pub fail_on: Severity,
     pub suppressed: u64,
     /// The findings YAML `ignore` entries hid.
     pub ignored: u64,
@@ -58,16 +51,8 @@ pub struct Report<'a> {
 }
 
 impl Report<'_> {
-    pub fn count(&self, severity: Severity) -> usize {
-        self.violations
-            .iter()
-            .filter(|violation| violation.severity == severity)
-            .count()
-            + self
-                .diagnostics
-                .iter()
-                .filter(|diagnostic| diagnostic.severity() == severity)
-                .count()
+    pub fn finding_count(&self) -> usize {
+        self.violations.len() + self.diagnostics.len()
     }
 
     /// The report's mode: what the check compared with, else `full`.
@@ -89,13 +74,7 @@ impl Report<'_> {
     }
 
     pub fn failed(&self) -> bool {
-        self.violations
-            .iter()
-            .any(|violation| violation.severity.at_least(self.fail_on))
-            || self
-                .diagnostics
-                .iter()
-                .any(|diagnostic| diagnostic.severity().at_least(self.fail_on))
+        self.finding_count() != 0
     }
 
     fn status(&self) -> &'static str {
@@ -104,9 +83,7 @@ impl Report<'_> {
 
     fn summary_json(&self) -> Value {
         json!({
-            "errors": self.count(Severity::Error),
-            "warnings": self.count(Severity::Warning),
-            "hints": self.count(Severity::Hint),
+            "findings": self.finding_count(),
             "modules": self.modules,
             "suppressed": self.suppressed,
             "ignored": self.ignored,
@@ -124,7 +101,6 @@ fn diagnostic_json(diagnostic: &Diagnostic) -> Value {
         "path": diagnostic.path,
         "key": diagnostic.key,
         "message": diagnostic.message,
-        "severity": diagnostic.severity().value(),
     })
 }
 
@@ -189,14 +165,6 @@ pub fn render_json(report: &Report, show_coverage: bool) -> String {
     indented(&Value::Object(document)) + "\n"
 }
 
-fn sarif_level(severity: Severity) -> &'static str {
-    match severity {
-        Severity::Error => "error",
-        Severity::Warning => "warning",
-        Severity::Hint => "note",
-    }
-}
-
 /// `posixpath.join(prefix, path)`.
 fn joined(prefix: &str, path: &str) -> String {
     if prefix.is_empty() || path.starts_with('/') {
@@ -231,7 +199,6 @@ pub fn render_sarif(report: &Report, version: &str) -> String {
                 "name": rule.name,
                 "shortDescription": {"text": rule.summary},
                 "helpUri": super::finding::docs_url(&rule.code),
-                "defaultConfiguration": {"level": sarif_level(rule.default_severity())},
                 "properties": {"category": rule.category},
             })
         })
@@ -253,7 +220,7 @@ pub fn render_sarif(report: &Report, version: &str) -> String {
         .iter()
         .map(|diagnostic| {
             json!({
-                "level": sarif_level(diagnostic.severity()),
+                "level": "error",
                 "message": {"text": format!("{}: {}", diagnostic.key, diagnostic.message)},
                 "locations": [{
                     "physicalLocation": {
@@ -313,7 +280,7 @@ fn sarif_result(violation: &Finding, index: &HashMap<&str, usize>, prefix: &str)
     }
     let mut result = Map::new();
     result.insert("ruleId".into(), json!(violation.code));
-    result.insert("level".into(), json!(sarif_level(violation.severity)));
+    result.insert("level".into(), json!("error"));
     result.insert("message".into(), json!({"text": text}));
     if let Some(position) = index.get(violation.code.as_str()) {
         result.insert("ruleIndex".into(), json!(position));
@@ -348,14 +315,6 @@ fn sarif_result(violation: &Finding, index: &HashMap<&str, usize>, prefix: &str)
     Value::Object(result)
 }
 
-fn github_level(severity: Severity) -> &'static str {
-    match severity {
-        Severity::Error => "error",
-        Severity::Warning => "warning",
-        Severity::Hint => "notice",
-    }
-}
-
 fn escape_data(value: &str) -> String {
     value
         .replace('%', "%25")
@@ -376,8 +335,7 @@ pub fn render_github(report: &Report) -> String {
         .collect();
     lines.extend(report.diagnostics.iter().map(|diagnostic| {
         format!(
-            "::{} file={},title=Smelt configuration::{}",
-            github_level(diagnostic.severity()),
+            "::error file={},title=Smelt configuration::{}",
             escape_property(&joined(prefix, &diagnostic.path)),
             escape_data(&format!("{}: {}", diagnostic.key, diagnostic.message)),
         )
@@ -386,10 +344,8 @@ pub fn render_github(report: &Report) -> String {
         lines.push("Usage limits: excluded files, unselected packages and external/dynamic consumers were not assessed; review them before renaming.".to_owned());
     }
     lines.push(format!(
-        "smelt: {} errors, {} warnings, {} hints, {} modules",
-        report.count(Severity::Error),
-        report.count(Severity::Warning),
-        report.count(Severity::Hint),
+        "smelt: {} findings, {} modules",
+        report.finding_count(),
         report.modules,
     ));
     lines.join("\n") + "\n"
@@ -417,8 +373,7 @@ fn github_line(violation: &Finding, prefix: &str) -> String {
         message.push_str(hint);
     }
     format!(
-        "::{} {}::{}",
-        github_level(violation.severity),
+        "::error {}::{}",
         properties.join(","),
         escape_data(&message)
     )
@@ -605,7 +560,6 @@ fn shared_helper_key(violation: &Finding) -> Option<String> {
         field("operation"),
         field("kind"),
         field("provenance"),
-        violation.severity.value(),
         violation.hint,
     ])))
 }

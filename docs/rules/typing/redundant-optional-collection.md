@@ -4,7 +4,6 @@ A parameter accepts None only to replace it with an empty collection.
 
 - **Category:** typing
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Use an empty collection default only when the signature and callers permit it
 - **Smell:** None and an empty collection mean the same, and the function converts one into the other.
@@ -34,7 +33,7 @@ def render(rows: list[Row], columns: Sequence[str] = ()) -> str:
 
 ## How to fix
 
-Check the public signature and any Protocol first. Keep None if the contract requires it. Where a Protocol defines the signature, name it as a base only if that preserves the class layout and behavior. Before removing None, trace callers, including subclass constructors, and fields that forward None. Update them together. Omit the argument or use the same empty default throughout. If None means something to a caller, handle it there before forwarding the value. Use Sequence[T] = (), Mapping[K, V] = {} or collections.abc.Set[T] = frozenset(). Ruff B006 accepts {} for Mapping, but Pylint W0102 flags the mutable default. Use Mapping[K, V] = MappingProxyType({}) from types for a read-only default in that case. Remove the conversion of None. Copy a value before storing or returning it as mutable: list(columns) or dict(headers). Enable rules: {typing/redundant-optional-collection: hint}, or select typing/redundant-optional-collection.
+Check the public signature and any Protocol first. Keep None if the contract requires it. Where a Protocol defines the signature, name it as a base only if that preserves the class layout and behavior. Before removing None, trace callers, including subclass constructors, and fields that forward None. Update them together. Omit the argument or use the same empty default throughout. If None means something to a caller, handle it there before forwarding the value. Use Sequence[T] = (), Mapping[K, V] = {} or collections.abc.Set[T] = frozenset(). Ruff B006 accepts {} for Mapping, but Pylint W0102 flags the mutable default. Use Mapping[K, V] = MappingProxyType({}) from types for a read-only default in that case. Remove the conversion of None. Copy a value before storing or returning it as mutable: list(columns) or dict(headers). Enable rules: {typing/redundant-optional-collection: on}, or select typing/redundant-optional-collection.
 
 ## Config
 

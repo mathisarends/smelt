@@ -4,7 +4,6 @@ An expression builds a dictionary of three or more entries and immediately reads
 
 - **Category:** idioms
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Name embedded lookup tables or extract a function that preserves evaluation order
 - **Smell:** A larger expression hides a translation table.

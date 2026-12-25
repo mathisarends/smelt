@@ -2,7 +2,7 @@ from smelt.analysis.context import Index
 from smelt.diagnostics.fixes import (
     FixAvailability,
 )
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.activation import POLICIES
 from smelt.rules.base import Rule, RuleDoc
 
@@ -12,7 +12,6 @@ class ReexportConvention(Rule):
     name = "api/reexport-convention"
     code = name
     category = Category.API
-    default_severity = Severity.WARNING
     requires = frozenset({Index.SYNTAX})
     fix_availability = FixAvailability.SOMETIMES
     doc = RuleDoc(

@@ -4,7 +4,6 @@ Branches compare an input with strings also spelled elsewhere in the package.
 
 - **Category:** modeling
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Consider a shared StrEnum when dispatch repeats project-owned strings used elsewhere
 - **Smell:** A misspelled protocol value falls through to the fallback branch without an error.

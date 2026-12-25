@@ -36,71 +36,62 @@ def test_strict_coverage_keeps_an_existing_guard_setting() -> None:
 
 
 def test_enable_rules_adds_missing_entries_and_keeps_comments() -> None:
-    text = "version: 1  # policy\nrules:\n  architecture/forbidden-layer-dependency: hint\n"
+    text = (
+        "version: 5  # policy\nrules:\n  architecture/forbidden-layer-dependency: off\n"
+    )
 
     migrated = enable_rules(
         text,
         [
+            RuleEnablement(("rules",), "architecture/forbidden-layer-dependency"),
             RuleEnablement(
-                ("rules",), "architecture/forbidden-layer-dependency", "error"
-            ),
-            RuleEnablement(
-                ("style", "overrides", "api", "rules"),
+                ("overrides", "api", "rules"),
                 "complexity/excess-positional-parameters",
-                "warning",
             ),
         ],
     )
 
     assert "# policy" in migrated.text
     data = yaml.safe_load(migrated.text)
-    assert data["rules"] == {"architecture/forbidden-layer-dependency": "hint"}
-    assert data["style"]["overrides"]["api"]["rules"] == {
-        "complexity/excess-positional-parameters": "warning"
+    assert data["rules"] == {"architecture/forbidden-layer-dependency": False}
+    assert data["overrides"]["api"]["rules"] == {
+        "complexity/excess-positional-parameters": True
     }
     assert migrated.notes == (
-        "Enabled complexity/excess-positional-parameters in style.overrides.api.rules; its policy enabled it implicitly before.",
+        "Enabled complexity/excess-positional-parameters in overrides.api.rules; its policy enabled it implicitly before.",
     )
 
 
 def test_enable_rules_without_entries_keeps_the_text() -> None:
-    text = "version: 1\n"
+    text = "version: 5\n"
 
     assert enable_rules(text, []).text == text
 
 
 def test_enable_rules_appends_before_the_blank_line_closing_the_map() -> None:
-    text = "rules:\n  architecture/import-cycle: error\n\nproject: {}\n"
+    text = "rules:\n  architecture/import-cycle: on\n\nproject: {}\n"
 
     migrated = enable_rules(
         text,
-        [
-            RuleEnablement(
-                ("rules",), "architecture/forbidden-layer-dependency", "error"
-            )
-        ],
+        [RuleEnablement(("rules",), "architecture/forbidden-layer-dependency")],
     )
 
     assert (
         migrated.text
-        == "rules:\n  architecture/import-cycle: error\n  architecture/forbidden-layer-dependency: error\n\nproject: {}\n"
+        == "rules:\n  architecture/import-cycle: on\n  architecture/forbidden-layer-dependency: on\n\nproject: {}\n"
     )
 
 
 def test_enable_rules_keeps_the_inline_comment_of_the_last_entry() -> None:
-    text = "rules:\n  architecture/import-cycle: error  # keep\n\nproject: {}\n"
+    text = "rules:\n  architecture/import-cycle: on  # keep\n\nproject: {}\n"
 
     migrated = enable_rules(
         text,
-        [
-            RuleEnablement(
-                ("rules",), "architecture/forbidden-layer-dependency", "error"
-            )
-        ],
+        [RuleEnablement(("rules",), "architecture/forbidden-layer-dependency")],
     )
 
     assert migrated.text == (
-        "rules:\n  architecture/import-cycle: error  # keep\n  architecture/forbidden-layer-dependency: error\n\nproject: {}\n"
+        "rules:\n  architecture/import-cycle: on  # keep\n  architecture/forbidden-layer-dependency: on\n\nproject: {}\n"
     )
 
 

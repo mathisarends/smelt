@@ -4,7 +4,6 @@ A test or conftest.py imports another test module.
 
 - **Category:** tests
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** error
 - **Automatic fix:** none; repair by hand
 - **Guide:** Share fixtures through conftest.py and import helpers from test support modules
 

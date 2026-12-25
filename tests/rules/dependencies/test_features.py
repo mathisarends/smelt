@@ -19,7 +19,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 CONFIG = """
-version: 3
+version: 5
 project:
   root_packages: [gw]
 architecture:
@@ -27,8 +27,8 @@ architecture:
     root: gw.features
   shared: [gw.shared]
   layers:
-    domain: {path: domain}
-    application: {path: application, may_depend_on: [domain]}
+    domain: {feature_path: domain}
+    application: {feature_path: application, may_depend_on: [domain]}
   cross_feature:
     allow: ["application -> application"]
 """
@@ -410,17 +410,17 @@ class TestSharedImportsFeature:
 
 
 CENTRAL_CONFIG = """
-version: 3
+version: 5
 project:
   root_packages: [gw]
 architecture:
   features:
     root: gw.features
   layers:
-    domain: {path: domain}
-    application: {path: application, may_depend_on: [domain]}
+    domain: {feature_path: domain}
+    application: {feature_path: application, may_depend_on: [domain]}
     infrastructure:
-      path: infrastructure
+      feature_path: infrastructure
       may_depend_on: [domain, application]
       modules: [gw.platform]
 """
@@ -536,7 +536,7 @@ def test_usage_groups_names_and_locations_and_distinguishes_overlap(
     root = _project(
         tmp_path,
         {
-            "smelt.yml": "extends: shared.yml\nrules: {meta/unused-allowance: hint}\n",
+            "smelt.yml": "extends: shared.yml\nrules: {meta/unused-allowance: on}\n",
             "shared.yml": config,
             "gw/features/billing/application/api.py": "class One: pass\nclass Two: pass\n",
             "gw/features/voice/application/calls.py": "from gw.features.billing.application.api import One, Two as Other\nimport gw.features.billing.application.api\n",
@@ -544,10 +544,9 @@ def test_usage_groups_names_and_locations_and_distinguishes_overlap(
     )
     report = check(root).report
     [unused] = report.violations
-    assert (unused.code, unused.path, unused.severity.value, unused.fix) == (
+    assert (unused.code, unused.path, unused.fix) == (
         "meta/unused-allowance",
         "shared.yml",
-        "hint",
         None,
     )
     broad, narrow, reserved = coverage_of(report)["allowance_usage"]
@@ -662,7 +661,7 @@ def test_omitted_member_prevents_unused_allowance_advice(tmp_path: Path) -> None
 
 
 _PLUGINS = """
-version: 3
+version: 5
 project: {root_packages: [app]}
 architecture:
   features: {root: app.plugins, include_modules: INCLUDE}

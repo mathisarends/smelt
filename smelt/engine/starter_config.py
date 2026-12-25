@@ -38,7 +38,7 @@ def render_config(
         modeline(schema),
         "# Python guardrails for smelt. Reference: `smelt config schema`,",
         "# rule details: `smelt explain <rule>`.",
-        "version: 4",
+        "version: 5",
     ]
     out.extend(
         [
@@ -104,13 +104,13 @@ def maintainability_rules() -> list[str]:
         for rule in catalog:
             if rule.category is not family or rule.integration is not None:
                 continue
-            severity = rule.default_severity
             if rule.name in _STARTER_RULES:
-                family_lines.append(f"  {rule.name}: {severity.value}")
-            elif getattr(rule, "activation", None) is None and not getattr(
-                rule, "enabled_by_default", False
+                family_lines.append(f"  {rule.name}: on")
+            elif (
+                getattr(rule, "activation", None) is None
+                and not rule.enabled_by_default
             ):
-                family_lines.append(f"  # {rule.name}: {severity.value}")
+                family_lines.append(f"  # {rule.name}: on")
         if family_lines:
             lines.extend([f"  # {family.value}", *family_lines])
     return lines
@@ -118,10 +118,10 @@ def maintainability_rules() -> list[str]:
 
 def _rules_block() -> list[str]:
     return [
-        "# Declared policies already run. Add checks or change severities here.",
+        "# Declared policies already run. Turn individual checks on or off here.",
         "# rules:",
-        "#   architecture/import-cycle: error",
-        "#   architecture/unclassified-module: warning",
+        "#   architecture/import-cycle: on",
+        "#   architecture/unclassified-module: on",
     ]
 
 

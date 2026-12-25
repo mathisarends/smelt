@@ -4,7 +4,6 @@ A layer imports a forbidden internal or third-party dependency.
 
 - **Category:** architecture
 - **Activation:** policy — Enabled when architecture.layers defines layer dependencies.
-- **Severity when active:** error
 - **Automatic fix:** none; repair by hand
 - **Guide:** Import only from layers this layer may depend on; reach other layers through a port wired in the composition root
 

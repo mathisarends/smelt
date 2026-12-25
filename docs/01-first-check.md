@@ -19,7 +19,7 @@ smelt init --schema-file
 editor schema. The relevant part of `smelt.yml` looks like this.
 
 ```yaml
-version: 4
+version: 5
 
 project:
   source_roots: [src]
@@ -46,12 +46,11 @@ tests:
   layout: mirror
 
 rules:
-  idioms/fallback-on-falsy-value: warning
+  idioms/fallback-on-falsy-value: on
 ```
 
-The value is `error`, `warning`, `hint`, `on` (catalog severity) or `off`. Find
-more with `smelt rules --unconfigured`, or try a family for one run with
-`smelt check --select typing`.
+Set a rule to `on` to enforce it or `off` to disable it. List available rules
+with `smelt rules --unconfigured`. Try a family with `smelt check --select typing`.
 
 ## Read the findings
 
@@ -60,23 +59,22 @@ smelt check --format text
 ```
 
 ```text
-src/shop/application/checkout.py:2:42  architecture/forbidden-layer-dependency  [error]
+src/shop/application/checkout.py:2:42  architecture/forbidden-layer-dependency
   application must not depend on infrastructure
   Allowed: application → domain
 
-src/shop/application/checkout.py:10:12  idioms/fallback-on-falsy-value  [warning]
+src/shop/application/checkout.py:10:12  idioms/fallback-on-falsy-value
   optional parameter 'limit' uses truthiness for its default
     return limit or 100
 
-tests/test_checkout.py  tests/misplaced-test  [error]
+tests/test_checkout.py  tests/misplaced-test
   Expected: tests/application/test_checkout.py
 
-✗ 2 errors · 1 warning · 0 hints · 7 modules
+✗ 3 findings · 7 modules
 ```
 
-`smelt check` shows the location, rule, severity, message and repair hint.
-The `--format text` option adds the evidence shown above. Checks fail on errors
-by default. Add `--fail-on warning` to fail on warnings too.
+Every finding fails `smelt check`. The report names the rule, the location
+and a repair. Use `--format text` to see the evidence above.
 `smelt explain idioms/fallback-on-falsy-value --verbose` shows the reasoning and examples.
 
 ## Act on a finding

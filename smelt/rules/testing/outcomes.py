@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.base import Rule, RuleDoc
 
 
@@ -8,7 +8,6 @@ class TestWithoutOutcomeCheck(Rule):
     name = "tests/missing-outcome-check"
     code = name
     category = Category.TESTS
-    default_severity = Severity.WARNING
     requires = frozenset({Index.TESTS})
     doc = RuleDoc(
         before_edit=True,
@@ -34,7 +33,6 @@ class TestOnlyChecksPossiblyEmptyData(Rule):
     name = "tests/vacuous-assertion"
     code = name
     category = Category.TESTS
-    default_severity = Severity.WARNING
     requires = frozenset({Index.TESTS})
     doc = RuleDoc(
         summary="Every recognized outcome can be skipped or pass trivially on empty input.",
@@ -68,7 +66,6 @@ class OpaqueAssertion(Rule):
     name = "tests/opaque-assertion"
     code = name
     category = Category.TESTS
-    default_severity = Severity.HINT
     requires = frozenset({Index.TESTS})
     doc = RuleDoc(
         summary="A membership assertion hides the compared values inside any().",
@@ -106,7 +103,6 @@ class EchoedExpectation(Rule):
     name = "tests/echoed-expectation"
     code = name
     category = Category.TESTS
-    default_severity = Severity.WARNING
     requires = frozenset({Index.TESTS})
     doc = RuleDoc(
         summary="Every outcome check in a test compares a result with a value the test configured itself.",

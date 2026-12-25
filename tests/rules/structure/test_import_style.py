@@ -4,15 +4,14 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from smelt.config import ConfigError
 from smelt.engine.check import CheckOptions
-from tests.helpers import check, violations, write_project
+from tests.helpers import violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
 
 CONFIG = """
-version: 3
+version: 5
 project: {root_packages: [app, library]}
 overrides:
   local:
@@ -135,15 +134,14 @@ def test_nested_package_can_override_import_style(tmp_path: Path) -> None:
     assert [v.path for v in violations(tmp_path, OPTIONS)] == ["app/other.py"]
 
 
-def test_conflicting_policies_for_same_package_fail_explicitly(tmp_path: Path) -> None:
+def test_later_import_policy_wins_for_same_package(tmp_path: Path) -> None:
     config = (
         CONFIG
         + "  conflict:\n    match: app\n    style:\n      imports: {style: absolute}\n  "
     )
-    _project(tmp_path, "", config=config)
+    _project(tmp_path, "from .models import Record", config=config)
 
-    with pytest.raises(ConfigError, match="conflicting import styles for app"):
-        check(tmp_path, OPTIONS)
+    assert [item.line for item in violations(tmp_path, OPTIONS)] == [1]
 
 
 def test_initializer_uses_its_own_package_as_relative_base(tmp_path: Path) -> None:
@@ -172,7 +170,7 @@ def test_omitted_policy_preserves_all_styles(tmp_path: Path) -> None:
     _project(
         tmp_path,
         "from ..domain import Entity\nfrom app.pkg import models",
-        config="version: 3\nproject: {root_packages: [app, library]}\n",
+        config="version: 5\nproject: {root_packages: [app, library]}\n",
     )
 
     assert violations(tmp_path, OPTIONS) == []
@@ -209,7 +207,7 @@ def test_test_imports_enforce_the_dot_limit_without_guessing_a_package(
         "from .data import X\nfrom .. import data\nfrom ...a import Y\n"
         "from app.pkg.models import Record\nfrom checks.sub.data import Z\n",
         config=(
-            "version: 4\nproject: {root_packages: [app], test_roots: [checks]}\n"
+            "version: 5\nproject: {root_packages: [app], test_roots: [checks]}\n"
             f"style:\n  imports: {style}\n"
         ),
         path=path,
@@ -227,7 +225,7 @@ def test_test_imports_follow_type_checking_and_exclusions(tmp_path: Path) -> Non
         "from typing import TYPE_CHECKING\nif TYPE_CHECKING:\n    from ..a import T\n",
         path="tests/test_a.py",
         config=(
-            "version: 4\nproject:\n  root_packages: [app]\n  test_roots: [tests]\n"
+            "version: 5\nproject:\n  root_packages: [app]\n  test_roots: [tests]\n"
             "  exclude: {tests/generated.py: Generated test data.}\n"
             "style: {imports: absolute}\n"
             "architecture: {import_graph: {type_checking: ignore}}\n"

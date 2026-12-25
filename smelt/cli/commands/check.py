@@ -12,7 +12,6 @@ from smelt.cli.support import (
     Console,
     load_project_config,
 )
-from smelt.diagnostics.violation import Severity
 from smelt.engine.check import CheckOptions
 from smelt.engine.check_run import run_check
 from smelt.engine.fixes import apply_fixes, fix_diff
@@ -82,7 +81,6 @@ def _check_loaded(
         base=args.base,
         select=_split_selectors(args.select),
         ignore=_split_selectors(args.ignore),
-        fail_on=Severity(args.fail_on),
         use_debt=not args.no_debt,
         comparison_root=origin.root if args.staged else None,
         staged=args.staged,

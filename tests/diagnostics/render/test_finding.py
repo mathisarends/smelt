@@ -14,11 +14,11 @@ PLAIN = TextStyle(color=False)
 
 
 class TestLocation:
-    def test_header_names_location_rule_and_severity(self) -> None:
+    def test_header_names_location_and_rule(self) -> None:
         out = render_finding(ROLE_VIOLATION, read_line, PLAIN)
 
         assert out.splitlines()[0] == (
-            "gw/features/voice/infra/sql.py:1:7  layout/role-file  [warning]"
+            "gw/features/voice/infra/sql.py:1:7  layout/role-file"
         )
 
     def test_project_findings_have_a_placeholder_location(self) -> None:
@@ -46,10 +46,10 @@ class TestLocation:
 
 
 class TestSnippet:
-    def test_color_wraps_severity_and_carets(self) -> None:
+    def test_color_highlights_the_rule_and_carets(self) -> None:
         out = render_finding(LAYER_VIOLATION, read_line, TextStyle(color=True))
 
-        assert "\x1b[31m[error]\x1b[0m" in out
+        assert "\x1b[1marchitecture/forbidden-layer-dependency\x1b[0m" in out
         assert "\x1b[31m^^^^" in out
 
 

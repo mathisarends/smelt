@@ -4,7 +4,6 @@ Strict coverage found source outside the architecture policy or an exclusion wit
 
 - **Category:** architecture
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** error
 - **Automatic fix:** none; repair by hand
 - **Guide:** Keep new source inside the architecture policy, or exclude it with a reason
 
@@ -19,7 +18,7 @@ A passing architecture check is only useful when production code cannot silently
 project:
   root_packages: [backend]
 rules:
-  architecture/uncovered-source: error
+  architecture/uncovered-source: on
 # A new workspace library exists but is not selected or classified.
 ```
 
@@ -31,7 +30,7 @@ project:
   root_packages: [backend, client]
   source_roots: [backend/src, libs/client/src]
 rules:
-  architecture/uncovered-source: error
+  architecture/uncovered-source: on
 architecture:
   layers:
     infrastructure: {modules: [client]}

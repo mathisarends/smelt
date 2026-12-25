@@ -17,7 +17,7 @@ def test_membership_comparisons_hide_observed_values(tmp_path: Path) -> None:
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 4\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
             "app/__init__.py": "",
             "tests/test_export.py": (
                 "from builtins import any as contains\n"
@@ -40,7 +40,7 @@ def test_opaque_assertion_leaves_other_contracts_alone(tmp_path: Path) -> None:
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 4\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
             "app/__init__.py": "",
             "tests/test_export.py": (
                 "def test_export(paths):\n"
@@ -128,7 +128,7 @@ def test_conditional_outcomes_review_only_skippable_evidence(
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
             "app/__init__.py": "",
             "tests/test_result.py": source,
         },
@@ -172,7 +172,7 @@ def test_missing_outcome_explains_existing_helper_limits(
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
             "app/__init__.py": "",
             "tests/test_run.py": source,
         },
@@ -191,7 +191,7 @@ def test_configured_imported_assertion_helper_remains_an_explicit_contract(
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\ntests: {assertion_helpers: [tests.support.verify]}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\ntests: {assertion_helpers: [tests.support.verify]}\n",
             "app/__init__.py": "",
             "tests/test_run.py": "from tests.support import verify\nasync def test_run():\n    await verify()\n",
         },
@@ -269,7 +269,7 @@ def test_checked_inline_python_assertions_are_static_evidence(
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\nrules: {tests/missing-outcome-check: warning}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\nrules: {tests/missing-outcome-check: on}\n",
             "app/__init__.py": "",
             "tests/test_service.py": "import subprocess\nimport sys\ndef test_run():\n    "
             + body
@@ -314,7 +314,7 @@ def test_outcome_evidence(tmp_path: Path, body: str, flagged: bool) -> None:
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject:\n  root_packages:\n  - app\nrules:\n  tests/missing-outcome-check: warning\n",
+            "smelt.yml": "version: 5\nproject:\n  root_packages:\n  - app\nrules:\n  tests/missing-outcome-check: on\n",
             "app/__init__.py": "",
             "tests/test_service.py": "import pytest\ndef test_run():\n    "
             + body
@@ -324,7 +324,6 @@ def test_outcome_evidence(tmp_path: Path, body: str, flagged: bool) -> None:
     found = violations(tmp_path, CheckOptions(select=("tests/missing-outcome-check",)))
     assert bool(found) is flagged
     if found:
-        assert found[0].severity.value == "warning"
         assert found[0].line == 2
 
 
@@ -332,7 +331,7 @@ def test_assertion_helper_is_configurable_and_alias_aware(tmp_path: Path) -> Non
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject:\n  root_packages:\n  - app\ntests:\n  assertion_helpers:\n  - tests.assertions.assert_user\nrules:\n  tests/missing-outcome-check: warning\n",
+            "smelt.yml": "version: 5\nproject:\n  root_packages:\n  - app\ntests:\n  assertion_helpers:\n  - tests.assertions.assert_user\nrules:\n  tests/missing-outcome-check: on\n",
             "app/__init__.py": "",
             "tests/test_service.py": "from tests.assertions import assert_user as verify\ndef test_run(): verify(user)",
         },
@@ -347,7 +346,7 @@ def test_event_observations_share_deadline_recognition(tmp_path: Path) -> None:
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject:\n  root_packages:\n  - app\nrules:\n  tests/missing-outcome-check: warning\n  tests/unbounded-wait: warning\n",
+            "smelt.yml": "version: 5\nproject:\n  root_packages:\n  - app\nrules:\n  tests/missing-outcome-check: on\n  tests/unbounded-wait: on\n",
             "app/__init__.py": "",
             "tests/test_events.py": """
                 import asyncio
@@ -382,7 +381,7 @@ def test_default_configuration_keeps_quality_rules_opt_in(tmp_path: Path) -> Non
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}",
             "app/__init__.py": "",
             "tests/test_service.py": "from app import _secret\nfrom unittest.mock import Mock, patch\ndef test_run():\n    patch('app.repo')\n    Mock()\n",
         },
@@ -401,7 +400,7 @@ def test_vacuity_review_is_separate_from_missing_outcomes_and_honors_exclusion(
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject:\n  root_packages:\n  - app\ntests:\n  quality_exclude:\n  - tests/excluded/**\nrules:\n  tests/missing-outcome-check: warning\n  tests/vacuous-assertion: warning\n",
+            "smelt.yml": "version: 5\nproject:\n  root_packages:\n  - app\ntests:\n  quality_exclude:\n  - tests/excluded/**\nrules:\n  tests/missing-outcome-check: on\n  tests/vacuous-assertion: on\n",
             "app/__init__.py": "",
             "tests/test_codegen.py": "def test_codegen():\n    for name, content in generate().items():\n        assert committed[name] == content",
             "tests/excluded/test_codegen.py": "def test_codegen():\n    assert all(generate())",
@@ -409,7 +408,6 @@ def test_vacuity_review_is_separate_from_missing_outcomes_and_honors_exclusion(
     )
     [finding] = violations(tmp_path)
     assert finding.code == "tests/vacuous-assertion"
-    assert finding.severity.value == "warning"
     assert finding.expected is not None
     assert finding.expected["evidence"] == [{"line": 2, "kind": "loop"}]
 
@@ -420,7 +418,7 @@ def test_typed_conftest_mock_fixture_can_express_an_adapter_contract(
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject:\n  root_packages:\n  - app\nrules:\n  tests/missing-outcome-check: warning\n",
+            "smelt.yml": "version: 5\nproject:\n  root_packages:\n  - app\nrules:\n  tests/missing-outcome-check: on\n",
             "app/__init__.py": "",
             "tests/conftest.py": "import pytest\nfrom unittest.mock import AsyncMock\n@pytest.fixture\ndef transport() -> AsyncMock: return AsyncMock()",
             "tests/test_adapter.py": "async def test_adapter(transport):\n    await navigate(transport)\n    transport.assert_awaited_once_with('Page.navigate', url='https://example.test')",
@@ -446,7 +444,7 @@ def test_codegen_review_is_backed_by_an_executed_empty_output_probe(
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject:\n  root_packages:\n  - app\nrules:\n  tests/vacuous-assertion: warning\n",
+            "smelt.yml": "version: 5\nproject:\n  root_packages:\n  - app\nrules:\n  tests/vacuous-assertion: on\n",
             "app/__init__.py": "",
             "app/generator.py": "def generate():\n    return "
             + ("{}" if empty_output else "{'client.py': 'client'}"),
@@ -568,7 +566,7 @@ def test_echoed_expectations_are_reported_by_kind(
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\nrules: {tests/echoed-expectation: warning}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\nrules: {tests/echoed-expectation: on}\n",
             "app/__init__.py": "",
             "app/pages.py": ECHO_SOURCE,
             "tests/test_pages.py": source,
@@ -662,7 +660,7 @@ def test_independent_or_transformed_outcomes_are_not_echoes(
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\nrules: {tests/echoed-expectation: warning}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\nrules: {tests/echoed-expectation: on}\n",
             "app/__init__.py": "",
             "app/pages.py": ECHO_SOURCE,
             "tests/test_pages.py": source,
@@ -700,7 +698,7 @@ def test_patch_decorators_and_unittest_assertions_can_echo(
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\nrules: {tests/echoed-expectation: warning}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\nrules: {tests/echoed-expectation: on}\n",
             "app/__init__.py": "",
             "app/pages.py": ECHO_SOURCE,
             "tests/test_pages.py": source,
@@ -719,7 +717,7 @@ def test_positive_validation_tests_keep_their_constructor_echo(tmp_path: Path) -
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\nrules: {tests/echoed-expectation: warning}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\nrules: {tests/echoed-expectation: on}\n",
             "app/__init__.py": "",
             "app/pages.py": ECHO_SOURCE,
             "tests/test_pages.py": "from app.pages import User\n\n\n"

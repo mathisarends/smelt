@@ -4,7 +4,6 @@ A class inherits an outside base directly instead of the project base.
 
 - **Category:** modeling
 - **Activation:** policy — Enabled when style or a package override sets bases, including {}.
-- **Severity when active:** warning
 - **Automatic fix:** none; repair by hand
 - **Guide:** Inherit the project base class instead of the configured outside base
 

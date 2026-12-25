@@ -8,7 +8,7 @@ from smelt.engine.check import CheckOptions
 from tests.helpers import check, codes_at, coverage_of, violations, write_project
 
 _POLICY = """
-version: 4
+version: 5
 project: {root_packages: [app]}
 extensions: [.smelt/rules/*.py]
 architecture:
@@ -17,11 +17,11 @@ architecture:
     presentation: {may_depend_on: [application]}
     application: {may_depend_on: []}
 rules:
-  project/comment-language: hint
-  project/generic-name: warning
-  project/commit: error
-  project/handler: warning
-  project/presentation: error
+  project/comment-language: on
+  project/generic-name: on
+  project/commit: on
+  project/handler: on
+  project/presentation: on
 """
 
 _DECLARATIONS = """
@@ -79,7 +79,7 @@ def test_static_selectors_use_source_facts(project: Path) -> None:
         ("project/handler", service, 4),
         ("project/presentation", "app/presentation/__init__.py", 1),
     ]
-    assert {v.severity.value for v in found} == {"hint", "warning", "error"}
+    assert check(project).report.failed
 
 
 def test_package_requirement_uses_direct_source_files(project: Path) -> None:
@@ -166,7 +166,7 @@ def test_extension_is_never_executed(project: Path) -> None:
 
 
 def test_explicit_loading_and_activation_are_separate(tmp_path: Path) -> None:
-    config = "version: 4\nproject: {root_packages: [app]}\n"
+    config = "version: 5\nproject: {root_packages: [app]}\n"
     extension = ".smelt/names.py"
     write_project(
         tmp_path,

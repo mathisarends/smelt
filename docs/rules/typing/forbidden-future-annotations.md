@@ -4,7 +4,6 @@ The annotations future import violates a package or Python-version policy.
 
 - **Category:** typing
 - **Activation:** policy — Enabled when style or a package override sets future_annotations to forbid or when-needed.
-- **Severity when active:** error
 - **Automatic fix:** none; repair by hand
 - **Guide:** Follow the package's from __future__ import annotations policy
 

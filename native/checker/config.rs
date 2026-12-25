@@ -280,9 +280,8 @@ impl Request {
     /// Enable architecture/uncovered-source for one run, as `--strict-coverage` does.
     pub fn force_strict_coverage(&mut self) -> Result<(), String> {
         if !self.strict_coverage {
-            self.rule_layers.push(rule_map(
-                &json!({"architecture/uncovered-source": "error"}),
-            )?);
+            self.rule_layers
+                .push(rule_map(&json!({"architecture/uncovered-source": "on"}))?);
             self.strict_coverage = true;
         }
         Ok(())
@@ -473,16 +472,16 @@ impl Policy {
 #[derive(Deserialize)]
 #[serde(untagged)]
 pub enum RuleSetting {
-    Level(String),
-    Override { severity: Option<String> },
+    Switch(String),
+    Override { state: Option<String> },
 }
 
 impl RuleSetting {
-    /// The severity an entry sets; `None` when it only sets the rule's limit.
+    /// The state an entry sets; `None` when it only sets the rule's limit.
     pub fn value(&self) -> Option<&str> {
         match self {
-            Self::Level(value) => Some(value),
-            Self::Override { severity } => severity.as_deref(),
+            Self::Switch(value) => Some(value),
+            Self::Override { state } => state.as_deref(),
         }
     }
 }

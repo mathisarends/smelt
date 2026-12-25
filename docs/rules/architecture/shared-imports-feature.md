@@ -4,7 +4,6 @@ A shared or central module imports a feature module.
 
 - **Category:** architecture
 - **Activation:** policy — Enabled when architecture.shared or a layer module binding declares shared/central modules.
-- **Severity when active:** error
 - **Automatic fix:** none; repair by hand
 - **Guide:** Keep shared and central modules independent of feature modules
 

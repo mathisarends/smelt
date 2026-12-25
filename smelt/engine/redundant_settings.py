@@ -184,7 +184,7 @@ def _parameters(rules: Mapping[str, RuleSetting], settings: RuleSettings) -> Jso
     found: JsonObject = {}
     for key, entry in rules.items():
         if isinstance(entry, RuleOverride):
-            options = entry.model_dump(exclude={"severity"}, exclude_none=True)
+            options = entry.model_dump(exclude={"state"}, exclude_none=True)
             if options:
                 found[settings.codes.get(key, key)] = options
     return found

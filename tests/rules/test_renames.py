@@ -99,11 +99,11 @@ def test_a_removed_rule_has_no_replacement(key: str, reason: str) -> None:
     ("setting", "message"),
     [
         (
-            "rules: {tests/missing-mirror-test: warning}",
+            "rules: {tests/missing-mirror-test: on}",
             f'unknown rule "tests/missing-mirror-test"; removed because {REMOVED}',
         ),
         (
-            "rules: {idioms/missing-broad-except-reason: warning}",
+            "rules: {idioms/missing-broad-except-reason: on}",
             f'unknown rule "idioms/missing-broad-except-reason"; removed because {REMOVED_REASON_RULE}',
         ),
         (
@@ -115,12 +115,12 @@ def test_a_removed_rule_has_no_replacement(key: str, reason: str) -> None:
             f'unknown rule "TST012"; removed because {REMOVED}',
         ),
         (
-            "rules: {private-symbol-import: warning}",
+            "rules: {private-symbol-import: on}",
             'unknown rule "private-symbol-import"; renamed to '
             '"visibility/foreign-private-access"',
         ),
         (
-            "rules: {SMT366: hint}",
+            "rules: {SMT366: on}",
             'unknown rule "SMT366"; renamed to "complexity/inline-call-argument"',
         ),
     ],
@@ -131,7 +131,7 @@ def test_retired_rule_configuration_explains_the_migration(
     write_project(
         tmp_path,
         {
-            "smelt.yml": f"version: 3\nproject: {{root_packages: [app]}}\n{setting}\n",
+            "smelt.yml": f"version: 5\nproject: {{root_packages: [app]}}\n{setting}\n",
             "app/__init__.py": "",
         },
     )

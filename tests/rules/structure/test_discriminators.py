@@ -4,14 +4,13 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from smelt.diagnostics.violation import Severity
 from smelt.engine.check import CheckOptions
 from tests.helpers import check, violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
+CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
 OPTIONS = CheckOptions(select=("modeling/prefer-str-enum-discriminator",))
 SOURCE = """from dataclasses import dataclass, field
 from typing import Literal
@@ -41,7 +40,6 @@ def test_reports_the_checkpoint_discriminator_without_changing_source(
 
     assert finding.code == "modeling/prefer-str-enum-discriminator"
     assert finding.rule == "modeling/prefer-str-enum-discriminator"
-    assert finding.severity is Severity.HINT
     assert (finding.path, finding.line, finding.column) == ("app/events.py", 8, 5)
     assert (finding.end_line, finding.end_column) == (
         8,
@@ -226,11 +224,11 @@ def test_rule_is_off_by_default(tmp_path: Path) -> None:
     assert violations(_project(tmp_path)) == []
 
 
-def test_explicit_rule_settings_enable_the_hint(tmp_path: Path) -> None:
+def test_explicit_rule_settings_enable_the_check(tmp_path: Path) -> None:
     [finding] = violations(
         _project(
             tmp_path,
-            config=CONFIG + "rules: {modeling/prefer-str-enum-discriminator: hint}\n",
+            config=CONFIG + "rules: {modeling/prefer-str-enum-discriminator: on}\n",
         )
     )
 
@@ -250,7 +248,7 @@ def test_explicit_rule_settings_enable_the_hint(tmp_path: Path) -> None:
         ),
         (
             CONFIG
-            + "rules: {modeling/prefer-str-enum-discriminator: error}\n"
+            + "rules: {modeling/prefer-str-enum-discriminator: on}\n"
             + "overrides:\n  external-schema:\n"
             + "    match: app\n    rules: {modeling/prefer-str-enum-discriminator: off}\n",
             OPTIONS,
@@ -264,7 +262,7 @@ def test_explicit_disable_ignore_and_package_overrides(
 
 
 def test_intentional_schema_strings_can_be_suppressed(tmp_path: Path) -> None:
-    config = CONFIG + "rules: {modeling/prefer-str-enum-discriminator: error}\n"
+    config = CONFIG + "rules: {modeling/prefer-str-enum-discriminator: on}\n"
     root = _project(tmp_path, config=config)
     assert check(root).report.failed
     source = root / "app/events.py"

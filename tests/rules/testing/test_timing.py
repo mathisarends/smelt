@@ -5,7 +5,6 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from smelt.diagnostics.violation import Severity
 from tests.helpers import instructions, violations, write_project
 
 if TYPE_CHECKING:
@@ -20,7 +19,7 @@ def test_same_file_helper_reports_the_unbounded_operation_it_runs(
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\nrules: {tests/missing-outcome-check: warning, tests/unbounded-wait: warning}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\nrules: {tests/missing-outcome-check: on, tests/unbounded-wait: on}\n",
             "app/__init__.py": "",
             "tests/test_compiler.py": (
                 "import subprocess\n"
@@ -55,7 +54,7 @@ def test_deadline_review_reports_unbounded_process_and_shared_clock(
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject:\n  root_packages:\n  - app\nrules:\n  tests/unbounded-wait: warning\n",
+            "smelt.yml": "version: 5\nproject:\n  root_packages:\n  - app\nrules:\n  tests/unbounded-wait: on\n",
             "app/__init__.py": "",
             "tests/test_imports.py": "import subprocess\nimport asyncio\ndef test_import():\n    subprocess.run(command, check=True)\n    loop = asyncio.get_running_loop()\n    loop.time = lambda: 0.0",
         },
@@ -67,7 +66,6 @@ def test_deadline_review_reports_unbounded_process_and_shared_clock(
         "unbounded-wait",
         "scheduler-clock",
     }
-    assert all(finding.severity.value == "warning" for finding in found)
 
 
 def test_async_exit_wait_needs_its_own_guard_after_bounded_communication(
@@ -76,7 +74,7 @@ def test_async_exit_wait_needs_its_own_guard_after_bounded_communication(
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject:\n  root_packages:\n  - app\nrules:\n  tests/unbounded-wait: warning\n",
+            "smelt.yml": "version: 5\nproject:\n  root_packages:\n  - app\nrules:\n  tests/unbounded-wait: on\n",
             "app/__init__.py": "",
             "tests/conftest.py": "import asyncio\nimport pytest\n@pytest.fixture\nasync def process():\n    child = await asyncio.create_subprocess_exec('tool')\n    yield child",
             "tests/test_process.py": """
@@ -102,13 +100,13 @@ def test_async_exit_wait_needs_its_own_guard_after_bounded_communication(
     }
 
 
-TIMING_POLICY = "version: 3\nproject: {{root_packages: [app], test_roots: [tests]}}\nrules: {{{rules}}}\n"
+TIMING_POLICY = "version: 5\nproject: {{root_packages: [app], test_roots: [tests]}}\nrules: {{{rules}}}\n"
 
 
 def timing_findings(
     root: Path, source: str, rules: tuple[str, ...] = ("tests/real-time-wait",)
 ) -> list[Violation]:
-    enabled = ", ".join(f"{rule}: warning" for rule in rules)
+    enabled = ", ".join(f"{rule}: on" for rule in rules)
     write_project(
         root,
         {
@@ -288,7 +286,6 @@ def test_sleeps_in_tests_and_fixtures_are_real_time_waits(
     [finding] = timing_findings(tmp_path, source)
 
     assert (finding.code, finding.line) == ("tests/real-time-wait", line)
-    assert finding.severity.value == "warning"
     assert finding.expected is not None
     assert {key: finding.expected[key] for key in expected} == expected
 
@@ -643,7 +640,6 @@ def test_assertions_on_measured_run_time_are_reported(
     [finding] = timing_findings(tmp_path, source, ("tests/elapsed-time-assertion",))
 
     assert (finding.code, finding.line) == ("tests/elapsed-time-assertion", line)
-    assert finding.severity.value == "warning"
     assert finding.expected is not None
     assert {key: finding.expected[key] for key in expected} == expected
 
@@ -736,13 +732,13 @@ def test_deadlines_and_controlled_clocks_are_not_elapsed_time(
 
 
 def polling_findings(
-    root: Path, source: str, entry: str = "{severity: error, polling_loops: true}"
+    root: Path, source: str, entry: str = "{state: on, polling_loops: true}"
 ) -> list[Violation]:
     write_project(
         root,
         {
             "smelt.yml": (
-                "version: 3\n"
+                "version: 5\n"
                 "project: {root_packages: [app], test_roots: [tests]}\n"
                 "tests: {timeout_helpers: [tests.timing.deadline]}\n"
                 f"rules: {{tests/unbounded-wait: {entry}}}\n"
@@ -771,7 +767,6 @@ def test_polling_loop_without_a_deadline_is_reported_at_the_loop(
     [finding] = polling_findings(tmp_path, BATCH_LOOP)
 
     assert (finding.code, finding.line) == ("tests/unbounded-wait", 4)
-    assert finding.severity is Severity.ERROR
     assert finding.message == (
         "test_batch_writes_both_rows yields while waiting for a state change "
         "without a visible local deadline"
@@ -788,10 +783,10 @@ def test_polling_loop_without_a_deadline_is_reported_at_the_loop(
 @pytest.mark.parametrize(
     ("entry", "lines"),
     [
-        pytest.param("warning", [], id="plain-severity"),
-        pytest.param("{severity: warning, polling_loops: false}", [], id="false"),
+        pytest.param("on", [], id="plain-state"),
+        pytest.param("{state: on, polling_loops: false}", [], id="false"),
         pytest.param("{polling_loops: true}", [4], id="parameter-only"),
-        pytest.param("{severity: 'off', polling_loops: true}", [], id="off"),
+        pytest.param("{state: 'off', polling_loops: true}", [], id="off"),
     ],
 )
 def test_polling_loops_are_reviewed_only_when_enabled(
@@ -1075,9 +1070,7 @@ def test_configured_decorator_bounds_async_waits_only(
 @pytest.mark.parametrize(
     ("entry", "instruction"),
     [
-        pytest.param(
-            "warning", "Bound every wait in tests with a timeout", id="default"
-        ),
+        pytest.param("on", "Bound every wait in tests with a timeout", id="default"),
         pytest.param(
             "{polling_loops: true}",
             "Bound every wait in tests with a timeout, including loops that only yield until a state changes",

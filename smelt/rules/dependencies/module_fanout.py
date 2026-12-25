@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.activation import POLICIES
 from smelt.rules.base import Rule, RuleDoc
 
@@ -9,7 +9,6 @@ class ModuleImportFanout(Rule):
     name = "complexity/excess-module-imports"
     code = name
     category = Category.COMPLEXITY
-    default_severity = Severity.HINT
     requires = frozenset({Index.IMPORTS})
     doc = RuleDoc(
         summary="A module imports more project modules than its policy allows.",
@@ -31,7 +30,7 @@ class ModuleImportFanout(Rule):
             "Split a cohesive responsibility into its own module or depend on deliberate "
             "package facades. Review import cycles and initializer side effects before "
             "adding re-exports. No automatic rewrite is performed. Enable it with "
-            "rules: {complexity/excess-module-imports: {severity: hint, max: 15}}; "
+            "rules: {complexity/excess-module-imports: {state: on, max: 15}}; "
             "max defaults to 20, zero is supported, and an entry in a style "
             "override's rules refines it for that package. module_import_exemptions "
             "defaults to [facades, composition_root]; [] checks both."

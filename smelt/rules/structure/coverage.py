@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.base import Rule, RuleDoc
 
 
@@ -8,7 +8,6 @@ class IncompleteCoverage(Rule):
     name = "architecture/uncovered-source"
     code = name
     category = Category.ARCHITECTURE
-    default_severity = Severity.ERROR
     requires = frozenset({Index.FILES})
     doc = RuleDoc(
         summary="Strict coverage found source outside the architecture policy or an exclusion without a reason.",
@@ -19,13 +18,13 @@ class IncompleteCoverage(Rule):
             "project.root_packages. Pure package facades do not need their own layer."
         ),
         bad=(
-            "# smelt.yml\nproject:\n  root_packages: [backend]\nrules:\n  architecture/uncovered-source: error\n"
+            "# smelt.yml\nproject:\n  root_packages: [backend]\nrules:\n  architecture/uncovered-source: on\n"
             "# A new workspace library exists but is not selected or classified."
         ),
         good=(
             "# smelt.yml\nproject:\n  root_packages: [backend, client]\n"
             "  source_roots: [backend/src, libs/client/src]\n"
-            "rules:\n  architecture/uncovered-source: error\n"
+            "rules:\n  architecture/uncovered-source: on\n"
             "architecture:\n  layers:\n    infrastructure: {modules: [client]}"
         ),
         fix=(

@@ -4,7 +4,6 @@ A recognized mocking operation occurs in a test path that forbids mocks.
 
 - **Category:** tests
 - **Activation:** policy — Enabled when tests.forbidden_mock_paths contains test path patterns.
-- **Severity when active:** error
 - **Automatic fix:** none; repair by hand
 - **Guide:** Use real objects or small fakes instead of mocks
 

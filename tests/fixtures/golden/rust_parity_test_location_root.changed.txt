@@ -1,14 +1,14 @@
 modules: 28, suppressed: 0, in debt: 0
 coverage: {"excluded": 0, "facade": 10, "governed": 0, "test_support": 0, "unclassified": 18, "uncovered": 0} complete=False
-complexity/unused-definition src/app/billing/payment.py:2:1 warning function pay has no observed use
-complexity/unused-definition src/app/memory_copy.py:1:1 warning function remember has no observed use
-complexity/unused-definition src/app/orders/service_copy.py:1:1 warning function place has no observed use
-complexity/unused-definition src/lib/tools_copy.py:1:1 warning function tool has no observed use
-layout/definition-order src/app/billing/payment.py:5:None error imports appear after later definition groups
-layout/definition-order src/app/errors.py:5:None error imports appear after later definition groups
-layout/definition-order src/app/health/presentation/router.py:5:None error imports appear after later definition groups
-layout/definition-order src/app/orders/repository.py:5:None error imports appear after later definition groups
-layout/definition-order src/app/other/service.py:5:None error imports appear after later definition groups
-layout/definition-order src/app/session/infrastructure/repository.py:5:None error imports appear after later definition groups
-tests/misplaced-test tests/app/billing/test_invoice_rounding.py:None:None error test_invoice_rounding.py has no source module at its mirrored path src/app/billing/invoice_rounding.py
-tests/misplaced-test tests/other/test_service_copy.py:None:None error test_service_copy.py has no source module at its mirrored path src/app/service_copy.py
+complexity/unused-definition src/app/billing/payment.py:2:1 function pay has no observed use
+complexity/unused-definition src/app/memory_copy.py:1:1 function remember has no observed use
+complexity/unused-definition src/app/orders/service_copy.py:1:1 function place has no observed use
+complexity/unused-definition src/lib/tools_copy.py:1:1 function tool has no observed use
+layout/definition-order src/app/billing/payment.py:5:None imports appear after later definition groups
+layout/definition-order src/app/errors.py:5:None imports appear after later definition groups
+layout/definition-order src/app/health/presentation/router.py:5:None imports appear after later definition groups
+layout/definition-order src/app/orders/repository.py:5:None imports appear after later definition groups
+layout/definition-order src/app/other/service.py:5:None imports appear after later definition groups
+layout/definition-order src/app/session/infrastructure/repository.py:5:None imports appear after later definition groups
+tests/misplaced-test tests/app/billing/test_invoice_rounding.py:None:None test_invoice_rounding.py has no source module at its mirrored path src/app/billing/invoice_rounding.py
+tests/misplaced-test tests/other/test_service_copy.py:None:None test_service_copy.py has no source module at its mirrored path src/app/service_copy.py

@@ -4,7 +4,6 @@ A class or function docstring, or a string used as a comment, where the package'
 
 - **Category:** layout
 - **Activation:** policy — Enabled when style or a package override sets docstrings to interfaces or forbid.
-- **Severity when active:** error
 - **Automatic fix:** none; repair by hand
 - **Guide:** Write no docstrings, except on an interface for what its signature cannot say
 - **Smell:** A docstring paraphrases the name and signature it sits on and drifts from the code, and an attribute docstring is a comment Python discards.

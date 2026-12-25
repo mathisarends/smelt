@@ -1,5 +1,5 @@
 # Strict coverage: every source file is governed, a facade or excluded with a reason.
-version: 3
+version: 5
 
 project:
   root_packages: [shop]
@@ -16,13 +16,13 @@ architecture:
   wiring: [shop.wiring]
   layers:
     domain:
-      path: domain
+      root_path: domain
     application:
-      path: application
+      root_path: application
       may_depend_on: [domain]
     platform:
       modules: [shop.platform]
 
 rules:
-  architecture/uncovered-source: error
-  architecture/unclassified-module: error
+  architecture/uncovered-source: on
+  architecture/unclassified-module: on

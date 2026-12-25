@@ -20,7 +20,7 @@ OPTIONS = CheckOptions(
     )
 )
 _LOGGER_OPTIONS = CheckOptions(select=("layout/misplaced-module-logger",))
-_LOGGER_CONFIG = "version: 3\nproject: {root_packages: [app], test_roots: [tests]}\n"
+_LOGGER_CONFIG = "version: 5\nproject: {root_packages: [app], test_roots: [tests]}\n"
 
 
 def test_module_logger_after_constants_is_reported_when_enabled(tmp_path: Path) -> None:
@@ -45,10 +45,7 @@ def test_module_logger_after_constants_is_reported_when_enabled(tmp_path: Path) 
 
     write_project(
         tmp_path,
-        {
-            "smelt.yml": _LOGGER_CONFIG
-            + "rules: {layout/misplaced-module-logger: warning}\n"
-        },
+        {"smelt.yml": _LOGGER_CONFIG + "rules: {layout/misplaced-module-logger: on}\n"},
     )
     [finding] = violations(tmp_path)
 
@@ -59,7 +56,6 @@ def test_module_logger_after_constants_is_reported_when_enabled(tmp_path: Path) 
     )
     assert finding.column == 1
     assert finding.expected == {"logger": "_logger", "placement": "after-imports"}
-    assert finding.severity.value == "warning"
     assert (tmp_path / "app/frames.py").read_text(encoding="utf-8") == source
 
 
@@ -160,7 +156,6 @@ def test_module_logger_name_is_reported_once_at_its_binding(tmp_path: Path) -> N
         1,
     )
     assert (finding.end_line, finding.end_column) == (3, 8)
-    assert finding.severity.value == "error"
     assert finding.message == "module logger is named _logger instead of logger"
     assert finding.expected == {
         "name": "_logger",
@@ -183,15 +178,13 @@ def test_module_logger_name_stays_unchecked_until_it_is_configured(
     write_project(
         tmp_path,
         {
-            "smelt.yml": _LOGGER_CONFIG + f"rules: {{{_PLACEMENT}: warning}}\n",
+            "smelt.yml": _LOGGER_CONFIG + f"rules: {{{_PLACEMENT}: on}}\n",
             "app/catalog.py": source,
         },
     )
     assert violations(tmp_path) == []
 
-    write_project(
-        tmp_path, {"smelt.yml": _LOGGER_CONFIG + f"rules: {{{_NAME}: error}}\n"}
-    )
+    write_project(tmp_path, {"smelt.yml": _LOGGER_CONFIG + f"rules: {{{_NAME}: on}}\n"})
     with pytest.raises(ConfigError, match="module_logger_name"):
         violations(tmp_path)
 
@@ -282,7 +275,7 @@ def test_module_logger_name_and_placement_are_checked_independently(
     write_project(
         tmp_path,
         {
-            "smelt.yml": _NAMED_CONFIG + f"rules: {{{_PLACEMENT}: warning}}\n",
+            "smelt.yml": _NAMED_CONFIG + f"rules: {{{_PLACEMENT}: on}}\n",
             "app/frames.py": source,
         },
     )
@@ -296,7 +289,7 @@ def test_the_placement_fix_moves_the_logger_without_renaming_it(
     write_project(
         tmp_path,
         {
-            "smelt.yml": _NAMED_CONFIG + f"rules: {{{_PLACEMENT}: warning}}\n",
+            "smelt.yml": _NAMED_CONFIG + f"rules: {{{_PLACEMENT}: on}}\n",
             "app/frames.py": (
                 "import logging\n\n_TIMEOUT = 5\n"
                 "_logger = logging.getLogger(__name__)\n"
@@ -404,7 +397,7 @@ def test_a_configured_logger_name_settles_its_visibility(
         {
             "smelt.yml": _LOGGER_CONFIG
             + style
-            + "rules: {visibility/prefer-private-symbol: warning}\n",
+            + "rules: {visibility/prefer-private-symbol: on}\n",
             "app/__init__.py": "",
             "app/catalog.py": (
                 "import logging\n\n"
@@ -461,7 +454,7 @@ def _project(
     write_project(
         tmp_path,
         {
-            "smelt.yml": f"version: 3\nproject:\n  root_packages: [app]{minimum}\noverrides:\n  source:\n    match: app\n    style:\n      {policy}\n{extra}",
+            "smelt.yml": f"version: 5\nproject:\n  root_packages: [app]{minimum}\noverrides:\n  source:\n    match: app\n    style:\n      {policy}\n{extra}",
             "app/module.py": source,
         },
     )
@@ -513,7 +506,6 @@ def test_required_docstring_reports_missing_or_blank_introduction(
 
     assert finding.code == "layout/module-docstring-convention"
     assert finding.rule == "layout/module-docstring-convention"
-    assert finding.severity.value == "error"
     assert (finding.path, finding.line, finding.column) == ("app/module.py", 1, 1)
     assert finding.source_module == "app.module"
     assert finding.expected == {"contract": "source", "module_docstrings": "require"}
@@ -613,7 +605,7 @@ def test_required_docstrings_respect_source_inventory_and_exclusions(
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\n"
+            "smelt.yml": "version: 5\n"
             "project:\n"
             "  root_packages: [app]\n"
             "  exclude:\n"
@@ -628,18 +620,18 @@ def test_required_docstrings_respect_source_inventory_and_exclusions(
     assert violations(tmp_path, OPTIONS) == []
 
 
-def test_conflicting_docstring_conventions_are_configuration_errors(
+def test_later_docstring_convention_wins_for_same_package(
     tmp_path: Path,
 ) -> None:
     _project(
         tmp_path,
-        "VALUE = 1",
+        '"""Public API."""\nVALUE = 1',
         policy="module_docstrings: require",
         extra="  other:\n    match: app\n    style:\n      module_docstrings: forbid\n  ",
     )
 
-    with pytest.raises(ConfigError, match="conflicting module docstring policies"):
-        check(tmp_path, OPTIONS)
+    [finding] = violations(tmp_path, OPTIONS)
+    assert finding.expected == {"contract": "other", "module_docstrings": "forbid"}
 
 
 def test_required_docstring_respects_explicit_off(tmp_path: Path) -> None:
@@ -683,7 +675,7 @@ def test_forward_references_before_314_are_retained(
 @pytest.mark.parametrize(
     "source", ["VALUE = 1", "def f(value: int) -> int: return value"]
 )
-def test_review_hint_for_plain_boilerplate(tmp_path: Path, source: str) -> None:
+def test_finding_for_plain_boilerplate(tmp_path: Path, source: str) -> None:
     _project(
         tmp_path,
         "from __future__ import annotations\n" + source,
@@ -694,7 +686,6 @@ def test_review_hint_for_plain_boilerplate(tmp_path: Path, source: str) -> None:
     found = violations(tmp_path, OPTIONS)
 
     assert [v.code for v in found] == ["typing/redundant-future-annotations"]
-    assert found[0].severity.value == "hint"
 
 
 def test_314_flags_future_even_with_typing_signals(tmp_path: Path) -> None:
@@ -755,7 +746,7 @@ def test_absent_policy_preserves_existing_behavior(tmp_path: Path, source: str) 
         {
             "app/__init__.py": "",
             "app/module.py": source,
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n"
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n"
             "architecture: {packages: {api: {match: app, required: [module]}}}\n",
         },
     )

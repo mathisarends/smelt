@@ -5,14 +5,13 @@ from typing import TYPE_CHECKING
 import pytest
 
 from smelt.config import ConfigError
-from smelt.diagnostics.violation import Severity
 from smelt.engine.check import CheckOptions
 from tests.helpers import violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
+CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
 SELECT = CheckOptions(select=("visibility/foreign-private-access",))
 
 
@@ -85,7 +84,6 @@ def test_reports_project_private_imports_and_qualified_reads(
     before = (root / "app/client.py").read_bytes()
     [finding] = violations(root, SELECT)
     assert finding.code == "visibility/foreign-private-access"
-    assert finding.severity is Severity.WARNING
     assert finding.source_module == "app.client"
     assert finding.target_module == "app.service"
     assert finding.path == "app/client.py"
@@ -248,7 +246,6 @@ def test_rule_is_explicit_and_supports_package_overrides(tmp_path: Path) -> None
     [finding] = violations(
         root, CheckOptions(select=("visibility/foreign-private-access",))
     )
-    assert finding.severity is Severity.WARNING
     assert [
         v.code
         for v in violations(
@@ -259,7 +256,7 @@ def test_rule_is_explicit_and_supports_package_overrides(tmp_path: Path) -> None
         root,
         {
             "smelt.yml": CONFIG
-            + "rules: {visibility/foreign-private-access: error}\n"
+            + "rules: {visibility/foreign-private-access: on}\n"
             + "overrides:\n  caller:\n    match: app\n"
             + "    rules: {visibility/foreign-private-access: off}\n"
         },
@@ -267,10 +264,10 @@ def test_rule_is_explicit_and_supports_package_overrides(tmp_path: Path) -> None
     assert violations(root, SELECT) == []
     write_project(
         root,
-        {"smelt.yml": CONFIG + "rules: {visibility/foreign-private-access: error}\n"},
+        {"smelt.yml": CONFIG + "rules: {visibility/foreign-private-access: on}\n"},
     )
     [finding] = violations(root)
-    assert finding.severity is Severity.ERROR
+    assert finding.rule == "visibility/foreign-private-access"
 
 
 @pytest.mark.parametrize(
@@ -290,7 +287,7 @@ def test_nested_relative_imports_and_namespace_source_layouts(
     tmp_path: Path, with_init: bool
 ) -> None:
     files = {
-        "smelt.yml": "version: 3\nproject: {root_packages: [app], source_roots: [src]}\n",
+        "smelt.yml": "version: 5\nproject: {root_packages: [app], source_roots: [src]}\n",
         "src/app/feature/client.py": "from ..service import _helper\n",
         "src/app/service.py": "def _helper(): pass\n",
     }
@@ -362,7 +359,6 @@ def test_reports_resolved_private_operations(
         "app/client.py",
         3,
     )
-    assert finding.severity == Severity.WARNING
     assert finding.target_module == f"app.session.SessionLog.{attribute}"
     assert finding.expected == {
         "kind": "attribute",
@@ -612,7 +608,7 @@ def test_opt_in_package_off_suppression_and_test_exclusion(tmp_path: Path) -> No
         {
             "smelt.yml": CONFIG
             + """\
-rules: {visibility/foreign-private-access: error}
+rules: {visibility/foreign-private-access: on}
 overrides:
   quiet: {match: app.quiet, rules: {visibility/foreign-private-access: off}}
 """,
@@ -626,7 +622,7 @@ overrides:
         },
     )
     [finding] = violations(root)
-    assert (finding.path, finding.severity) == ("app/client.py", Severity.ERROR)
+    assert finding.path == "app/client.py"
 
 
 @pytest.mark.parametrize("owner", ["session", "alternate"])
@@ -653,14 +649,18 @@ def test_reexported_owner_resolves_through_the_facade(
     [
         "style: {private_attribute_boundary: tree}",
         "overrides: {bad: {match: app, style: {private_attribute_boundary: tree}}}",
-        "overrides:\n  a: {match: app, style: {private_attribute_boundary: module}}\n  b: {match: app, style: {private_attribute_boundary: package}}\n",
     ],
 )
-def test_rejects_invalid_or_conflicting_boundaries(
-    tmp_path: Path, settings: str
-) -> None:
+def test_rejects_invalid_boundaries(tmp_path: Path, settings: str) -> None:
     with pytest.raises(ConfigError, match=r"private.attribute"):
         violations(_attribute_project(tmp_path, "", settings=settings), SELECT)
+
+
+def test_later_private_boundary_wins_for_same_package(tmp_path: Path) -> None:
+    source = "from app.session import SessionLog\ndef persist(log: SessionLog): return log._images\n"
+    settings = "overrides:\n  a: {match: app, style: {private_attribute_boundary: module}}\n  b: {match: app, style: {private_attribute_boundary: package}}\n"
+    root = _attribute_project(tmp_path, source, settings=settings)
+    assert violations(root, SELECT) == []
 
 
 def _attribute_project(

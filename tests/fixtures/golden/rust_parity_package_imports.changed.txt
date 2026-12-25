@@ -1,65 +1,65 @@
 modules: 30, suppressed: 0, in debt: 0
 coverage: {"excluded": 0, "facade": 7, "governed": 0, "test_support": 2, "unclassified": 23, "uncovered": 0} complete=False
-api/prefer-facade-import app/client_copy.py:10:1 hint fix import these names from the existing app.sub package API
-api/prefer-facade-import app/client_copy.py:23:1 hint fix import these names from the existing app.sub package API
-api/prefer-facade-import app/client_copy.py:24:1 hint fix import these names from the existing app.sub package API
-api/prefer-facade-import app/client_copy.py:27:8 hint fix import these names from the existing app.sub package API
-api/prefer-facade-import app/client_copy.py:28:1 hint fix import these names from the existing app.sub package API
-api/prefer-facade-import app/client_copy.py:31:1 hint fix import these names from the existing pydantic package API
-api/prefer-facade-import app/client_copy.py:33:1 hint fix import these names from the existing pydantic package API
-api/prefer-facade-import app/client_copy.py:34:1 hint fix import these names from the existing pydantic package API
-api/prefer-facade-import app/client_copy.py:35:1 hint fix import these names from the existing yaml package API
-api/prefer-facade-import app/client_copy.py:36:1 hint fix import these names from the existing yaml package API
-api/prefer-facade-import app/client_copy.py:44:5 hint fix import these names from the existing app.sub package API
-api/prefer-facade-import app/client_copy.py:49:5 hint fix import these names from the existing app.sub package API
-api/prefer-facade-import app/client_copy.py:54:5 hint fix import these names from the existing app.sub package API
-api/prefer-facade-import app/client_copy.py:7:1 hint fix import these names from the existing app.sub package API
-api/prefer-facade-import app/client_copy.py:8:1 hint import these names from the existing app.sub package API
-api/prefer-facade-import app/client_copy.py:9:1 hint fix import these names from the existing app.sub package API
-api/prefer-facade-import app/nested/deep/mod_copy.py:1:1 hint fix import these names from the existing app.sub package API
-api/prefer-facade-import tests/Upper/test_case_copy.py:1:1 hint fix import these names from the existing app.sub package API
-api/prefer-facade-import tests/helpers_copy.py:1:1 hint fix import these names from the existing app.sub package API
-complexity/duplicate-function app/client.py:47:1 warning Function function repeats function in app/client_copy.py
-complexity/duplicate-function app/client_copy.py:47:1 warning Function function repeats function in app/client.py
-complexity/unused-definition app/dynamic/inner_copy.py:1:1 warning class Hidden has no observed use
-complexity/unused-definition app/models_copy.py:1:1 warning class Record has no observed use
-complexity/unused-definition app/models_copy.py:2:1 warning class Other has no observed use
-complexity/unused-definition app/models_copy.py:3:1 warning class Unlisted has no observed use
-complexity/unused-definition app/service_copy.py:1:1 warning function run has no observed use
-complexity/unused-definition app/sub/impl_copy.py:1:1 warning class Thing has no observed use
-complexity/unused-definition app/sub/impl_copy.py:2:1 warning class Second has no observed use
-complexity/unused-definition app/sub/impl_copy.py:3:1 warning class Third has no observed use
-complexity/unused-definition app/sub/impl_copy.py:4:1 warning class Private has no observed use
-layout/definition-order app/__init__.py:15:None error imports appear after later definition groups
-layout/definition-order app/client_copy.py:27:None error imports appear after later definition groups
-layout/definition-order app/client_copy.py:28:None error imports appear after later definition groups
-layout/definition-order app/client_copy.py:31:None error imports appear after later definition groups
-layout/definition-order app/client_copy.py:32:None error imports appear after later definition groups
-layout/definition-order app/client_copy.py:33:None error imports appear after later definition groups
-layout/definition-order app/client_copy.py:34:None error imports appear after later definition groups
-layout/definition-order app/client_copy.py:35:None error imports appear after later definition groups
-layout/definition-order app/client_copy.py:36:None error imports appear after later definition groups
-layout/definition-order app/client_copy.py:37:None error imports appear after later definition groups
-layout/definition-order app/client_copy.py:38:None error imports appear after later definition groups
-layout/definition-order app/client_copy.py:39:None error imports appear after later definition groups
-layout/definition-order app/client_copy.py:40:None error imports appear after later definition groups
-layout/definition-order app/dynamic/__init__.py:7:None error imports appear after later definition groups
-layout/definition-order app/listed/inner.py:4:None error imports appear after later definition groups
-layout/definition-order app/star/inner.py:4:None error imports appear after later definition groups
-layout/definition-order app/twice.py:4:None error imports appear after later definition groups
-modeling/duplicate-class-name app/dynamic/inner.py:1:1 warning Class Hidden is also defined in app.dynamic.inner_copy:1
-modeling/duplicate-class-name app/dynamic/inner_copy.py:1:1 warning Class Hidden is also defined in app.dynamic.inner:1
-modeling/duplicate-class-name app/models.py:1:1 warning Class Record is also defined in app.models_copy:1
-modeling/duplicate-class-name app/models.py:2:1 warning Class Other is also defined in app.models_copy:2
-modeling/duplicate-class-name app/models.py:3:1 warning Class Unlisted is also defined in app.models_copy:3
-modeling/duplicate-class-name app/models_copy.py:1:1 warning Class Record is also defined in app.models:1
-modeling/duplicate-class-name app/models_copy.py:2:1 warning Class Other is also defined in app.models:2
-modeling/duplicate-class-name app/models_copy.py:3:1 warning Class Unlisted is also defined in app.models:3
-modeling/duplicate-class-name app/sub/impl.py:1:1 warning Class Thing is also defined in app.sub.impl_copy:1
-modeling/duplicate-class-name app/sub/impl.py:2:1 warning Class Second is also defined in app.sub.impl_copy:2
-modeling/duplicate-class-name app/sub/impl.py:3:1 warning Class Third is also defined in app.sub.impl_copy:3
-modeling/duplicate-class-name app/sub/impl.py:4:1 warning Class Private is also defined in app.sub.impl_copy:4
-modeling/duplicate-class-name app/sub/impl_copy.py:1:1 warning Class Thing is also defined in app.sub.impl:1
-modeling/duplicate-class-name app/sub/impl_copy.py:2:1 warning Class Second is also defined in app.sub.impl:2
-modeling/duplicate-class-name app/sub/impl_copy.py:3:1 warning Class Third is also defined in app.sub.impl:3
-modeling/duplicate-class-name app/sub/impl_copy.py:4:1 warning Class Private is also defined in app.sub.impl:4
+api/prefer-facade-import app/client_copy.py:10:1 fix import these names from the existing app.sub package API
+api/prefer-facade-import app/client_copy.py:23:1 fix import these names from the existing app.sub package API
+api/prefer-facade-import app/client_copy.py:24:1 fix import these names from the existing app.sub package API
+api/prefer-facade-import app/client_copy.py:27:8 fix import these names from the existing app.sub package API
+api/prefer-facade-import app/client_copy.py:28:1 fix import these names from the existing app.sub package API
+api/prefer-facade-import app/client_copy.py:31:1 fix import these names from the existing pydantic package API
+api/prefer-facade-import app/client_copy.py:33:1 fix import these names from the existing pydantic package API
+api/prefer-facade-import app/client_copy.py:34:1 fix import these names from the existing pydantic package API
+api/prefer-facade-import app/client_copy.py:35:1 fix import these names from the existing yaml package API
+api/prefer-facade-import app/client_copy.py:36:1 fix import these names from the existing yaml package API
+api/prefer-facade-import app/client_copy.py:44:5 fix import these names from the existing app.sub package API
+api/prefer-facade-import app/client_copy.py:49:5 fix import these names from the existing app.sub package API
+api/prefer-facade-import app/client_copy.py:54:5 fix import these names from the existing app.sub package API
+api/prefer-facade-import app/client_copy.py:7:1 fix import these names from the existing app.sub package API
+api/prefer-facade-import app/client_copy.py:8:1 import these names from the existing app.sub package API
+api/prefer-facade-import app/client_copy.py:9:1 fix import these names from the existing app.sub package API
+api/prefer-facade-import app/nested/deep/mod_copy.py:1:1 fix import these names from the existing app.sub package API
+api/prefer-facade-import tests/Upper/test_case_copy.py:1:1 fix import these names from the existing app.sub package API
+api/prefer-facade-import tests/helpers_copy.py:1:1 fix import these names from the existing app.sub package API
+complexity/duplicate-function app/client.py:47:1 Function function repeats function in app/client_copy.py
+complexity/duplicate-function app/client_copy.py:47:1 Function function repeats function in app/client.py
+complexity/unused-definition app/dynamic/inner_copy.py:1:1 class Hidden has no observed use
+complexity/unused-definition app/models_copy.py:1:1 class Record has no observed use
+complexity/unused-definition app/models_copy.py:2:1 class Other has no observed use
+complexity/unused-definition app/models_copy.py:3:1 class Unlisted has no observed use
+complexity/unused-definition app/service_copy.py:1:1 function run has no observed use
+complexity/unused-definition app/sub/impl_copy.py:1:1 class Thing has no observed use
+complexity/unused-definition app/sub/impl_copy.py:2:1 class Second has no observed use
+complexity/unused-definition app/sub/impl_copy.py:3:1 class Third has no observed use
+complexity/unused-definition app/sub/impl_copy.py:4:1 class Private has no observed use
+layout/definition-order app/__init__.py:15:None imports appear after later definition groups
+layout/definition-order app/client_copy.py:27:None imports appear after later definition groups
+layout/definition-order app/client_copy.py:28:None imports appear after later definition groups
+layout/definition-order app/client_copy.py:31:None imports appear after later definition groups
+layout/definition-order app/client_copy.py:32:None imports appear after later definition groups
+layout/definition-order app/client_copy.py:33:None imports appear after later definition groups
+layout/definition-order app/client_copy.py:34:None imports appear after later definition groups
+layout/definition-order app/client_copy.py:35:None imports appear after later definition groups
+layout/definition-order app/client_copy.py:36:None imports appear after later definition groups
+layout/definition-order app/client_copy.py:37:None imports appear after later definition groups
+layout/definition-order app/client_copy.py:38:None imports appear after later definition groups
+layout/definition-order app/client_copy.py:39:None imports appear after later definition groups
+layout/definition-order app/client_copy.py:40:None imports appear after later definition groups
+layout/definition-order app/dynamic/__init__.py:7:None imports appear after later definition groups
+layout/definition-order app/listed/inner.py:4:None imports appear after later definition groups
+layout/definition-order app/star/inner.py:4:None imports appear after later definition groups
+layout/definition-order app/twice.py:4:None imports appear after later definition groups
+modeling/duplicate-class-name app/dynamic/inner.py:1:1 Class Hidden is also defined in app.dynamic.inner_copy:1
+modeling/duplicate-class-name app/dynamic/inner_copy.py:1:1 Class Hidden is also defined in app.dynamic.inner:1
+modeling/duplicate-class-name app/models.py:1:1 Class Record is also defined in app.models_copy:1
+modeling/duplicate-class-name app/models.py:2:1 Class Other is also defined in app.models_copy:2
+modeling/duplicate-class-name app/models.py:3:1 Class Unlisted is also defined in app.models_copy:3
+modeling/duplicate-class-name app/models_copy.py:1:1 Class Record is also defined in app.models:1
+modeling/duplicate-class-name app/models_copy.py:2:1 Class Other is also defined in app.models:2
+modeling/duplicate-class-name app/models_copy.py:3:1 Class Unlisted is also defined in app.models:3
+modeling/duplicate-class-name app/sub/impl.py:1:1 Class Thing is also defined in app.sub.impl_copy:1
+modeling/duplicate-class-name app/sub/impl.py:2:1 Class Second is also defined in app.sub.impl_copy:2
+modeling/duplicate-class-name app/sub/impl.py:3:1 Class Third is also defined in app.sub.impl_copy:3
+modeling/duplicate-class-name app/sub/impl.py:4:1 Class Private is also defined in app.sub.impl_copy:4
+modeling/duplicate-class-name app/sub/impl_copy.py:1:1 Class Thing is also defined in app.sub.impl:1
+modeling/duplicate-class-name app/sub/impl_copy.py:2:1 Class Second is also defined in app.sub.impl:2
+modeling/duplicate-class-name app/sub/impl_copy.py:3:1 Class Third is also defined in app.sub.impl:3
+modeling/duplicate-class-name app/sub/impl_copy.py:4:1 Class Private is also defined in app.sub.impl:4

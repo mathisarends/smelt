@@ -22,12 +22,12 @@ POSITIONAL = "complexity/excess-positional-parameters"
 PRIVATE = "visibility/prefer-private-symbol"
 CLEANUP = "tests/inline-cleanup"
 DEFAULTS = {
-    "architecture/unknown-layer": "error",
-    "meta/missing-rule-policy": "warning",
-    "meta/missing-suppression-reason": "error",
-    "meta/resolved-debt": "warning",
-    "meta/uncovered-package-facade": "hint",
-    "meta/unused-suppression": "warning",
+    "architecture/unknown-layer": "on",
+    "meta/missing-rule-policy": "on",
+    "meta/missing-suppression-reason": "on",
+    "meta/resolved-debt": "on",
+    "meta/uncovered-package-facade": "on",
+    "meta/unused-suppression": "on",
 }
 
 
@@ -40,6 +40,60 @@ def _policy(root: Path, policy: str, base: str = "{}\n") -> EffectivePolicy:
     return effective_policy(_settings(write_project(root, project)))
 
 
+@pytest.mark.parametrize(
+    ("project", "source"),
+    [
+        ("workspace: uv", "libs/core/src/core/__init__.py"),
+        (
+            "workspace: uv, source_roots: ['.'], test_roots: [spec]",
+            "libs/core/core/__init__.py",
+        ),
+    ],
+)
+def test_workspace_export_preserves_member_relative_roots(
+    tmp_path: Path, project: str, source: str
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": f"version: 5\nproject: {{{project}}}\n",
+            "pyproject.toml": '[tool.uv.workspace]\nmembers = ["libs/*"]\n',
+            "libs/core/pyproject.toml": '[project]\nname = "core"\n',
+            "libs/core/smelt.yml": "project: {exclude: [generated]}\n",
+            "libs/core/spec/test_core.py": "",
+            source: "",
+        },
+    )
+    settings = _settings(root)
+    policy = effective_policy(settings)
+
+    base = settings.config.workspace_base
+    assert base is not None
+    assert base.project.source_roots == settings.config.project.source_roots
+    assert base.project.exclude == ()
+    assert settings.config.project.exclude == ("libs/core/generated",)
+    assert policy.config["project"] == yaml.safe_load("{" + project + "}")
+    (root / "smelt.yml").write_text(policy.to_yaml(), encoding="utf-8")
+    assert _settings(root).config.project == settings.config.project
+
+
+def test_effective_layer_paths_and_optional_imports_are_loadable(
+    tmp_path: Path,
+) -> None:
+    policy = _policy(
+        tmp_path,
+        "version: 5\nproject: {root_packages: [app]}\n"
+        "architecture:\n"
+        "  layers: {api: {root_path: api}}\n"
+        "  optional_imports:\n"
+        "    default_entries: [app]\n"
+        "    extras: {web: {add_entries: [app.api], imports: [fastapi]}}\n",
+    )
+    (tmp_path / "smelt.yml").write_text(policy.to_yaml(), encoding="utf-8")
+
+    assert effective_policy(_settings(tmp_path)).config == policy.config
+
+
 def _rules(policy: EffectivePolicy) -> dict[str, Any]:
     rules = policy.config["rules"]
     assert isinstance(rules, dict)
@@ -49,10 +103,10 @@ def _rules(policy: EffectivePolicy) -> dict[str, Any]:
 def test_rules_without_an_entry_are_listed_with_their_source(tmp_path: Path) -> None:
     policy = _policy(
         tmp_path,
-        "version: 4\nproject: {root_packages: [app]}\ntests: {layout: mirror}\n",
+        "version: 5\nproject: {root_packages: [app]}\ntests: {layout: mirror}\n",
     )
 
-    assert _rules(policy) == DEFAULTS | {"tests/misplaced-test": "error"}
+    assert _rules(policy) == DEFAULTS | {"tests/misplaced-test": "on"}
     assert policy.rule_sources == {
         **dict.fromkeys(DEFAULTS, RuleOrigin("default")),
         "tests/misplaced-test": RuleOrigin("policy", "tests.layout", "smelt.yml"),
@@ -62,18 +116,18 @@ def test_rules_without_an_entry_are_listed_with_their_source(tmp_path: Path) -> 
 @pytest.mark.parametrize(
     "entry",
     [
-        pytest.param("architecture/unknown-layer: error", id="default"),
-        pytest.param("architecture/unknown-layer: 'on'", id="catalog-severity"),
-        pytest.param("tests/misplaced-test: error", id="policy"),
-        pytest.param("complexity/unused-definition: hint", id="base"),
+        pytest.param("architecture/unknown-layer: on", id="default"),
+        pytest.param("architecture/unknown-layer: 'on'", id="quoted"),
+        pytest.param("tests/misplaced-test: on", id="policy"),
+        pytest.param("complexity/unused-definition: on", id="base"),
     ],
 )
-def test_an_entry_that_repeats_the_inherited_severity_changes_nothing(
+def test_an_entry_that_repeats_the_inherited_state_changes_nothing(
     tmp_path: Path, entry: str
 ) -> None:
-    base = "rules: {complexity/unused-definition: hint}\n"
+    base = "rules: {complexity/unused-definition: on}\n"
     policy = (
-        "version: 4\nextends: base.yml\nproject: {root_packages: [app]}\n"
+        "version: 5\nextends: base.yml\nproject: {root_packages: [app]}\n"
         "tests: {layout: mirror}\n"
     )
 
@@ -85,22 +139,22 @@ def test_an_entry_that_repeats_the_inherited_severity_changes_nothing(
 
 
 @pytest.mark.parametrize(
-    ("entries", "severity", "origin"),
+    ("entries", "state", "origin"),
     [
         pytest.param(
-            "{}", "error", RuleOrigin("base", f"rules.{PRIVATE}", "base.yml"), id="base"
+            "{}", "on", RuleOrigin("base", f"rules.{PRIVATE}", "base.yml"), id="base"
         ),
         pytest.param(
-            f"{{{PRIVATE}: hint}}",
-            "hint",
-            RuleOrigin("project", f"rules.{PRIVATE}", "smelt.yml"),
-            id="project",
+            f"{{{PRIVATE}: on}}",
+            "on",
+            RuleOrigin("base", f"rules.{PRIVATE}", "base.yml"),
+            id="repeated",
         ),
         pytest.param(
-            "{visibility: warning}",
-            "warning",
+            "{visibility: off}",
+            "off",
             RuleOrigin("project", "rules.visibility", "smelt.yml"),
-            id="family-cap",
+            id="family-disabled",
         ),
         pytest.param(
             f"{{{PRIVATE}: 'off'}}",
@@ -110,62 +164,62 @@ def test_an_entry_that_repeats_the_inherited_severity_changes_nothing(
         ),
     ],
 )
-def test_the_file_that_decides_the_severity_is_the_source(
-    tmp_path: Path, entries: str, *, severity: str, origin: RuleOrigin
+def test_the_file_that_decides_the_state_is_the_source(
+    tmp_path: Path, entries: str, *, state: str, origin: RuleOrigin
 ) -> None:
     policy = _policy(
         tmp_path,
-        f"version: 4\nextends: base.yml\nproject: {{root_packages: [app]}}\nrules: {entries}\n",
-        f"rules: {{{PRIVATE}: error}}\n",
+        f"version: 5\nextends: base.yml\nproject: {{root_packages: [app]}}\nrules: {entries}\n",
+        f"rules: {{{PRIVATE}: on}}\n",
     )
 
-    assert _rules(policy)[PRIVATE] == severity
+    assert _rules(policy)[PRIVATE] == state
     assert policy.rule_sources[PRIVATE] == origin
 
 
 @pytest.mark.parametrize(
     ("inherited", "entry", "source"),
     [
-        pytest.param("error", "hint", "project", id="scalar"),
-        pytest.param("error", "error", "base", id="repeated-scalar"),
+        pytest.param("on", "off", "project", id="scalar"),
+        pytest.param("on", "on", "base", id="repeated-scalar"),
         pytest.param(
-            "error",
-            "{severity: error, repeated_cleanup: {min_tests: 2}}",
+            "on",
+            "{state: on, repeated_cleanup: {min_tests: 2}}",
             "project",
             id="mapping-over-scalar",
         ),
         pytest.param(
-            "error",
+            "on",
             "{repeated_cleanup: {min_tests: 2}}",
             "project",
             id="parameters-only",
         ),
         pytest.param(
-            "{severity: error, repeated_cleanup: {min_tests: 3}}",
+            "{state: on, repeated_cleanup: {min_tests: 3}}",
             "{repeated_cleanup: {min_tests: 2}}",
             "project",
             id="mapping-over-mapping",
         ),
         pytest.param(
-            "{severity: error, repeated_cleanup: {min_tests: 2}}",
-            "{severity: error, repeated_cleanup: {min_tests: 2}}",
+            "{state: on, repeated_cleanup: {min_tests: 2}}",
+            "{state: on, repeated_cleanup: {min_tests: 2}}",
             "base",
             id="repeated-mapping",
         ),
         pytest.param(
-            "{severity: error, repeated_cleanup: {min_tests: 2}}",
-            "error",
+            "{state: on, repeated_cleanup: {min_tests: 2}}",
+            "on",
             "project",
             id="scalar-drops-parameters",
         ),
         pytest.param(
-            "error",
-            "{severity: error, reason: Shared fixtures own the cleanup.}",
+            "on",
+            "{state: on, reason: Shared fixtures own the cleanup.}",
             "project",
             id="reason",
         ),
         pytest.param(
-            "{severity: error, repeated_cleanup: {min_tests: 2}}",
+            "{state: on, repeated_cleanup: {min_tests: 2}}",
             None,
             "base",
             id="only-the-base",
@@ -182,7 +236,7 @@ def test_the_last_file_that_changes_an_entry_is_its_source(
         {
             "base.yml": base,
             "smelt.yml": (
-                "version: 4\nextends: [base.yml]\n"
+                "version: 5\nextends: [base.yml]\n"
                 f"project: {{root_packages: [app]}}\n{rules}"
             ),
             "app/__init__.py": "",
@@ -211,9 +265,9 @@ def test_origins_omit_an_entry_that_repeats_a_default_or_a_policy(
         tmp_path,
         {
             "smelt.yml": (
-                "version: 4\nproject: {root_packages: [app]}\ntests: {layout: mirror}\n"
-                "rules:\n  architecture/unknown-layer: error\n"
-                "  tests/misplaced-test: error\n  meta/resolved-debt: hint\n"
+                "version: 5\nproject: {root_packages: [app]}\ntests: {layout: mirror}\n"
+                "rules:\n  architecture/unknown-layer: on\n"
+                "  tests/misplaced-test: on\n  complexity/unused-definition: on\n"
             ),
             "app/__init__.py": "",
         },
@@ -223,20 +277,20 @@ def test_origins_omit_an_entry_that_repeats_a_default_or_a_policy(
     origins = declared_origins(settings.loaded, effective_policy(settings).rule_sources)
 
     assert [key for key in origins if key.startswith("rules.")] == [
-        "rules.meta/resolved-debt"
+        "rules.complexity/unused-definition"
     ]
 
 
-def test_a_limit_without_a_severity_shows_the_effective_one(tmp_path: Path) -> None:
+def test_a_limit_without_a_state_shows_the_effective_state(tmp_path: Path) -> None:
     policy = _policy(
         tmp_path,
-        f"version: 4\nextends: base.yml\nproject: {{root_packages: [app]}}\nrules: {{{POSITIONAL}: {{max: 2}}}}\n",
+        f"version: 5\nextends: base.yml\nproject: {{root_packages: [app]}}\nrules: {{{POSITIONAL}: {{max: 2}}}}\n",
         "rules: {tests/excess-patches: {max: 1}}\n",
     )
 
     rules = _rules(policy)
-    assert (rules[POSITIONAL]["severity"], rules[POSITIONAL]["max"]) == ("warning", 2)
-    assert rules["tests/excess-patches"]["severity"] == "error"
+    assert (rules[POSITIONAL]["state"], rules[POSITIONAL]["max"]) == ("on", 2)
+    assert rules["tests/excess-patches"]["state"] == "on"
     assert policy.rule_sources["tests/excess-patches"] == RuleOrigin(
         "base", "rules.tests/excess-patches", "base.yml"
     )
@@ -269,7 +323,7 @@ def test_a_policy_names_the_key_that_activates_its_rule(
     tmp_path: Path, policy: str, *, rule: str, key: str
 ) -> None:
     effective = _policy(
-        tmp_path, f"version: 3\nproject: {{root_packages: [app]}}\n{policy}\n"
+        tmp_path, f"version: 5\nproject: {{root_packages: [app]}}\n{policy}\n"
     )
 
     assert effective.rule_sources[rule] == RuleOrigin("policy", key, "smelt.yml")
@@ -291,9 +345,9 @@ def test_a_member_architecture_names_the_member_file(tmp_path: Path) -> None:
 def test_the_list_matches_the_rules_reported_as_on(tmp_path: Path) -> None:
     files = {
         "smelt.yml": (
-            "version: 3\nproject: {root_packages: [app]}\ntests: {layout: mirror}\n"
+            "version: 5\nproject: {root_packages: [app]}\ntests: {layout: mirror}\n"
             "style: {imports: absolute}\n"
-            f"rules: {{{POSITIONAL}: {{max: 2}}, meta: hint, {PRIVATE}: error}}\n"
+            f"rules: {{{POSITIONAL}: {{max: 2}}, meta: off, {PRIVATE}: on}}\n"
         ),
         "app/__init__.py": "",
     }
@@ -301,17 +355,17 @@ def test_the_list_matches_the_rules_reported_as_on(tmp_path: Path) -> None:
     policy = effective_policy(settings)
 
     active = {
-        rule.name: status.severity
+        rule.name: status.state
         for rule in settings.rules.rules
         if (status := settings.status(rule)).state == "on"
     }
     shown = {
-        name: value["severity"] if isinstance(value, dict) else value
+        name: value["state"] if isinstance(value, dict) else value
         for name, value in _rules(policy).items()
-        if name != "meta"
+        if value != "off"
     }
     assert shown == active
-    assert policy.rule_sources.keys() == active.keys()
+    assert policy.rule_sources.keys() == _rules(policy).keys() - {"meta"}
 
 
 def test_the_text_is_the_policy_as_yaml_with_the_sources_as_comments(
@@ -320,25 +374,25 @@ def test_the_text_is_the_policy_as_yaml_with_the_sources_as_comments(
     reason = "A long reason that wraps over the line width: " + "# words " * 12
     policy = _policy(
         tmp_path,
-        "version: 4\nextends: base.yml\nproject: {root_packages: [app]}\n"
-        f'rules: {{{POSITIONAL}: {{max: 2, reason: "{reason}"}}, visibility: hint}}\n',
-        f"rules: {{{PRIVATE}: error}}\n",
+        "version: 5\nextends: base.yml\nproject: {root_packages: [app]}\n"
+        f'rules: {{{POSITIONAL}: {{max: 2, reason: "{reason}"}}, visibility: off}}\n',
+        f"rules: {{{PRIVATE}: on}}\n",
     )
 
     text = policy.to_yaml()
 
     assert yaml.safe_load(text) == policy.config
     lines = text.splitlines()
-    assert "  architecture/unknown-layer: error  # default" in lines
+    assert "  architecture/unknown-layer: 'on'  # default" in lines
     assert f"  {POSITIONAL}:  # project: smelt.yml" in lines
-    assert f"  {PRIVATE}: hint  # project: rules.visibility in smelt.yml" in lines
-    assert "  visibility: hint" in lines
+    assert f"  {PRIVATE}: 'off'  # project: rules.visibility in smelt.yml" in lines
+    assert "  visibility: 'off'" in lines
 
 
 def test_dropped_list_entries_are_comments_above_the_policy(tmp_path: Path) -> None:
     policy = _policy(
         tmp_path,
-        "version: 4\nextends: base.yml\nproject: {root_packages: [app]}\n"
+        "version: 5\nextends: base.yml\nproject: {root_packages: [app]}\n"
         "style: {forbidden_class_affixes: [Base, Api], forbidden_names: [utils, api]}\n",
         "style:\n  forbidden_names: [utils]\n"
         '  forbidden_class_affixes: [Base, Abstract, "Im\\npl"]\n',
@@ -348,7 +402,7 @@ def test_dropped_list_entries_are_comments_above_the_policy(tmp_path: Path) -> N
 
     assert text.splitlines()[:2] == [
         '# style.forbidden_class_affixes in smelt.yml drops Abstract, "Im\\npl" from base.yml',
-        "version: 4",
+        "version: 5",
     ]
     assert yaml.safe_load(text) == policy.config
 
@@ -356,7 +410,7 @@ def test_dropped_list_entries_are_comments_above_the_policy(tmp_path: Path) -> N
 def test_extended_lists_are_complete_and_name_their_files(tmp_path: Path) -> None:
     policy = _policy(
         tmp_path,
-        "version: 4\nextends: base.yml\nproject: {root_packages: [app]}\n"
+        "version: 5\nextends: base.yml\nproject: {root_packages: [app]}\n"
         "style: {forbidden_names: {extend: [utils, manager]}}\n",
         "style: {forbidden_names: [utils, helpers]}\n",
     )
@@ -383,16 +437,16 @@ def test_dormant_rules_are_comments_and_not_part_of_the_policy(tmp_path: Path) -
     rule = "modeling/prefer-domain-exception"
     policy = _policy(
         tmp_path,
-        "version: 4\nextends: base.yml\nproject: {root_packages: [app]}\n",
-        f"rules: {{{rule}: error}}\n",
+        "version: 5\nextends: base.yml\nproject: {root_packages: [app]}\n",
+        f"rules: {{{rule}: on}}\n",
     )
 
     text = policy.to_yaml()
 
     assert text.splitlines()[:2] == [
-        f"# {rule} (error in base.yml) is dormant until style or a package override "
+        f"# {rule} (enabled in base.yml) is dormant until style or a package override "
         "sets errors, including {}",
-        "version: 4",
+        "version: 5",
     ]
     assert yaml.safe_load(text) == policy.config
     assert rule not in _rules(policy)

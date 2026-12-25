@@ -4,7 +4,6 @@ An inline suppression without a `-- reason`.
 
 - **Category:** meta
 - **Activation:** default — Enabled by default.
-- **Severity when active:** error
 - **Automatic fix:** none; repair by hand
 - **Guide:** Give every smelt suppression comment a -- reason
 

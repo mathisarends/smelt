@@ -4,7 +4,6 @@ A branch body contains more statements than the configured limit.
 
 - **Category:** complexity
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Keep each branch in a function within the statement limit; move a longer branch into a named function or exit early
 - **Smell:** One branch of a function holds more statements than the configured maximum.
@@ -18,7 +17,7 @@ A branch that carries a whole phase of the work hides the shape of its function:
 ## Bad
 
 ```python
-# With rules: {complexity/excess-branch-statements: {severity: hint, max: 3}}
+# With rules: {complexity/excess-branch-statements: {state: on, max: 3}}
 def close_order(order: Order, ledger: Ledger) -> Receipt:
     if order.paid:
         ledger.record(order.total)
@@ -44,7 +43,7 @@ def close_order(order: Order, ledger: Ledger) -> Receipt:
 
 ## How to fix
 
-Move the branch into a function named after the case it handles. When the other case is short, handle that one first with an early exit so the long part stops being a branch. Keep the order of side effects. Enable rules: {complexity/excess-branch-statements: hint} or select complexity/excess-branch-statements. Set max on the rule or a package override (default 10, minimum 1).
+Move the branch into a function named after the case it handles. When the other case is short, handle that one first with an early exit so the long part stops being a branch. Keep the order of side effects. Enable rules: {complexity/excess-branch-statements: on} or select complexity/excess-branch-statements. Set max on the rule or a package override (default 10, minimum 1).
 
 ## Config
 

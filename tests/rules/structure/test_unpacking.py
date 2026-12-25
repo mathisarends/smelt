@@ -5,7 +5,7 @@ import pytest
 from smelt.engine.check import CheckOptions
 from tests.helpers import codes_at, violations, write_project
 
-_CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
+_CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
 
 
 def test_conditional_unpacking_reports_one_decision_per_dictionary(
@@ -45,8 +45,7 @@ def test_local_options_point_to_the_call_with_visible_keyword_names(
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": _CONFIG
-            + "rules: {typing/implicit-keyword-contract: warning}\n",
+            "smelt.yml": _CONFIG + "rules: {typing/implicit-keyword-contract: on}\n",
             "app/__init__.py": """\
                 async def send(client, enabled):
                     if enabled:

@@ -4,7 +4,6 @@ A private method branches on a str parameter that only receives literals.
 
 - **Category:** typing
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Annotate a str parameter that only takes a fixed set of values with a Literal or StrEnum
 - **Smell:** A misspelled value type-checks and silently takes the wrong branch.

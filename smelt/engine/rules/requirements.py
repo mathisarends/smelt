@@ -80,7 +80,7 @@ def _targets(
 ) -> dict[str, PythonTarget]:
     targets = {}
     for file in ctx.files.sources.values():
-        if settings.severity(rule, ctx, file.module, path=file.path) is None:
+        if not settings.enabled(rule, ctx, file.module, path=file.path):
             continue
         if not _depends_on_target(ctx, rule.code, file.module):
             continue

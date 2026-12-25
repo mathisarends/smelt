@@ -6,36 +6,6 @@ use std::fmt::Write;
 
 pub(crate) use crate::checker::violation::docs_url;
 
-#[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Debug)]
-pub enum Severity {
-    Hint,
-    Warning,
-    Error,
-}
-
-impl Severity {
-    pub fn parse(value: &str) -> Option<Self> {
-        match value {
-            "error" => Some(Self::Error),
-            "warning" => Some(Self::Warning),
-            "hint" => Some(Self::Hint),
-            _ => None,
-        }
-    }
-
-    pub fn value(self) -> &'static str {
-        match self {
-            Self::Error => "error",
-            Self::Warning => "warning",
-            Self::Hint => "hint",
-        }
-    }
-
-    pub fn at_least(self, other: Self) -> bool {
-        self >= other
-    }
-}
-
 #[derive(Clone, PartialEq, Debug)]
 pub struct ImportLink {
     pub importer: String,
@@ -53,7 +23,6 @@ impl ImportLink {
 pub struct Finding {
     pub code: String,
     pub rule: String,
-    pub severity: Severity,
     pub message: String,
     pub path: Option<String>,
     pub line: Option<u64>,
@@ -111,7 +80,6 @@ impl Finding {
         Some(Self {
             code: text(value, "code")?,
             rule: text(value, "rule")?,
-            severity: Severity::parse(value.get("severity")?.as_str()?)?,
             message: text(value, "message")?,
             path: text(value, "path"),
             line: number(value, "line"),
@@ -184,7 +152,6 @@ impl Finding {
         let mut data = Map::new();
         data.insert("id".into(), json!(self.finding_id()));
         data.insert("rule".into(), json!(self.rule));
-        data.insert("severity".into(), json!(self.severity.value()));
         data.insert("category".into(), json!(self.category));
         data.insert("message".into(), json!(self.message));
         data.insert("path".into(), json!(self.path));

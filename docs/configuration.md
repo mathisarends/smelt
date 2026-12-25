@@ -6,11 +6,11 @@ discovery picks `smelt.yml`.
 
 | Key | Root | `extends` base | uv member | How policy resolves |
 | --- | --- | --- | --- | --- |
-| `version` | Required after composition | Optional | Optional | The root uses version 3 or 4. A member can set its own version. |
+| `version` | Required after composition | Optional | Optional | Use `5` in every file that declares a version. |
 | `extends` | Local files | Local files | Unavailable | Bases apply first, in the listed order. A path is relative to the file declaring it. |
 | [`extensions`](project-rules.md) | Static rule files | List replaces earlier lists | Unavailable | Paths resolve under the project's `.smelt/`. Enable each rule in `rules`. |
 | `project` | Roots, package selection, workspace, exclusions | Optional defaults | `exclude` only | Root source/test roots apply inside each member. Member exclusions add to the root exclusions. |
-| `rules` | Shared rule settings | Optional layer | Member settings | Base, root, member, then closest applicable `overrides` entry. A member needs a reason to lower inherited severity. |
+| `rules` | Shared rule settings | Optional layer | Member settings | Base, root, member, then closest applicable `overrides` entry. A member gives a reason to disable an inherited rule. |
 | `style` | Shared source conventions | Optional defaults | Member conventions | A member inherits root values option by option. Changing an inherited value requires a reason. |
 | `overrides` | Root-owned packages | Optional entries | Member-owned packages | The closest matching package that sets an option wins. |
 | `style.forbidden_names`, `style.file_naming` | Workspace-wide | Optional defaults | Inherited | Apply from the root throughout the workspace. |
@@ -27,14 +27,11 @@ map is a layer. A reasoned style option replaces the entire inherited option,
 including any previous reason. Workspace members inherit root policy directly.
 The root and each member own their internal architecture.
 
-Configure each fixed check by its individual full name. Rule names have
-the form `family/finding`. The value activates that check and sets its severity.
-A family selector can disable or cap rules that are already active.
-See [families](rule-selection.md#families).
-The same names appear in YAML, CLI selection, `explain`, diagnostics and JSON.
-Use the [complete v3 example](proposals/billing-v3.yml) to see a project with
-layer rules, package APIs, test policies, local overrides and a reasoned exception.
-The [upgrade guide](upgrading.md#use-full-rule-names) explains the cutover.
+Each rule has the same `family/finding` name in YAML, CLI selection, `explain`,
+diagnostics and JSON. Set it to `on` to enforce it or `off` to disable it.
+A [family](rule-selection.md#families) or `ALL` can only be set to `off`.
+Every finding fails the check. For existing projects, see the
+[upgrade guide](upgrading.md#upgrade-to-yaml-version-5).
 
 ## Document word budgets
 
@@ -60,7 +57,7 @@ only an empty file or whitespace. The supported wildcards are `*` (within a
 segment), `?` (one non-separator), `**` (across segments) and `**/` (zero
 or more directories). Brackets and braces are configuration errors.
 
-A full check warns when a locally declared budget matches no file after
+A full check fails when a locally declared budget matches no file after
 `project.exclude`. Inherited budgets can cover files a project does not have.
 A matching but less restrictive budget still counts as used. Files without
 a matching budget remain unlimited unless you enable the coverage rule below.
@@ -83,8 +80,8 @@ docs:
     README.md: 1500
     "docs/0*.md": 800
 rules:
-  docs/missing-document-budget: warning
-  docs/excess-paragraph-words: {severity: hint, max: 75}
+  docs/missing-document-budget: on
+  docs/excess-paragraph-words: {state: on, max: 75}
 ```
 
 [docs/missing-document-budget](rules/docs/missing-document-budget.md) reports
@@ -102,19 +99,18 @@ narrows just these two checks. Explicit file budgets and instruction budgets
 keep their own paths. `smelt context docs/20-routers.md --guide` shows the
 limits for a page, even one that does not exist yet.
 
-## Version 4
+## Version 5
 
-New projects start with version 4. For earlier formats, see the
-[upgrade guide](upgrading.md#upgrade-to-yaml-version-4). The
+Use `version: 5` for new projects. To convert a previous configuration, see
+the [upgrade guide](upgrading.md#upgrade-to-yaml-version-5). The
 [architecture guide](architecture.md#layer-placement-and-permissions) explains
-how to assign modules and set permissions. The examples below use v4 unless
-they specify an earlier version.
+how to assign modules and set permissions.
 
 The following policy applies one package requirement to two packages and
 sets a shared convention with a more specific exception.
 
 ```yaml
-version: 4
+version: 5
 project:
   root_packages: [app]
   exclude:
@@ -143,7 +139,7 @@ For a project containing `src/harnessed/` and `tests/`:
 
 ```yaml
 # yaml-language-server: $schema=.smelt.schema.json
-version: 4
+version: 5
 
 project:
   root_packages: [harnessed]
@@ -151,13 +147,13 @@ project:
   test_roots: [tests]
 
 rules:
-  layout/definition-order: error
-  idioms/bundled-instance-assignment: error
-  visibility/prefer-private-symbol: warning
-  tests/missing-outcome-check: warning
-  tests/vacuous-assertion: warning
-  tests/unbounded-wait: warning
-  tests/missing-await-assertion: warning
+  layout/definition-order: on
+  idioms/bundled-instance-assignment: on
+  visibility/prefer-private-symbol: on
+  tests/missing-outcome-check: on
+  tests/vacuous-assertion: on
+  tests/unbounded-wait: on
+  tests/missing-await-assertion: on
 ```
 
 Generate this starting selection with `smelt init --maintainability --schema-file`.
@@ -190,10 +186,10 @@ instead:
 
 ```yaml
 # smelt.base.yml (a policy fragment; no project selection is required here)
-version: 3
+version: 5
 rules:
-  architecture/import-cycle: error
-  tests/unbounded-wait: warning
+  architecture/import-cycle: on
+  tests/unbounded-wait: on
 ```
 
 ```yaml
@@ -205,8 +201,7 @@ project:
 architecture:
   features: {root: runtime_extension.features}
 rules:
-  architecture/uncovered-source: error
-  tests/unbounded-wait: error
+  architecture/uncovered-source: on
 ```
 
 Run `smelt check --config runtime/smelt.yml` from the repository root, or
@@ -228,20 +223,19 @@ Run `smelt check --config runtime/smelt.yml` from the repository root, or
   replace inherited values; the result must satisfy the field's type.
 - Defaults, package discovery and cross-field validation run on the complete
   effective configuration. A fragment need not declare `project` or `version`,
-  but the combined result must declare `version` (3 or 4) and `project`. The editor
+  but the combined result must declare `version: 5` and `project`. The editor
   schema permits fragments; Smelt checks required fields after composition.
 - **All project paths use the selected project's directory**, including inherited
   source/test roots, project exclusions, test globs, `ignore.paths` and `debt`.
   For example, inherited `source_roots: [src]` means `runtime/src` above, even if
   written in the repository-level base. Only the `extends` reference itself uses
   its declaring file as the anchor. Dotted module patterns are unchanged.
-- `rules` do not merge key by key: every file is its own rules layer, and a
-  named setting can replace an earlier setting. Families and `ALL` can
-  cap or disable active rules.
-  Unknown rules, invalid severities and strict-coverage restrictions still fail.
-- **A base can set a rule before the project declares its policy.** Such a rule is
-  dormant: it reports nothing until the policy exists, and then applies with the
-  severity and options of the base. See [dormant rules](#dormant-rules).
+- Each file has its own `rules` map. A later named setting can replace an
+  earlier setting. A family or `ALL` can disable matching rules. Smelt still
+  rejects invalid states, unknown names and attempts to bypass strict coverage.
+- **A base can enable a rule before the project declares its policy.** The
+  rule stays [dormant](#dormant-rules) until the policy exists. It then uses
+  the settings from the base.
 - An inline style setting with `{value, reason}` replaces the whole option.
   Update the reason when replacing the option in a later file.
 
@@ -253,8 +247,8 @@ first, then `../team.yml`, then the file itself:
 | `style.forbidden_names` | `[utils, helpers]` | | `[misc]` | `[misc]`: a list replaces |
 | `style.forbidden_class_affixes` | `[Base, Impl]` | `{extend: [Api]}` | | `[Base, Impl, Api]`: `extend` adds |
 | `style.imports` | `{style: relative}` | `{max_relative_level: 2}` | | both keys: mappings merge |
-| `tests/misplaced-test` | `error` | | `warning` | `warning` |
-| `visibility/prefer-private-symbol` | `warning` | `error` | `visibility: hint` | `hint`: a family caps |
+| `tests/misplaced-test` | `on` | | `off` | `off` |
+| `visibility/prefer-private-symbol` | `on` | `visibility: off` | `on` | `on` |
 
 `smelt config show --sources` names the file behind each effective value.
 
@@ -305,12 +299,11 @@ them for every project:
 ```yaml
 # smelt.base.yml
 rules:
-  modeling/prefer-domain-exception: error
+  modeling/prefer-domain-exception: on
 ```
 
 A project without `style.errors` extends this base unchanged, and the rule is
-dormant. It becomes an error with the first declaration, with no entry under
-`rules`:
+dormant. The first declaration enables it without an entry under `rules`.
 
 ```yaml
 # smelt.yml
@@ -324,7 +317,6 @@ style:
 | A package override or a workspace member declares the policy | The rule applies there |
 | Several bases set the rule | The last one decides, as for every rule |
 | The project turns the rule or its family `off` | The rule is off, also after the policy is declared |
-| The project caps the family, such as `modeling: hint` | The rule stays dormant and later reports hints |
 | The project, a member or an override sets the rule itself without its policy | A configuration error, because that entry has no effect |
 
 `smelt rules --all` and `smelt explain` show a dormant rule as `needs policy`,
@@ -333,22 +325,19 @@ gives no instruction for it.
 
 ### Previewing binding rules
 
-Run `smelt config migrate --review-v5` on a version 3 or 4 project before
-switching to binding rules. Review the proposed changes to local bases, the
-project and workspace members. The command writes nothing. It groups current
-hint and warning findings by rule and path after applying overrides, ignores
-and recorded debt. It also lists configuration diagnostics. Exit 1 means new
-failures under the default check. Exit 0
-means none today. Exit 2 means the policy needs manual attention.
+On a version 3 or 4 project, run `smelt config migrate --review-v5`. The
+read-only preview shows the changes to local bases, the project and workspace
+members. It lists findings that would start failing the default check by
+rule and path, after applying overrides, ignores and debt. Exit `1` means
+at least one such finding, `0` means none and `2` means the review could not run.
 
-For example, `complexity/excess-positional-parameters: {severity: hint, max: 3}`
-becomes `{state: on, max: 3}`. Fix the listed signatures or explicitly disable
-the rule if the limit does not belong in your project.
+Review the [migration steps](upgrading.md#upgrade-to-yaml-version-5) before
+running `smelt config migrate --write`.
 
 ### Reviewing the v3 rule catalog
 
 Run `smelt config migrate --review-v3` on a valid v2 project to inspect the
-new names and merged severities. The command resolves inherited settings
+new names and decisions about which rules to enable. The command resolves inherited settings
 and compares the applicable checks at the root, in workspace members and in
 matching packages. For instance, if one package enables only the test-only
 function review, the output shows which other visibility checks are off.
@@ -364,7 +353,7 @@ that already uses the new name of a merged rule counts as reviewed.
 
 The command returns 1 for decisions to review, 2 for invalid input and 0
 otherwise. It never writes files and cannot be combined with `--write`.
-Version 1 and 2 files require conversion. Preview the conversion to v3 with
+Version 1 and 2 files require conversion. Preview the conversion to version 5 with
 `smelt config migrate`. Once the review is clear, `smelt config migrate --write`
 updates the local base, project and member files, the release in their editor
 schema URL and empty debt files. The command leaves source comments and recorded
@@ -373,14 +362,14 @@ debt untouched.
 ### Rule parameters
 
 Put each limit with the rule it controls. A first parameter-only entry at the
-root activates the catalog severity. An inherited severity, including `off`,
-survives a change to the threshold alone. Test parameters apply project-wide.
+root enables its rule. A change to the threshold alone preserves the inherited
+state, including `off`. Test parameters apply project-wide.
 
 ```yaml
 rules:
   complexity/excess-positional-parameters: {max: 0}
-  modeling/anonymous-dict-return: {severity: hint, min_keys: 4}
-  tests/missing-skip-reason: {severity: warning, reason_pattern: 'PROJ-\d+'}
+  modeling/anonymous-dict-return: {state: on, min_keys: 4}
+  tests/missing-skip-reason: {state: on, reason_pattern: 'PROJ-\d+'}
   tests/duplicate-test-double: {min_modules: 3}
   tests/inline-cleanup: {repeated_cleanup: {min_tests: 3}}
   tests/unbounded-wait: {polling_loops: true}
@@ -395,22 +384,22 @@ overrides:
       modeling/anonymous-dict-return: {min_keys: 5}
 ```
 
-The API package keeps the inherited hint and changes its threshold to five
+The API package keeps the rule enabled and changes its threshold to five
 keys. Other packages still use four. For the default import depth write
 `style: {imports: absolute}` or `style: {imports: relative}`.
 
 ### Inspecting the resolved policy
 
-`smelt config show` prints the resolved root policy. `rules` lists every rule
-that is active across the project with the severity that applies, including rules
-without an entry. A comment names what activates each one:
+`smelt config show` prints the resolved root policy. Each rule active across
+the project appears with its state and parameters, including rules with no
+explicit entry. A comment identifies the source.
 
 ```yaml
 rules:
-  architecture/unknown-layer: error  # default
-  complexity/unused-definition: warning  # base: smelt.base.yml
-  modeling/duplicate-class-name: hint  # project: smelt.yml
-  tests/misplaced-test: error  # policy: tests.layout in smelt.yml
+  architecture/unknown-layer: on  # default
+  complexity/unused-definition: on  # base: smelt.base.yml
+  modeling/duplicate-class-name: on  # project: smelt.yml
+  tests/misplaced-test: on  # policy: tests.layout in smelt.yml
 ```
 
 | Source | The rule is active because |
@@ -420,11 +409,10 @@ rules:
 | `base` | a file listed in `extends` sets its entry |
 | `project` | the project's own `smelt.yml` sets or changes its entry |
 
-The source is the last file that changes the entry: its severity, a parameter or
-the reason. If a base sets `tests/inline-cleanup: error` and the project adds
-`repeated_cleanup: {min_tests: 2}`, the source is `project`, although the severity
-comes from the base. Removing the project entry would drop the parameter. A plain
-severity drops the inherited parameters, so it is a change as well.
+The source is the last file that changes the state, parameters or reason.
+If a base enables `tests/inline-cleanup` and the project sets
+`repeated_cleanup: {min_tests: 2}`, the project owns the resulting entry.
+Replacing a mapping with a plain state drops the inherited parameters.
 
 An entry that only repeats what it inherits does not change the output. Compare the output before and after removing entries to confirm that a shorter
 file is equivalent. Rules that run only in a package or workspace member are not
@@ -457,7 +445,7 @@ without those that the base already has:
 names each one and the policy it waits for:
 
 ```yaml
-# modeling/prefer-domain-exception (error in smelt.base.yml) is dormant until style or a package override sets errors, including {}
+# modeling/prefer-domain-exception (enabled in smelt.base.yml) is dormant until style or a package override sets errors, including {}
 ```
 
 Use `--format json` for structured output. JSON has no comments, so add
@@ -474,7 +462,7 @@ key. `dropped_entries` lists the `key` and `file` of
 each such list with the missing `entries` and their `base`. `extended_lists` lists
 the `key` of each extended list and its `entries`, each with the `file` that
 declared it first. `dormant_rules` lists
-the `rule`, `severity`, `file` and `waits_for` of each dormant rule. Defaults and
+the `rule`, `file` and `waits_for` of each dormant rule. Defaults and
 discovered package names have no declared origin. Use
 `smelt context PATH --verbose` to see which values, rules and reasons govern a particular
 module, including a planned path. It names dropped entries too, and
@@ -500,15 +488,15 @@ declares the workspace and the shared policy:
 
 ```yaml
 # smelt.yml (workspace root, next to the pyproject.toml with tool.uv.workspace)
-version: 4
+version: 5
 project:
   workspace: uv
   test_roots: [tests]
 style:
   future_annotations: when-needed
 rules:
-  complexity/excess-positional-parameters: {severity: warning, max: 3}
-  tests/missing-outcome-check: warning
+  complexity/excess-positional-parameters: {state: on, max: 3}
+  tests/missing-outcome-check: on
 architecture:
   members:
     "services/*": {may_depend_on: ["packages/*"]}
@@ -535,8 +523,8 @@ project:
   workspace: uv
   workspace_layout: src
 rules:
-  architecture/undeclared-member-dependency: error
-  layout/workspace-layout-convention: error
+  architecture/undeclared-member-dependency: on
+  layout/workspace-layout-convention: on
 ```
 
 With `src`, a member at `services/backend` places its top-level package at
@@ -553,8 +541,8 @@ without this file still inherits the shared root settings.
 ```yaml
 # services/api/smelt.yml
 rules:
-  typing/redundant-future-annotations: {severity: hint, reason: Review legacy forward references first.}
-  visibility/prefer-private-symbol: error
+  typing/redundant-future-annotations: {state: off, reason: Legacy forward references.}
+  visibility/prefer-private-symbol: on
   complexity/excess-positional-parameters: {max: 2}
 architecture:
   packages:
@@ -585,8 +573,8 @@ project:
 `smelt check` from a member directory, or with `--config services/api/smelt.yml`,
 loads the workspace root and checks only that member. Run `smelt check` at the
 workspace root to include every member. A `smelt.yml` or `smelt.yaml` in a
-subdirectory of a member or in an undeclared directory is ignored with a
-configuration warning. In strict coverage mode, a member cannot lower architecture/uncovered-source.
+subdirectory of a member or in an undeclared directory produces a configuration
+diagnostic. Members cannot disable strict coverage.
 
 ### Member architecture
 
@@ -629,27 +617,22 @@ Test options remain in the root. A member can declare its own member-relative
 ### Reasoned member exceptions
 
 Keep shared style in the root, internal architecture in each member, and
-boundaries between members in root `architecture.members`. A member may enable a
-rule or raise its severity with a short value. Lowering an inherited severity,
-including setting `off`, requires an object with a nonempty `reason`:
+boundaries between members in root `architecture.members`. A member may enable
+a rule with `on`. Disabling an inherited rule requires a nonempty `reason`.
 
 ```yaml
 # packages/legacy/smelt.yml
 rules:
-  complexity:
-    severity: warning
-    reason: Migrating legacy constructors before enforcing the root error level.
+  complexity/excess-constructor-parameters:
+    state: off
+    reason: The vendor SDK fixes the constructor signatures.
 ```
 
-The guard compares effective selectors with the root policy, including rule
-activation and shared root style. It applies to member `rules`
-and rules in member style overrides. `on` resolves to each rule's catalog
-severity before comparison. A more specific entry must carry its own reason if
-it weakens the policy. The reason of an overridden family does not carry over.
-Empty or whitespace-only reasons are config errors. Strict coverage
-cannot be lowered even with a reason. Root rules and style overrides may also use the
-object form, but only member weakening requires it. Reasons survive
-`config show --sources`; finding severities remain plain values in reports.
+This applies to member `rules` and rules in member package overrides. The
+winning selector must supply the reason. A reason on a broader family cannot
+justify a separate decision on a specific rule. Blank reasons are invalid.
+Strict coverage cannot be disabled in a member. Inspect the source and reason
+with `smelt config show --sources`.
 
 A member that changes an inherited source convention must use a nonempty inline
 reason beside `value`. This applies to scalar, list and mapping-valued
@@ -756,11 +739,11 @@ Members with dynamic dependencies or missing project metadata are skipped rather
 than guessed. Invalid static requirements or unreadable metadata are analysis errors.
 Only a direct import requires a direct declaration.
 
-Both rules use the existing severity, ignore, suppression and debt mechanisms.
+Both rules support selection, ignores, suppressions and debt.
 They run on the shared import graph even when members declare different internal
 architectures. JSON findings add `member`: the member directory, `.` for workspace
 root files, or `null` outside a workspace or without a file location.
-`smelt check --statistics --by member` counts findings per member, including hints;
+`smelt check --statistics --by member` counts findings per member.
 the default grouping remains per rule. `--show-coverage` includes
 `coverage.member_boundaries`, the effective root allowlists.
 
@@ -774,7 +757,7 @@ Choose the narrowest mechanism that states why the code differs:
 | --- | --- | --- |
 | `project.exclude` | Code that should not be analyzed at all, such as generated clients | Path globs, optional reason |
 | `ignore` | Findings of a rule that do not apply to some files or modules | Path globs or modules, any rule, required reason |
-| `overrides` | Different conventions, severities or limits for a package | Package `match`; source rules and style options |
+| `overrides` | Different conventions, active rules or limits for a package | Package `match`, source rules and style options |
 | `# smelt: ignore[family/rule] -- reason` | One deliberate exception at one location | One statement; `ignore-next` on the line above it |
 | [Debt](adoption.md) | Accepted existing findings you plan to fix | Recorded findings; new ones still fail |
 
@@ -878,7 +861,7 @@ overrides:
   strict-core:
     match: harnessed.core
     rules:
-      visibility/prefer-private-symbol: error
+      visibility/prefer-private-symbol: on
 
 tests:
   assertion_helpers: [tests.assertions.assert_response]
@@ -894,9 +877,9 @@ Dependencies and execution barriers still take precedence over category order.
 Package `rules` use the same selectors and values as the project map. They apply
 to findings originating in production modules of the matching package, including
 test-only API findings located in production code. The closest enclosing package
-entry wins for each rule. It can change severity, disable a global check, or
-enable it only in that package. Conflicting settings for the same concrete package
-and duplicate rule entries are config errors. Package rule settings cannot
+entry wins for each rule. It can turn a rule on or off locally. Among ties,
+the more literal pattern wins, then the later entry. Smelt rejects duplicate
+keys in a rules map. Package settings cannot
 disable strict coverage. Test-file and project rules are rejected in package
 overrides; use reasoned `ignore.paths` for exceptions in test files. Rule metadata
 exposes `scope` as `source`, `test` or `project`, and package completions show
@@ -904,8 +887,8 @@ only applicable source rules.
 
 Architecture/interface policies and parameterized conventions such as import
 style, required modules, mirror layout, forbidden mock paths and patch limits
-describe what their rule checks. Declaring one enables its rule at the catalog
-severity; a `rules` entry changes the severity or turns the rule `off`. Enabling
+describe what their rule checks. Declaring one enables its rule. An
+explicit `off` disables it. Enabling
 a rule whose required policy is missing is a configuration error. See
 [rule activation](rule-selection.md#activation-and-precedence).
 
@@ -916,9 +899,9 @@ override's `rules` to check only those packages; see
 [project-wide options](structure.md#project-wide-options-and-package-overrides).
 
 A rule that counts something takes its limit as `max` in its own entry, for
-example `complexity/excess-positional-parameters: {severity: warning, max: 3}`.
+example `complexity/excess-positional-parameters: {state: on, max: 3}`.
 An entry in a style override's or member's `rules` may set only `max`; it keeps
-the inherited severity and refines the limit for those files. Families and
+the inherited state and refines the limit for those files. Families and
 `ALL` take no `max`. See [limits](structure.md#limits).
 
 ```bash
@@ -934,7 +917,7 @@ smelt context harnessed.core --format json
 closer package entry can deliberately re-enable a globally disabled rule.
 `--ignore` excludes the rule across the run. Strict coverage remains mandatory.
 Both take a comma-separated list and can be repeated; the values add up.
-`context` reports effective rule severities even for planned source files.
+`context` reports effective rule states even for planned source files.
 Turning a check off in a package does not report its old debt as fixed.
 
 ## Editor completion, hover and validation
@@ -944,7 +927,7 @@ the installed release. Workspace roots and members use the same schema.
 Use `--schema-file` for an unpublished checkout to generate the schema locally. Hover and
 completion show what a rule reports, a bad/good example and repair advice;
 `smelt explain <rule> --verbose` adds the rationale and analysis limits.
-Completions show canonical problem names and allowed severities; unknown
+Completions show canonical problem names and allowed states. Unknown
 names, old switches and invalid values are flagged. After updating Smelt, change
 the version in the modeline.
 
@@ -972,8 +955,7 @@ matches, aliases and architecture semantics are still validated by Smelt.
 
 ## Breaking-change migration
 
-This section covers the 0.1.x to 0.2.0 configuration migration. For upgrading to
-0.3.0, including JSON reports and installation pins, see [Upgrading Smelt](upgrading.md).
+For current configuration and report formats, see [Upgrading Smelt](upgrading.md#upgrade-to-yaml-version-5).
 
 Run `smelt config migrate` to preview the upgrade. Check the
 [rule mapping](proposals/rule-catalog.md) before merging old exceptions.

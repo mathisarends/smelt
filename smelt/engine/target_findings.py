@@ -1,10 +1,7 @@
 from __future__ import annotations
 
-from collections import Counter
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
-
-from smelt.diagnostics.violation import Severity
 
 from .targets import TargetKind
 
@@ -19,9 +16,7 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, slots=True)
 class TargetFindings:
-    errors: int = 0
-    warnings: int = 0
-    hints: int = 0
+    count: int = 0
     codes: tuple[str, ...] = ()
     analysis_error: str | None = None
 
@@ -29,9 +24,7 @@ class TargetFindings:
         if self.analysis_error:
             return None
         return {
-            "errors": self.errors,
-            "warnings": self.warnings,
-            "hints": self.hints,
+            "count": self.count,
             "rules": list(self.codes),
         }
 
@@ -48,12 +41,9 @@ def target_findings(
         if report
         else []
     )
-    counts = Counter(violation.severity for violation in scoped)
     codes = {violation.code for violation in scoped}
     return TargetFindings(
-        errors=counts[Severity.ERROR],
-        warnings=counts[Severity.WARNING],
-        hints=counts[Severity.HINT],
+        count=len(scoped),
         codes=tuple(sorted(codes)),
         analysis_error=analysis_error,
     )

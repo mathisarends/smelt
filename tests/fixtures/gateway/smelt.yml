@@ -1,10 +1,10 @@
-version: 3
+version: 5
 rules:
-  architecture/import-cycle: error
-  architecture/forbidden-layer-dependency: error
-  architecture/cross-feature-import: error
-  architecture/shared-imports-feature: error
-  architecture/composition-root-leak: error
+  architecture/import-cycle: on
+  architecture/forbidden-layer-dependency: on
+  architecture/cross-feature-import: on
+  architecture/shared-imports-feature: on
+  architecture/composition-root-leak: on
 
 project:
   root_packages: [gateway]
@@ -18,22 +18,22 @@ architecture:
   composition_root: [gateway.bootstrap, gateway.main]
   layers:
     domain:
-      path: domain
+      feature_path: domain
       may_depend_on: []
       third_party:
         default: deny
         allow: [pydantic]
     application:
-      path: application
+      feature_path: application
       may_depend_on: [domain]
       third_party:
         default: allow
         deny: [fastapi, sqlalchemy, dishka]
     infrastructure:
-      path: infra
+      feature_path: infra
       may_depend_on: [domain, application]
     presentation:
-      path: api
+      feature_path: api
       may_depend_on: [application]
   cross_feature:
     default: deny

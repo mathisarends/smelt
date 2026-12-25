@@ -40,11 +40,11 @@ neither a file nor a `debt` key; one that already has a baseline is still
 updated, even when it becomes empty. From a member directory, or with its config selected, it records only
 that member's debt and adds the member-relative `debt` key there. Missing member
 configs are created as policy fragments inheriting the root. This remains an
-explicit acceptance operation; it never records hints or strict-coverage gaps.
+explicit acceptance operation. Strict-coverage gaps cannot be recorded.
 
 `--prune` operates on configured scopes and accepts no new findings. It never
-creates an unconfigured member baseline, and preserves entries for inactive or
-hint-only rules. A member invocation does not prune other members or root debt.
+creates an unconfigured member baseline. It preserves entries for inactive
+rules. A member invocation leaves other members and root debt alone.
 `--show` is read-only; a member without its own baseline can inspect its entries
 in legacy root debt. Workspace-wide JSON inspection groups multiple selected
 documents under `files`, keyed by workspace-relative baseline filename.
@@ -57,7 +57,7 @@ One aggregate finding can have several tokens: api/missing-facade-export tracks 
 layout/definition-order individual ordering inversions, and architecture/import-cycle individual cyclic edges. Repeated
 fingerprints retain their multiplicity. A group is not a blanket allowance for
 future imports or inversions, and replacing an accepted edge with a new one still
-reports the new edge. Use version 3 for reports, configuration and debt.
+reports the new edge. Use version 5 for configuration, version 4 for check reports and version 3 for debt.
 
 ```json
 {
@@ -110,7 +110,7 @@ may therefore reappear for review: the old fingerprints cannot establish the ful
 dependency they accepted. `smelt debt --prune` removes stale entries without accepting
 these findings; review them before explicitly recording new debt.
 
-Override severities by full rule name, e.g. `rules: {architecture/unclassified-module: off}`.
+Disable a rule by full name, for example `rules: {architecture/unclassified-module: off}`.
 
 Silence a single finding inline, always with a reason:
 

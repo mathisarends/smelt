@@ -11,18 +11,18 @@ Enable visibility/prefer-private-symbol explicitly; the hook alone does not enab
 For example:
 
 ```yaml
-version: 3
+version: 5
 project:
   root_packages: [app]
 overrides:
   internal-helpers:
     match: app
     rules:
-      visibility/prefer-private-symbol: warning
+      visibility/prefer-private-symbol: on
 ```
 
 In the existing Smelt prek repository entry, choose `id: smelt-staged`.
-This hook runs `smelt check --staged --fail-on warning`, without passing filenames,
+This hook runs `smelt check --staged`, without passing filenames,
 and always runs so deletions and configuration-only changes receive a check too.
 The existing `smelt` hook retains full-project behavior. A manual invocation of the
 staged hook, including `prek run --all-files`, still checks the Git index.
@@ -102,10 +102,10 @@ or a name the package initializer defines. A declared name only counts as public
 evidence for visibility/prefer-private-symbol and as use for
 complexity/unused-definition; the module's other symbols and every other rule
 are still checked. `smelt context TARGET --verbose` lists the declarations with their
-reason, and a complete check warns about a name that no analyzed module defines.
+reason. A full check fails if no analyzed module defines a declared name.
 
 By default meta/missing-suppression-reason reports missing reasons, and meta/unused-suppression reports obsolete exceptions.
-With the staged hook's warning threshold, a newly added reasonless exception blocks
+A newly added exception without a reason blocks
 the commit. Smelt cannot verify the truth of a reason. Agents should preserve the
 project's policy and review the reported evidence rather than disable rules or
 record broad debt merely to obtain a passing commit.

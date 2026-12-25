@@ -12,7 +12,7 @@ if TYPE_CHECKING:
 
     from smelt.diagnostics.violation import Violation
 
-CONFIG = "version: 3\nproject: {root_packages: [app], test_roots: [tests]}\n"
+CONFIG = "version: 5\nproject: {root_packages: [app], test_roots: [tests]}\n"
 OPTIONS = CheckOptions(select=("layout/redundant-comment",))
 
 
@@ -164,7 +164,7 @@ def test_opt_in_and_tests_are_not_reported(tmp_path: Path) -> None:
     write_project(tmp_path, {"tests/test_orders.py": source})
     assert violations(tmp_path) == []
     write_project(
-        tmp_path, {"smelt.yml": CONFIG + "rules: {layout/redundant-comment: hint}\n"}
+        tmp_path, {"smelt.yml": CONFIG + "rules: {layout/redundant-comment: on}\n"}
     )
     assert [(v.code, v.path) for v in violations(tmp_path)] == [
         ("layout/redundant-comment", "app/orders.py")

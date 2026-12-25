@@ -14,10 +14,10 @@ def test_context_for_a_planned_consumer_includes_only_its_symbol_contract(
         tmp_path,
         {
             "smelt.yml": """
-            version: 3
+            version: 5
             project: {root_packages: [app]}
             architecture:
-              optional_imports: {audio: {entries: [app], imports: [sdk]}}
+              optional_imports: {extras: {audio: {entries: [app], imports: [sdk]}}}
               importers: {sdk: {only: [app.audio]}}
               packages:
                 auth:
@@ -45,12 +45,13 @@ def test_context_for_a_planned_consumer_includes_only_its_symbol_contract(
 
 _DEPENDENCY_POLICIES = {
     "smelt.yml": """
-    version: 3
+    version: 5
     project: {root_packages: [app]}
     architecture:
       optional_imports:
-        skills: {entries: [app.cli], imports: [yaml]}
-        mcp: {entries: [app.server], imports: [fastmcp]}
+        extras:
+          skills: {entries: [app.cli], imports: [yaml]}
+          mcp: {entries: [app.server], imports: [fastmcp]}
       importers:
         yaml: {only: [app.files], reason: Keep parsing in one place.}
         fastmcp: {only: [app.mcp.**]}

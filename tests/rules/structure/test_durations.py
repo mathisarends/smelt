@@ -8,7 +8,7 @@ from tests.helpers import violations, write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
+CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
 SELECT = CheckOptions(select=("modeling/implicit-duration-unit",))
 
 
@@ -135,7 +135,7 @@ def test_names_are_opt_in(tmp_path: Path) -> None:
     enabled = _project(
         tmp_path / "enabled",
         source,
-        config=CONFIG + "rules: {modeling/implicit-duration-unit: warning}\n",
+        config=CONFIG + "rules: {modeling/implicit-duration-unit: on}\n",
     )
     assert [item.code for item in violations(enabled)].count(
         "modeling/implicit-duration-unit"
@@ -255,7 +255,7 @@ def test_literals_are_opt_in(tmp_path: Path) -> None:
     enabled = _project(
         tmp_path / "enabled",
         source,
-        config=CONFIG + "rules: {modeling/implicit-duration-unit: warning}\n",
+        config=CONFIG + "rules: {modeling/implicit-duration-unit: on}\n",
     )
     assert [item.code for item in violations(enabled)].count(
         "modeling/implicit-duration-unit"

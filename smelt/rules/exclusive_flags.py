@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 
 from .base import Rule, RuleDoc
 
@@ -8,7 +8,6 @@ class MutuallyExclusiveBooleanParameters(Rule):
     name = "modeling/mutually-exclusive-boolean-parameters"
     code = name
     category = Category.MODELING
-    default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary="A function rejects setting two boolean parameters together.",

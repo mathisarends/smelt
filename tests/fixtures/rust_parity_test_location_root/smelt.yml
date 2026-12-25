@@ -1,5 +1,5 @@
 # Test placement with the root package and topic suffixes.
-version: 3
+version: 5
 
 project:
   root_packages: [app, lib]

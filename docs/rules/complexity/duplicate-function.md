@@ -4,7 +4,6 @@ A function or method repeats another one's code.
 
 - **Category:** complexity
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** warning
 - **Automatic fix:** none; repair by hand
 - **Guide:** Reuse an existing function instead of copying it; share one copy from a common module
 
@@ -43,7 +42,7 @@ from app.tools.effects import secret_entered
 
 ## How to fix
 
-Keep one copy in a module both callers may import, usually in their nearest common package, and import it from there. Check architecture boundaries and import cycles when choosing the owner. Turn repeated methods into one function that receives what they read from self, or into a collaborator the classes share. Copies that must evolve independently keep a reasoned suppression. No automatic rewrite is performed. Enable rules: {complexity/duplicate-function: warning}, or select complexity/duplicate-function.
+Keep one copy in a module both callers may import, usually in their nearest common package, and import it from there. Check architecture boundaries and import cycles when choosing the owner. Turn repeated methods into one function that receives what they read from self, or into a collaborator the classes share. Copies that must evolve independently keep a reasoned suppression. No automatic rewrite is performed. Enable rules: {complexity/duplicate-function: on}, or select complexity/duplicate-function.
 
 ## Config
 

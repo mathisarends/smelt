@@ -4,7 +4,6 @@ A conditional expression directly contains another result conditional.
 
 - **Category:** complexity
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Write nested decisions as if/elif or match statements, not nested conditional expressions
 
@@ -31,7 +30,7 @@ else:
 
 ## How to fix
 
-Use explicit if/elif or match statements. Preserve branch order, precedence and lazy evaluation; an eagerly evaluated dictionary can change behavior. No automatic rewrite is performed. Enable rules: {complexity/forbidden-nested-conditional: hint}, or select complexity/forbidden-nested-conditional. Package overrides and reasoned suppressions are supported.
+Use explicit if/elif or match statements. Preserve branch order, precedence and lazy evaluation; an eagerly evaluated dictionary can change behavior. No automatic rewrite is performed. Enable rules: {complexity/forbidden-nested-conditional: on}, or select complexity/forbidden-nested-conditional. Package overrides and reasoned suppressions are supported.
 
 ## Config
 

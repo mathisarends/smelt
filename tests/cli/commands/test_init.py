@@ -62,7 +62,7 @@ class TestInitCommand:
         assert "for editor completion" in out
         written = (tmp_path / "smelt.yml").read_text(encoding="utf-8")
         assert "preset:" not in written
-        assert "visibility/prefer-private-symbol: warning" in written
+        assert "visibility/prefer-private-symbol: on" in written
         assert "architecture:" not in written
         schema_path = tmp_path / ".smelt.schema.json"
         schema = json.loads(schema_path.read_text(encoding="utf-8"))
@@ -148,7 +148,7 @@ class TestInitCommand:
         assert code == 0
         assert (tmp_path / "smelt.yml").is_file()
         assert "  layers: domain (domain), infrastructure (infra)\n" in out
-        assert "beyond the baseline and yields 1 error and 0 warnings." in out
+        assert "beyond the baseline and yields 1 finding." in out
         assert "`smelt rules --unconfigured` lists the rules left to decide." in out
 
     def test_init_names_the_published_schema_without_writing_a_copy(
@@ -322,7 +322,7 @@ class TestInitCommand:
         assert not (clean_project / other).exists()
 
 
-def test_maintainability_init_lists_individual_rules_and_optional_hints(
+def test_maintainability_init_lists_individual_and_optional_rules(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     (tmp_path / "app").mkdir()
@@ -332,9 +332,9 @@ def test_maintainability_init_lists_individual_rules_and_optional_hints(
     capsys.readouterr()
     config = (tmp_path / "smelt.yml").read_text()
     assert "information-hiding: warning" not in config
-    assert "visibility/prefer-private-symbol: warning" in config
-    assert "visibility/prefer-private-symbol: warning" in config
-    assert "visibility/prefer-private-symbol: warning" in config
-    assert "# typing/duplicate-literal-type: hint" in config
+    assert "visibility/prefer-private-symbol: on" in config
+    assert "visibility/prefer-private-symbol: on" in config
+    assert "visibility/prefer-private-symbol: on" in config
+    assert "# typing/duplicate-literal-type: on" in config
     assert "fastapi" not in config
     assert "tests/missing-case-id" not in config

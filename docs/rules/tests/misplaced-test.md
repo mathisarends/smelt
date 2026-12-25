@@ -4,7 +4,6 @@ A test file does not live where tests.layout expects it.
 
 - **Category:** tests
 - **Activation:** policy — Enabled when tests.layout is mirror.
-- **Severity when active:** error
 - **Automatic fix:** none; repair by hand
 - **Guide:** Put test files where tests.layout expects them
 

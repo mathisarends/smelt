@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.base import Rule, RuleDoc
 
 
@@ -7,7 +7,6 @@ class UntypedDictField(Rule):
     name = "typing/untyped-dict-field"
     code = name
     category = Category.TYPING
-    default_severity = Severity.WARNING
     requires = frozenset({Index.FILES, Index.SYNTAX})
     doc = RuleDoc(
         summary="A record declares a dictionary without field types as one of its fields.",

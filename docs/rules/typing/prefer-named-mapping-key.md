@@ -4,7 +4,6 @@ Mappings of one project class use str keys in three or more modules.
 
 - **Category:** typing
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Name a str key with a type alias when modules share a mapping of a project class, such as dict[RunId, RunSummary] with type RunId = str
 - **Smell:** A reader cannot tell from the signature which string the mapping is indexed by.

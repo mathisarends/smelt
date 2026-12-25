@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from smelt.diagnostics.violation import Violation
 
 OPTIONS = CheckOptions(select=("idioms/prefer-match-type-dispatch",))
-CONFIG = """version: 3
+CONFIG = """version: 5
 project: {root_packages: [app], python_version: '3.12'}
 overrides:
   dispatch: {match: app, style: {type_dispatch: {style: match, min_branches: 3}}}
@@ -29,11 +29,10 @@ def _project(tmp_path: Path, config: str = CONFIG) -> Path:
     )
 
 
-def test_type_dispatch_reports_a_structured_review_hint(tmp_path: Path) -> None:
+def test_type_dispatch_reports_structured_evidence(tmp_path: Path) -> None:
     root = _project(tmp_path)
     before = (root / "app/events.py").read_bytes()
     [finding] = violations(root, OPTIONS)
-    assert finding.severity.value == "hint"
     assert finding.line == 1
     assert finding.expected is not None
     assert finding.expected["subject"] == "event"
@@ -45,7 +44,7 @@ def test_type_dispatch_reports_a_structured_review_hint(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     "config",
     [
-        "version: 3\nproject: {root_packages: [app]}",
+        "version: 5\nproject: {root_packages: [app]}",
         CONFIG.replace("style: match", "style: allow"),
         CONFIG.replace("min_branches: 3", "min_branches: 4"),
         CONFIG.replace("'3.12'", "'3.9'"),
@@ -87,9 +86,9 @@ def test_closest_allow_override_wins(tmp_path: Path) -> None:
     assert policy.policy.style == "allow"
 
 
-def test_suppression_and_severity_overrides_are_supported(tmp_path: Path) -> None:
+def test_suppression_and_rule_settings_are_supported(tmp_path: Path) -> None:
     root = _project(
-        tmp_path, CONFIG + "rules: {idioms/prefer-match-type-dispatch: error}\n"
+        tmp_path, CONFIG + "rules: {idioms/prefer-match-type-dispatch: on}\n"
     )
     source = root / "app/events.py"
     source.write_text(

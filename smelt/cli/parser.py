@@ -93,7 +93,6 @@ def _add_check(sub: _Subparsers) -> None:
         choices=["text", "concise", "json", "sarif", "github"],
         help="compact by default, text for source evidence, concise for one line per finding",
     )
-    check.add_argument("--fail-on", choices=["error", "warning"], default="error")
     check.add_argument(
         "--select",
         action="append",
@@ -109,15 +108,10 @@ def _add_check(sub: _Subparsers) -> None:
         help="skip rule names, families or ALL; strict coverage remains mandatory",
     )
     check.add_argument(
-        "--show-hints",
-        action="store_true",
-        help="list hints in text output (always on with --changed)",
-    )
-    check.add_argument(
         "--verbose",
         action="store_true",
-        help="print the evidence of every finding, hints and indirect import "
-        "findings included, and what each ignore entry hid; with one selected "
+        help="print the evidence of every finding, including indirect import "
+        "findings, and what each ignore entry hid; with one selected "
         "rule this replaces the rule view",
     )
     check.add_argument(
@@ -335,7 +329,7 @@ def _add_policy(sub: _Subparsers) -> None:
         help="check policy copies, Ruff, formatting and Smelt",
         description=(
             "Check managed policy copies, Ruff lint, formatting and Smelt without "
-            "applying fixes. Smelt warnings fail the check."
+            "applying fixes. Every remaining finding fails the check."
         ),
         epilog='Install Ruff alongside Smelt with uv add --dev "smelt-cli[policy]".',
     )

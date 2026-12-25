@@ -1,6 +1,6 @@
 from smelt.analysis.context import Index
 from smelt.diagnostics.fixes import FixAvailability
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.activation import POLICIES
 from smelt.rules.base import Rule, RuleDoc
 
@@ -16,7 +16,6 @@ class StrEnumValueConvention(Rule):
     name = "modeling/str-enum-value-convention"
     code = name
     category = Category.MODELING
-    default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
     fix_availability = FixAvailability.SOMETIMES
     doc = RuleDoc(
@@ -52,7 +51,7 @@ class StrEnumValueConvention(Rule):
             "rewrites the reported members and adds or removes the auto import; "
             "a class that overrides _generate_next_value_ is left for a manual "
             "edit. Enable rules: "
-            "{modeling/str-enum-value-convention: hint}, select modeling/str-enum-value-convention, or set "
+            "{modeling/str-enum-value-convention: on}, select modeling/str-enum-value-convention, or set "
             "str_enum_values under style or in a style override. Reasoned "
             "inline suppressions are supported."
         ),

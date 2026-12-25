@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.base import Rule, RuleDoc
 
 
@@ -7,7 +7,6 @@ class PreferErrorName(Rule):
     name = "modeling/prefer-error-name"
     code = name
     category = Category.MODELING
-    default_severity = Severity.ERROR
     requires = frozenset({Index.FILES, Index.SYNTAX})
     doc = RuleDoc(
         summary=(
@@ -46,7 +45,7 @@ class PreferErrorName(Rule):
             "deliberate exports. When errors already exists, merge the two. A "
             "reasoned suppression can preserve a published name. No symbols or "
             "files are renamed automatically. Enable with rules: "
-            "{modeling/prefer-error-name: error}, globally or in a style "
+            "{modeling/prefer-error-name: on}, globally or in a style "
             "override, or --select modeling/prefer-error-name."
         ),
         canonical=(

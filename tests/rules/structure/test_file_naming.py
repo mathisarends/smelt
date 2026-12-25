@@ -11,7 +11,7 @@ from tests.helpers import check, write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
+CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
 
 
 @pytest.mark.parametrize("extension", ["yaml", "yml"])
@@ -163,7 +163,7 @@ def test_missing_policies_allow_both_spellings_even_when_selected(
     assert not outcome.report.violations
 
 
-def test_exclusions_ignores_severity_and_scope_apply_to_yaml(tmp_path: Path) -> None:
+def test_exclusions_ignores_and_scope_apply_to_yaml(tmp_path: Path) -> None:
     write_project(
         tmp_path,
         {
@@ -171,7 +171,7 @@ def test_exclusions_ignores_severity_and_scope_apply_to_yaml(tmp_path: Path) -> 
                 "root_packages: [app]", "root_packages: [app], exclude: ['vendor/**']"
             )
             + "style: {file_naming: {yaml_extension: yml, compose_basename: compose}}\n"
-            + "rules: {layout/file-name-convention: warning}\n"
+            + "rules: {layout/file-name-convention: on}\n"
             + "ignore:\n  - {rule: layout/file-name-convention, paths: ['special.yaml'], reason: External contract}\n",
             "app/__init__.py": "",
             "vendor/docker-compose.yaml": "",
@@ -181,8 +181,8 @@ def test_exclusions_ignores_severity_and_scope_apply_to_yaml(tmp_path: Path) -> 
         },
     )
     report = check(tmp_path, CheckOptions(paths=("deploy/docker-compose.yaml",))).report
-    assert [(v.code, v.path, v.severity.value) for v in report.violations] == [
-        ("layout/file-name-convention", "deploy/docker-compose.yaml", "warning")
+    assert [(v.code, v.path) for v in report.violations] == [
+        ("layout/file-name-convention", "deploy/docker-compose.yaml")
     ]
     assert report.checked_files == 1
 

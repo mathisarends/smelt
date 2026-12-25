@@ -4,7 +4,6 @@ import pytest
 
 from smelt.config import ConfigError, LoadedConfig
 from smelt.config.models import SmeltConfig
-from smelt.diagnostics.violation import Severity
 from smelt.engine.rules.selection import active_rules
 from smelt.engine.rules.settings import RuleSettings, RuleStatus
 from smelt.rules.base import Rule
@@ -22,7 +21,7 @@ BASELINE = {
 
 def _loaded(extra: dict[str, object]) -> LoadedConfig:
     config = SmeltConfig.model_validate(
-        {"version": 3, "project": {"root_packages": ["app"]}, **extra}
+        {"version": 5, "project": {"root_packages": ["app"]}, **extra}
     )
     return LoadedConfig(config, Path("smelt.yml"))
 
@@ -35,7 +34,7 @@ def _active(
 ) -> set[str]:
     return {
         rule.code
-        for rule, _ in active_rules(
+        for rule in active_rules(
             build_rule_set(), _loaded(extra), select=select, ignore=ignore
         )
     }
@@ -52,7 +51,7 @@ def test_markdown_rules_have_independent_activation() -> None:
     assert _checked({"rules": {"docs/excess-paragraph-words": {"max": 0}}}) == {
         "docs/excess-paragraph-words",
     }
-    assert _checked({"rules": {"docs/missing-document-budget": "warning"}}) == {
+    assert _checked({"rules": {"docs/missing-document-budget": "on"}}) == {
         "docs/missing-document-budget",
     }
 
@@ -157,7 +156,7 @@ def test_minimal_configuration_runs_only_the_small_baseline() -> None:
             id="workspace-layout",
         ),
         pytest.param(
-            {"rules": {"architecture/uncovered-source": "error"}},
+            {"rules": {"architecture/uncovered-source": "on"}},
             {"architecture/uncovered-source"},
             id="uncovered-source",
         ),
@@ -192,7 +191,7 @@ def test_minimal_configuration_runs_only_the_small_baseline() -> None:
             id="exception-loops",
         ),
         pytest.param(
-            {"rules": {"tests/private-access": "error"}},
+            {"rules": {"tests/private-access": "on"}},
             {"tests/private-access"},
             id="private-access",
         ),
@@ -202,47 +201,47 @@ def test_minimal_configuration_runs_only_the_small_baseline() -> None:
             id="forbidden-mocks",
         ),
         pytest.param(
-            {"rules": {"tests/string-patch-target": "error"}},
+            {"rules": {"tests/string-patch-target": "on"}},
             {"tests/string-patch-target"},
             id="string-patch",
         ),
         pytest.param(
-            {"rules": {"tests/excess-patches": {"severity": "error", "max": 0}}},
+            {"rules": {"tests/excess-patches": {"state": "on", "max": 0}}},
             {"tests/excess-patches"},
             id="patch-limit",
         ),
         pytest.param(
-            {"rules": {"tests/missing-outcome-check": "warning"}},
+            {"rules": {"tests/missing-outcome-check": "on"}},
             {"tests/missing-outcome-check"},
             id="missing-outcome",
         ),
         pytest.param(
-            {"rules": {"tests/vacuous-assertion": "warning"}},
+            {"rules": {"tests/vacuous-assertion": "on"}},
             {"tests/vacuous-assertion"},
             id="vacuous-assertion",
         ),
         pytest.param(
-            {"rules": {"tests/unbounded-wait": "warning"}},
+            {"rules": {"tests/unbounded-wait": "on"}},
             {"tests/unbounded-wait"},
             id="unbounded-wait",
         ),
         pytest.param(
-            {"rules": {"tests/independent-case-loop": "hint"}},
+            {"rules": {"tests/independent-case-loop": "on"}},
             {"tests/independent-case-loop"},
             id="independent-loop",
         ),
         pytest.param(
-            {"rules": {"tests/missing-await-assertion": "warning"}},
+            {"rules": {"tests/missing-await-assertion": "on"}},
             {"tests/missing-await-assertion"},
             id="missing-await",
         ),
         pytest.param(
-            {"rules": {"visibility/prefer-private-symbol": "warning"}},
+            {"rules": {"visibility/prefer-private-symbol": "on"}},
             {"visibility/prefer-private-symbol"},
             id="private-symbol",
         ),
         pytest.param(
-            {"rules": {"complexity/excess-attribute-depth": "hint"}},
+            {"rules": {"complexity/excess-attribute-depth": "on"}},
             {"complexity/excess-attribute-depth"},
             id="attribute-depth",
         ),
@@ -321,12 +320,12 @@ def test_a_project_policy_or_a_rules_entry_enables_its_rule(
             id="forbid-private-modules",
         ),
         pytest.param(
-            {"ordering": {}, "rules": {"layout/definition-order": "error"}},
+            {"ordering": {}, "rules": {"layout/definition-order": "on"}},
             {"layout/definition-order"},
             id="definition-order",
         ),
         pytest.param(
-            {"rules": {"idioms/bundled-instance-assignment": "error"}},
+            {"rules": {"idioms/bundled-instance-assignment": "on"}},
             {"idioms/bundled-instance-assignment"},
             id="bundled-assignment",
         ),
@@ -336,17 +335,17 @@ def test_a_project_policy_or_a_rules_entry_enables_its_rule(
             id="type-dispatch",
         ),
         pytest.param(
-            {"rules": {"visibility/prefer-private-symbol": "warning"}},
+            {"rules": {"visibility/prefer-private-symbol": "on"}},
             {"visibility/prefer-private-symbol"},
             id="private-symbol",
         ),
         pytest.param(
-            {"rules": {"layout/misplaced-static-helper": "hint"}},
+            {"rules": {"layout/misplaced-static-helper": "on"}},
             {"layout/misplaced-static-helper"},
             id="static-helper",
         ),
         pytest.param(
-            {"rules": {"complexity/excess-attribute-depth": "hint"}},
+            {"rules": {"complexity/excess-attribute-depth": "on"}},
             {"complexity/excess-attribute-depth"},
             id="attribute-depth",
         ),
@@ -469,48 +468,28 @@ def test_a_broad_off_keeps_a_declared_policy_unchecked() -> None:
     )
 
 
-def test_a_rules_entry_sets_the_severity_of_a_declared_policy() -> None:
+@pytest.mark.parametrize(
+    ("entries", "count"),
+    [
+        ({}, 1),
+        ({"architecture/forbidden-layer-dependency": "on"}, 1),
+        ({"architecture": "off"}, 0),
+    ],
+    ids=["activated-by-policy", "also-explicit", "family-disabled"],
+)
+def test_a_declared_policy_selects_its_rule_once_unless_disabled(
+    entries: dict[str, str], count: int
+) -> None:
     extra: dict[str, object] = {
         "architecture": {"layers": {"domain": {"path": "domain"}}},
-        "rules": {"architecture/forbidden-layer-dependency": "warning"},
+        "rules": entries,
     }
 
     active = active_rules(build_rule_set(), _loaded(extra))
 
-    assert [
-        severity.value
-        for rule, severity in active
-        if rule.code == "architecture/forbidden-layer-dependency"
-    ] == ["warning"]
-
-
-def test_a_declared_policy_runs_its_rule_at_the_catalog_severity() -> None:
-    extra: dict[str, object] = {
-        "architecture": {"layers": {"domain": {"path": "domain"}}}
-    }
-
-    active = active_rules(build_rule_set(), _loaded(extra))
-
-    assert [
-        (severity, rule.default_severity)
-        for rule, severity in active
-        if rule.code == "architecture/forbidden-layer-dependency"
-    ] == [(Severity.ERROR, Severity.ERROR)]
-
-
-def test_a_broad_selector_caps_the_rule_of_a_declared_policy() -> None:
-    extra: dict[str, object] = {
-        "architecture": {"layers": {"domain": {"path": "domain"}}},
-        "rules": {"architecture": "hint"},
-    }
-
-    active = active_rules(build_rule_set(), _loaded(extra))
-
-    assert [
-        severity
-        for rule, severity in active
-        if rule.code == "architecture/forbidden-layer-dependency"
-    ] == [Severity.HINT]
+    assert [rule.code for rule in active].count(
+        "architecture/forbidden-layer-dependency"
+    ) == count
 
 
 @pytest.mark.parametrize(
@@ -523,7 +502,7 @@ def test_a_broad_selector_caps_the_rule_of_a_declared_policy() -> None:
 )
 def test_a_rule_without_its_required_policy_is_a_config_error(rule: str) -> None:
     with pytest.raises(ConfigError, match="policy is missing") as caught:
-        _active({"rules": {rule: "error"}})
+        _active({"rules": {rule: "on"}})
 
     assert caught.value.issues[0].path == f"rules.{rule}"
 
@@ -562,8 +541,8 @@ def test_scope_settings_alone_do_not_enable_explicit_heuristics() -> None:
     assert _active(
         {
             "rules": {
-                "architecture/import-cycle": "error",
-                "architecture/unclassified-module": "warning",
+                "architecture/import-cycle": "on",
+                "architecture/unclassified-module": "on",
             }
         }
     ) == BASELINE | {"architecture/import-cycle", "architecture/unclassified-module"}

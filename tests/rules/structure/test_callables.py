@@ -5,7 +5,7 @@ import pytest
 from smelt.engine.check import CheckOptions
 from tests.helpers import violations, write_project
 
-CONFIG = "version: 3\nproject: {root_packages: [app], test_roots: [tests]}\n"
+CONFIG = "version: 5\nproject: {root_packages: [app], test_roots: [tests]}\n"
 OPTIONS = CheckOptions(select=("idioms/prefer-callable-instance",))
 SINGLE_METHOD = (
     "class ReportService:\n    def generate(self, report_id): return report_id\n"
@@ -41,7 +41,6 @@ def test_review_keeps_constructor_and_call_arguments_separate(tmp_path: Path) ->
         1,
         1,
     )
-    assert finding.severity.value == "hint"
     assert finding.expected == {
         "class": "ReportService",
         "method": "generate",
@@ -114,17 +113,16 @@ def test_opt_in_selection_and_closest_package_override(tmp_path: Path) -> None:
 
     write_project(
         root,
-        {"smelt.yml": CONFIG + "rules: {idioms/prefer-callable-instance: warning}\n"},
+        {"smelt.yml": CONFIG + "rules: {idioms/prefer-callable-instance: on}\n"},
     )
     [finding] = violations(root)
     assert finding.code == "idioms/prefer-callable-instance"
-    assert finding.severity.value == "warning"
 
     write_project(
         root,
         {
             "smelt.yml": CONFIG
-            + "overrides:\n  api: {match: app, rules: {idioms/prefer-callable-instance: hint}}\n"
+            + "overrides:\n  api: {match: app, rules: {idioms/prefer-callable-instance: on}}\n"
         },
     )
     assert [v.code for v in violations(root)] == ["idioms/prefer-callable-instance"]
@@ -133,7 +131,7 @@ def test_opt_in_selection_and_closest_package_override(tmp_path: Path) -> None:
         root,
         {
             "smelt.yml": CONFIG
-            + "rules: {idioms/prefer-callable-instance: hint}\n"
+            + "rules: {idioms/prefer-callable-instance: on}\n"
             + "overrides:\n  api: {match: app, rules: {idioms/prefer-callable-instance: off}}\n"
         },
     )

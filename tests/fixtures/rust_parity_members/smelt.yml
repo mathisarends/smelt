@@ -1,5 +1,5 @@
 # Member usage evidence across modules and tests.
-version: 3
+version: 5
 
 project:
   root_packages: [app]

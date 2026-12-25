@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.activation import POLICIES
 from smelt.rules.base import Rule, RuleDoc
 
@@ -66,7 +66,6 @@ class ExcessParagraphWords(Rule):
     code = name
     category = Category.DOCS
     scope = "project"
-    default_severity = Severity.HINT
     activation = POLICIES["docs/excess-paragraph-words"]
     requires = frozenset({Index.FILES})
     doc = RuleDoc(

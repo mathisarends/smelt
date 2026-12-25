@@ -7,7 +7,7 @@ from smelt.analysis.errors import InvalidOptionError
 from smelt.config.errors import ConfigError, ConfigIssue
 from smelt.diagnostics.fixes import FixAvailability
 from smelt.diagnostics.report import RuleActivation, RuleMeta, SkippedRule
-from smelt.diagnostics.violation import Severity, docs_url
+from smelt.diagnostics.violation import docs_url
 from smelt.rules.renames import selector_hint
 
 from .settings import RuleSettings
@@ -27,28 +27,29 @@ def active_rules(
     *,
     select: tuple[str, ...] = (),
     ignore: tuple[str, ...] = (),
-) -> list[tuple[RuleContract, Severity]]:
+) -> list[RuleContract]:
     settings = RuleSettings(rules, loaded)
     selected = _matching_codes(rules, select, option="--select")
     ignored = _matching_codes(rules, ignore, option="--ignore")
-    active: list[tuple[RuleContract, Severity]] = []
+    active: list[RuleContract] = []
     for rule in rules.rules:
         if rule.code == _COVERAGE and loaded.config.strict_coverage:
             _validate_strict_coverage(loaded, ignored, settings.global_value(rule))
-            active.append((rule, Severity.ERROR))
+            active.append(rule)
             continue
         if rule.code in ignored or (selected and rule.code not in selected):
             continue
-        severity = _active_severity(rule, settings, selected=bool(selected))
-        if severity is not None:
-            active.append((rule, severity))
+        setting = settings.global_value(rule)
+        requested = bool(selected) and setting is None
+        if setting == "on" or settings.has_package_activation(rule.code) or requested:
+            active.append(rule)
     return active
 
 
 def skipped_rule(
     settings: RuleSettings,
     select: tuple[str, ...],
-    active: list[tuple[RuleContract, Severity]],
+    active: list[RuleContract],
 ) -> SkippedRule | None:
     codes = set(selected_codes(settings.rules, select))
     if len(codes) != 1:
@@ -57,7 +58,7 @@ def skipped_rule(
     rule = settings.rules.by_code(code)
     if rule is None:
         return None
-    if not any(item.code == code for item, _level in active):
+    if not any(item.code == code for item in active):
         return SkippedRule(
             code, "disabled" if settings.global_value(rule) == "off" else "ignored"
         )
@@ -71,7 +72,7 @@ def selected_codes(rules: RuleSet, prefixes: tuple[str, ...]) -> tuple[str, ...]
 
 
 def rule_meta(rule: RuleContract) -> RuleMeta:
-    default = bool(getattr(rule, "enabled_by_default", False))
+    default = rule.enabled_by_default
     activation = getattr(rule, "activation", None)
     if default:
         mode = "default"
@@ -89,7 +90,6 @@ def rule_meta(rule: RuleContract) -> RuleMeta:
         category=rule.category,
         integration=rule.integration,
         import_roots=tuple(sorted(rule.import_roots)),
-        default_severity=rule.default_severity,
         enabled_by_default=default,
         summary=rule.summary,
         docs_url=docs_url(rule.code),
@@ -118,26 +118,15 @@ def _matching_codes(
     return tuple(codes)
 
 
-def _active_severity(
-    rule: RuleContract, settings: RuleSettings, *, selected: bool
-) -> Severity | None:
-    setting = settings.global_value(rule)
-    if setting is not None and setting != "off":
-        return Severity(setting)
-    if settings.has_package_activation(rule.code) or (selected and setting is None):
-        return rule.default_severity
-    return None
-
-
 def _validate_strict_coverage(
     loaded: LoadedConfig, ignore: tuple[str, ...], setting: str | None
 ) -> None:
-    if setting is not None and setting != "error":
+    if setting == "off":
         raise ConfigError(
             [
                 ConfigIssue(
                     f"rules.{_COVERAGE}",
-                    "strict coverage must remain an error; use reasoned project.exclude entries instead",
+                    "strict coverage must stay on; use reasoned project.exclude entries instead",
                 )
             ],
             loaded.path.name,

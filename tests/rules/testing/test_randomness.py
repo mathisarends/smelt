@@ -10,7 +10,7 @@ from tests.helpers import violations, write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-CONFIG = "version: 3\nproject: {root_packages: [app], test_roots: [tests]}\n"
+CONFIG = "version: 5\nproject: {root_packages: [app], test_roots: [tests]}\n"
 OPTIONS = CheckOptions(select=("tests/nondeterministic-data",))
 
 
@@ -102,7 +102,7 @@ def test_opt_in_off_and_reasoned_suppression(tmp_path: Path) -> None:
     write_project(
         tmp_path,
         {
-            "smelt.yml": CONFIG + "rules: {tests/nondeterministic-data: warning}\n",
+            "smelt.yml": CONFIG + "rules: {tests/nondeterministic-data: on}\n",
             "tests/test_create.py": source.replace(
                 "assert uuid4()",
                 "assert uuid4()  # smelt: ignore[tests/nondeterministic-data] -- Exercises the UUID generator itself.",

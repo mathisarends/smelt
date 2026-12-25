@@ -30,11 +30,11 @@ class TestRenderConfig:
             for rule in rules
             if rule.integration is None
             and getattr(rule, "activation", None) is None
-            and not getattr(rule, "enabled_by_default", False)
+            and not rule.enabled_by_default
         ]
         assert all(text.count(f"{name}:") == 1 for name in explicit)
         assert all(rule.name not in text for rule in rules if rule.integration)
-        assert "idioms/fallback-on-falsy-value: warning" in text
+        assert "idioms/fallback-on-falsy-value: on" in text
         assert "meta/unused-suppression" not in text
         assert "\n# rules:\n" not in text
         write_project(tmp_path, {"smelt.yml": text})
@@ -46,7 +46,7 @@ class TestRenderConfig:
 
         rendered = render_config(inferred)
 
-        assert "version: 4" in rendered
+        assert "version: 5" in rendered
         assert "feature_path: domain" in rendered
         assert "default_third_party: allow" in rendered
         assert "third_party: {default: deny" in rendered
@@ -71,9 +71,9 @@ class TestRenderConfig:
         inferred = infer_config(tmp_path)
         assert inferred is not None
 
-        config, warnings = load_rendered(tmp_path, render_config(inferred))
+        config, diagnostics = load_rendered(tmp_path, render_config(inferred))
 
-        assert warnings == ()
+        assert diagnostics == ()
         assert config.architecture.features is not None
         assert config.architecture.features.root == "shop.features"
         assert config.architecture.cross_feature.allow == ()

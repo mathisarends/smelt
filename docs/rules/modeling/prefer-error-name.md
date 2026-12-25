@@ -4,7 +4,6 @@ An exception class or module is named with Exception instead of Error.
 
 - **Category:** modeling
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** error
 - **Automatic fix:** none; repair by hand
 - **Guide:** Name exception classes with an Error suffix and their module errors
 - **Smell:** An exception class ends in Exception, or a module or package is named exception or exceptions.
@@ -39,7 +38,7 @@ class ParseError(AppError):
 
 ## How to fix
 
-Rename the class to the suggested Error name and the module or package to errors, then update imports, except clauses and deliberate exports. When errors already exists, merge the two. A reasoned suppression can preserve a published name. No symbols or files are renamed automatically. Enable with rules: {modeling/prefer-error-name: error}, globally or in a style override, or --select modeling/prefer-error-name.
+Rename the class to the suggested Error name and the module or package to errors, then update imports, except clauses and deliberate exports. When errors already exists, merge the two. A reasoned suppression can preserve a published name. No symbols or files are renamed automatically. Enable with rules: {modeling/prefer-error-name: on}, globally or in a style override, or --select modeling/prefer-error-name.
 
 ## Config
 

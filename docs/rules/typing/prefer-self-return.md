@@ -4,7 +4,6 @@ A method returns self or a new instance of its class but names the class as its 
 
 - **Category:** typing
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** hint
 - **Automatic fix:** some findings carry a fix
 - **Guide:** Annotate methods that return self or cls(...) with Self, not with their own class
 
@@ -34,7 +33,7 @@ class ApiError(Exception):
 
 ## How to fix
 
-Annotate the result with Self, or Self | None. Import it from typing, or from typing_extensions where the project supports Python 3.10. When the finding names an override, change it too: annotate it with its own class, or with Self when it returns self or cls(...). check --fix --unsafe-fixes rewrites the annotation and adds the import when Python 3.11 is the declared minimum or the module already imports Self. The rewrite is unsafe because a library that reads return annotations at run time may not know Self; keep the class name there with a reasoned suppression. Enable rules: {typing/prefer-self-return: hint}, or select typing/prefer-self-return.
+Annotate the result with Self, or Self | None. Import it from typing, or from typing_extensions where the project supports Python 3.10. When the finding names an override, change it too: annotate it with its own class, or with Self when it returns self or cls(...). check --fix --unsafe-fixes rewrites the annotation and adds the import when Python 3.11 is the declared minimum or the module already imports Self. The rewrite is unsafe because a library that reads return annotations at run time may not know Self; keep the class name there with a reasoned suppression. Enable rules: {typing/prefer-self-return: on}, or select typing/prefer-self-return.
 
 ## Config
 

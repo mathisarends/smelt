@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.activation import POLICIES
 from smelt.rules.base import Rule, RuleDoc
 
@@ -9,7 +9,6 @@ class ModuleNameConvention(Rule):
     name = "layout/module-name-convention"
     code = name
     category = Category.LAYOUT
-    default_severity = Severity.ERROR
     requires = frozenset({Index.FILES})
     doc = RuleDoc(
         before_edit=True,
@@ -29,7 +28,6 @@ class ForbiddenClassAffix(Rule):
     name = "modeling/forbidden-class-affix"
     code = name
     category = Category.MODELING
-    default_severity = Severity.ERROR
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary="A class definition uses a prefix or suffix forbidden by the naming policy.",
@@ -68,7 +66,7 @@ class ForbiddenClassAffix(Rule):
             "disable the convention for compatibility, or a reasoned suppression "
             "can preserve a published name. No symbols are renamed "
             "automatically. Enable with rules: "
-            "{modeling/forbidden-class-affix: error}, globally or in a "
+            "{modeling/forbidden-class-affix: on}, globally or in a "
             "style override, or --select modeling/forbidden-class-affix."
         ),
         canonical="Name classes after their responsibility without a forbidden prefix or suffix",
@@ -80,7 +78,6 @@ class DuplicateModulePrefix(Rule):
     name = "layout/duplicate-module-prefix"
     code = name
     category = Category.LAYOUT
-    default_severity = Severity.HINT
     requires = frozenset({Index.IMPORTS})
     doc = RuleDoc(
         before_edit=True,
@@ -119,7 +116,6 @@ class ExcessModuleNameParts(Rule):
     name = "layout/excess-module-name-parts"
     code = name
     category = Category.LAYOUT
-    default_severity = Severity.HINT
     requires = frozenset({Index.FILES})
     doc = RuleDoc(
         before_edit=True,
@@ -149,7 +145,6 @@ class RedundantModuleName(Rule):
     name = "layout/redundant-module-name"
     code = name
     category = Category.LAYOUT
-    default_severity = Severity.HINT
     requires = frozenset({Index.FILES})
     doc = RuleDoc(
         summary="A module filename repeats context already supplied by an ancestor package.",
@@ -173,7 +168,7 @@ class RedundantModuleName(Rule):
             "Review the shorter filename and update imports and facade exports "
             "when renaming. An occupied module/package name is not suggested. "
             "No files are renamed automatically. Enable with rules: "
-            "{layout/redundant-module-name: hint}, globally or in a style override, "
+            "{layout/redundant-module-name: on}, globally or in a style override, "
             "or --select layout/redundant-module-name. Use a package off override or a reasoned "
             "file suppression for intentional public names."
         ),

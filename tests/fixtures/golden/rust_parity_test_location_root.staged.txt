@@ -1,26 +1,26 @@
 modules: 28, suppressed: 0, in debt: 0
 coverage: {"excluded": 0, "facade": 10, "governed": 0, "test_support": 0, "unclassified": 18, "uncovered": 0} complete=False
-architecture/uncovered-source src/app/billing/__init___copy.py:None:None error src/app/billing/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/app/billing/payment.py:None:None error src/app/billing/payment.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/app/billing/stripe/__init___copy.py:None:None error src/app/billing/stripe/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/app/errors.py:None:None error src/app/errors.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/app/health/__init___copy.py:None:None error src/app/health/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/app/health/presentation/router.py:None:None error src/app/health/presentation/router.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/app/memory.py:None:None error src/app/memory.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/app/memory_copy.py:None:None error src/app/memory_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/app/orders/repository.py:None:None error src/app/orders/repository.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/app/orders/service.py:None:None error src/app/orders/service.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/app/orders/service_copy.py:None:None error src/app/orders/service_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/app/other/service.py:None:None error src/app/other/service.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/app/session/__init___copy.py:None:None error src/app/session/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/app/session/infrastructure/repository.py:None:None error src/app/session/infrastructure/repository.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/lib/__init___copy.py:None:None error src/lib/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/lib/tests/lib/test_tools.py:None:None error src/lib/tests/lib/test_tools.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/lib/tools.py:None:None error src/lib/tools.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/lib/tools_copy.py:None:None error src/lib/tools_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-complexity/unused-definition src/app/billing/payment.py:2:1 warning function pay has no observed use
-complexity/unused-definition src/app/memory_copy.py:1:1 warning function remember has no observed use
-complexity/unused-definition src/app/orders/service_copy.py:1:1 warning function place has no observed use
-complexity/unused-definition src/lib/tools_copy.py:1:1 warning function tool has no observed use
-tests/misplaced-test tests/app/billing/test_invoice_rounding.py:None:None error test_invoice_rounding.py has no source module at its mirrored path src/app/billing/invoice_rounding.py
-tests/misplaced-test tests/other/test_service_copy.py:None:None error test_service_copy.py has no source module at its mirrored path src/app/service_copy.py
+architecture/uncovered-source src/app/billing/__init___copy.py:None:None src/app/billing/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/app/billing/payment.py:None:None src/app/billing/payment.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/app/billing/stripe/__init___copy.py:None:None src/app/billing/stripe/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/app/errors.py:None:None src/app/errors.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/app/health/__init___copy.py:None:None src/app/health/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/app/health/presentation/router.py:None:None src/app/health/presentation/router.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/app/memory.py:None:None src/app/memory.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/app/memory_copy.py:None:None src/app/memory_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/app/orders/repository.py:None:None src/app/orders/repository.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/app/orders/service.py:None:None src/app/orders/service.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/app/orders/service_copy.py:None:None src/app/orders/service_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/app/other/service.py:None:None src/app/other/service.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/app/session/__init___copy.py:None:None src/app/session/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/app/session/infrastructure/repository.py:None:None src/app/session/infrastructure/repository.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/lib/__init___copy.py:None:None src/lib/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/lib/tests/lib/test_tools.py:None:None src/lib/tests/lib/test_tools.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/lib/tools.py:None:None src/lib/tools.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/lib/tools_copy.py:None:None src/lib/tools_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+complexity/unused-definition src/app/billing/payment.py:2:1 function pay has no observed use
+complexity/unused-definition src/app/memory_copy.py:1:1 function remember has no observed use
+complexity/unused-definition src/app/orders/service_copy.py:1:1 function place has no observed use
+complexity/unused-definition src/lib/tools_copy.py:1:1 function tool has no observed use
+tests/misplaced-test tests/app/billing/test_invoice_rounding.py:None:None test_invoice_rounding.py has no source module at its mirrored path src/app/billing/invoice_rounding.py
+tests/misplaced-test tests/other/test_service_copy.py:None:None test_service_copy.py has no source module at its mirrored path src/app/service_copy.py

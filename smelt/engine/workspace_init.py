@@ -87,7 +87,7 @@ def _root_draft(
     document = (
         f"{modeline(schema)}\n"
         "# Shared style and member boundaries live here; member architectures live in their own smelt.yml.\n"
-        "# Member rules that lower inherited severity need {severity: ..., reason: '...'}.\n"
+        "# Disable an inherited rule with {state: off, reason: '...'}.\n"
         + yaml.safe_dump(data, sort_keys=False)
     )
     patterns = (

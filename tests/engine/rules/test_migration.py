@@ -53,7 +53,7 @@ def _review(root: Path, policy: str, *, source: str = "") -> RuleReview:
     write_project(
         root,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n" + policy,
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n" + policy,
             "app/__init__.py": source,
         },
     )
@@ -66,7 +66,7 @@ def test_inherited_settings_are_resolved_before_collapsing_each_package(
     write_project(
         tmp_path,
         {
-            "base.yml": "version: 3\nrules: {TYP011: error, IDM011: warning}\n",
+            "base.yml": "version: 5\nrules: {TYP011: on, IDM011: on}\n",
             "app/domain/__init__.py": "",
             "app/domain/quiet/__init__.py": "",
             "app/other/__init__.py": "",
@@ -77,21 +77,21 @@ def test_inherited_settings_are_resolved_before_collapsing_each_package(
         """extends: [base.yml]
 rules: {TYP011: on}
 overrides:
-  domain: {match: app.domain, rules: {IDM011: error}}
+  domain: {match: app.domain, rules: {IDM011: off}}
   quiet: {match: app.domain.quiet, rules: {TYP011: off, IDM011: off}}
 """,
     )
     assert result.changes == (
-        "root: typing/implicit-keyword-contract: warning",
+        "root: typing/implicit-keyword-contract: on",
         "package app.domain.quiet: typing/implicit-keyword-contract: off",
     )
     [issue] = result.decisions
     assert (
-        "package app.domain: choose one severity for typing/implicit-keyword-contract"
+        "package app.domain: choose on or off for typing/implicit-keyword-contract"
         in issue
     )
-    assert "typing/unstructured-kwargs=warning" in issue
-    assert "idioms/implicit-keyword-arguments=error" in issue
+    assert "typing/unstructured-kwargs=on" in issue
+    assert "idioms/implicit-keyword-arguments=off" in issue
 
 
 def test_attribute_policy_alone_cannot_opt_in_to_the_other_reviews(
@@ -100,7 +100,7 @@ def test_attribute_policy_alone_cannot_opt_in_to_the_other_reviews(
     result = _review(tmp_path, "style: {public_attribute_boundary: module}\n")
     [issue] = result.decisions
     assert "visibility/prefer-private-symbol" in issue
-    assert "visibility/internal-public-attribute=warning" in issue
+    assert "visibility/internal-public-attribute=on" in issue
     assert "visibility/test-only-public-function=off" in issue
 
 
@@ -117,8 +117,8 @@ style: {forbidden_names: [utils]}
     )
     assert result.decisions == ()
     assert result.changes == (
-        "root: architecture/forbidden-layer-dependency: error",
-        "root: layout/module-name-convention: error",
+        "root: architecture/forbidden-layer-dependency: on",
+        "root: layout/module-name-convention: on",
     )
 
 
@@ -132,21 +132,21 @@ def test_workspace_prerequisites_and_severities_belong_to_the_owning_member(
             "packages/core/smelt.yml": MEMBER_ARCHITECTURES[
                 "packages/core/smelt.yml"
             ].rstrip()
-            + "\n        rules: {TYP011: warning}\n",
+            + "\n        rules: {TYP011: on}\n",
         },
     )
     result = review_rules(load_config(tmp_path / "services/api/smelt.yml"))
     assert (
-        "member services/api: architecture/forbidden-layer-dependency: error"
+        "member services/api: architecture/forbidden-layer-dependency: on"
         in result.changes
     )
     assert (
-        "member packages/core: architecture/forbidden-layer-dependency: error"
+        "member packages/core: architecture/forbidden-layer-dependency: on"
         in result.changes
     )
     [issue] = result.decisions
     assert issue.startswith(
-        "member packages/core: choose one severity for typing/implicit-keyword-contract"
+        "member packages/core: choose on or off for typing/implicit-keyword-contract"
     )
 
 
@@ -166,12 +166,12 @@ def test_exception_of_a_workspace_member_names_its_owner(tmp_path: Path) -> None
     )
 
 
-def test_review_does_not_broaden_scoped_exceptions_or_family_caps(
+def test_review_does_not_broaden_scoped_exceptions_or_family_disables(
     tmp_path: Path,
 ) -> None:
     result = _review(
         tmp_path,
-        """rules: {visibility: off, IMP004: warning}
+        """rules: {visibility: off, IMP004: on}
 ignore:
   - {rule: VIS009, paths: [app/*.py], reason: Only test consumers}
   - {rule: IMP004, modules: [app], reason: Cycle}
@@ -224,7 +224,7 @@ _RECORDED = (
     [
         (_RECORDED, 1),
         ('{"version": 2, "violations": []}', 0),
-        ('{"version": 3, "violations": []}', 0),
+        ('{"version": 5, "violations": []}', 0),
         (None, 0),
     ],
 )
@@ -265,7 +265,7 @@ def test_review_names_the_v3_rule_of_a_selector_renamed_within_v2(
 ) -> None:
     result = _review(
         tmp_path,
-        """rules: {modeling/forbidden-base-class-affix: warning}
+        """rules: {modeling/forbidden-base-class-affix: on}
 ignore:
   - {rule: complexity/complex-comprehension, modules: [app], reason: Generated}
   - {rule: private-module-import, modules: [app], reason: Plugin}
@@ -279,7 +279,7 @@ ignore:
     )
 
 
-def test_same_severity_on_internal_and_external_dependencies_is_one_choice(
+def test_same_state_on_internal_and_external_dependencies_is_one_choice(
     tmp_path: Path,
 ) -> None:
     result = _review(
@@ -287,14 +287,14 @@ def test_same_severity_on_internal_and_external_dependencies_is_one_choice(
         """architecture:
   layers:
     domain: {modules: [app], may_depend_on: [], third_party: {default: deny}}
-rules: {ARC001: on, ARC003: error}
+rules: {ARC001: on, ARC003: on}
 """,
     )
-    assert result.changes == ("root: architecture/forbidden-layer-dependency: error",)
+    assert result.changes == ("root: architecture/forbidden-layer-dependency: on",)
     assert result.decisions == ()
 
 
-def test_layer_severities_cannot_be_collapsed_when_both_policies_apply(
+def test_layer_states_cannot_be_collapsed_when_both_policies_apply(
     tmp_path: Path,
 ) -> None:
     result = _review(
@@ -302,9 +302,9 @@ def test_layer_severities_cannot_be_collapsed_when_both_policies_apply(
         """architecture:
   layers:
     domain: {modules: [app], may_depend_on: [], third_party: {default: deny}}
-rules: {ARC001: error, ARC003: off}
+rules: {ARC001: on, ARC003: off}
 """,
     )
     [issue] = result.decisions
     assert "architecture/forbidden-third-party-import=off" in issue
-    assert "architecture/layer-boundary=error" in issue
+    assert "architecture/layer-boundary=on" in issue

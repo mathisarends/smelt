@@ -4,7 +4,6 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from smelt.diagnostics.violation import Severity, Violation
 from smelt.engine.briefing import build_briefing
 from smelt.engine.briefing_text import render_briefing
 from smelt.engine.check import CheckOptions
@@ -14,8 +13,10 @@ from tests.helpers import check, violations, write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-CONFIG = "version: 3\nproject:\n  root_packages:\n  - app\noverrides:\n  helpers:\n    match: app\n    rules:\n      visibility/prefer-private-symbol: warning\n      layout/misplaced-static-helper: hint\n"
-UNUSED_CONFIG = CONFIG + "      complexity/unused-definition: warning\n"
+    from smelt.diagnostics.violation import Violation
+
+CONFIG = "version: 5\nproject:\n  root_packages:\n  - app\noverrides:\n  helpers:\n    match: app\n    rules:\n      visibility/prefer-private-symbol: on\n      layout/misplaced-static-helper: on\n"
+UNUSED_CONFIG = CONFIG + "      complexity/unused-definition: on\n"
 
 
 def _project(tmp_path: Path, source: str, config: str = CONFIG) -> Path:
@@ -44,7 +45,7 @@ def test_exported_class_keeps_public_api_but_still_reviews_private_static_helper
 
 def test_composition_root_preserves_runtime_entry_points(tmp_path: Path) -> None:
     config = (
-        "version: 3\nproject: {workspace: uv}\n"
+        "version: 5\nproject: {workspace: uv}\n"
         "rules: {visibility/prefer-private-symbol: on}\n"
     )
     member = "services/api/smelt.yml"
@@ -99,7 +100,6 @@ def test_internal_async_public_method_including_callback_reference(
         "app/browser.py",
         2,
     )
-    assert finding.severity == Severity.WARNING
     assert finding.expected is not None
     assert finding.expected["class"] == "Browser"
     assert finding.expected["suggested_name"] == "_emit"
@@ -308,7 +308,7 @@ def test_test_only_module_function_stays_with_vis009_without_duplicate_findings(
     root = _project(
         tmp_path,
         "def normalize(value): return value.strip()",
-        CONFIG + "rules:\n  visibility/prefer-private-symbol: warning\n",
+        CONFIG + "rules:\n  visibility/prefer-private-symbol: on\n",
     )
     write_project(root, {"tests/test_browser.py": "from app.browser import normalize"})
     [finding] = violations(root)
@@ -334,7 +334,6 @@ def test_internal_static_helpers_prefer_private_module_functions(
     )
     [finding] = violations(root)
     assert finding.code == "layout/misplaced-static-helper"
-    assert finding.severity == Severity.HINT
     assert finding.expected is not None
     assert finding.expected["suggested_name"] == "_normalize"
     assert finding.expected["destination"] == "app.browser"
@@ -378,7 +377,7 @@ class Query{base}:
     def search(self, column: Any, q: str, sort: SortDirection):
         return self._build_match_clause(column, q), self._created_at_sort(column, sort)
 """
-    root = _project(tmp_path, source, "version: 3\nproject: {root_packages: [app]}\n")
+    root = _project(tmp_path, source, "version: 5\nproject: {root_packages: [app]}\n")
 
     found = violations(root, CheckOptions(select=("layout/misplaced-static-helper",)))
 
@@ -481,9 +480,9 @@ def test_static_extraction_suggests_a_name_free_in_the_module_namespace(
 @pytest.mark.parametrize(
     ("config", "options"),
     [
-        ("version: 3\nproject: {root_packages: [app]}", CheckOptions()),
+        ("version: 5\nproject: {root_packages: [app]}", CheckOptions()),
         (
-            CONFIG.replace("warning", "off").replace("hint", "off"),
+            CONFIG.replace(": on", ": off"),
             CheckOptions(
                 select=(
                     "visibility/prefer-private-symbol",
@@ -542,7 +541,7 @@ def test_reasoned_suppressions_preserve_deliberate_public_or_static_interfaces(
     assert outcome.report.suppressed == 1
 
 
-MODULE_SYMBOLS_CONFIG = "version: 3\nproject: {root_packages: [app]}\nrules: {visibility/prefer-private-symbol: warning}\n"
+MODULE_SYMBOLS_CONFIG = "version: 5\nproject: {root_packages: [app]}\nrules: {visibility/prefer-private-symbol: on}\n"
 MODULE_SYMBOLS_SOURCE = "MIN_LENGTH = 8\ntype Payload = str | bytes\ndef _valid(value: Payload): return len(value) >= MIN_LENGTH\n"
 
 
@@ -566,7 +565,7 @@ def test_module_symbol_review_is_opt_in_and_supports_cli_selection(
     tmp_path: Path,
 ) -> None:
     root = _module_symbols_project(
-        tmp_path, config="version: 3\nproject: {root_packages: [app]}\n"
+        tmp_path, config="version: 5\nproject: {root_packages: [app]}\n"
     )
     assert violations(root) == []
     assert [
@@ -682,9 +681,9 @@ def test_package_override_and_reasoned_suppression_are_respected(
     assert violations(root) == []
 
 
-ATTRIBUTES_CONFIG = """version: 3
+ATTRIBUTES_CONFIG = """version: 5
 project: {root_packages: [app]}
-rules: {visibility/prefer-private-symbol: warning}
+rules: {visibility/prefer-private-symbol: on}
 """
 ATTRIBUTES_MODULE_BOUNDARY = "style: {public_attribute_boundary: module}\n"
 ATTRIBUTES_SOURCE = """class Readiness:
@@ -731,7 +730,6 @@ def test_internal_state_is_reported_at_its_declaration(tmp_path: Path) -> None:
         ("visibility/prefer-private-symbol", "app/readiness.py", 4, 9),
     ]
     first = findings[0]
-    assert first.severity == Severity.WARNING
     assert first.source_module == "app.readiness"
     assert first.target_module == "app.readiness.Readiness.initial"
     assert first.expected is not None
@@ -830,7 +828,7 @@ def test_module_boundary_can_be_overridden_by_package(tmp_path: Path) -> None:
     write_project(
         root,
         {
-            "smelt.yml": """version: 3
+            "smelt.yml": """version: 5
 project: {root_packages: [app]}
 style:
   public_attribute_boundary: module
@@ -966,7 +964,7 @@ def test_rule_is_opt_in_and_supports_explicit_selection(
         root,
         {
             "smelt.yml": ATTRIBUTES_CONFIG.replace(
-                "rules: {visibility/prefer-private-symbol: warning}", ""
+                "rules: {visibility/prefer-private-symbol: on}", ""
             )
         },
     )
@@ -997,7 +995,7 @@ def test_package_override_ignore_and_reasoned_suppression(tmp_path: Path) -> Non
     write_project(
         root,
         {
-            "smelt.yml": ATTRIBUTES_CONFIG.replace("warning", "error"),
+            "smelt.yml": ATTRIBUTES_CONFIG,
             "app/readiness.py": source
             + "  # smelt: ignore[visibility/prefer-private-symbol] -- public diagnostic API\n",
         },
@@ -1006,12 +1004,12 @@ def test_package_override_ignore_and_reasoned_suppression(tmp_path: Path) -> Non
     assert outcome.report.violations == ()
     assert outcome.report.suppressed == 1
     write_project(root, {"app/readiness.py": source})
-    assert [v.severity for v in _attributes(root)] == [Severity.ERROR]
+    assert len(_attributes(root)) == 1
 
 
-PUBLIC_ATTRIBUTES_CONFIG = """version: 3
+PUBLIC_ATTRIBUTES_CONFIG = """version: 5
 project: {root_packages: [app]}
-rules: {visibility/prefer-private-symbol: warning}
+rules: {visibility/prefer-private-symbol: on}
 """
 PUBLIC_ATTRIBUTES_SOURCE = """class Worker:
     def __init__(self):
@@ -1052,7 +1050,6 @@ def test_public_instance_state_is_not_justified_by_a_test_read(tmp_path: Path) -
         3,
         9,
     )
-    assert finding.severity == Severity.WARNING
     assert finding.source_module == "app.worker"
     assert finding.target_module == "app.worker.Worker.pending"
     assert finding.expected == {
@@ -1313,11 +1310,11 @@ def test_multiple_writes_and_tests_produce_one_finding_with_sorted_evidence(
             CheckOptions(),
         ),
         (
-            "rules: {visibility/prefer-private-symbol: warning}",
+            "rules: {visibility/prefer-private-symbol: on}",
             CheckOptions(ignore=("visibility/prefer-private-symbol",)),
         ),
         (
-            "rules: {visibility/prefer-private-symbol: warning}\ntests: {quality_exclude: ['tests/**']}",
+            "rules: {visibility/prefer-private-symbol: on}\ntests: {quality_exclude: ['tests/**']}",
             CheckOptions(),
         ),
     ],
@@ -1326,7 +1323,7 @@ def test_rule_selection_and_test_quality_exclusions(
     tmp_path: Path, policy: str, options: CheckOptions
 ) -> None:
     root = _public_attributes_project(
-        tmp_path, config=f"version: 3\nproject: {{root_packages: [app]}}\n{policy}"
+        tmp_path, config=f"version: 5\nproject: {{root_packages: [app]}}\n{policy}"
     )
     assert not any(
         finding.code == "visibility/prefer-private-symbol"
@@ -1339,7 +1336,7 @@ def test_rule_selection_and_test_quality_exclusions(
 )
 def test_explicit_rule_and_family_selection(tmp_path: Path, selection: str) -> None:
     root = _public_attributes_project(
-        tmp_path, config="version: 3\nproject: {root_packages: [app]}\n"
+        tmp_path, config="version: 5\nproject: {root_packages: [app]}\n"
     )
     [finding] = _attributes(root, CheckOptions(select=(selection,)))
     assert finding.code == "visibility/prefer-private-symbol"
@@ -1367,7 +1364,7 @@ def test_run():
     assert worker.pending == [1]
     assert helper() == 1
 """,
-        config="version: 3\nproject: {root_packages: [app]}\nrules: {visibility/prefer-private-symbol: warning, layout/misplaced-static-helper: hint}\n",
+        config="version: 5\nproject: {root_packages: [app]}\nrules: {visibility/prefer-private-symbol: on, layout/misplaced-static-helper: on}\n",
     )
     assert sorted(finding.code for finding in violations(root)) == [
         "layout/misplaced-static-helper",
@@ -1377,21 +1374,21 @@ def test_run():
     ]
 
 
-def test_reasoned_suppression_and_severity_override(tmp_path: Path) -> None:
+def test_reasoned_suppression_with_rule_enabled(tmp_path: Path) -> None:
     root = _public_attributes_project(
         tmp_path,
         source=PUBLIC_ATTRIBUTES_SOURCE.replace(
             "self.pending = []",
             "self.pending = []  # smelt: ignore[visibility/prefer-private-symbol] -- supported diagnostic API",
         ),
-        config=PUBLIC_ATTRIBUTES_CONFIG.replace("warning", "error"),
+        config=PUBLIC_ATTRIBUTES_CONFIG,
     )
     outcome = check(root)
     assert outcome.report.violations == ()
     assert outcome.report.suppressed == 1
     write_project(root, {"app/worker.py": PUBLIC_ATTRIBUTES_SOURCE})
     [finding] = _attributes(root)
-    assert finding.severity == Severity.ERROR
+    assert finding.rule == "visibility/prefer-private-symbol"
 
 
 def test_custom_roots_and_private_state_observed_through_public_behavior(
@@ -1423,7 +1420,7 @@ def test_custom_roots_and_private_state_observed_through_public_behavior(
     assert _attributes(root) == []
 
 
-PUBLIC_FUNCTIONS_CONFIG = "\nversion: 3\nproject:\n  root_packages:\n  - app\nrules:\n  visibility/prefer-private-symbol: warning\n"
+PUBLIC_FUNCTIONS_CONFIG = "\nversion: 5\nproject:\n  root_packages:\n  - app\nrules:\n  visibility/prefer-private-symbol: on\n"
 
 
 def test_excluded_script_callers_are_explicitly_unassessed(tmp_path: Path) -> None:
@@ -1480,7 +1477,6 @@ def test_async_gesture_helper_used_locally_and_only_exposed_to_tests(
         "app/mouse.py",
         1,
     )
-    assert finding.severity == Severity.WARNING
     assert finding.source_module == "app.mouse"
     assert finding.expected == {
         "function": "drag_gesture",
@@ -1718,7 +1714,7 @@ def test_excluded_production_is_not_mistaken_for_evidence_of_public_use(
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject:\n  root_packages:\n  - app\n  exclude:\n  - app/generated/**\nrules:\n  visibility/prefer-private-symbol: warning\n",
+            "smelt.yml": "version: 5\nproject:\n  root_packages:\n  - app\n  exclude:\n  - app/generated/**\nrules:\n  visibility/prefer-private-symbol: on\n",
             "app/__init__.py": "",
             "app/mouse.py": "def helper(): pass",
             "app/generated/consumer.py": "from app.mouse import helper",
@@ -1742,11 +1738,11 @@ def test_excluded_production_is_not_mistaken_for_evidence_of_public_use(
             CheckOptions(),
         ),
         (
-            "rules:\n  visibility/prefer-private-symbol: warning\n",
+            "rules:\n  visibility/prefer-private-symbol: on\n",
             CheckOptions(ignore=("visibility/prefer-private-symbol",)),
         ),
         (
-            "tests:\n  quality_exclude:\n  - tests/**\nrules:\n  visibility/prefer-private-symbol: warning\n",
+            "tests:\n  quality_exclude:\n  - tests/**\nrules:\n  visibility/prefer-private-symbol: on\n",
             CheckOptions(),
         ),
     ],
@@ -1757,7 +1753,7 @@ def test_rule_selection_and_test_evidence_exclusions(
     write_project(
         tmp_path,
         {
-            "smelt.yml": f"version: 3\nproject: {{root_packages: [app]}}\n{policy}",
+            "smelt.yml": f"version: 5\nproject: {{root_packages: [app]}}\n{policy}",
             "app/__init__.py": "",
             "app/mouse.py": "def helper(): pass",
             "tests/test_mouse.py": "from app.mouse import helper",
@@ -1773,7 +1769,7 @@ def test_custom_roots_and_deterministic_evidence(tmp_path: Path) -> None:
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject:\n  root_packages:\n  - app\n  source_roots:\n  - src\n  test_roots:\n  - spec\nrules:\n  visibility/prefer-private-symbol: warning\n",
+            "smelt.yml": "version: 5\nproject:\n  root_packages:\n  - app\n  source_roots:\n  - src\n  test_roots:\n  - spec\nrules:\n  visibility/prefer-private-symbol: on\n",
             "src/app/__init__.py": "",
             "src/app/mouse.py": "def helper(): pass",
             "spec/test_b.py": "from app.mouse import helper",
@@ -1808,8 +1804,8 @@ def test_shared_private_name_suggestion_avoids_an_existing_function(
 
 
 UNUSED_DEFINITION_CONFIG = (
-    "version: 3\nproject: {root_packages: [app]}\n"
-    "rules: {complexity/unused-definition: warning}\n"
+    "version: 5\nproject: {root_packages: [app]}\n"
+    "rules: {complexity/unused-definition: on}\n"
 )
 UNUSED_DEFINITION_SOURCE = """from dataclasses import dataclass
 from enum import Enum
@@ -1912,7 +1908,6 @@ def test_unused_definitions_are_reported_for_deletion(tmp_path: Path) -> None:
     ]
     report = found[3]
     assert report.message == "class Report has no observed use"
-    assert report.severity == Severity.WARNING
     assert report.expected is not None
     assert report.expected["visibility"] == "public"
     assert report.expected["automatic_removal"] is False
@@ -2074,7 +2069,7 @@ def test_prefer_private_symbol_leaves_unused_symbols_to_this_rule(
         root,
         {
             "smelt.yml": UNUSED_DEFINITION_CONFIG.replace(
-                "warning}", "warning, visibility/prefer-private-symbol: warning}"
+                "on}", "on, visibility/prefer-private-symbol: on}"
             )
         },
     )
@@ -2095,7 +2090,7 @@ def test_unused_definition_is_opt_in_selectable_and_suppressible(
     tmp_path: Path,
 ) -> None:
     root = _unused_project(tmp_path, "def legacy(): pass\ndef start(): pass\n")
-    write_project(root, {"smelt.yml": "version: 3\nproject: {root_packages: [app]}\n"})
+    write_project(root, {"smelt.yml": "version: 5\nproject: {root_packages: [app]}\n"})
     assert _unused(root) == []
     assert _unused(root, CheckOptions(select=("complexity/unused-definition",))) == [
         "function legacy"
@@ -2128,9 +2123,9 @@ def _declared_project(tmp_path: Path, names: str) -> Path:
         tmp_path,
         {
             "smelt.yml": (
-                "version: 3\n"
+                "version: 5\n"
                 "project: {root_packages: [app]}\n"
-                "rules: {visibility/prefer-private-symbol: warning}\n"
+                "rules: {visibility/prefer-private-symbol: on}\n"
                 "architecture:\n"
                 "  packages:\n"
                 "    app:\n"

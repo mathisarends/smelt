@@ -4,7 +4,6 @@ A consumer imports a name outside its public entry point contract.
 
 - **Category:** api
 - **Activation:** policy — Enabled when a package restricts named imports from a public entry point for specific consumers.
-- **Severity when active:** error
 - **Automatic fix:** none; repair by hand
 - **Guide:** Use only the public names allowed for this consumer
 - **Smell:** A consumer reaches beyond the subset of a facade it needs.

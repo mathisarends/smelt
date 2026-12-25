@@ -14,7 +14,7 @@ if TYPE_CHECKING:
 
     from smelt.analysis.context import AnalysisContext
     from smelt.diagnostics.debt import DebtEntry
-    from smelt.diagnostics.violation import Severity, Violation
+    from smelt.diagnostics.violation import Violation
     from smelt.rules.base import RuleContract
 
     from .check import CheckOptions
@@ -33,13 +33,12 @@ def compare_with_debt(
     settings: RuleSettings,
     violations: list[Violation],
     *,
-    active: Sequence[tuple[RuleContract, Severity]],
+    active: Sequence[RuleContract],
     options: CheckOptions,
 ) -> DebtComparison:
     in_debt = 0
     resolved: list[DebtEntry] = []
-    severity_of = {rule.code: severity for rule, severity in active}
-    active_rules = {rule.code: rule for rule, _ in active}
+    active_rules = {rule.code: rule for rule in active}
     scopes = debt_scopes(settings.config) if options.use_debt else ()
     if scopes:
         read_quoted_sources(ctx, violations)
@@ -50,25 +49,22 @@ def compare_with_debt(
             rule = active_rules.get(entry.code)
             if rule is None or debt_scope_for_path(scopes, entry.path) != debt_scope:
                 continue
-            severity = settings.severity_for_path(
+            if settings.enabled_for_path(
                 rule, ctx, entry.path, selected=bool(options.select)
-            )
-            if severity is not None:
+            ):
                 scoped_entries.append(entry)
         debt = Debt(tuple(scoped_entries))
         violations, known, scope_resolved = debt.match(violations, snippet_reader(ctx))
         resolved.extend(scope_resolved)
         in_debt += len(known)
         if (
-            "meta/resolved-debt" in severity_of
+            "meta/resolved-debt" in active_rules
             and not options.paths
             and not options.changed
         ):
             violations.extend(
                 replace(finding, member=debt_scope.member)
-                for finding in _resolved_violations(
-                    scope_resolved, debt_scope.path, severity_of["meta/resolved-debt"]
-                )
+                for finding in _resolved_violations(scope_resolved, debt_scope.path)
             )
     return DebtComparison(tuple(violations), in_debt, tuple(resolved))
 
@@ -80,15 +76,13 @@ def new_findings(
     return baseline.match(violations, snippet_reader(ctx))[0]
 
 
-def _resolved_violations(
-    resolved: list[DebtEntry], debt_path: str, severity: Severity
-) -> list[Violation]:
+def _resolved_violations(resolved: list[DebtEntry], debt_path: str) -> list[Violation]:
     rule = ResolvedDebt()
     return [
         rule.violation(
             f"resolved debt entry: {entry.code} {entry.path or ''} ({entry.message})",
             path=debt_path,
             hint="Run `smelt debt --prune` to remove resolved entries.",
-        ).with_severity(severity)
+        )
         for entry in resolved
     ]

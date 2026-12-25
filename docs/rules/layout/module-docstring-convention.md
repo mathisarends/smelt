@@ -4,7 +4,6 @@ A module docstring is missing or present against the package's module_docstrings
 
 - **Category:** layout
 - **Activation:** policy — Enabled when style or a package override sets module_docstrings to require or forbid.
-- **Severity when active:** error
 - **Automatic fix:** none; repair by hand
 - **Guide:** Follow the package's module docstring convention
 

@@ -134,9 +134,9 @@ def test_recording_groups_importers_and_pruning_preserves_only_accepted_edges(
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n"
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n"
             "architecture:\n  packages:\n    api: {match: app.api, min_importers_to_export: 2}\n"
-            "rules: {api/missing-facade-export: warning, architecture/import-cycle: off}\ndebt: debt.json\n",
+            "rules: {api/missing-facade-export: on, architecture/import-cycle: off}\ndebt: debt.json\n",
             "app/__init__.py": "",
             "app/api/__init__.py": "",
             "app/api/item.py": "class Item: pass\n",
@@ -181,7 +181,7 @@ def test_show_filters_stored_debt_without_analyzing_or_rewriting(
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\ndebt: debt.json\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\ndebt: debt.json\n",
             "app/broken.py": "def (\n",
         },
     )
@@ -228,7 +228,7 @@ def test_show_filters_stored_debt_without_analyzing_or_rewriting(
 def test_show_missing_baseline_is_empty_and_does_not_enable_debt(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    config = "version: 3\nproject: {root_packages: [app]}\n"
+    config = "version: 5\nproject: {root_packages: [app]}\n"
     write_project(tmp_path, {"smelt.yml": config})
     monkeypatch.chdir(tmp_path)
     assert main(["debt", "--show", "--format", "json"]) == 0
@@ -252,7 +252,7 @@ def test_invalid_inspection_arguments_never_write_debt(
     args: list[str],
 ) -> None:
     write_project(
-        tmp_path, {"smelt.yml": "version: 3\nproject: {root_packages: [app]}\n"}
+        tmp_path, {"smelt.yml": "version: 5\nproject: {root_packages: [app]}\n"}
     )
     monkeypatch.chdir(tmp_path)
     assert main(["debt", *args]) == 2
@@ -271,8 +271,8 @@ def test_replacing_a_baseline_lists_new_and_resolved_entries(
         tmp_path,
         {
             "smelt.yml": (
-                "version: 3\nproject: {root_packages: [app]}\n"
-                "rules: {complexity/excess-positional-parameters: error}\n"
+                "version: 5\nproject: {root_packages: [app]}\n"
+                "rules: {complexity/excess-positional-parameters: on}\n"
             ),
             "app/__init__.py": "",
             "app/a.py": _SIX_PARAMETERS,
@@ -302,14 +302,14 @@ def test_replacing_a_baseline_lists_new_and_resolved_entries(
 def test_a_member_without_findings_gets_no_baseline(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    member = "version: 3\n"
+    member = "version: 5\n"
     write_project(
         tmp_path,
         {
             "pyproject.toml": '[tool.uv.workspace]\nmembers = ["one", "two"]\n',
             "smelt.yml": (
-                "version: 3\nproject: {workspace: uv, source_roots: [src]}\n"
-                "rules: {complexity/excess-positional-parameters: error}\n"
+                "version: 5\nproject: {workspace: uv, source_roots: [src]}\n"
+                "rules: {complexity/excess-positional-parameters: on}\n"
                 "debt: .smelt/debt.json\n"
             ),
             "one/pyproject.toml": '[project]\nname = "one"\n',

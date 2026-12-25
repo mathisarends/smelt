@@ -4,7 +4,6 @@ A test consists of several pytest.raises blocks with separate calls.
 
 - **Category:** tests
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Give each expected exception its own test or pytest.param case
 - **Smell:** The blocks check separate inputs, and the order of the blocks does not matter.

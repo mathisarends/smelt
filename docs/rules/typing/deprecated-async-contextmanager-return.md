@@ -4,7 +4,6 @@ An @asynccontextmanager function annotates its return as AsyncIterator[T].
 
 - **Category:** typing
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** warning
 - **Automatic fix:** some findings carry a fix
 - **Guide:** Annotate @asynccontextmanager functions as AsyncGenerator[T, None]
 
@@ -36,7 +35,7 @@ async def exclusive() -> AsyncGenerator[None, None]:
 
 ## How to fix
 
-Replace AsyncIterator[T] with AsyncGenerator[T, None] and import AsyncGenerator from collections.abc. Preserve the yielded type and the decorator, and remove the AsyncIterator import only if unused elsewhere. check --fix rewrites the annotation, reuses or adds the AsyncGenerator import from the same module and removes a module-level AsyncIterator import that nothing else names. Enable rules: {typing/deprecated-async-contextmanager-return: warning}, or select typing/deprecated-async-contextmanager-return. Package overrides and reasoned inline suppressions are supported.
+Replace AsyncIterator[T] with AsyncGenerator[T, None] and import AsyncGenerator from collections.abc. Preserve the yielded type and the decorator, and remove the AsyncIterator import only if unused elsewhere. check --fix rewrites the annotation, reuses or adds the AsyncGenerator import from the same module and removes a module-level AsyncIterator import that nothing else names. Enable rules: {typing/deprecated-async-contextmanager-return: on}, or select typing/deprecated-async-contextmanager-return. Package overrides and reasoned inline suppressions are supported.
 
 ## Config
 

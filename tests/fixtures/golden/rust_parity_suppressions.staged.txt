@@ -1,59 +1,59 @@
 modules: 6, suppressed: 6, in debt: 0
 coverage: {"excluded": 0, "facade": 1, "governed": 0, "test_support": 1, "unclassified": 5, "uncovered": 0} complete=False
-architecture/uncovered-source audit/cases.py:None:None error audit/cases.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source audit/cases_copy.py:None:None error audit/cases_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source audit/ignored.py:None:None error audit/ignored.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source audit/unknown.py:None:None error audit/unknown.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source audit/unknown_copy.py:None:None error audit/unknown_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-complexity/excess-positional-parameters audit/cases_copy.py:12:1 warning fix used_prefix accepts 3 positional parameters; style allows 2
-complexity/excess-positional-parameters audit/cases_copy.py:16:1 warning fix lower_case accepts 3 positional parameters; style allows 2
-complexity/excess-positional-parameters audit/cases_copy.py:20:1 warning fix partly_unused accepts 3 positional parameters; style allows 2
-complexity/excess-positional-parameters audit/cases_copy.py:24:1 warning fix without_reason accepts 3 positional parameters; style allows 2
-complexity/excess-positional-parameters audit/cases_copy.py:28:1 warning fix bare accepts 3 positional parameters; style allows 2
-complexity/forbidden-nested-conditional audit/cases_copy.py:41:12 hint This conditional expression contains multiple decision branches; use explicit if/elif or match statements
-complexity/unused-definition audit/cases_copy.py:12:1 warning function used_prefix has no observed use
-complexity/unused-definition audit/cases_copy.py:16:1 warning function lower_case has no observed use
-complexity/unused-definition audit/cases_copy.py:20:1 warning function partly_unused has no observed use
-complexity/unused-definition audit/cases_copy.py:24:1 warning function without_reason has no observed use
-complexity/unused-definition audit/cases_copy.py:28:1 warning function bare has no observed use
-complexity/unused-definition audit/cases_copy.py:32:1 warning function spanning has no observed use
-complexity/unused-definition audit/cases_copy.py:40:1 warning function nested has no observed use
-complexity/unused-definition audit/cases_copy.py:44:1 warning constant UNUSED has no observed use
-complexity/unused-definition audit/cases_copy.py:45:1 warning constant BARE_UNUSED has no observed use
-complexity/unused-definition audit/cases_copy.py:46:1 warning constant EMPTY_REASON has no observed use
-complexity/unused-definition audit/cases_copy.py:47:1 warning constant INACTIVE has no observed use
-complexity/unused-definition audit/cases_copy.py:48:1 warning constant TEXT has no observed use
-complexity/unused-definition audit/cases_copy.py:4:1 warning function used_code has no observed use
-complexity/unused-definition audit/cases_copy.py:50:1 warning constant NÄME has no observed use
-complexity/unused-definition audit/cases_copy.py:51:1 warning constant MIXED has no observed use
-complexity/unused-definition audit/cases_copy.py:8:1 warning function used_name has no observed use
-complexity/unused-definition audit/unknown_copy.py:10:1 warning constant NAME_ONLY has no observed use
-complexity/unused-definition audit/unknown_copy.py:3:1 warning constant TYPO has no observed use
-complexity/unused-definition audit/unknown_copy.py:4:1 warning constant RETIRED has no observed use
-complexity/unused-definition audit/unknown_copy.py:5:1 warning constant MERGED has no observed use
-complexity/unused-definition audit/unknown_copy.py:6:1 warning constant LEGACY has no observed use
-complexity/unused-definition audit/unknown_copy.py:7:1 warning constant OLD_FAMILY has no observed use
-complexity/unused-definition audit/unknown_copy.py:8:1 warning constant HIDING has no observed use
-complexity/unused-definition audit/unknown_copy.py:9:1 warning constant NONSENSE has no observed use
-meta/missing-suppression-reason audit/cases_copy.py:24:44 error suppression without a reason
-meta/missing-suppression-reason audit/cases_copy.py:46:19 error suppression without a reason
-meta/missing-suppression-reason audit/unknown_copy.py:10:16 error suppression without a reason
-meta/unused-suppression audit/cases_copy.py:12:41 warning fix unknown suppression identifiers (CPX)
-meta/unused-suppression audit/cases_copy.py:16:40 warning fix unknown suppression identifiers (cpx003)
-meta/unused-suppression audit/cases_copy.py:20:43 warning invalid inline suppression
-meta/unused-suppression audit/cases_copy.py:28:34 warning invalid inline suppression
-meta/unused-suppression audit/cases_copy.py:41:46 warning invalid inline suppression
-meta/unused-suppression audit/cases_copy.py:44:13 warning fix unused suppression (complexity/excess-positional-parameters)
-meta/unused-suppression audit/cases_copy.py:45:18 warning invalid inline suppression
-meta/unused-suppression audit/cases_copy.py:47:15 warning fix unused suppression (typing/forbidden-future-annotations)
-meta/unused-suppression audit/cases_copy.py:49:1 warning fix unused suppression (complexity/excess-positional-parameters)
-meta/unused-suppression audit/cases_copy.py:50:13 warning fix unused suppression (complexity/excess-positional-parameters)
-meta/unused-suppression audit/cases_copy.py:51:12 warning invalid inline suppression
-meta/unused-suppression audit/unknown_copy.py:10:16 warning fix unknown suppression identifiers (made-up-rule)
-meta/unused-suppression audit/unknown_copy.py:3:11 warning fix unknown suppression identifiers (complexity/excess-positonal-parameters)
-meta/unused-suppression audit/unknown_copy.py:4:14 warning fix unknown suppression identifiers (complexity/deep-object-navigation)
-meta/unused-suppression audit/unknown_copy.py:5:13 warning fix unknown suppression identifiers (SMT325)
-meta/unused-suppression audit/unknown_copy.py:6:13 warning fix unknown suppression identifiers (SMT901)
-meta/unused-suppression audit/unknown_copy.py:7:17 warning fix unknown suppression identifiers (SMT999)
-meta/unused-suppression audit/unknown_copy.py:8:13 warning fix unknown suppression identifiers (information-hiding)
-meta/unused-suppression audit/unknown_copy.py:9:15 warning invalid inline suppression
+architecture/uncovered-source audit/cases.py:None:None audit/cases.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source audit/cases_copy.py:None:None audit/cases_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source audit/ignored.py:None:None audit/ignored.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source audit/unknown.py:None:None audit/unknown.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source audit/unknown_copy.py:None:None audit/unknown_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+complexity/excess-positional-parameters audit/cases_copy.py:12:1 fix used_prefix accepts 3 positional parameters; style allows 2
+complexity/excess-positional-parameters audit/cases_copy.py:16:1 fix lower_case accepts 3 positional parameters; style allows 2
+complexity/excess-positional-parameters audit/cases_copy.py:20:1 fix partly_unused accepts 3 positional parameters; style allows 2
+complexity/excess-positional-parameters audit/cases_copy.py:24:1 fix without_reason accepts 3 positional parameters; style allows 2
+complexity/excess-positional-parameters audit/cases_copy.py:28:1 fix bare accepts 3 positional parameters; style allows 2
+complexity/forbidden-nested-conditional audit/cases_copy.py:41:12 This conditional expression contains multiple decision branches; use explicit if/elif or match statements
+complexity/unused-definition audit/cases_copy.py:12:1 function used_prefix has no observed use
+complexity/unused-definition audit/cases_copy.py:16:1 function lower_case has no observed use
+complexity/unused-definition audit/cases_copy.py:20:1 function partly_unused has no observed use
+complexity/unused-definition audit/cases_copy.py:24:1 function without_reason has no observed use
+complexity/unused-definition audit/cases_copy.py:28:1 function bare has no observed use
+complexity/unused-definition audit/cases_copy.py:32:1 function spanning has no observed use
+complexity/unused-definition audit/cases_copy.py:40:1 function nested has no observed use
+complexity/unused-definition audit/cases_copy.py:44:1 constant UNUSED has no observed use
+complexity/unused-definition audit/cases_copy.py:45:1 constant BARE_UNUSED has no observed use
+complexity/unused-definition audit/cases_copy.py:46:1 constant EMPTY_REASON has no observed use
+complexity/unused-definition audit/cases_copy.py:47:1 constant INACTIVE has no observed use
+complexity/unused-definition audit/cases_copy.py:48:1 constant TEXT has no observed use
+complexity/unused-definition audit/cases_copy.py:4:1 function used_code has no observed use
+complexity/unused-definition audit/cases_copy.py:50:1 constant NÄME has no observed use
+complexity/unused-definition audit/cases_copy.py:51:1 constant MIXED has no observed use
+complexity/unused-definition audit/cases_copy.py:8:1 function used_name has no observed use
+complexity/unused-definition audit/unknown_copy.py:10:1 constant NAME_ONLY has no observed use
+complexity/unused-definition audit/unknown_copy.py:3:1 constant TYPO has no observed use
+complexity/unused-definition audit/unknown_copy.py:4:1 constant RETIRED has no observed use
+complexity/unused-definition audit/unknown_copy.py:5:1 constant MERGED has no observed use
+complexity/unused-definition audit/unknown_copy.py:6:1 constant LEGACY has no observed use
+complexity/unused-definition audit/unknown_copy.py:7:1 constant OLD_FAMILY has no observed use
+complexity/unused-definition audit/unknown_copy.py:8:1 constant HIDING has no observed use
+complexity/unused-definition audit/unknown_copy.py:9:1 constant NONSENSE has no observed use
+meta/missing-suppression-reason audit/cases_copy.py:24:44 suppression without a reason
+meta/missing-suppression-reason audit/cases_copy.py:46:19 suppression without a reason
+meta/missing-suppression-reason audit/unknown_copy.py:10:16 suppression without a reason
+meta/unused-suppression audit/cases_copy.py:12:41 fix unknown suppression identifiers (CPX)
+meta/unused-suppression audit/cases_copy.py:16:40 fix unknown suppression identifiers (cpx003)
+meta/unused-suppression audit/cases_copy.py:20:43 invalid inline suppression
+meta/unused-suppression audit/cases_copy.py:28:34 invalid inline suppression
+meta/unused-suppression audit/cases_copy.py:41:46 invalid inline suppression
+meta/unused-suppression audit/cases_copy.py:44:13 fix unused suppression (complexity/excess-positional-parameters)
+meta/unused-suppression audit/cases_copy.py:45:18 invalid inline suppression
+meta/unused-suppression audit/cases_copy.py:47:15 fix unused suppression (typing/forbidden-future-annotations)
+meta/unused-suppression audit/cases_copy.py:49:1 fix unused suppression (complexity/excess-positional-parameters)
+meta/unused-suppression audit/cases_copy.py:50:13 fix unused suppression (complexity/excess-positional-parameters)
+meta/unused-suppression audit/cases_copy.py:51:12 invalid inline suppression
+meta/unused-suppression audit/unknown_copy.py:10:16 fix unknown suppression identifiers (made-up-rule)
+meta/unused-suppression audit/unknown_copy.py:3:11 fix unknown suppression identifiers (complexity/excess-positonal-parameters)
+meta/unused-suppression audit/unknown_copy.py:4:14 fix unknown suppression identifiers (complexity/deep-object-navigation)
+meta/unused-suppression audit/unknown_copy.py:5:13 fix unknown suppression identifiers (SMT325)
+meta/unused-suppression audit/unknown_copy.py:6:13 fix unknown suppression identifiers (SMT901)
+meta/unused-suppression audit/unknown_copy.py:7:17 fix unknown suppression identifiers (SMT999)
+meta/unused-suppression audit/unknown_copy.py:8:13 fix unknown suppression identifiers (information-hiding)
+meta/unused-suppression audit/unknown_copy.py:9:15 invalid inline suppression

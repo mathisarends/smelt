@@ -4,7 +4,6 @@ A collected test has no recognized explicit outcome assertion.
 
 - **Category:** tests
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** warning
 - **Automatic fix:** none; repair by hand
 - **Guide:** Assert a concrete outcome in every test
 

@@ -4,7 +4,6 @@ A member of a discriminated union declares its discriminator at another place am
 
 - **Category:** modeling
 - **Activation:** policy — Enabled when style or a package override sets discriminator_position.
-- **Severity when active:** error
 - **Automatic fix:** none; repair by hand
 - **Guide:** Declare the discriminator of a union member at the configured end of its fields
 

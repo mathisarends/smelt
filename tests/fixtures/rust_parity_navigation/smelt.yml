@@ -1,5 +1,5 @@
 # Namespace evidence for attribute navigation.
-version: 3
+version: 5
 
 project:
   root_packages: [app]

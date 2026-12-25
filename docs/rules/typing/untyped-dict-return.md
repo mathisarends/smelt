@@ -4,7 +4,6 @@ A function declares a dictionary without field types as its result.
 
 - **Category:** typing
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** warning
 - **Automatic fix:** none; repair by hand
 - **Guide:** Return named records instead of dict[str, Any]
 - **Smell:** Callers read string keys that no type checker compares with the producer.

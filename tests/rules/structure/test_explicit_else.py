@@ -2,12 +2,11 @@ from pathlib import Path
 
 import pytest
 
-from smelt.diagnostics.violation import Severity
 from smelt.engine.check import CheckOptions
 from tests.helpers import codes_at, violations, write_project
 
 _RULE = "idioms/prefer-explicit-else"
-_CONFIG = "version: 4\nproject: {root_packages: [app]}\n"
+_CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
 _SELECT = CheckOptions(select=(_RULE,))
 
 
@@ -94,11 +93,11 @@ def test_preserves_other_control_flow(tmp_path: Path, body: str) -> None:
     assert violations(root, _SELECT) == []
 
 
-def test_severity_and_suppression_at_the_if(tmp_path: Path) -> None:
+def test_suppression_at_the_if(tmp_path: Path) -> None:
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": _CONFIG + f"rules: {{{_RULE}: error}}\n",
+            "smelt.yml": _CONFIG + f"rules: {{{_RULE}: on}}\n",
             "app/__init__.py": """\
                 def first():
                     if ready: send(); return
@@ -112,4 +111,4 @@ def test_severity_and_suppression_at_the_if(tmp_path: Path) -> None:
         },
     )
     [found] = violations(root)
-    assert (found.line, found.severity) == (2, Severity.ERROR)
+    assert found.line == 2

@@ -3,8 +3,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from smelt.diagnostics.violation import Severity
-
 from .paths import within_any
 
 if TYPE_CHECKING:
@@ -24,7 +22,6 @@ class CheckOptions:
     base: str | None = None
     select: tuple[str, ...] = ()
     ignore: tuple[str, ...] = ()
-    fail_on: Severity = Severity.ERROR
     use_debt: bool = True
     strict_coverage: bool = False
     show_coverage: bool = False
@@ -42,6 +39,6 @@ class CheckOutcome:
     report: Report
     context: AnalysisContext
     rules: RuleSet
-    active: tuple[tuple[RuleContract, Severity], ...]
+    active: tuple[RuleContract, ...]
     unfiltered: tuple[Violation, ...] = ()
     resolved_debt: tuple[DebtEntry, ...] = ()

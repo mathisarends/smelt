@@ -4,7 +4,6 @@ A frozen Pydantic model declares a mutable collection field.
 
 - **Category:** pydantic
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Use tuples, frozensets and read-only mapping types for frozen Pydantic fields
 - **Smell:** A frozen model holds a list, dict or set that callers can still change in place.

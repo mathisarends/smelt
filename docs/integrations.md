@@ -18,13 +18,13 @@ Add this to your `AGENTS.md` or `CLAUDE.md`:
 Write code in the style of its neighbors. Then run `smelt check --changed` and
 fix new findings.
 Use `smelt explain <rule>` when unsure, then run focused tests. Stage the intended
-changes and run `smelt check --staged --fail-on warning` and `prek run --all-files`.
+changes and run `smelt check --staged` and `prek run --all-files`.
 If a hook changes files or fails, inspect its output,
 fix the cause, and rerun the checks until they pass. Review and stage any hook
 changes before committing. Do not relax policy or record debt just to pass.
 ```
 
-To require strict coverage permanently, set `architecture/uncovered-source: error`
+To require strict coverage permanently, set `architecture/uncovered-source: on`
 under `rules` in the root `smelt.yml`. [Smelt Policy](../policies/README.md) already
 does. `--strict-coverage` enables the same rule for one run. The rule
 is a project-wide gate even when reporting only changed findings. Changed
@@ -51,7 +51,7 @@ repos:
     hooks:
       - id: smelt-staged
         name: smelt (new staged findings)
-        entry: smelt check --staged --fail-on warning
+        entry: smelt check --staged
         language: python
         additional_dependencies: [smelt-cli==0.35.0]
         pass_filenames: false
@@ -65,22 +65,22 @@ which contains the native client, without building Smelt from Git. Wheels are
 published for Linux x86_64/aarch64, Windows x86_64 and macOS x86_64/aarch64;
 other platforms can require a source build and Rust. The staged hook checks the
 Git index, including partial staging, policy edits and deletions, and fails on
-new warnings and errors. It also runs with `--all-files`, but still checks the
+any new finding. It also runs with `--all-files`, but still checks the
 index; run `smelt check` separately for a full working-tree check. Other hooks
 can modify files; inspect their changes, rerun and stage the result.
 
 For most projects, run the staged hook on each commit and the full check in CI.
 A staged policy or API edit can introduce a finding in an unchanged caller, so
-the hook compares findings across the project. If every existing warning must
-block each commit, use the published `id: smelt` with `args: [--fail-on, warning]`
-or change the local hook entry above to `smelt check --fail-on warning`. Keep
-`pass_filenames: false` and `always_run: true` for both policies. To estimate
+the hook compares findings across the project. To check all existing findings
+at every commit, use the published `id: smelt` or set the local hook entry
+to `smelt check`. Keep `pass_filenames: false` and `always_run: true` for both
+policies. To estimate
 latency for your project, measure a full check after an API edit as well as an
 identical retry. The [full-policy edit benchmark](https://github.com/mathisarends/smelt/blob/ceadc918696dbe4b11c9e9f0d1d6240977161c6a/docs/benchmarks/full-policy-edit-2026-11-19.json)
 records these workloads on the Smelt corpus.
 
 Projects already depending on Smelt can instead use a local `language: system`
-hook with `entry: uv run --frozen smelt check --staged --fail-on warning`.
+hook with `entry: uv run --frozen smelt check --staged`.
 Use the project environment when `style.third_party_reexports` lists packages
 for api/prefer-facade-import. Smelt can inspect only the packages available to its interpreter.
 

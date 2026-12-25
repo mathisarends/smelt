@@ -8,8 +8,8 @@ from smelt.engine.snippets import snippet_reader
 from tests.helpers import check, violations, write_project
 
 OPTIONS = CheckOptions(select=("complexity/excess-attribute-depth",))
-BASE_CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
-CONFIG = BASE_CONFIG + "rules: {complexity/excess-attribute-depth: hint}\n"
+BASE_CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
+CONFIG = BASE_CONFIG + "rules: {complexity/excess-attribute-depth: on}\n"
 
 
 def _project(tmp_path: Path, source: str, config: str = CONFIG) -> Path:
@@ -19,7 +19,7 @@ def _project(tmp_path: Path, source: str, config: str = CONFIG) -> Path:
     )
 
 
-def test_repeated_navigation_reports_one_hint_per_whole_call(tmp_path: Path) -> None:
+def test_repeated_navigation_reports_one_finding_per_whole_call(tmp_path: Path) -> None:
     source = "class Controller:\n    def run(self, width, height):\n        aim = self.browser.input.motor().aim(width, height)\n        motor = self.browser.input.motor()\n"
     root = _project(tmp_path, source)
     before = (root / "app/control.py").read_bytes()
@@ -30,7 +30,6 @@ def test_repeated_navigation_reports_one_hint_per_whole_call(tmp_path: Path) -> 
         ("complexity/excess-attribute-depth", 3, 15),
         ("complexity/excess-attribute-depth", 4, 17),
     ]
-    assert all(v.severity.value == "hint" for v in found)
     assert found[0].expected == {
         "class": "Controller",
         "method": "run",
@@ -75,7 +74,6 @@ def test_unproven_namespaces_include_evidence_for_agent_review(
 ) -> None:
     [finding] = violations(_project(tmp_path, source))
 
-    assert finding.severity.value == "hint"
     assert finding.expected is not None
     assert finding.expected["review_required"] is True
     assert finding.expected["automatic_rewrite"] is False
@@ -305,7 +303,7 @@ def test_deeper_chains_wrappers_and_keyword_arguments(
     assert found[0].expected["stored_depth"] == depth
 
 
-def test_explicit_selection_enables_the_opt_in_hint(tmp_path: Path) -> None:
+def test_explicit_selection_enables_the_opt_in_rule(tmp_path: Path) -> None:
     root = _project(
         tmp_path,
         "class Controller:\n    def run(self):\n        self.browser.input.motor()",
@@ -315,15 +313,15 @@ def test_explicit_selection_enables_the_opt_in_hint(tmp_path: Path) -> None:
     [finding] = violations(
         root, CheckOptions(select=("complexity/excess-attribute-depth",))
     )
-    assert finding.severity.value == "hint"
+    assert finding.rule == "complexity/excess-attribute-depth"
 
 
-def test_closest_package_override_and_severity_are_respected(tmp_path: Path) -> None:
+def test_closest_package_override_is_respected(tmp_path: Path) -> None:
     source = "class Controller:\n    def run(self):\n        self.browser.input.motor()"
     config = (
         BASE_CONFIG
         + """overrides:
-  navigation: {match: app, rules: {complexity/excess-attribute-depth: warning}}
+  navigation: {match: app, rules: {complexity/excess-attribute-depth: on}}
   external: {match: app.external, rules: {complexity/excess-attribute-depth: 'off'}}
 """
     )
@@ -331,7 +329,6 @@ def test_closest_package_override_and_severity_are_respected(tmp_path: Path) -> 
     write_project(root, {"app/external/__init__.py": "", "app/external/api.py": source})
     [finding] = violations(root)
     assert finding.path == "app/control.py"
-    assert finding.severity.value == "warning"
 
 
 def test_inline_suppression_and_rule_off_are_respected(tmp_path: Path) -> None:

@@ -4,7 +4,6 @@ Every outcome check in a test compares a result with a value the test configured
 
 - **Category:** tests
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** warning
 - **Automatic fix:** none; repair by hand
 - **Guide:** Assert behaviour that transforms the input, not the values the test configured
 - **Smell:** The test only proves that a configured value is passed through, so it stays green when the behaviour breaks.

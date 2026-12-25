@@ -5,7 +5,7 @@ from tests.helpers import codes_at, violations, write_project
 
 _RULE = "modeling/duplicate-str-enum"
 _SELECTED = CheckOptions(select=(_RULE,))
-_CONFIG = "version: 4\nproject: {root_packages: [app]}\n"
+_CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
 
 
 def test_complete_enums_group_across_modules_with_direct_conversions(

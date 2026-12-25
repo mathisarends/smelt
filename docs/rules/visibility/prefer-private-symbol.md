@@ -4,7 +4,6 @@ A public symbol has no observed production use beyond its visibility boundary.
 
 - **Category:** visibility
 - **Activation:** policy — Enabled when style or a package override sets public_attribute_boundary. Enable by rule setting or --select to check the built-in default.
-- **Severity when active:** warning
 - **Automatic fix:** none; repair by hand
 - **Guide:** Keep implementation details private even when tests use them
 

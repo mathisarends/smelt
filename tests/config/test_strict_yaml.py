@@ -23,8 +23,8 @@ class TestStrictYaml:
         "repeated",
         [
             "architecture: {}\narchitecture: {}\n",
-            "rules:\n  architecture/forbidden-layer-dependency: error\n  architecture/forbidden-layer-dependency: off\n",
-            "architecture:\n  layers:\n    domain: {path: domain, path: other}\n",
+            "rules:\n  architecture/forbidden-layer-dependency: on\n  architecture/forbidden-layer-dependency: off\n",
+            "architecture:\n  layers:\n    domain: {root_path: domain, root_path: other}\n",
         ],
     )
     def test_duplicate_yaml_keys_are_config_errors(
@@ -32,7 +32,7 @@ class TestStrictYaml:
     ) -> None:
         path = tmp_path / "smelt.yml"
         path.write_text(
-            "version: 3\nproject: {root_packages: [app]}\n" + repeated, encoding="utf-8"
+            "version: 5\nproject: {root_packages: [app]}\n" + repeated, encoding="utf-8"
         )
 
         with pytest.raises(ConfigError, match="duplicate key") as caught:
@@ -43,18 +43,18 @@ class TestStrictYaml:
     def test_yaml_merge_can_be_overridden_explicitly(self, tmp_path: Path) -> None:
         config = _loaded(
             tmp_path,
-            "version: 3\nproject: {root_packages: [app]}\n"
+            "version: 5\nproject: {root_packages: [app]}\n"
             "architecture:\n  layers:\n"
-            "    domain: &base {path: domain}\n"
-            "    application: {<<: *base, path: application}\n",
+            "    domain: &base {root_path: domain}\n"
+            "    application: {<<: *base, root_path: application}\n",
         )
 
         assert config.architecture.layers["application"].path == "application"
 
-    def test_severity_off_is_not_a_boolean(self, tmp_path: Path) -> None:
+    def test_rule_state_off_is_not_a_boolean(self, tmp_path: Path) -> None:
         config = _loaded(
             tmp_path,
-            "version: 3\nproject: {root_packages: [app]}\n"
+            "version: 5\nproject: {root_packages: [app]}\n"
             "rules:\n  architecture/forbidden-layer-dependency: off\n",
         )
 

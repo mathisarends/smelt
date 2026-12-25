@@ -25,7 +25,7 @@ def _project(tmp_path: Path, source: str) -> Path:
     return write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 4\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
             "app/__init__.py": "",
             "app/router.py": source,
         },
@@ -52,11 +52,11 @@ async def delete_session(session_id: UUID, service: Inject[Sessions]) -> Respons
 """,
     )
     assert violations(root) == []
-    add_rules(root, {RULE: "on", "fastapi/missing-route-contract": "error"})
+    add_rules(root, {RULE: "on", "fastapi/missing-route-contract": "on"})
 
     [finding] = violations(root)
 
-    assert (finding.code, finding.severity.value, finding.line) == (RULE, "warning", 9)
+    assert (finding.code, finding.line) == (RULE, 9)
     assert finding.fix is None
     assert finding.hint is not None
     assert "Keep" in finding.hint

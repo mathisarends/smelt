@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.base import Rule, RuleDoc
 
 
@@ -7,7 +7,6 @@ class DuplicateLiteralType(Rule):
     name = "typing/duplicate-literal-type"
     code = name
     category = Category.TYPING
-    default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary="Review repeated multi-value Literal types for a shared type alias.",
@@ -27,7 +26,6 @@ class DuplicateEnumLiteral(Rule):
     name = "typing/literal-duplicates-enum"
     code = name
     category = Category.TYPING
-    default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary="A multi-value Literal type repeats the values of a project StrEnum.",

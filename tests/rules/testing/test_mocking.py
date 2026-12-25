@@ -20,7 +20,7 @@ def _project(
     return write_project(
         tmp_path,
         {
-            "smelt.yml": f"version: 3\nproject: {{root_packages: [app]}}\n{section}{policy}",
+            "smelt.yml": f"version: 5\nproject: {{root_packages: [app]}}\n{section}{policy}",
             "app/__init__.py": "",
             path: source,
         },
@@ -86,7 +86,7 @@ def test_string_patch_policy_is_precise(
     root = _project(
         tmp_path,
         f"from unittest.mock import patch\ndef test_run():\n    {expression}\n",
-        "rules: {tests/string-patch-target: error}\n",
+        "rules: {tests/string-patch-target: on}\n",
     )
     assert (
         bool(violations(root, CheckOptions(select=("tests/string-patch-target",))))
@@ -98,7 +98,7 @@ def test_patch_count_includes_decorators_and_object_patching(tmp_path: Path) -> 
     root = _project(
         tmp_path,
         "from unittest.mock import patch\n@patch('app.first')\ndef test_run(mock):\n    patch.object(module, 'second')\n",
-        "rules: {tests/excess-patches: {severity: error, max: 1}}\n",
+        "rules: {tests/excess-patches: {state: on, max: 1}}\n",
     )
     [finding] = violations(root, CheckOptions(select=("tests/excess-patches",)))
     assert finding.expected is not None
@@ -128,7 +128,7 @@ def test_missing_mock_spec_requires_object_use(
         tmp_path,
         "from unittest.mock import AsyncMock as Double, create_autospec\n"
         f"def test_run():\n    mock = {construction}\n    alias = mock\n    {use}\n",
-        "rules: {tests/missing-mock-spec: hint}\n",
+        "rules: {tests/missing-mock-spec: on}\n",
     )
     found = violations(root, CheckOptions(select=("tests/missing-mock-spec",)))
     assert [finding.line for finding in found] == ([3] if reported else [])
@@ -139,7 +139,7 @@ def test_mock_ban_takes_precedence_over_missing_spec(tmp_path: Path) -> None:
         tmp_path,
         "from unittest.mock import Mock\ndef test_run():\n    mock = Mock()\n    mock.fetch()\n",
         "  forbidden_mock_paths: ['tests/domain/**']\n"
-        "rules: {tests/forbidden-mock: error, tests/missing-mock-spec: hint}\n",
+        "rules: {tests/forbidden-mock: on, tests/missing-mock-spec: on}\n",
     )
     assert [finding.code for finding in violations(root)] == ["tests/forbidden-mock"]
 
@@ -151,8 +151,8 @@ def test_duplicate_doubles_count_modules_and_list_each_definition(
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n"
-            f"rules: {{tests/duplicate-test-double: {{severity: hint, min_modules: {minimum}}}}}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n"
+            f"rules: {{tests/duplicate-test-double: {{state: on, min_modules: {minimum}}}}}\n",
             "app/__init__.py": "from app.ports import Port\n",
             "app/ports.py": "from typing import Protocol\nclass Port(Protocol): ...\nclass Concrete(Port): ...\n",
             "tests/test_a.py": "from app import Port as Contract\nclass First(Contract): ...\nclass Second(Contract): ...\n",
@@ -181,7 +181,7 @@ def test_duplicate_doubles_do_not_span_workspace_members(tmp_path: Path) -> None
         tmp_path,
         {
             "pyproject.toml": '[tool.uv.workspace]\nmembers = ["libs/*"]\n',
-            "smelt.yml": "version: 3\nproject: {workspace: uv, source_roots: [src]}\n",
+            "smelt.yml": "version: 5\nproject: {workspace: uv, source_roots: [src]}\n",
             "libs/ports/src/ports/__init__.py": "from abc import ABC\nclass Port(ABC): ...\n",
             "libs/ports/tests/test_a.py": "from ports import Port\nclass First(Port): ...\n",
             "libs/client/src/client/__init__.py": "",
@@ -197,7 +197,7 @@ def test_patch_limit_zero_and_quality_exclusion(tmp_path: Path) -> None:
         tmp_path,
         "def test_run(mocker): mocker.patch('app.repo')",
         "  quality_exclude: ['tests/domain/**']\n"
-        "rules: {tests/excess-patches: {severity: error, max: 0}}\n",
+        "rules: {tests/excess-patches: {state: on, max: 0}}\n",
     )
     assert violations(root, CheckOptions(select=("tests/excess-patches",))) == []
 
@@ -206,7 +206,7 @@ def test_scope_and_inline_suppression_are_honored(tmp_path: Path) -> None:
     root = _project(
         tmp_path,
         "from unittest.mock import patch\ndef test_run():\n    patch('app.repo')  # smelt: ignore[tests/string-patch-target] -- deliberately test lookup\n",
-        "rules: {tests/string-patch-target: error}\n",
+        "rules: {tests/string-patch-target: on}\n",
     )
     write_project(
         root,
@@ -226,7 +226,7 @@ def test_an_extra_patch_cannot_hide_behind_existing_debt(tmp_path: Path) -> None
     root = _project(
         tmp_path,
         "def test_run(mocker):\n    mocker.patch('app.one')\n    mocker.patch('app.two')\n",
-        "rules: {tests/excess-patches: {severity: error, max: 1}}\n",
+        "rules: {tests/excess-patches: {state: on, max: 1}}\n",
     )
     options = CheckOptions(select=("tests/excess-patches",))
     initial = check(root, options)
@@ -247,7 +247,7 @@ def test_duplicate_patch_calls_keep_separate_baseline_tokens(tmp_path: Path) -> 
     root = _project(
         tmp_path,
         "def test_run(mocker):\n    mocker.patch('app.one')\n    mocker.patch('app.one')\n",
-        "rules: {tests/excess-patches: {severity: error, max: 0}}\n",
+        "rules: {tests/excess-patches: {state: on, max: 0}}\n",
     )
     outcome = check(root, CheckOptions(select=("tests/excess-patches",)))
     debt = Debt.from_violations(
@@ -279,7 +279,7 @@ def test_monkeypatch_dotted_target_overloads(
     root = _project(
         tmp_path,
         f"def test_run(monkeypatch):\n    {expression}\n",
-        "rules: {tests/string-patch-target: error}\n",
+        "rules: {tests/string-patch-target: on}\n",
     )
     found = violations(root, CheckOptions(select=("tests/string-patch-target",)))
     assert bool(found) is flagged
@@ -321,7 +321,7 @@ def test_monkeypatch_aliases_types_and_context_are_counted(
         tmp_path,
         source,
         "  forbidden_mock_paths: ['tests/domain/**']\n"
-        "rules: {tests/string-patch-target: error, tests/excess-patches: {severity: error, max: 0}}\n",
+        "rules: {tests/string-patch-target: on, tests/excess-patches: {state: on, max: 0}}\n",
     )
     found = violations(root)
     assert {finding.code for finding in found} == {
@@ -360,7 +360,7 @@ def test_unrelated_monkeypatch_and_environment_setup_are_not_mocks(
         tmp_path,
         source,
         "  forbidden_mock_paths: ['tests/domain/**']\n"
-        "rules: {tests/excess-patches: {severity: error, max: 0}}\n",
+        "rules: {tests/excess-patches: {state: on, max: 0}}\n",
     )
     assert violations(root) == []
 
@@ -402,7 +402,7 @@ def _subject_project(tmp_path: Path, tests: str) -> Path:
     return write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\nrules: {tests/stubbed-subject: warning}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\nrules: {tests/stubbed-subject: on}\n",
             "app/__init__.py": "",
             "app/tabs.py": SUBJECT_SOURCE,
             "tests/test_tabs.py": tests,
@@ -565,7 +565,7 @@ def test_missing_mock_spec_follows_fixture_mocks_to_their_construction(
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\nrules: {tests/missing-mock-spec: hint}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\nrules: {tests/missing-mock-spec: on}\n",
             "app/__init__.py": "",
             "tests/conftest.py": "import pytest\nfrom unittest.mock import AsyncMock\n\n\n@pytest.fixture\ndef gateway():\n    return AsyncMock()\n",
             "tests/test_sync.py": """\
@@ -626,7 +626,7 @@ def test_missing_mock_spec_reports_namespace_stand_ins_passed_to_production(
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\nrules: {tests/missing-mock-spec: hint}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\nrules: {tests/missing-mock-spec: on}\n",
             "app/__init__.py": "",
             "app/tabs.py": "class Tab:\n    def __init__(self, cdp: object) -> None:\n        self.cdp = cdp\n\n\ndef open_tab(cdp: object) -> Tab:\n    return Tab(cdp)\n",
             "tests/test_tabs.py": "from types import SimpleNamespace\nfrom unittest.mock import AsyncMock\n\nfrom app.tabs import Tab, open_tab\n\n\n"

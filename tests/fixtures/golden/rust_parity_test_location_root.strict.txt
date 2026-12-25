@@ -1,31 +1,31 @@
 modules: 23, suppressed: 0, in debt: 0
 coverage: {"excluded": 0, "facade": 10, "governed": 0, "test_support": 0, "unclassified": 13, "uncovered": 0} complete=False
-api/prefer-facade-import tests/app/billing/test_invoice.py:1:1 hint fix import these names from the existing app.billing package API
-api/prefer-facade-import tests/app/billing/test_invoice_rounding.py:1:1 hint fix import these names from the existing app.billing package API
-architecture/uncovered-source src/app/billing/invoice.py:None:None error src/app/billing/invoice.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/app/billing/payment.py:None:None error src/app/billing/payment.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/app/billing/stripe/client.py:None:None error src/app/billing/stripe/client.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/app/errors.py:None:None error src/app/errors.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/app/health/presentation/router.py:None:None error src/app/health/presentation/router.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/app/memory.py:None:None error src/app/memory.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/app/orders/repository.py:None:None error src/app/orders/repository.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/app/orders/service.py:None:None error src/app/orders/service.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/app/other/service.py:None:None error src/app/other/service.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/app/session/infrastructure/repository.py:None:None error src/app/session/infrastructure/repository.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/lib/tests/lib/test_missing.py:None:None error src/lib/tests/lib/test_missing.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/lib/tests/lib/test_tools.py:None:None error src/lib/tests/lib/test_tools.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/lib/tools.py:None:None error src/lib/tools.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-complexity/unused-definition src/app/billing/stripe/client.py:1:1 warning function charge has no observed use
-complexity/unused-definition src/app/errors.py:1:1 warning class Failure has no observed use
-complexity/unused-definition src/app/health/presentation/router.py:1:1 warning function route has no observed use
-complexity/unused-definition src/app/orders/repository.py:1:1 warning function save has no observed use
-complexity/unused-definition src/app/orders/service.py:1:1 warning function place has no observed use
-complexity/unused-definition src/app/session/infrastructure/repository.py:1:1 warning function load has no observed use
-layout/redundant-module-name src/lib/tests/lib/test_missing.py:None:None hint module name "test_missing" repeats "test" from package "lib.tests"
-layout/redundant-module-name src/lib/tests/lib/test_tools.py:None:None hint module name "test_tools" repeats "test" from package "lib.tests"
-tests/misplaced-test tests/billing/test_payment.py:None:None error test_payment.py belongs in tests/app/billing/
-tests/misplaced-test tests/lib/test_tool.py:None:None error test_tool.py has no source module at its mirrored path src/lib/tool.py (did you mean "tools.py"?)
-tests/misplaced-test tests/other/test_service.py:None:None error test_service.py belongs in tests/app/other/
-visibility/prefer-private-symbol src/app/billing/payment.py:1:None warning app.billing.payment.pay is public; unused outside tests among analyzed modules
-visibility/prefer-private-symbol src/app/memory.py:1:None warning app.memory.remember is public; unused outside tests among analyzed modules
-visibility/prefer-private-symbol src/app/other/service.py:1:None warning app.other.service.other is public; unused outside tests among analyzed modules
+api/prefer-facade-import tests/app/billing/test_invoice.py:1:1 fix import these names from the existing app.billing package API
+api/prefer-facade-import tests/app/billing/test_invoice_rounding.py:1:1 fix import these names from the existing app.billing package API
+architecture/uncovered-source src/app/billing/invoice.py:None:None src/app/billing/invoice.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/app/billing/payment.py:None:None src/app/billing/payment.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/app/billing/stripe/client.py:None:None src/app/billing/stripe/client.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/app/errors.py:None:None src/app/errors.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/app/health/presentation/router.py:None:None src/app/health/presentation/router.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/app/memory.py:None:None src/app/memory.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/app/orders/repository.py:None:None src/app/orders/repository.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/app/orders/service.py:None:None src/app/orders/service.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/app/other/service.py:None:None src/app/other/service.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/app/session/infrastructure/repository.py:None:None src/app/session/infrastructure/repository.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/lib/tests/lib/test_missing.py:None:None src/lib/tests/lib/test_missing.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/lib/tests/lib/test_tools.py:None:None src/lib/tests/lib/test_tools.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/lib/tools.py:None:None src/lib/tools.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+complexity/unused-definition src/app/billing/stripe/client.py:1:1 function charge has no observed use
+complexity/unused-definition src/app/errors.py:1:1 class Failure has no observed use
+complexity/unused-definition src/app/health/presentation/router.py:1:1 function route has no observed use
+complexity/unused-definition src/app/orders/repository.py:1:1 function save has no observed use
+complexity/unused-definition src/app/orders/service.py:1:1 function place has no observed use
+complexity/unused-definition src/app/session/infrastructure/repository.py:1:1 function load has no observed use
+layout/redundant-module-name src/lib/tests/lib/test_missing.py:None:None module name "test_missing" repeats "test" from package "lib.tests"
+layout/redundant-module-name src/lib/tests/lib/test_tools.py:None:None module name "test_tools" repeats "test" from package "lib.tests"
+tests/misplaced-test tests/billing/test_payment.py:None:None test_payment.py belongs in tests/app/billing/
+tests/misplaced-test tests/lib/test_tool.py:None:None test_tool.py has no source module at its mirrored path src/lib/tool.py (did you mean "tools.py"?)
+tests/misplaced-test tests/other/test_service.py:None:None test_service.py belongs in tests/app/other/
+visibility/prefer-private-symbol src/app/billing/payment.py:1:None app.billing.payment.pay is public; unused outside tests among analyzed modules
+visibility/prefer-private-symbol src/app/memory.py:1:None app.memory.remember is public; unused outside tests among analyzed modules
+visibility/prefer-private-symbol src/app/other/service.py:1:None app.other.service.other is public; unused outside tests among analyzed modules

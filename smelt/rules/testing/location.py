@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from smelt.analysis.context import AnalysisContext, Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.activation import POLICIES
 from smelt.rules.base import Rule, RuleDoc
 
@@ -55,7 +55,6 @@ class MisplacedTestFile(Rule):
     name = "tests/misplaced-test"
     code = name
     category = Category.TESTS
-    default_severity = Severity.ERROR
     requires = frozenset({Index.FILES, Index.SYNTAX})
     doc = RuleDoc(
         summary="A test file does not live where tests.layout expects it.",

@@ -4,9 +4,8 @@ from collections import Counter
 from typing import TYPE_CHECKING
 
 from smelt.diagnostics.fixes import Applicability
-from smelt.diagnostics.violation import Severity
 
-from .style import GREEN, RED, YELLOW, plural
+from .style import GREEN, RED, plural
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -17,36 +16,20 @@ if TYPE_CHECKING:
     from .style import TextStyle
 
 
-def summary_line(report: Report, style: TextStyle, *, show_hints: bool) -> str:
-    errors = report.count(Severity.ERROR)
-    warnings = report.count(Severity.WARNING)
-    hints = report.count(Severity.HINT)
-    hint_text = plural(hints, "hint")
-    if not show_hints and any(v.severity is Severity.HINT for v in report.violations):
-        hint_text += " (use --show-hints)"
+def summary_line(report: Report, style: TextStyle) -> str:
     tail = [*_totals(report, style), *fixable_summary(report.violations)]
     if report.skipped:
         label = f"Not evaluated · {report.skipped.rule} · {report.skipped.reason.replace('_', ' ')}"
-        if not (errors or warnings or hints):
+        if not report.failed:
             return " · ".join([label, *tail])
         tail.append(label)
-    if errors == 0 and warnings == 0:
-        parts = [_clean_label(report, style, hints)]
-        if hints:
-            parts.append(hint_text)
-        return " · ".join([*parts, *tail])
-    mark = style("✗", RED) if report.failed else style("!", YELLOW)
-    indirect = Counter(v.severity for v in report.violations if v.is_transitive)
-    counts: list[str] = []
-    for severity, total, word in (
-        (Severity.ERROR, errors, "error"),
-        (Severity.WARNING, warnings, "warning"),
-    ):
-        count = plural(total, word)
-        if indirect[severity]:
-            count += f" ({total - indirect[severity]} direct)"
-        counts.append(count)
-    return f"{mark} " + " · ".join([*counts, hint_text, *tail])
+    if not report.failed:
+        return " · ".join([_clean_label(report, style), *tail])
+    count = plural(report.finding_count, "finding")
+    indirect = sum(v.is_transitive for v in report.violations)
+    if indirect:
+        count += f" ({report.finding_count - indirect} direct)"
+    return style("✗", RED) + " " + " · ".join([count, *tail])
 
 
 def fixable_summary(violations: Sequence[Violation]) -> list[str]:
@@ -82,12 +65,10 @@ def _totals(report: Report, style: TextStyle) -> list[str]:
     return [f"{total}{scope}" for total in totals]
 
 
-def _clean_label(report: Report, style: TextStyle, hints: int) -> str:
+def _clean_label(report: Report, style: TextStyle) -> str:
     if not style.compact:
         checks = " ".join(style(f"✓ {c.value}", GREEN) for c in report.categories)
         return checks or style("✓ nothing to check", GREEN)
-    if hints:
-        return style("No errors or warnings", GREEN)
     if not report.rules:
         return "No active checks"
     return style("No new findings" if report.comparison else "No findings", GREEN)

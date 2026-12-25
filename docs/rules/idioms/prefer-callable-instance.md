@@ -4,7 +4,6 @@ Review __call__ and an operation-based class name for a single public method.
 
 - **Category:** idioms
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Prefer an operation-named class with __call__ over a class with a single public method
 - **Smell:** A plain class has exactly one public method, so its name and the method name describe the same operation twice.
@@ -39,7 +38,7 @@ class GenerateReport:
 
 ## How to fix
 
-Consider renaming the sole public method to __call__ and naming the class after its operation (for example, ReportService.generate becomes GenerateReport.__call__). Preserve the constructor signature, call-time parameters, defaults, return annotations and async behavior; do not move constructor dependencies into __call__. Review callers, dependency injection registrations and public compatibility before changing either name. No names, arguments or callers are rewritten automatically. Enable rules: {idioms/prefer-callable-instance: hint}, globally or in a style override, or --select idioms/prefer-callable-instance. Keep an intentional named API with a package rules override set to off or a reasoned idioms/prefer-callable-instance suppression.
+Consider renaming the sole public method to __call__ and naming the class after its operation (for example, ReportService.generate becomes GenerateReport.__call__). Preserve the constructor signature, call-time parameters, defaults, return annotations and async behavior; do not move constructor dependencies into __call__. Review callers, dependency injection registrations and public compatibility before changing either name. No names, arguments or callers are rewritten automatically. Enable rules: {idioms/prefer-callable-instance: on}, globally or in a style override, or --select idioms/prefer-callable-instance. Keep an intentional named API with a package rules override set to off or a reasoned idioms/prefer-callable-instance suppression.
 
 ## Config
 

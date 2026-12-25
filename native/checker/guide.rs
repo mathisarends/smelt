@@ -37,7 +37,6 @@ const FACADE_IMPORT: &str = "api/prefer-facade-import";
 pub(crate) struct Entry {
     pub(crate) code: String,
     pub(crate) family: String,
-    pub(crate) severity: String,
     pub(crate) instruction: String,
     /// Whether the rule applies to the target's tests instead of its source.
     pub(crate) tests: bool,
@@ -80,7 +79,6 @@ impl Guide {
             "rules": self.entries.iter().map(|entry| json!({
                 "rule": entry.code,
                 "family": entry.family,
-                "severity": entry.severity,
                 "applies_to": entry.applies_to(),
                 "instruction": entry.instruction,
             })).collect::<Vec<_>>(),
@@ -330,14 +328,13 @@ impl<'a> Author<'a> {
                 .is_some_and(|path| self.project.is_test_path(path));
         rules
             .into_iter()
+            .filter(|rule| self.enabled(rule, site.module, site.path))
             .filter_map(|rule| {
-                let severity = self.severity(rule, site.module, site.path)?;
                 let tests = rule.scope == "test";
                 Some(Entry {
                     instruction: instruction(rule, site)?,
                     code: rule.code.clone(),
                     family: rule.category.clone(),
-                    severity,
                     tests: test_file || tests,
                     before_edit: rule.before_edit || (test_file && !tests),
                 })
@@ -345,32 +342,27 @@ impl<'a> Author<'a> {
             .collect()
     }
 
-    fn severity(&self, rule: &CatalogRule, module: &str, path: Option<&str>) -> Option<String> {
-        let rule = self.catalog.iter().find(|item| item.code == rule.code)?;
-        self.settings
-            .severity(
-                rule,
-                &self.contracts,
-                module,
-                path.unwrap_or_default(),
-                false,
-            )
-            .map(str::to_owned)
+    fn enabled(&self, rule: &CatalogRule, module: &str, path: Option<&str>) -> bool {
+        self.settings.enabled(
+            rule,
+            &self.contracts,
+            module,
+            path.unwrap_or_default(),
+            false,
+        )
     }
 
     fn document_entries(&self, target: &Target, document: &Document) -> Vec<Entry> {
         self.catalog
             .iter()
             .filter(|rule| document.applies(&rule.code))
-            .filter_map(|rule| {
-                Some(Entry {
-                    severity: self.severity(rule, "", target.path.as_deref())?,
-                    instruction: document.instruction(rule),
-                    code: rule.code.clone(),
-                    family: rule.category.clone(),
-                    tests: rule.scope == "test",
-                    before_edit: true,
-                })
+            .filter(|rule| self.enabled(rule, "", target.path.as_deref()))
+            .map(|rule| Entry {
+                instruction: document.instruction(rule),
+                code: rule.code.clone(),
+                family: rule.category.clone(),
+                tests: rule.scope == "test",
+                before_edit: true,
             })
             .collect()
     }

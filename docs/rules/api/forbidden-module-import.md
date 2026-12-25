@@ -4,7 +4,6 @@ Code outside a contracted package imports a private implementation module.
 
 - **Category:** api
 - **Activation:** policy — Enabled when a package API declares public entry points, including an explicitly empty public list.
-- **Severity when active:** error
 - **Automatic fix:** none; repair by hand
 - **Guide:** Import a contracted package only through its public entry points
 

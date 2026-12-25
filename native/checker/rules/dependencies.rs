@@ -293,14 +293,14 @@ struct ImportFinding {
     edge: Option<String>,
 }
 
-/// Every finding of `rules` at its resolved severity, in the order of `rules`.
+/// All enabled findings, in the order of `rules`.
 ///
 /// The rules run in parallel and share the context's lazily built facts.
 pub fn findings<'r>(
     rules: &[&'r CatalogRule],
     context: &GraphContext<'_>,
     scope: &str,
-    severity: impl Fn(&'r CatalogRule, &str, &str) -> Option<&'r str> + Sync,
+    enabled: impl Fn(&'r CatalogRule, &str, &str) -> bool + Sync,
 ) -> Result<(Vec<Violation>, Vec<allowances::Usage>), String> {
     let (boundary, ()) = rayon::join(
         || {
@@ -314,7 +314,7 @@ pub fn findings<'r>(
     );
     let per_rule: Vec<Result<Vec<Violation>, String>> = rules
         .par_iter()
-        .map(|rule| rule_findings(rule, context, &boundary, &severity))
+        .map(|rule| rule_findings(rule, context, &boundary, &enabled))
         .collect();
     let mut found = Vec::new();
     for raised in per_rule {
@@ -335,7 +335,7 @@ fn rule_findings<'r>(
     rule: &'r CatalogRule,
     context: &GraphContext<'_>,
     boundary: &[BoundaryImport<'_>],
-    severity: &impl Fn(&'r CatalogRule, &str, &str) -> Option<&'r str>,
+    enabled: &impl Fn(&'r CatalogRule, &str, &str) -> bool,
 ) -> Result<Vec<Violation>, String> {
     let _span = profile::span(format!("rule {}", rule.code));
     let mut found = Vec::new();
@@ -370,10 +370,9 @@ fn rule_findings<'r>(
             "layout/duplicate-module-prefix" => prefixes::check(rule, context),
             _ => Vec::new(),
         };
-        for mut violation in raised {
+        for violation in raised {
             let module = violation.source_module.as_deref().unwrap_or_default();
-            if let Some(level) = severity(rule, module, &violation.path) {
-                level.clone_into(&mut violation.severity);
+            if enabled(rule, module, &violation.path) {
                 found.push(violation);
             }
         }
@@ -512,7 +511,6 @@ fn import_violation_at(
         code: rule.code.clone(),
         rule: rule.name.clone(),
         category: rule.category.clone(),
-        severity: rule.default_severity.clone(),
         message: finding.message,
         path,
         line: Some(detail.line),

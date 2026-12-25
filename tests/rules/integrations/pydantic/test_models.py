@@ -9,12 +9,12 @@ def test_only_selected_input_packages_review_typed_dicts(tmp_path: Path) -> None
         tmp_path,
         {
             "smelt.yml": """\
-                version: 3
+                version: 5
                 project: {root_packages: [app]}
                 overrides:
                   inputs:
                     match: app.inputs
-                    rules: {pydantic/prefer-model: hint}
+                    rules: {pydantic/prefer-model: on}
                 """,
             "app/__init__.py": "from typing import TypedDict\nclass Options(TypedDict): ...\n",
             "app/inputs/__init__.py": """\
@@ -52,7 +52,7 @@ def test_keep_typed_dict_bases_used_to_compose_mapping_contracts(
         tmp_path,
         {
             "smelt.yml": (
-                "version: 4\nproject: {root_packages: [app]}\n"
+                "version: 5\nproject: {root_packages: [app]}\n"
                 "rules: {pydantic/prefer-model: on}\n"
             ),
             "app/__init__.py": "from .fields import References\n",
@@ -79,7 +79,7 @@ def test_shadowed_and_foreign_constructors_stay_quiet(tmp_path: Path) -> None:
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
             "app/__init__.py": """\
                 from typing import TypedDict
                 from other import TypedDict as Local
@@ -99,11 +99,11 @@ def test_keyword_contracts_exempt_only_the_resolved_declarations(
         tmp_path,
         {
             "smelt.yml": """\
-                version: 4
+                version: 5
                 project: {root_packages: [app]}
                 overrides:
                   - match: app.inputs
-                    rules: {pydantic/prefer-model: hint}
+                    rules: {pydantic/prefer-model: on}
                 """,
             "app/__init__.py": "",
             "app/inputs/__init__.py": "from pydantic import BaseModel\n",
@@ -144,7 +144,7 @@ def test_uncertain_or_non_keyword_uses_do_not_exempt_declarations(
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 4\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
             "app/__init__.py": """\
                 from typing import TypedDict
                 class Options(TypedDict): ...
@@ -217,9 +217,9 @@ def test_packages_without_pydantic_imports_keep_typed_dicts(tmp_path: Path) -> N
         tmp_path,
         {
             "smelt.yml": """\
-                version: 4
+                version: 5
                 project: {root_packages: [app, tools]}
-                rules: {pydantic/prefer-model: error}
+                rules: {pydantic/prefer-model: on}
                 """,
             "app/__init__.py": "",
             "app/models.py": """\
@@ -248,9 +248,9 @@ def test_typed_dicts_unpacked_into_declared_callees_are_exempt(
         tmp_path,
         {
             "smelt.yml": """\
-                version: 4
+                version: 5
                 project: {root_packages: [app]}
-                rules: {pydantic/prefer-model: error}
+                rules: {pydantic/prefer-model: on}
                 """,
             "app/__init__.py": "from pydantic import BaseModel\n",
             "app/recipe.py": """\
@@ -312,9 +312,9 @@ def test_only_the_nearest_package_decides_whether_pydantic_is_imported(
         tmp_path,
         {
             "smelt.yml": """\
-                version: 4
+                version: 5
                 project: {root_packages: [app]}
-                rules: {pydantic/prefer-model: error}
+                rules: {pydantic/prefer-model: on}
                 """,
             "app/__init__.py": "",
             "app/generator/__init__.py": "",

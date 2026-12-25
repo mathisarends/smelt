@@ -18,12 +18,6 @@ use std::path::{Path, PathBuf};
 
 const WIDTH: usize = 88;
 const FOOTER: &str = "--guide lists all instructions · --verbose shows architecture and findings";
-const SECTIONS: [(&str, &str); 3] = [
-    ("error", "Required"),
-    ("warning", "Expected"),
-    ("hint", "Review (hints; check whether they apply)"),
-];
-
 /// The text one invocation asks for.
 #[derive(Debug, Default, Deserialize)]
 struct Options {
@@ -148,11 +142,11 @@ fn write(loaded: &LoadedConfig, cwd: &Path, options: &Options) -> Result<String,
         };
         return Ok(pyjson::indented_ascii(&document) + "\n");
     }
-    let warnings = loaded
-        .warnings
+    let diagnostics = loaded
+        .diagnostics
         .iter()
-        .map(|issue| format!("Configuration warning: {}\n", described(issue)));
-    Ok(warnings.collect::<String>() + &render(&found.guides, options.full))
+        .map(|issue| format!("Configuration: {}\n", described(issue)));
+    Ok(diagnostics.collect::<String>() + &render(&found.guides, options.full))
 }
 
 /// `str(ConfigIssue)`.
@@ -255,34 +249,28 @@ fn group_title(targets: &[usize], total: usize) -> String {
     format!("{noun} {}", numbers.join(", "))
 }
 
-/// The instructions by severity; the full guide and documents name the rule.
+/// The full guide and document checks name each rule.
 fn sections(entries: &[&Entry], full: bool) -> Vec<String> {
-    let mut lines = Vec::new();
-    for (severity, title) in SECTIONS {
-        let mut matching: Vec<&&Entry> = entries
-            .iter()
-            .filter(|entry| entry.severity == severity)
-            .collect();
-        if matching.is_empty() {
-            continue;
-        }
-        matching.sort_by(|left, right| left.code.cmp(&right.code));
-        lines.extend([String::new(), format!("{title}:")]);
-        for entry in matching {
-            let initial = if full || entry.family == "docs" {
-                format!("  {}  ", entry.code)
-            } else {
-                "  ".to_owned()
-            };
-            let subsequent = " ".repeat(if full { 10 } else { 4 });
-            lines.extend(pytext::wrap(
-                &entry.instruction,
-                WIDTH,
-                &initial,
-                &subsequent,
-                true,
-            ));
-        }
+    if entries.is_empty() {
+        return Vec::new();
+    }
+    let mut matching = entries.to_vec();
+    matching.sort_by(|left, right| left.code.cmp(&right.code));
+    let mut lines = vec![String::new(), "Required:".to_owned()];
+    for entry in matching {
+        let initial = if full || entry.family == "docs" {
+            format!("  {}  ", entry.code)
+        } else {
+            "  ".to_owned()
+        };
+        let subsequent = " ".repeat(if full { 10 } else { 4 });
+        lines.extend(pytext::wrap(
+            &entry.instruction,
+            WIDTH,
+            &initial,
+            &subsequent,
+            true,
+        ));
     }
     lines
 }

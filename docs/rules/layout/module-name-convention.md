@@ -4,7 +4,6 @@ A module or package violates a declared naming convention.
 
 - **Category:** layout
 - **Activation:** policy — Enabled when style.forbidden_names lists names or a policy forbids private modules.
-- **Severity when active:** error
 - **Automatic fix:** none; repair by hand
 - **Guide:** Follow the module and package naming policy
 

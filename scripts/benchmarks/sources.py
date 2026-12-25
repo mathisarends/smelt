@@ -11,7 +11,7 @@ from .installs import git
 if TYPE_CHECKING:
     from pathlib import Path
 
-SELF_CHECK = ("check", "--strict-coverage", "--fail-on", "warning")
+SELF_CHECK = ("check", "--strict-coverage")
 CHECK_EXIT_CODES = (0, 1)
 _POLICY_FILES = (
     "smelt.yml",

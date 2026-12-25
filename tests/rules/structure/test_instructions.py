@@ -13,7 +13,7 @@ RULE = "docs/excess-instruction-words"
 
 def _config(maximum: int) -> str:
     return (
-        "version: 3\nproject: {root_packages: [app]}\n"
+        "version: 5\nproject: {root_packages: [app]}\n"
         f"rules: {{{RULE}: {{max: {maximum}}}}}\n"
     )
 
@@ -103,7 +103,7 @@ def test_files_without_a_budget_are_not_measured(tmp_path: Path) -> None:
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
             "app/__init__.py": "",
             "AGENTS.md": _words(5000),
         },

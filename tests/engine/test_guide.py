@@ -13,19 +13,19 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 POLICY = """\
-version: 3
+version: 5
 project: {root_packages: [app]}
 architecture:
   layers:
-    domain: {path: domain}
-    application: {path: application, may_depend_on: [domain]}
+    domain: {root_path: domain}
+    application: {root_path: application, may_depend_on: [domain]}
 style:
   dataclass_options: [slots, frozen]
   reexports: alias
 overrides:
   domain:
     match: app.domain
-    rules: {complexity/excess-positional-parameters: {severity: warning, max: 1}}
+    rules: {complexity/excess-positional-parameters: {state: on, max: 1}}
 tests: {layout: mirror}
 """
 
@@ -44,9 +44,9 @@ def project(tmp_path: Path) -> Path:
     add_rules(
         root,
         {
-            "complexity/excess-positional-parameters": "warning",
-            "tests/missing-outcome-check": "warning",
-            "modeling/anonymous-tuple-record": "hint",
+            "complexity/excess-positional-parameters": "on",
+            "tests/missing-outcome-check": "on",
+            "modeling/anonymous-tuple-record": "on",
         },
     )
     return root
@@ -85,8 +85,8 @@ def test_route_guidance_distinguishes_plain_fastapi_and_canon(project: Path) -> 
     add_rules(
         project,
         {
-            "fastapi/missing-route-contract": "error",
-            "fastapi-canon/prefer-empty-response": "warning",
+            "fastapi/missing-route-contract": "on",
+            "fastapi-canon/prefer-empty-response": "on",
         },
     )
     instructions = _instructions(guide(project, "app/application/router.py"))
@@ -113,11 +113,11 @@ def test_module_name_guides_use_the_matching_package_limit(tmp_path: Path) -> No
         tmp_path,
         {
             "smelt.yml": """\
-version: 4
+version: 5
 project: {root_packages: [app]}
 rules:
-  layout/duplicate-module-prefix: hint
-  layout/excess-module-name-parts: hint
+  layout/duplicate-module-prefix: on
+  layout/excess-module-name-parts: on
 overrides:
   - match: app.domain
     rules:
@@ -138,11 +138,11 @@ def test_boolean_guides_use_the_matching_package_limits(tmp_path: Path) -> None:
         tmp_path,
         {
             "smelt.yml": """\
-version: 4
+version: 5
 project: {root_packages: [app]}
 rules:
-  complexity/excess-boolean-terms: hint
-  complexity/excess-boolean-nesting: hint
+  complexity/excess-boolean-terms: on
+  complexity/excess-boolean-nesting: on
 overrides:
   - match: app.domain
     rules:
@@ -165,10 +165,10 @@ def test_branch_guide_uses_the_matching_package_limit(tmp_path: Path) -> None:
         tmp_path,
         {
             "smelt.yml": """\
-version: 4
+version: 5
 project: {root_packages: [app]}
 rules:
-  complexity/excess-branch-statements: hint
+  complexity/excess-branch-statements: on
 overrides:
   - match: app.domain
     rules:
@@ -201,7 +201,7 @@ def test_discriminator_guides_name_the_values_of_the_package(tmp_path: Path) -> 
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\nstyle: {discriminator_name: type, discriminator_position: first}\noverrides:\n  domain:\n    match: app.domain\n    style: {discriminator_name: kind, discriminator_position: last}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\nstyle: {discriminator_name: type, discriminator_position: first}\noverrides:\n  domain:\n    match: app.domain\n    style: {discriminator_name: kind, discriminator_position: last}\n",
             **SOURCES,
         },
     )
@@ -236,7 +236,7 @@ def test_ordering_guide_places_constants_for_the_package(
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": f"version: 3\nproject: {{root_packages: [app]}}\nrules: {{layout/definition-order: error}}\noverrides:\n  domain:\n    match: app.domain\n    style: {{ordering: {ordering}}}\n",
+            "smelt.yml": f"version: 5\nproject: {{root_packages: [app]}}\nrules: {{layout/definition-order: on}}\noverrides:\n  domain:\n    match: app.domain\n    style: {{ordering: {ordering}}}\n",
             **SOURCES,
         },
     )
@@ -251,9 +251,9 @@ def test_ordering_guide_places_constants_for_the_package(
 def test_guide_lists_only_active_rules_that_apply(project: Path) -> None:
     document = guide(project, "app/application/new_service.py")
 
-    severities = {rule["rule"]: rule["severity"] for rule in document["rules"]}
-    assert severities["modeling/anonymous-tuple-record"] == "hint"
-    assert severities.keys().isdisjoint(
+    names = {rule["rule"] for rule in document["rules"]}
+    assert "modeling/anonymous-tuple-record" in names
+    assert names.isdisjoint(
         {
             "typing/prefer-inline-type-parameters",
             "architecture/unknown-layer",
@@ -288,7 +288,7 @@ def test_test_import_guide_allows_absolute_paths_in_test_support(
         tmp_path,
         {
             "smelt.yml": """\
-                version: 4
+                version: 5
                 project: {root_packages: [app], test_roots: [specs]}
                 style: {imports: {style: relative, max_relative_level: 2}}
                 """,
@@ -308,13 +308,13 @@ def test_test_guides_respect_exclusions_and_scoped_ignores(tmp_path: Path) -> No
         tmp_path,
         {
             "smelt.yml": """\
-                version: 4
+                version: 5
                 project:
                   root_packages: [app]
                   test_roots: [specs]
                   exclude: {specs/generated/**: Generated code.}
                 style: {docstrings: interfaces, comments: forbid}
-                rules: {tests/private-access: error}
+                rules: {tests/private-access: on}
                 ignore:
                   - rule: layout/forbidden-comment
                     paths: [specs/fakes.py]
@@ -358,7 +358,7 @@ def test_future_annotation_guide_follows_the_python_target(
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\n"
+            "smelt.yml": "version: 5\n"
             f'project: {{root_packages: [app], python_version: "{python_version}"}}\n'
             "style: {future_annotations: when-needed}\n",
             "app/__init__.py": "",
@@ -374,7 +374,7 @@ def test_future_annotation_guide_follows_the_python_target(
     } - {code} & instructions.keys() == set()
 
 
-def test_rendered_guide_groups_instructions_by_severity(project: Path) -> None:
+def test_rendered_guide_lists_all_instructions_as_required(project: Path) -> None:
     rendered = write_guide(
         load_config(project / "smelt.yml"),
         project,
@@ -386,10 +386,11 @@ def test_rendered_guide_groups_instructions_by_severity(project: Path) -> None:
         "Guide: app.application.new_service (app/application/new_service.py) "
         "[planned]\nLayer: application\n"
     )
-    required, expected = rendered.index("Required:"), rendered.index("Expected:")
-    review = rendered.index("Review (hints")
+    required = rendered.index("Required:")
+    assert "Expected:" not in rendered
+    assert "Review (hints" not in rendered
     tests = rendered.index("Tests (tests/application/test_new_service.py)")
-    assert required < expected < review < tests
+    assert required < tests
     assert (
         "  architecture/forbidden-layer-dependency  From layer application, import only domain;"
         in rendered
@@ -400,7 +401,7 @@ def test_rendered_guide_groups_instructions_by_severity(project: Path) -> None:
     ("setting", "instruction"),
     [
         pytest.param(
-            "hint",
+            "on",
             "Keep one scenario per parametrized test and pass expectations as parameters",
             id="default",
         ),
@@ -418,7 +419,7 @@ def test_case_guide_describes_the_enabled_review(
         tmp_path,
         {
             "smelt.yml": f"""
-                version: 4
+                version: 5
                 project: {{root_packages: [app]}}
                 rules:
                   tests/parameter-dependent-branch: {setting}
@@ -434,7 +435,7 @@ def test_case_guide_describes_the_enabled_review(
 
 
 def test_inline_dictionary_guide(project: Path) -> None:
-    add_rules(project, {"idioms/inline-dict-lookup": "hint"})
+    add_rules(project, {"idioms/inline-dict-lookup": "on"})
     instructions = _instructions(guide(project, "app/application/display.py"))
     assert instructions["idioms/inline-dict-lookup"] == (
         "Name embedded lookup tables or extract a function that preserves evaluation order"
@@ -442,7 +443,7 @@ def test_inline_dictionary_guide(project: Path) -> None:
 
 
 def test_final_action_guide(project: Path) -> None:
-    add_rules(project, {"idioms/prefer-explicit-else": "error"})
+    add_rules(project, {"idioms/prefer-explicit-else": "on"})
     instructions = _instructions(guide(project, "app/application/send.py"))
     assert instructions["idioms/prefer-explicit-else"] == (
         "Use an explicit else for the second of two final actions and remove the bare return"
@@ -450,7 +451,7 @@ def test_final_action_guide(project: Path) -> None:
 
 
 def test_repeated_factor_guide(project: Path) -> None:
-    add_rules(project, {"complexity/repeated-numeric-factor": "hint"})
+    add_rules(project, {"complexity/repeated-numeric-factor": "on"})
     instructions = _instructions(guide(project, "app/application/units.py"))
     assert instructions["complexity/repeated-numeric-factor"] == (
         "Review numeric factors repeated in three calculations across multiple functions"

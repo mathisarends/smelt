@@ -2,17 +2,17 @@ from dataclasses import replace
 
 from smelt.diagnostics.render.rule_view import RuleBrief, render_rule_view
 from smelt.diagnostics.report import Comparison, ConfigurationDiagnostic, Report
-from smelt.diagnostics.violation import Category, Severity, Violation
+from smelt.diagnostics.violation import Category, Violation
 from tests.diagnostics.render.conftest import LAYER_VIOLATION, read_line
 
 BRIEF = RuleBrief(
     code="modeling/prefer-error-name",
     name="modeling/prefer-error-name",
-    status="error · off in smelt.yml",
+    status="off in smelt.yml",
     instruction="Name exception classes with an Error suffix and their module errors",
     smell="An exception class ends in Exception.",
     no_smell="A published name that outside code catches.",
-    enable="rules: {modeling/prefer-error-name: error}",
+    enable="rules: {modeling/prefer-error-name: on}",
 )
 
 
@@ -23,7 +23,6 @@ def _finding(
     return Violation(
         code="modeling/prefer-error-name",
         rule="modeling/prefer-error-name",
-        severity=Severity.ERROR,
         message=f'{kind} "{name}" is named with Exception',
         path=path,
         line=line,
@@ -45,7 +44,7 @@ class TestBrief:
         out = render_rule_view(report, BRIEF, read_line)
 
         assert out.splitlines()[:4] == [
-            "modeling/prefer-error-name · error · off in smelt.yml",
+            "modeling/prefer-error-name · off in smelt.yml",
             "Name exception classes with an Error suffix and their module errors",
             "  Smell:    An exception class ends in Exception.",
             "  No smell: A published name that outside code catches.",
@@ -192,7 +191,7 @@ class TestClosing:
         out = render_rule_view(report, BRIEF, read_line)
 
         assert out.splitlines()[-2:] == [
-            "Done when this command reports no findings. Then enable it: rules: {modeling/prefer-error-name: error}",
+            "Done when this command reports no findings. Then enable it: rules: {modeling/prefer-error-name: on}",
             "Details: smelt explain modeling/prefer-error-name · evidence per finding: --verbose",
         ]
 
@@ -235,7 +234,6 @@ class TestClosing:
                     path="smelt.yml",
                     key="rules.x",
                     message="unused",
-                    severity=Severity.WARNING,
                 ),
             ),
         )
@@ -243,6 +241,6 @@ class TestClosing:
         out = render_rule_view(report, BRIEF, read_line)
 
         _, _, rest = out.partition("Other findings in this run:\n")
-        assert rest.startswith("warning: smelt.yml: rules.x: unused\n")
-        assert "architecture/forbidden-layer-dependency  [error]" in rest
+        assert rest.startswith("smelt.yml: rules.x: unused\n")
+        assert "architecture/forbidden-layer-dependency" in rest
         assert "modeling/prefer-error-name" not in rest
