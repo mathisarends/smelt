@@ -59,13 +59,13 @@ pub(super) fn collect(
         })
         .collect();
     for item in imports {
-        let detail = item.detail.as_ref();
-        if detail.external || skip_import(context, detail) {
+        if item.target.external || skip_import(context, item.first) {
             continue;
         }
-        let (Some(source), Some(target)) =
-            (model.info(&detail.importer), model.info(&detail.imported))
-        else {
+        let (Some(source), Some(target)) = (
+            model.info(&item.first.importer),
+            model.info(&item.target.imported),
+        ) else {
             continue;
         };
         let Some((from, to)) = feature_pair(&source, &target) else {
@@ -80,6 +80,7 @@ pub(super) fn collect(
             .enumerate()
             .filter_map(|(i, entry)| entry.matches((from, left), (to, right)).then_some(i))
             .collect();
+        let detail = item.detail();
         for &index in &matches {
             let key = (detail.importer.clone(), detail.imported.clone());
             let edge = usage[index].edges.entry(key).or_default();

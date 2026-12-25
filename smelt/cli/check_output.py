@@ -103,10 +103,10 @@ def _rule_brief(
     doc = rule.explain()
     usage = rule_usage(rule)
     settings = RuleSettings(outcome.rules, loaded)
-    state = settings.status(rule).state
-    severity = next(
-        (level for active, level in outcome.active if active.code == rule.code),
-        rule.default_severity,
+    status = settings.status(rule)
+    severity = status.severity or next(
+        (level.value for active, level in outcome.active if active.code == rule.code),
+        rule.default_severity.value,
     )
     skipped = ""
     if outcome.report.skipped:
@@ -120,13 +120,13 @@ def _rule_brief(
     return RuleBrief(
         code=rule.code,
         name=rule.name,
-        status=f"{severity.value} · {state} {settings.status_origin(rule)}".rstrip(),
+        status=f"{severity} · {status.state} {settings.status_origin(rule)}".rstrip(),
         instruction=doc.canonical,
         smell=doc.smell or doc.summary,
         no_smell=doc.no_smell,
         repair=doc.repair,
         group_by=doc.group_by,
         subject=doc.subject,
-        enable=usage.enable if state == "off" and not usage.requires else "",
+        enable=usage.enable if status.state == "off" and not usage.requires else "",
         skipped=skipped,
     )

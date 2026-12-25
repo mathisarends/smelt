@@ -6,7 +6,7 @@
 use super::finding::Severity;
 use super::validate::Inventory;
 pub(crate) use crate::checker::CatalogRule as Rule;
-use crate::checker::activation::{Activation, Declared, Named, Scope, declared};
+use crate::checker::activation::{Activation, Declared, Named, Scope, declared, lacks_policy};
 use crate::checker::config::{models::TEST_PARAMETERS, override_priority};
 use crate::checker::patterns::ModulePattern;
 use serde_json::Value;
@@ -286,19 +286,25 @@ pub struct Policy<'a> {
 }
 
 impl<'a> Policy<'a> {
-    /// The settings of `config`, whose rule layers come base first.
-    pub fn new(catalog: &'a Catalog, config: &'a Value, layers: &'a [Value]) -> Result<Self, ()> {
-        let policy = Self::build(catalog, config, layers, true)?;
+    /// The settings of `config`, whose first `inherited` rule layers come from bases.
+    pub fn new(
+        catalog: &'a Catalog,
+        config: &'a Value,
+        layers: &'a [Value],
+        inherited: usize,
+    ) -> Result<Self, ()> {
+        let policy = Self::build(catalog, config, layers, Some(inherited))?;
         policy.member_override_issues(None)?;
         Ok(policy)
     }
 
-    /// `RuleSettings(..., validate=validate)`.
+    /// `RuleSettings(...)`, or without `inherited` the unvalidated settings of a
+    /// workspace root, which keep the severity of a dormant rule.
     fn build(
         catalog: &'a Catalog,
         config: &'a Value,
         layers: &'a [Value],
-        validate: bool,
+        inherited: Option<usize>,
     ) -> Result<Self, ()> {
         let strict = strict_coverage(layers);
         let guard = guard(strict);
@@ -396,8 +402,9 @@ impl<'a> Policy<'a> {
                 }
             }
         }
-        if validate {
+        if let Some(inherited) = inherited {
             issues += policy.root_broad_issues(layers);
+            policy.suspend_dormant_rules(inherited);
         }
         for entry in config["ignore"].as_array().into_iter().flatten() {
             let rule = entry["rule"].as_str().unwrap_or_default();
@@ -405,7 +412,7 @@ impl<'a> Policy<'a> {
                 issues += 1;
             }
         }
-        if issues > 0 || (validate && policy.policy_issues()) {
+        if issues > 0 || (inherited.is_some() && policy.policy_issues()) {
             return Err(());
         }
         // Strict coverage stays an error, and only the root rules enable it.
@@ -463,6 +470,29 @@ impl<'a> Policy<'a> {
                     }
                 }
             }
+        }
+    }
+
+    /// `_suspend_dormant_rules`: a rule that only bases enable waits for its policy.
+    fn suspend_dormant_rules(&mut self, inherited: usize) {
+        let own = self.layers.get(inherited..).unwrap_or(&[]);
+        let dormant: HashSet<&str> = self
+            .catalog
+            .rules
+            .iter()
+            .map(|rule| rule.code.as_str())
+            .filter(|code| lacks_policy(code, &self.declared))
+            .filter(|code| {
+                self.apply_layers(code, None, usize::MAX)
+                    .is_some_and(|value| value != "off")
+            })
+            .filter(|code| {
+                !own.iter()
+                    .any(|layer| layer.get(*code).is_some_and(Setting::enables))
+            })
+            .collect();
+        for layer in &mut self.layers {
+            layer.retain(|code, _| !dormant.contains(code.as_str()));
         }
     }
 
@@ -559,7 +589,7 @@ impl<'a> Policy<'a> {
     /// `_validate_policies`: an enabled rule whose required policy is missing.
     fn policy_issues(&self) -> bool {
         self.catalog.rules.iter().any(|rule| {
-            if !Activation::of(&rule.code).is_some_and(|activation| activation.required) {
+            if !lacks_policy(&rule.code, &self.declared) {
                 return false;
             }
             let enables = |layer: &Entries| layer.get(&rule.code).is_some_and(Setting::enables);
@@ -574,7 +604,7 @@ impl<'a> Policy<'a> {
                 .map(|(_, entries)| entries)
                 .chain(self.packages.iter().map(|(_, entries)| entries))
                 .any(enables);
-            (root || scoped) && !self.declared.iter().any(|policy| policy.code == rule.code)
+            root || scoped
         })
     }
 
@@ -602,9 +632,7 @@ impl<'a> Policy<'a> {
                 "ignored"
             });
         }
-        (Activation::of(code).is_some_and(|activation| activation.required)
-            && !self.declared.iter().any(|policy| policy.code == code))
-        .then_some("missing_policy")
+        lacks_policy(code, &self.declared).then_some("missing_policy")
     }
 
     /// `_resolve_active_rules`: each active rule with its severity.
@@ -756,7 +784,7 @@ impl<'a> Policy<'a> {
         let Some(base) = self.config.get("__workspace_base__") else {
             return Ok(());
         };
-        let root = Policy::build(self.catalog, base, self.raw_layers, false)?;
+        let root = Policy::build(self.catalog, base, self.raw_layers, None)?;
         let guard = guard(self.strict);
         let base_contracts = base["__structure__"]["contracts"].as_object();
         let root_resolved: Vec<Resolved> = ctx

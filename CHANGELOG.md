@@ -335,6 +335,72 @@ extends: [team.base.yml]
   command itself is unchanged and shows which policy applies to a path. To follow,
   remove the `smelt context` line from your `AGENTS.md` or `CLAUDE.md` and run
   `smelt skill install --force`.
+- `{extend: [...]}` [adds entries](docs/configuration.md#adding-to-an-inherited-list)
+  to the list of a base. A plain list still replaces it. The form works for
+  `style.forbidden_names`, `style.forbidden_class_affixes`,
+  `style.dataclass_options`, `style.third_party_reexports`,
+  `architecture.import_graph.cycles`, `docs.markdown` and
+  `tests.forbidden_mock_paths`. Lists of exceptions such as `ignore` do not
+  accept it. After the upgrade, shorten each of these lists that repeats
+  entries of the base. Leave a list as it is if it drops an inherited entry on
+  purpose; `smelt config show` names dropped entries:
+
+  ```yaml
+  # before
+  style:
+    forbidden_names: [utils, util, helpers, helper, common, misc, shared, stuff, manager]
+    forbidden_class_affixes: [Base, Abstract, Impl, Api]
+  architecture:
+    import_graph: {cycles: [modules, features, layers]}
+
+  # after
+  style:
+    forbidden_names: {extend: [manager]}
+    forbidden_class_affixes: {extend: [Api]}
+  architecture:
+    import_graph: {cycles: {extend: [features, layers]}}
+  ```
+
+  `smelt config show` prints the combined list and names the entries each file
+  adds, as `extended_lists` with `--sources --format json`.
+- **Compatibility:** A rule that a base sets stays
+  [dormant](docs/configuration.md#dormant-rules) until the project declares the
+  policy it checks, instead of making the configuration invalid. It then applies
+  with the severity and options of the base. An entry in the project's own
+  `smelt.yml` without the policy is still an error. `smelt config show` names the
+  dormant rules and their policies, as `dormant_rules` with
+  `--sources --format json`.
+- **Compatibility:** [Smelt Policy](policies/README.md) sets
+  `api/excess-package-import-paths`, `api/missing-facade-export` and
+  `modeling/prefer-domain-exception` as errors. A project that declares their
+  policy without the rule gets new findings. After the upgrade, delete the entries
+  that only repeat the base or turn off a rule whose policy the project replaced:
+
+  ```yaml
+  # before
+  style:
+    errors: {base: app.errors.AppError}
+    future_annotations: forbid
+    type_dispatch: {style: allow}
+  rules:
+    api/excess-package-import-paths: error
+    api/missing-facade-export: error
+    modeling/prefer-domain-exception: error
+    typing/redundant-future-annotations: off
+    idioms/prefer-match-type-dispatch: off
+
+  # after
+  style:
+    errors: {base: app.errors.AppError}
+    future_annotations: forbid
+    type_dispatch: {style: allow}
+  ```
+
+  Delete `modeling/prefer-domain-exception: error` from the `rules` of a package
+  override too. An `off` entry for one of the three rules stays if the project
+  declares the policy and does not want the rule. Keep an entry with its own
+  severity or parameters. The base must be the one from this release: run
+  `uv run smelt policy sync` first.
 - **Breaking:** `layout/missing-interface-docstring` (formerly IDM005) was removed,
   also from Smelt Policy. It required a docstring on every abstract and Protocol
   method without a body, and agents often met it by repeating the signature.
@@ -454,6 +520,8 @@ extends: [team.base.yml]
 - `fastapi/redundant-router-name` recommends an alias at the import, such as
   `from .pages import router as pages_router`, where a module needs several
   routers. Its page advised against the aliases that the rule accepts.
+- Checks with `architecture.import_graph.transitive` search indirect imports
+  faster. On this repository the search takes less than half the time.
 
 ## [0.34.0] - 2026-12-23
 

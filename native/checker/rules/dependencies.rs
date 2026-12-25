@@ -246,8 +246,42 @@ impl<'a> GraphContext<'a> {
 
 /// A direct import or, when enabled, a reachable dependency with its chain.
 struct BoundaryImport<'a> {
-    detail: Cow<'a, ImportDetail>,
-    chain: Vec<ImportLink>,
+    /// The import statement of the importer.
+    first: &'a ImportDetail,
+    /// The import that reaches the dependency, `first` itself for a direct one.
+    target: &'a ImportDetail,
+    chain: Vec<&'a ImportDetail>,
+}
+
+impl<'a> BoundaryImport<'a> {
+    /// The importer's statement with the dependency it reaches.
+    fn detail(&self) -> Cow<'a, ImportDetail> {
+        if self.chain.is_empty() {
+            return Cow::Borrowed(self.first);
+        }
+        Cow::Owned(ImportDetail {
+            imported: self.target.imported.clone(),
+            names: self.target.names.clone(),
+            external: self.target.external,
+            ..self.first.clone()
+        })
+    }
+
+    /// The chain as a finding reports it.
+    fn links(&self) -> Vec<ImportLink> {
+        import_links(&self.chain)
+    }
+}
+
+fn import_links(chain: &[&ImportDetail]) -> Vec<ImportLink> {
+    chain
+        .iter()
+        .map(|hop| ImportLink {
+            importer: hop.importer.clone(),
+            imported: hop.imported.clone(),
+            line: Some(hop.line),
+        })
+        .collect()
 }
 
 /// The parts of an import finding that differ between rules.
@@ -361,7 +395,8 @@ fn boundary_imports<'a>(context: &GraphContext<'a>) -> Vec<BoundaryImport<'a>> {
             model.owns(&detail.importer) && (detail.external || model.owns(&detail.imported))
         })
         .map(|detail| BoundaryImport {
-            detail: Cow::Borrowed(detail),
+            first: detail,
+            target: detail,
             chain: Vec::new(),
         })
         .collect();
@@ -389,7 +424,7 @@ fn boundary_imports<'a>(context: &GraphContext<'a>) -> Vec<BoundaryImport<'a>> {
             policy.include_type_checking,
             model.scope_roots(),
         ) {
-            let (Some(first), Some(target)) = (path.first(), path.last()) else {
+            let (Some(&first), Some(&target)) = (path.first(), path.last()) else {
                 continue;
             };
             let key = (target.imported.as_str(), target.names.as_slice());
@@ -397,20 +432,9 @@ fn boundary_imports<'a>(context: &GraphContext<'a>) -> Vec<BoundaryImport<'a>> {
                 continue;
             }
             reached.push(BoundaryImport {
-                detail: Cow::Owned(ImportDetail {
-                    imported: target.imported.clone(),
-                    names: target.names.clone(),
-                    external: target.external,
-                    ..(*first).clone()
-                }),
-                chain: path
-                    .iter()
-                    .map(|hop| ImportLink {
-                        importer: hop.importer.clone(),
-                        imported: hop.imported.clone(),
-                        line: Some(hop.line),
-                    })
-                    .collect(),
+                first,
+                target,
+                chain: path,
             });
         }
         reached

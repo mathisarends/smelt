@@ -7,6 +7,8 @@ import tempfile
 from pathlib import Path
 
 from .cases import (
+    DORMANT_BASE,
+    LISTS_BASE,
     SINGLE,
     WORKSPACE_MEMBER,
     WORKSPACE_ROOT,
@@ -82,7 +84,12 @@ def main() -> int:
             tally.compare(workspace, case, native)
         composed = _project(
             root / "composed",
-            {"app/__init__.py": "", "base.yml": dump(SINGLE)},
+            {
+                "app/__init__.py": "",
+                "base.yml": dump(SINGLE),
+                "dormant.yml": dump(DORMANT_BASE),
+                "lists.yml": dump(LISTS_BASE),
+            },
         )
         for case in composed_cases(
             random.Random(args.seed + 2),  # noqa: S311 -- A reproducible sample, not a secret.

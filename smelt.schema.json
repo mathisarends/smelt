@@ -198,7 +198,24 @@
             "type": "string"
           },
           "title": "Markdown",
-          "type": "array"
+          "type": [
+            "array",
+            "object"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "extend"
+          ],
+          "properties": {
+            "extend": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "description": "Entries to add to the list of a base."
+            }
+          }
         },
         "budgets": {
           "additionalProperties": {
@@ -458,7 +475,24 @@
             "$ref": "#/$defs/CycleScope"
           },
           "title": "Cycles",
-          "type": "array"
+          "type": [
+            "array",
+            "object"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "extend"
+          ],
+          "properties": {
+            "extend": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/CycleScope"
+              },
+              "minItems": 1,
+              "description": "Entries to add to the list of a base."
+            }
+          }
         },
         "type_checking_cycles": {
           "$ref": "#/$defs/TypeCheckingEdges",
@@ -3367,6 +3401,28 @@
                   "pattern": "\\S"
                 }
               }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "extend"
+              ],
+              "properties": {
+                "extend": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "minItems": 1,
+                  "description": "Entries to add to the list of a base."
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "\\S"
+                }
+              }
             }
           ]
         },
@@ -3746,6 +3802,28 @@
                   "pattern": "\\S"
                 }
               }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "extend"
+              ],
+              "properties": {
+                "extend": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/DataclassOption"
+                  },
+                  "minItems": 1,
+                  "description": "Entries to add to the list of a base."
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "\\S"
+                }
+              }
             }
           ]
         },
@@ -3868,6 +3946,28 @@
                   "pattern": "\\S"
                 }
               }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "extend"
+              ],
+              "properties": {
+                "extend": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "minItems": 1,
+                  "description": "Entries to add to the list of a base."
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "\\S"
+                }
+              }
             }
           ]
         },
@@ -3938,7 +4038,24 @@
             "type": "string"
           },
           "title": "Forbidden Names",
-          "type": "array"
+          "type": [
+            "array",
+            "object"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "extend"
+          ],
+          "properties": {
+            "extend": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "description": "Entries to add to the list of a base."
+            }
+          }
         },
         "file_naming": {
           "$ref": "#/$defs/FileNamingConfig"
@@ -4014,7 +4131,24 @@
             "type": "string"
           },
           "title": "Forbidden Mock Paths",
-          "type": "array"
+          "type": [
+            "array",
+            "object"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "extend"
+          ],
+          "properties": {
+            "extend": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "description": "Entries to add to the list of a base."
+            }
+          }
         },
         "assertion_helpers": {
           "description": "Qualified callable names accepted as assertion evidence, e.g. tests.assertions.assert_user.",
@@ -9153,7 +9287,7 @@
           "uniqueItems": true
         }
       ],
-      "description": "The bases this file builds on, applied in order before it: local files relative to this file. Mappings merge; lists replace. All project paths remain relative to the selected workspace config."
+      "description": "The bases this file builds on, applied in order before it: local files relative to this file. Mappings merge; lists replace, and {extend: [...]} adds to a list of checks. All project paths remain relative to the selected workspace config."
     }
   },
   "title": "smelt.yml",
