@@ -779,7 +779,6 @@ dishka/redundant-provider parity/frameworks_copy.py:66:5 hint review direct cons
 dishka/redundant-provider parity/frameworks_copy.py:70:5 hint review direct constructor registration for Forwarding.options
 dishka/redundant-provider parity/frameworks_copy.py:74:5 hint review direct constructor registration for Forwarding.renamed
 dishka/redundant-provider parity/frameworks_copy.py:78:5 hint review direct constructor registration for Forwarding.dotted
-dishka/redundant-provider parity/frameworks_copy.py:82:5 hint review direct constructor registration for Forwarding.no_dependencies
 idioms/loop-invariant-collection parity/loop_collections_copy.py:194:28 hint Lookup set {item for item in available} is rebuilt on each iteration from stable immutable inputs; review computing it once
 idioms/loop-invariant-collection parity/loop_collections_copy.py:220:24 hint Lookup set {item for item in available} is rebuilt on each iteration from stable immutable inputs; review computing it once
 idioms/loop-invariant-collection parity/loop_collections_copy.py:226:21 hint Lookup set {other for other in available} is rebuilt on each iteration from stable immutable inputs; review computing it once

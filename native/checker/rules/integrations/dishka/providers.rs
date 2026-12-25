@@ -72,7 +72,8 @@ fn candidate(
     {
         return None;
     }
-    let dependencies = dependencies(node)?;
+    // `provide(X)` also requests defaulted parameters, which `return X()` leaves to the class.
+    let dependencies = dependencies(node).filter(|names| !names.is_empty())?;
     let returns = node.returns.as_deref()?;
     if !matches!(call.func.as_ref(), Expr::Name(_) | Expr::Attribute(_)) {
         return None;
