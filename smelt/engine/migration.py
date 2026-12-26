@@ -151,6 +151,18 @@ def binding_policy(text: str, *, legacy_path: str | None = None) -> Migration:
     return write_migration(yaml, root, original, notes=notes)
 
 
+def split_rules(text: str) -> Migration:
+    yaml, root = load_policy(text)
+    original = begin_migration(text, root)
+    notes: list[str] = []
+    for _, rules in rule_maps(root):
+        for old in list(rules):
+            if isinstance(old, str) and len(targets := replacement_selectors(old)) > 1:
+                _split_rule(rules, old, targets, notes=notes)
+    _split_ignored_selectors(root.get("ignore"), splits_only=True)
+    return write_migration(yaml, root, original, notes=notes)
+
+
 def _binding_scalars(tree: CommentedMap) -> Iterator[ScalarEdit]:
     if (version := tree.get("version")) in (3, 4):
         line, column = tree.lc.value("version")
@@ -170,7 +182,7 @@ def _binding_scalars(tree: CommentedMap) -> Iterator[ScalarEdit]:
                 yield ScalarEdit(line, column, entry, "on")
 
 
-def _split_ignored_selectors(ignore: object) -> None:
+def _split_ignored_selectors(ignore: object, *, splits_only: bool = False) -> None:
     if not isinstance(ignore, list):
         return
     for index in reversed(range(len(ignore))):
@@ -178,7 +190,7 @@ def _split_ignored_selectors(ignore: object) -> None:
         if not isinstance(entry, dict) or not isinstance(old := entry.get("rule"), str):
             continue
         replacements = replacement_selectors(old)
-        if replacements:
+        if replacements and (not splits_only or len(replacements) > 1):
             entry["rule"] = replacements[0]
             for new in reversed(replacements[1:]):
                 extra = deepcopy(entry)
@@ -432,40 +444,44 @@ def _rules(settings: Any, catalog: RuleSet, notes: list[str]) -> None:
     for old in list(settings):
         if not isinstance(old, str) or not (replacements := replacement_selectors(old)):
             continue
-        value = settings[old]
-        for key in replacements:
-            rule = catalog.lookup(key)
-            if rule is None:
-                raise ConfigError(
-                    [
-                        ConfigIssue(
-                            old,
-                            f"unknown replacement {key}; review this selector manually",
-                        )
-                    ]
-                )
-            new = rule.name
-            if new in settings:
-                winner = max(
-                    (settings[new], value),
-                    key=lambda v: severity_rank(v, "error"),
-                )
-                settings[new] = winner
-                if (
-                    key == replacements[0]
-                    and (comments := settings.ca.items.get(old))
-                    and (token := comments[2])
-                ):
-                    lines = [
-                        line.strip().removeprefix("#").lstrip()
-                        for line in token.value.splitlines()
-                    ]
-                    settings.yaml_set_comment_before_after_key(
-                        new, before="\n".join(lines), indent=settings.lc.col
-                    )
-                notes.append(f"Merged {old} into {new}, retaining severity {winner}.")
-            elif key == replacements[0]:
-                move_entry(settings, old, settings, new=new)
-            else:
-                settings[new] = deepcopy(value)
-        settings.pop(old, None)
+        if len(replacements) > 1:
+            _split_rule(settings, old, replacements, notes=notes)
+            continue
+        (key,) = replacements
+        rule = catalog.lookup(key)
+        if rule is None:
+            message = f"unknown replacement {key}; review this selector manually"
+            raise ConfigError([ConfigIssue(old, message)])
+        new = rule.name
+        if new not in settings:
+            move_entry(settings, old, settings, new=new)
+            continue
+        winner = max(
+            (settings[new], settings.pop(old)),
+            key=lambda v: severity_rank(v, "error"),
+        )
+        settings[new] = winner
+        if (comments := settings.ca.items.get(old)) and (token := comments[2]):
+            lines = [
+                line.strip().removeprefix("#").lstrip()
+                for line in token.value.splitlines()
+            ]
+            settings.yaml_set_comment_before_after_key(
+                new, before="\n".join(lines), indent=settings.lc.col
+            )
+        notes.append(f"Merged {old} into {new}, retaining severity {winner}.")
+
+
+def _split_rule(
+    rules: CommentedMap, old: str, targets: tuple[str, ...], *, notes: list[str]
+) -> None:
+    for target in targets:
+        if target in rules:
+            message = f"{target} is already configured here. Reconcile the entries before migration."
+            raise ConfigError([ConfigIssue(old, message)])
+    first, *others = targets
+    move_entry(rules, old, rules, new=first)
+    index = list(rules).index(first)
+    for offset, target in enumerate(others, start=1):
+        rules.insert(index + offset, target, deepcopy(rules[first]))
+    notes.append(f"Split {old} into {', '.join(targets)}.")

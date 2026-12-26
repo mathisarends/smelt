@@ -16,7 +16,7 @@ and `*_test.py` under `tests/`.
 | Code | Ruff | Smelt | Decision |
 | --- | --- | --- | --- |
 | Two nested conditions with five terms in total | `SIM102` asks to combine them | [Four terms per condition](rules/complexity/excess-boolean-terms.md) | Handle the first failure with a guard. |
-| Long conditional call argument | The formatter can split it over several lines | [Inline argument](rules/complexity/inline-call-argument.md) checks the source as written | Name the value if it can be computed at that point. |
+| Long conditional call argument | The formatter can split it over several lines | [Inline conditional argument](rules/complexity/inline-conditional-argument.md) checks the source as written | Name the value if it can be computed at that point. |
 | Conditional mapping in a loop | `PERF401` suggests a comprehension | [Comprehension steps](rules/complexity/excess-comprehension-steps.md) flags a nontrivial conditional element | Extract the per-item decision if it has a clear name. |
 | `class Box(Generic[T])` | `UP046` reports the explicit base | [Inline type parameters](rules/typing/prefer-inline-type-parameters.md) can report the same class | Review one migration and check both tools again. |
 | Methods returning their receiver | `PYI034` covers methods such as `__enter__` | [Self returns](rules/typing/prefer-self-return.md) skips those methods and covers ordinary methods such as `reset` | Check the actual return paths and subclass overrides. |
@@ -71,6 +71,9 @@ def send(schedule, notify):
 
 In a call such as `get_client().send(open_batch(), retry_at=...)`, extracting
 the last argument first would move it ahead of two other calls.
+To allow both layouts, set `rules: {complexity/inline-conditional-argument: off}`.
+The checks for awaited results, comprehensions and reductions stay active
+under Smelt Policy.
 
 ## Keep the loop's contract
 
