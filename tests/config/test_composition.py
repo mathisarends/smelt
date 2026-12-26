@@ -344,7 +344,7 @@ def test_smelt_policy_reports_ambiguous_pytest_cases(tmp_path: Path) -> None:
     ]
 
 
-def test_smelt_policy_allows_three_terms_in_a_condition(tmp_path: Path) -> None:
+def test_smelt_policy_allows_four_terms_in_a_condition(tmp_path: Path) -> None:
     write_project(
         tmp_path,
         {
@@ -357,9 +357,9 @@ def test_smelt_policy_allows_three_terms_in_a_condition(tmp_path: Path) -> None:
                 """,
             "app/__init__.py": """\
                 def may_enter(door, visitor):
-                    if door.open and visitor.invited and not visitor.banned:
-                        return True
                     if door.open and visitor.invited and visitor.sober and door.quiet:
+                        return True
+                    if door.open and visitor.invited and visitor.sober and door.quiet and door.staffed:
                         return True
                     return False
                 """,
@@ -371,7 +371,7 @@ def test_smelt_policy_allows_three_terms_in_a_condition(tmp_path: Path) -> None:
 
     assert finding.line == 4
     assert finding.expected is not None
-    assert finding.expected["max_boolean_terms"] == 3
+    assert finding.expected["max_boolean_terms"] == 4
 
 
 def test_smelt_policy_allows_schema_descriptions_but_reports_model_prose(

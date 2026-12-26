@@ -7,6 +7,10 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- Smelt Policy now allows four terms per condition, up from three. The
+  standalone rule still defaults to five. To keep the previous limit after
+  `smelt policy sync`, set `rules: {complexity/excess-boolean-terms: {max: 3}}`
+  in your project. The nesting limit is unchanged.
 - **Breaking change.** Smelt Policy now manages only the Smelt base.
   Install Ruff directly and [replace `smelt verify`](docs/upgrading.md#run-ruff-separately)
   in CI and hooks. The `smelt-cli[policy]` extra is gone. Existing Ruff files
