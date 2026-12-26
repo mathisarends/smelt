@@ -348,6 +348,52 @@ def test_wiring_does_not_inherit_the_framework_of_another_layer(tmp_path: Path) 
     }
 
 
+@pytest.mark.parametrize("web", ["aaa", "web"])
+def test_allowed_layer_does_not_hide_a_helper_of_the_wiring_layer(
+    tmp_path: Path, web: str
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": f"""
+                version: 5
+                project: {{root_packages: [app]}}
+                architecture:
+                  import_graph: {{transitive: true}}
+                  wiring: [app.adapters.provider]
+                  layers:
+                    adapters:
+                      root_path: adapters
+                      third_party: deny
+                    web:
+                      root_path: {web}
+                      third_party: {{default: deny, allow: [fastapi]}}
+            """,
+            "app/__init__.py": "",
+            "app/adapters/__init__.py": "",
+            "app/adapters/provider.py": (
+                f"from app.{web} import router\nfrom app.adapters import helper\n"
+            ),
+            "app/adapters/helper.py": "import fastapi\n",
+            f"app/{web}/__init__.py": "",
+            f"app/{web}/router.py": "import fastapi\n",
+        },
+    )
+
+    found = violations(
+        root, CheckOptions(select=("architecture/forbidden-layer-dependency",))
+    )
+
+    chains = {
+        v.source_module: (v.line, [link.imported for link in v.import_chain])
+        for v in found
+    }
+    assert chains == {
+        "app.adapters.provider": (2, ["app.adapters.helper", "fastapi"]),
+        "app.adapters.helper": (1, []),
+    }
+
+
 def test_edges_group_modules_by_their_layer_assignment(tmp_path: Path) -> None:
     config = """
 version: 5

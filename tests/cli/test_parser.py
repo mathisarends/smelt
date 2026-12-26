@@ -48,7 +48,6 @@ class TestCommands:
         "argv",
         [
             pytest.param(["check"], id="check"),
-            pytest.param(["verify"], id="verify"),
             pytest.param(["policy", "sync"], id="policy-sync"),
             pytest.param(["policy", "show"], id="policy-show"),
             pytest.param(["policy", "check"], id="policy-check"),
@@ -104,11 +103,12 @@ class TestParseError:
 
         assert (caught.value.option, caught.value.value) == ("--format", "sometimes")
 
-    def test_an_unknown_command_is_an_invalid_choice(self) -> None:
+    @pytest.mark.parametrize("name", ["chek", "verify"])
+    def test_an_unknown_command_is_an_invalid_choice(self, name: str) -> None:
         with pytest.raises(ParseError) as caught:
-            build_parser().parse_args(["chek"])
+            build_parser().parse_args([name])
 
-        assert (caught.value.option, caught.value.value) == ("COMMAND", "chek")
+        assert (caught.value.option, caught.value.value) == ("COMMAND", name)
 
     def test_other_errors_keep_only_the_message(self) -> None:
         with pytest.raises(

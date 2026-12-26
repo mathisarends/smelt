@@ -71,7 +71,7 @@ projects that share [Smelt Policy](docs/policy.md). Enable broadly
 applicable conventions in `smelt/policy/base.yml`. Smelt's own
 `smelt.yml` extends that file, so fix the new findings in the same PR. List a
 deviation in `smelt.yml` only when the PR explains it.
-Edit Ruff settings in `smelt/policy/ruff.toml`.
+This repository configures Ruff separately in `pyproject.toml`.
 Keep the CLI defaults independent of these decisions.
 
 Published names stay taken. Record a renamed or removed rule in

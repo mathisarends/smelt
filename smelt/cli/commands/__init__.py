@@ -20,7 +20,6 @@ if TYPE_CHECKING:
     from .policy import policy
     from .rules import rules
     from .skill import skill_install
-    from .verify import verify
 
 
 __all__ = [
@@ -36,7 +35,6 @@ __all__ = [
     "policy",
     "rules",
     "skill_install",
-    "verify",
 ]
 
 _MODULES = {
@@ -51,7 +49,6 @@ _MODULES = {
     "policy": "policy",
     "rules": "rules",
     "skill_install": "skill",
-    "verify": "verify",
 }
 
 

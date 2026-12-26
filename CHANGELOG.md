@@ -7,6 +7,21 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- **Breaking change.** [Split the inline call argument rule](docs/upgrading.md#split-the-inline-call-argument-rule)
+  into independent checks for awaited results, comprehensions, builtin
+  reductions over generators and multiline conditionals. Smelt Policy keeps
+  all four enabled. Run `smelt config migrate` to preview updated settings
+  and replace the old selector in inline suppressions.
+- Smelt Policy now allows four terms per condition, up from three. The
+  standalone rule still defaults to five. To keep the previous limit after
+  `smelt policy sync`, set `rules: {complexity/excess-boolean-terms: {max: 3}}`
+  in your project. The nesting limit is unchanged.
+- **Breaking change.** Smelt Policy now manages only the Smelt base.
+  Install Ruff directly and [replace `smelt verify`](docs/upgrading.md#run-ruff-separately)
+  in CI and hooks. The `smelt-cli[policy]` extra is gone. Existing Ruff files
+  stay in place, including during `smelt policy sync --force`. Use
+  `smelt policy check --active` to check that the project still extends its
+  managed Smelt base.
 - Keep the full Ruff selection when reviewing obsolete suppressions with
   `ruff check --fixable RUF100 --diff`. For Pylint, separate the reason with
   a second `#`. `meta/missing-tool-suppression-reason` now reports `--` in
@@ -48,13 +63,17 @@ current configuration and complete rule contracts, see the [README](README.md),
   as mappings. Review the external representation before converting a type.
 - Remove exceptions for composition-root names that the root package only
   re-exports in a literal `__all__`. Smelt checks named imports and qualified
-  reads at the caller. Wiring can reach a framework imported and allowed
-  by another layer. Literal `public` paths no longer count toward
+  reads at the caller. Callers of other exports stay quiet, also when the
+  composition root is a package or imports wiring modules. Wiring can reach
+  a framework imported and allowed by another layer, but not one that a helper
+  in its own layer imports. Literal `public` paths no longer count toward
   `min_imports_to_bundle`.
-- Dataclass repairs follow simple aliases and values extracted from typed
-  containers. A visible write blocks the unsafe freeze. Pair deliberate
-  writes with `@dataclass(frozen=False)` to remove the suppression while
-  keeping checks for `slots` and other required options.
+- Dataclass repairs follow aliases, module-level instances, closures and values
+  extracted from typed containers. A visible write blocks the unsafe freeze,
+  also for related dataclasses. An instance that may reach a write only
+  blocks the fix. Pair deliberate writes with `@dataclass(frozen=False)` to
+  remove the suppression while keeping checks for `slots` and other required
+  options.
 - `complexity/excess-module-imports` counts modules outside the caller's
   immediate package. Remove exceptions for modules that only exceeded the
   limit by importing siblings. Subpackages still count.
@@ -608,7 +627,7 @@ extends: [team.base.yml]
   whose body holds more statements than `max` (default 10, minimum 1). Enable it
   with `rules: {complexity/excess-branch-statements: hint}` and set `max` on the
   rule or a package override. Smelt Policy does not enable it.
-- **Compatibility:** [complexity/inline-call-argument](docs/rules/complexity/inline-call-argument.md)
+- **Compatibility:** [complexity/inline-call-argument](docs/upgrading.md#split-the-inline-call-argument-rule)
   also reports a conditional expression (`a if test else b`) that is passed
   directly as a positional or named keyword argument and spans more than one
   line. Bind it to a local name before the call. A conditional expression on one
@@ -1604,7 +1623,7 @@ that raises your hook and CI pins.
   nonempty reason. Invalid directives leave the original finding visible.
   Move file exceptions to [scoped YAML entries](docs/adoption.md) and
   remove the obsolete `suppressions.require_reason` setting.
-- **Breaking**. [Inline call argument review](docs/rules/complexity/inline-call-argument.md) now covers awaited results,
+- **Breaking**. [Inline call argument review](docs/upgrading.md#split-the-inline-call-argument-rule) now covers awaited results,
   eager comprehensions and generator reductions together. Replace
   `style.call_argument_kinds` with the [rule setting](docs/upgrading.md#inline-call-arguments)
   in each affected scope. The review remains opt-in.
@@ -2910,7 +2929,7 @@ See the [upgrade checklist](docs/upgrading.md#060-to-070).
   of prefixing every detail with `Expected`, and omits the constant
   `automatic_rename` flag. JSON and SARIF are unchanged.
 
-- Optional [SMT340](docs/rules/complexity/inline-call-argument.md) reports an awaited result passed
+- Optional [SMT340](docs/rules/complexity/inline-await-argument.md) reports an awaited result passed
   directly as a call argument, such as `Result(text=await client.read())`, and
   suggests naming it in a local variable first (the keyword for keyword
   arguments). Enable `rules: {await-in-call-argument: hint}`. Awaits in

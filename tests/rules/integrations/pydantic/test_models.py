@@ -88,6 +88,11 @@ def test_field_reads_follow_typed_values(tmp_path: Path, expression: str) -> Non
         "record['at'] = 'later'",
         "'at' in record",
         "record[key]",
+        "record | {'at': 'later'}",
+        "dict(record)",
+        "len(record)",
+        "isinstance(record, dict)",
+        "(record or {}).get('at')",
     ],
 )
 def test_mapping_use_in_another_module_protects_a_read_record(
@@ -146,6 +151,95 @@ def test_protocol_results_and_unproven_reads_do_not_require_conversion(
             return h['ok']
         """,
     )
+
+    assert violations(root, CheckOptions(select=("pydantic/prefer-model",))) == []
+
+
+@pytest.mark.parametrize(
+    "mapping_use",
+    [
+        pytest.param("STEP: Step = load()\ndef send(): return {**STEP}", id="constant"),
+        pytest.param(
+            "class Sender:\n"
+            "    def __init__(self, step: Step): self.step = step\n"
+            "    def send(self): return self.step.items()",
+            id="attribute",
+        ),
+        pytest.param(
+            "def send(step: Step):\n    def apply(): return {**step}\n    return apply",
+            id="closure",
+        ),
+        pytest.param(
+            "def send(steps: dict[str, list[Step]]):\n"
+            "    for step in steps['first']: print({**step})",
+            id="nested-container",
+        ),
+        pytest.param(
+            "def send(step: Step | list[str]): return step.items()", id="union"
+        ),
+        pytest.param(
+            "from collections.abc import Mapping\n"
+            "def dump(value: Mapping[str, object]): ...\n"
+            "def send(step: Step): dump(value=step)",
+            id="mapping-parameter",
+        ),
+    ],
+)
+def test_mapping_use_counts_wherever_the_record_arrives(
+    tmp_path: Path, mapping_use: str
+) -> None:
+    source = "from app import Step\ndef read(s: Step): return s['at']\n"
+    root = _records(tmp_path, f"{source}{mapping_use}\n")
+
+    assert violations(root, CheckOptions(select=("pydantic/prefer-model",))) == []
+
+
+@pytest.mark.parametrize(
+    "use",
+    [
+        "def count(steps: dict[str, list[Step]]): return steps.items(), len(steps)",
+        "def show(value: object): ...\ndef send(step: Step): show(step)",
+        "def pick(steps: dict[str, dict[str, Step]]): return pack(steps.get('a', {}))\n"
+        "def pack(steps: dict[str, Step]) -> dict[str, Step]: return dict(steps)",
+        "def shadow(step: Step, steps):\n"
+        "    [step for step in steps]\n    return step['lamp']",
+    ],
+    ids=[
+        "container-methods",
+        "open-parameter",
+        "inner-container",
+        "comprehension-name",
+    ],
+)
+def test_uses_beside_the_record_do_not_hide_a_field_read(
+    tmp_path: Path, use: str
+) -> None:
+    source = "from app import Step\ndef read(s: Step): return s['at']\n"
+    root = _records(tmp_path, f"{source}{use}\n")
+
+    [finding] = violations(root, CheckOptions(select=("pydantic/prefer-model",)))
+
+    assert finding.expected == {"name": "Step", "kind": "class"}
+
+
+@pytest.mark.parametrize(
+    "client",
+    [
+        "class Client(Protocol):\n    def get(self) -> tuple[Step, int]: ...",
+        "class Client(Protocol):\n    step: Step",
+        "class Page(TypedDict, total=False):\n    steps: list[Step]\n"
+        "class Client(Protocol):\n    async def get(self) -> Page: ...",
+    ],
+    ids=["tuple", "attribute", "nested-response"],
+)
+def test_everything_a_protocol_supplies_stays_a_mapping(
+    tmp_path: Path, client: str
+) -> None:
+    source = (
+        "from app import Step\nfrom typing import Protocol, TypedDict\n"
+        "def read(s: Step): return s['at']\n"
+    )
+    root = _records(tmp_path, f"{source}{client}\n")
 
     assert violations(root, CheckOptions(select=("pydantic/prefer-model",))) == []
 

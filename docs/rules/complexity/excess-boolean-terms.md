@@ -25,9 +25,9 @@ if loaded and has_body and not (busy or limited or animating) and quiet:
 
 ```python
 def ready_to_publish() -> bool:
-    if not loaded or not has_body or busy or limited or animating:
+    if not loaded or not has_body:
         return False
-    return quiet
+    return not (busy or limited or animating) and quiet
 
 if ready_to_publish():
     publish()

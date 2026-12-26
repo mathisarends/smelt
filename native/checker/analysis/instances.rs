@@ -85,34 +85,37 @@ pub fn annotated<T>(
         annotation
     };
     let annotation = underlying(definitions, module, annotation);
-    let Expr::Subscript(item) = annotation else {
+    let Expr::Subscript(subscript) = annotation else {
         return resolve(annotation).map(Value::Instance);
     };
-    let element = item.slice.as_ref();
-    match definitions.qualified(module, &item.value)?.as_str() {
+    let element = subscript.slice.as_ref();
+    let item = |ty: &Expr| resolve(underlying(definitions, module, ty));
+    match definitions.qualified(module, &subscript.value)?.as_str() {
         "builtins.dict"
         | "typing.Dict"
         | "typing.Mapping"
         | "typing.MutableMapping"
         | "collections.abc.Mapping"
         | "collections.abc.MutableMapping"
-        | "collections.OrderedDict" => {
+        | "collections.OrderedDict"
+        | "collections.defaultdict" => {
             let [_, value] = element.as_tuple_expr()?.elts.as_slice() else {
                 return None;
             };
-            resolve(value).map(Value::Mapping)
+            item(value).map(Value::Mapping)
         }
         "builtins.list"
         | "typing.List"
         | "typing.Sequence"
         | "collections.abc.Sequence"
         | "typing.MutableSequence"
-        | "collections.abc.MutableSequence" => resolve(element).map(Value::Sequence),
+        | "collections.abc.MutableSequence"
+        | "collections.deque" => item(element).map(Value::Sequence),
         "builtins.tuple" | "typing.Tuple" => {
             let [value, Expr::EllipsisLiteral(_)] = element.as_tuple_expr()?.elts.as_slice() else {
                 return None;
             };
-            resolve(value).map(Value::Sequence)
+            item(value).map(Value::Sequence)
         }
         "builtins.set"
         | "builtins.frozenset"
@@ -123,14 +126,18 @@ pub fn annotated<T>(
         | "typing.Collection"
         | "collections.abc.Iterable"
         | "collections.abc.Iterator"
-        | "collections.abc.Collection" => resolve(element).map(Value::Iterable),
+        | "typing.AsyncIterable"
+        | "typing.AsyncIterator"
+        | "collections.abc.Collection"
+        | "collections.abc.AsyncIterable"
+        | "collections.abc.AsyncIterator" => item(element).map(Value::Iterable),
         _ => None,
     }
 }
 
 /// A None alternative cannot supply a field or a container item. Other
 /// unions do not identify which candidate owns an access.
-fn underlying<'a>(definitions: &Definitions<'_>, module: usize, mut ty: &'a Expr) -> &'a Expr {
+pub fn underlying<'a>(definitions: &Definitions<'_>, module: usize, mut ty: &'a Expr) -> &'a Expr {
     loop {
         ty = match ty {
             Expr::BinOp(op) if op.op == Operator::BitOr && op.right.is_none_literal_expr() => {

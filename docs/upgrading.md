@@ -1,9 +1,73 @@
 # Upgrading Smelt
 
+## Split the inline call argument rule
+
+`complexity/inline-call-argument` has become four independent rules. The
+checks and JSON `kind` values are unchanged. Smelt Policy enables all four.
+For a project outside Smelt Policy, enable the forms you want.
+
+```yaml
+rules:
+  complexity/inline-await-argument: on
+  complexity/inline-comprehension-argument: on
+  complexity/inline-aggregate-argument: on
+  complexity/inline-conditional-argument: on
+```
+
+1. If your project uses a managed base, run `smelt policy sync`.
+2. Preview `smelt config migrate`, then use `smelt config migrate --write`.
+   It expands the old entry in each scope and preserves disabled settings
+   and reasons. If you have already set a new rule in the same scope,
+   reconcile the entries first. Review expanded YAML ignores and remove
+   any that no longer hide a finding.
+3. Replace the old selector in scripts and inline suppressions with the
+   [rule for that argument](structure.md). Smelt leaves comments alone
+   because the old name cannot identify which exception you intended.
+   Review recorded debt for the old name and rerun `smelt check`.
+
+## Run Ruff separately
+
+Smelt no longer ships or checks Ruff settings. Keep the project's rule
+selection and formatting stable during the upgrade.
+
+1. If your development dependencies include `smelt-cli[policy]`, replace it
+   with `smelt-cli` and add `ruff` directly. Keep the Ruff version from your
+   lockfile for the first run. Update the lockfile and any isolated tool
+   installations, including hooks. A project that never used Ruff needs
+   only `smelt-cli`.
+2. Leave `.smelt/ruff.toml` or `ruff.base.toml` and Ruff's `extend` path in
+   place. The file now belongs to the project. Remove its generated header
+   when you take over maintenance. Moving the file can change how its test
+   globs resolve. Keep any local `extend-select` and `extend-per-file-ignores`.
+   Review the result with `ruff check --show-settings path/to/file.py` for
+   a source file and a test. Smelt no longer flags replaced Ruff selectors,
+   missing workspace roots or stale Ruff settings.
+3. If you use Smelt Policy, run `smelt policy sync` after upgrading Smelt.
+   Review the diff and commit the updated base. The command leaves Ruff
+   files alone, including with `--force`. Refresh the checked-in Smelt skill
+   if present. Save local edits before running `smelt skill install --force`.
+4. Replace `smelt verify` in hooks, CI and agent instructions with the
+   checks below. Run them from the project root and collect each result.
+   Skip the first command for projects without a managed Smelt base.
+
+   ```console
+   uv run smelt policy check --active
+   uv run ruff check --no-fix --no-fix-only
+   uv run ruff format --check
+   uv run smelt check
+   ```
+
+   For [prek hooks](integrations.md#prek-hooks), replace the old
+   `smelt-verify` hook with separate local hooks. Use one command per
+   `entry`, with `language: system`, `pass_filenames: false` and
+   `always_run: true`. Keep the working tree clean by using the read-only
+   flags above. See [GitHub Actions](integrations.md#github-actions) for
+   annotations.
+
 ## Policy and schema paths
 
 New installations keep the managed settings under `.smelt/`. Existing
-projects can [move both copies](policy.md#moving-existing-copies) after
+projects can [move the Smelt base](policy.md#moving-existing-copies) after
 upgrading their YAML. The editor schema now lives at
 [docs/schema/smelt.schema.json](schema/smelt.schema.json). Old release URLs
 keep working. If your editor tracks `main`, run `smelt policy sync` for a
@@ -474,12 +538,10 @@ and review each outstanding exception before recording a new baseline with
 
 ## Inline call arguments
 
-Remove `call_argument_kinds` from `style` and from package overrides. If it
-was the only setting enabling [inline argument review](rules/complexity/inline-call-argument.md), add
-`complexity/inline-call-argument: hint` to `rules` in the same scope. Keep
-any existing rule severity or explicit disable. Review all three expression
-forms together, including those a previous filter excluded. Check evaluation
-order before introducing a local variable.
+Remove `call_argument_kinds` from `style` and from package overrides.
+For current versions, [select the individual rules](#split-the-inline-call-argument-rule)
+in the same scope. Each of the old `await`, `comprehension` and `aggregate`
+filters has a matching rule. Review the conditional rule separately.
 
 ## 0.23.0 to 0.24.0
 
@@ -1392,7 +1454,7 @@ new rules are opt-in. See the [changelog](../CHANGELOG.md#070---2026-11-14).
    | [SMT337](rules/typing/deprecated-async-contextmanager-return.md) | `rules: {deprecated-async-contextmanager-return: warning}` | `AsyncIterator` returns on `@asynccontextmanager` |
    | [SMT338](rules/typing/duplicate-literal-type.md) | `rules: {duplicate-literal-type: hint}` | Repeated multi-value `Literal` types |
    | [SMT339](rules/visibility/foreign-private-access.md) | `rules: {private-symbol-import: warning}` | Production access to private project symbols |
-   | [SMT340](rules/complexity/inline-call-argument.md) | `rules: {await-in-call-argument: hint}` | Awaited results passed directly as arguments |
+   | [SMT340](rules/complexity/inline-await-argument.md) | `rules: {await-in-call-argument: hint}` | Awaited results passed directly as arguments |
    | [SMT341](rules/modeling/str-enum-value-convention.md) | `rules: {str-enum-auto-values: hint}` | `StrEnum` values via `auto()` |
    | [SMT342](https://github.com/mathisarends/smelt/blob/v0.7.0/docs/rules/SMT342.md) | `rules: {str-enum-explicit-values: hint}` | `StrEnum` values as explicit strings |
 

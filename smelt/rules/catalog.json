@@ -882,9 +882,9 @@
     "activation": null
   },
   {
-    "target": "smelt.rules.structure.call_arguments:InlineCallArgument",
-    "code": "complexity/inline-call-argument",
-    "name": "complexity/inline-call-argument",
+    "target": "smelt.rules.structure.call_arguments:InlineAggregateArgument",
+    "code": "complexity/inline-aggregate-argument",
+    "name": "complexity/inline-aggregate-argument",
     "category": "complexity",
     "requires": [
       "syntax"
@@ -893,13 +893,76 @@
     "architecture_scoped": false,
     "scope": "source",
     "fix_availability": "none",
-    "summary": "An awaited result, eager comprehension, builtin reduction or conditional expression that spans more than one line is passed directly as a call argument.",
+    "summary": "A call receives the result of a builtin reduction over a generator.",
     "config": [
       "rules",
       "overrides"
     ],
     "before_edit": false,
-    "instruction": "Bind awaited results, comprehensions, builtin reductions and conditional expressions that span more than one line to a local name before passing them as arguments",
+    "instruction": "Name the result of a builtin reduction over a generator before passing it to a call",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.structure.call_arguments:InlineAwaitArgument",
+    "code": "complexity/inline-await-argument",
+    "name": "complexity/inline-await-argument",
+    "category": "complexity",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "An awaited result is passed directly to a call.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Name awaited results before passing them to a call",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.structure.call_arguments:InlineComprehensionArgument",
+    "code": "complexity/inline-comprehension-argument",
+    "name": "complexity/inline-comprehension-argument",
+    "category": "complexity",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A list, set or dict comprehension is passed directly to a call.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Name list, set and dict comprehensions before passing them to a call",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.structure.call_arguments:InlineConditionalArgument",
+    "code": "complexity/inline-conditional-argument",
+    "name": "complexity/inline-conditional-argument",
+    "category": "complexity",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A multiline conditional expression is passed directly to a call.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Name multiline conditional expressions before passing them to a call",
     "activation": null
   },
   {

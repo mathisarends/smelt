@@ -2,6 +2,18 @@ from smelt.analysis.context import Index
 from smelt.diagnostics.violation import Category
 from smelt.rules.base import Rule, RuleDoc
 
+_ARGUMENT_SCOPE = (
+    "Smelt checks direct positional and named keyword arguments in production "
+    "code. It skips starred arguments, lambdas, comprehension bodies, conditional "
+    "branches, boolean operators and while tests. Moving a value out of these "
+    "contexts can change when or how often it is evaluated."
+)
+_EXTRACTION = (
+    " Preserve the order of callable lookup and argument evaluation. Smelt "
+    "suggests a keyword as a local name only when the module neither reads "
+    "nor binds that name. There is no automatic rewrite."
+)
+
 
 class ForbiddenGeneratorUnpacking(Rule):
     name = "complexity/forbidden-generator-unpacking"
@@ -56,81 +68,110 @@ class ForbiddenGeneratorUnpacking(Rule):
     )
 
 
-class InlineCallArgument(Rule):
-    name = "complexity/inline-call-argument"
+class InlineAggregateArgument(Rule):
+    name = "complexity/inline-aggregate-argument"
     code = name
     category = Category.COMPLEXITY
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
-        summary=(
-            "An awaited result, eager comprehension, builtin reduction or "
-            "conditional expression that spans more than one line is passed "
-            "directly as a call argument."
-        ),
+        summary="A call receives the result of a builtin reduction over a generator.",
         rationale=(
-            "Naming an intermediate value before passing it on separates the "
-            "suspension point, collection transformation or decision from the "
-            "construction or call that consumes it, and gives the value a name in "
-            "tracebacks and debuggers. This opt-in syntax review reports a direct "
-            "positional or named keyword argument in production code. It covers "
-            "await expressions (including nested forms such as await f(await g())), "
-            "list, set and dict comprehensions (even when complexity/excess-comprehension-steps accepts their "
-            "internal logic), an unshadowed builtin all, any, max, min, "
-            "sorted or sum reducing a generator (name the whole reduction so the "
-            "generator stays lazy) and a conditional expression (`a if test else b`) "
-            "that spans more than one line in the source as written. A conditional "
-            "expression on one line is not reported, whatever its length; "
-            "enclosing parentheses do not count towards its lines. It applies to "
-            "any call without inferring constructors or runtime types and reports "
-            "each argument once. Plain awaits, return await, named values, other "
-            "calls and attribute reads, generator expressions passed directly, "
-            "starred arguments and values nested inside another argument "
-            "expression are outside scope. "
-            "Arguments within lambdas, comprehensions, conditional expressions, "
-            "boolean operators, while conditions, chained comparisons and assert "
-            "messages are skipped because extraction would change when or how "
-            "often they run. Tests are excluded."
+            "A name separates the calculation from the call that consumes its result. "
+            "The first argument to an unshadowed builtin `all`, `any`, `max`, "
+            "`min`, `sorted` or `sum` must be a synchronous generator expression. "
+            "Passing a generator directly is fine. Reductions with unpacked "
+            "arguments, chained comparisons and assert messages are skipped. "
+            + _ARGUMENT_SCOPE
+        ),
+        bad="return Summary(total=sum(item.price for item in items))",
+        good=("total = sum(item.price for item in items)\nreturn Summary(total=total)"),
+        fix=(
+            "Bind the whole reduction before the call. Keep the generator lazy "
+            "so that `any` and `all` can still short-circuit." + _EXTRACTION
+        ),
+        canonical="Name the result of a builtin reduction over a generator before passing it to a call",
+        config=("rules", "overrides"),
+    )
+
+
+class InlineAwaitArgument(Rule):
+    name = "complexity/inline-await-argument"
+    code = name
+    category = Category.COMPLEXITY
+    requires = frozenset({Index.SYNTAX})
+    doc = RuleDoc(
+        summary="An awaited result is passed directly to a call.",
+        rationale=(
+            "Naming the result makes the suspension point visible before the "
+            "consuming call. Nested awaits such as `await f(await g())` count "
+            "when the inner await is itself a direct argument. A plain "
+            "`return await f()` is fine. " + _ARGUMENT_SCOPE
+        ),
+        bad="async def read(client):\n    return Response(text=await client.read())",
+        good=(
+            "async def read(client):\n"
+            "    text = await client.read()\n"
+            "    return Response(text=text)"
+        ),
+        fix="Assign the awaited result to a local and keep the suspension behind its guards."
+        + _EXTRACTION,
+        canonical="Name awaited results before passing them to a call",
+        config=("rules", "overrides"),
+    )
+
+
+class InlineComprehensionArgument(Rule):
+    name = "complexity/inline-comprehension-argument"
+    code = name
+    category = Category.COMPLEXITY
+    requires = frozenset({Index.SYNTAX})
+    doc = RuleDoc(
+        summary="A list, set or dict comprehension is passed directly to a call.",
+        rationale=(
+            "A local name separates the transformation from its use. Even a "
+            "simple mapping accepted by `complexity/excess-comprehension-steps` "
+            "builds a collection. Direct generators, chained comparisons and "
+            "assert messages are skipped. " + _ARGUMENT_SCOPE
+        ),
+        bad="return Response(users=[to_user(row) for row in rows])",
+        good="users = [to_user(row) for row in rows]\nreturn Response(users=users)",
+        fix="Assign the collection to a local and pass its name." + _EXTRACTION,
+        canonical="Name list, set and dict comprehensions before passing them to a call",
+        config=("rules", "overrides"),
+    )
+
+
+class InlineConditionalArgument(Rule):
+    name = "complexity/inline-conditional-argument"
+    code = name
+    category = Category.COMPLEXITY
+    requires = frozenset({Index.SYNTAX})
+    doc = RuleDoc(
+        summary="A multiline conditional expression is passed directly to a call.",
+        rationale=(
+            "A decision spread across lines can hide the surrounding arguments. "
+            "Only line breaks inside `a if test else b` count. Wrapping the "
+            "call or the enclosing parentheses alone is fine. A formatter can "
+            "change the result. Chained comparisons and assert messages are "
+            "skipped. " + _ARGUMENT_SCOPE
         ),
         bad=(
-            "async def to_response(browser, result):\n"
-            "    return Response(\n"
-            "        text=await browser.clipboard.read(),\n"
-            "        users=[to_user(user) for user in result.users],\n"
-            "        active=sum(user.active for user in result.users),\n"
-            "        retry_at=result.schedule.next_attempt_at\n"
-            '        if result.schedule.status == "waiting_for_retry"\n'
-            "        else None,\n"
-            "    )"
+            "notify(\n"
+            "    retry_at=schedule.next_attempt_at\n"
+            '    if schedule.status == "waiting_for_another_attempt"\n'
+            "    else None\n"
+            ")"
         ),
         good=(
-            "async def to_response(browser, result):\n"
-            "    text = await browser.clipboard.read()\n"
-            "    users = [to_user(user) for user in result.users]\n"
-            "    active = sum(user.active for user in result.users)\n"
-            "    retry_at = (\n"
-            "        result.schedule.next_attempt_at\n"
-            '        if result.schedule.status == "waiting_for_retry"\n'
-            "        else None\n"
-            "    )\n"
-            "    return Response(text=text, users=users, active=active, retry_at=retry_at)"
+            "retry_at = (\n"
+            "    schedule.next_attempt_at\n"
+            '    if schedule.status == "waiting_for_another_attempt"\n'
+            "    else None\n"
+            ")\n"
+            "notify(retry_at=retry_at)"
         ),
-        fix=(
-            "Assign the value to a local variable in the statement before the call "
-            "and pass that variable; a named keyword supplies a suggested variable "
-            "name only if the module does not already bind or read it. Bind a conditional expression whole, with its test and both "
-            "branches. Preserve the callable lookup, argument evaluation order, "
-            "guards and suspension points: moving an argument before the call, a "
-            "conditional expression included, can evaluate it before earlier "
-            "arguments or the callable itself. Do not "
-            "eagerly materialize generator expressions. No automatic rewrite is "
-            "performed. Enable complexity/inline-call-argument under rules "
-            "at the root or in a package override. "
-            "Reasoned inline suppressions are supported."
-        ),
-        canonical=(
-            "Bind awaited results, comprehensions, builtin reductions and"
-            " conditional expressions that span more than one line to a local name"
-            " before passing them as arguments"
-        ),
+        fix="Bind the whole conditional so that only the chosen branch runs."
+        + _EXTRACTION,
+        canonical="Name multiline conditional expressions before passing them to a call",
         config=("rules", "overrides"),
     )

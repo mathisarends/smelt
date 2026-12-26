@@ -17,7 +17,12 @@
   "ARC016": "api/forbidden-symbol-import",
   "ARC017": "architecture/eager-optional-import",
   "CPX001": "complexity/excess-attribute-depth",
-  "CPX002": "complexity/inline-call-argument",
+  "CPX002": [
+    "complexity/inline-aggregate-argument",
+    "complexity/inline-await-argument",
+    "complexity/inline-comprehension-argument",
+    "complexity/inline-conditional-argument"
+  ],
   "CPX003": "complexity/excess-positional-parameters",
   "CPX004": "complexity/duplicate-function",
   "CPX005": "complexity/forbidden-nested-conditional",
@@ -124,7 +129,12 @@
   "SMT337": "typing/deprecated-async-contextmanager-return",
   "SMT338": "typing/duplicate-literal-type",
   "SMT339": "visibility/foreign-private-access",
-  "SMT340": "complexity/inline-call-argument",
+  "SMT340": [
+    "complexity/inline-aggregate-argument",
+    "complexity/inline-await-argument",
+    "complexity/inline-comprehension-argument",
+    "complexity/inline-conditional-argument"
+  ],
   "SMT341": "modeling/str-enum-value-convention",
   "SMT342": "modeling/str-enum-value-convention",
   "SMT343": "visibility/redundant-private-delegate",
@@ -148,7 +158,12 @@
   "SMT363": "complexity/excess-comprehension-steps",
   "SMT364": "complexity/excess-constructor-decisions",
   "SMT365": "visibility/foreign-private-access",
-  "SMT366": "complexity/inline-call-argument",
+  "SMT366": [
+    "complexity/inline-aggregate-argument",
+    "complexity/inline-await-argument",
+    "complexity/inline-comprehension-argument",
+    "complexity/inline-conditional-argument"
+  ],
   "SMT367": "complexity/excess-private-definitions",
   "SMT368": "api/reexport-only-module",
   "SMT369": "api/reexport-convention",
@@ -219,7 +234,12 @@
   "architecture/missing-required-module": "api/missing-required-module",
   "architecture/non-public-module-import": "api/forbidden-module-import",
   "async-mock-without-await-check": "tests/missing-await-assertion",
-  "await-in-call-argument": "complexity/inline-call-argument",
+  "await-in-call-argument": [
+    "complexity/inline-aggregate-argument",
+    "complexity/inline-await-argument",
+    "complexity/inline-comprehension-argument",
+    "complexity/inline-conditional-argument"
+  ],
   "bundled-instance-assignment": "idioms/bundled-instance-assignment",
   "caller-before-callee": "layout/callee-before-caller",
   "complex-comprehension": "complexity/excess-comprehension-steps",
@@ -227,10 +247,21 @@
   "complexity/constructor-logic": "complexity/excess-constructor-decisions",
   "complexity/deep-object-navigation": "complexity/excess-attribute-depth",
   "complexity/excess-comprehension-loops": "complexity/excess-comprehension-steps",
+  "complexity/inline-call-argument": [
+    "complexity/inline-aggregate-argument",
+    "complexity/inline-await-argument",
+    "complexity/inline-comprehension-argument",
+    "complexity/inline-conditional-argument"
+  ],
   "complexity/nested-conditional-expression": "complexity/forbidden-nested-conditional",
   "compose-file-name": "layout/file-name-convention",
   "composition-root-leak": "architecture/composition-root-leak",
-  "comprehension-in-call-argument": "complexity/inline-call-argument",
+  "comprehension-in-call-argument": [
+    "complexity/inline-aggregate-argument",
+    "complexity/inline-await-argument",
+    "complexity/inline-comprehension-argument",
+    "complexity/inline-conditional-argument"
+  ],
   "constructor-logic": "complexity/excess-constructor-decisions",
   "cross-feature-import": "architecture/cross-feature-import",
   "cross-module-private-attribute": "visibility/foreign-private-access",

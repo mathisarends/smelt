@@ -34,6 +34,9 @@ def _project(tmp_path: Path, files: dict[str, str]) -> Path:
     return write_project(tmp_path, {**base, **files})
 
 
+BUILD = "from app.adapters.provider import provide\ndef create_app(): ...\n"
+
+
 class TestCompositionRootLeak:
     @pytest.mark.parametrize("transitive", [False, True])
     @pytest.mark.parametrize(
@@ -74,6 +77,78 @@ class TestCompositionRootLeak:
 
         assert found.source_module == "app.application.service"
         assert found.target_module == "app.bootstrap"
+        assert [link.imported for link in found.import_chain] == [
+            "app",
+            "app.bootstrap",
+        ]
+
+    @pytest.mark.parametrize(
+        "bootstrap",
+        [
+            {"app/bootstrap.py": BUILD},
+            {
+                "app/bootstrap/__init__.py": "from .build import create_app\n",
+                "app/bootstrap/build.py": BUILD,
+            },
+        ],
+        ids=["module", "package"],
+    )
+    def test_unused_export_does_not_expose_what_the_root_imports(
+        self, tmp_path: Path, bootstrap: dict[str, str]
+    ) -> None:
+        root = write_project(
+            tmp_path,
+            {
+                "smelt.yml": CONFIG
+                + "  wiring: [app.adapters.provider]\n"
+                + "  import_graph: {transitive: true}\n",
+                "app/__init__.py": (
+                    "from .bootstrap import create_app\n"
+                    "from .orders import Order\n"
+                    "__all__ = ['Order', 'create_app']\n"
+                ),
+                "app/orders.py": "class Order: pass\n",
+                "app/adapters/__init__.py": "",
+                "app/adapters/provider.py": "def provide(): ...\n",
+                "app/application/__init__.py": "",
+                "app/application/order.py": "from app import Order\n",
+                "app/application/service.py": "from app import create_app\n",
+                **bootstrap,
+            },
+        )
+
+        found = violations(
+            root, CheckOptions(select=("architecture/composition-root-leak",))
+        )
+
+        assert {v.source_module for v in found} == {"app.application.service"}
+        assert "app.bootstrap" in {v.target_module for v in found}
+
+    def test_submodule_import_does_not_hide_a_read_of_the_facade(
+        self, tmp_path: Path
+    ) -> None:
+        root = _project(
+            tmp_path,
+            {
+                "app/__init__.py": (
+                    "from .bootstrap import make_app\n__all__ = ['make_app']\n"
+                ),
+                "app/bootstrap.py": "def make_app(): ...\n",
+                "app/orders.py": "class Order: pass\n",
+                "app/application/service.py": (
+                    "import app.orders\ninstance = app.make_app()\n"
+                ),
+                "app/application/order.py": (
+                    "import app.orders\nitem = app.orders.Order()\n"
+                ),
+            },
+        )
+
+        [found] = violations(
+            root, CheckOptions(select=("architecture/composition-root-leak",))
+        )
+
+        assert found.source_module == "app.application.service"
         assert [link.imported for link in found.import_chain] == [
             "app",
             "app.bootstrap",

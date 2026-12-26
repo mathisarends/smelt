@@ -1,7 +1,7 @@
 //! meta/unused-suppression and meta/missing-suppression-reason: inline suppressions that are unused, unknown or unexplained.
 use super::analysis::edits::fix;
 use super::config::errors::did_you_mean;
-use super::renames::{removal, replacement, retired_hint, safe_replacement};
+use super::renames::{removal, replacement, retired_hint, safe_replacement, split};
 use super::rules::CONFIG_ONLY_RULES;
 use super::settings::CatalogRule;
 use super::source::SourceText;
@@ -125,6 +125,12 @@ impl SuppressionAudit<'_> {
         if let Some(reason) = removal(name) {
             return format!(
                 "{name} was removed because {reason}; `smelt check --fix` deletes it from the comment."
+            );
+        }
+        if let Some(targets) = split(name) {
+            return format!(
+                "{name} was split. Use the rule for this argument in the comment ({})",
+                targets.join(", ")
             );
         }
         if let Some(target) = safe_replacement(name) {

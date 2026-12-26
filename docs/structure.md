@@ -144,22 +144,27 @@ nested function or class counts once. Move a branch over the limit into a
 function named after its case, or handle the shorter case first with an early
 exit. Branches at module and class level and loop bodies are not counted.
 
-Opt-in [complexity/inline-call-argument](rules/complexity/inline-call-argument.md) reviews
-four kinds of direct call arguments: awaited results (`await`), list, set and
-dict comprehensions (`comprehension`), builtin `all`, `any`, `max`, `min`,
-`sorted` or `sum` reductions of a generator (`aggregate`) and conditional
-expressions that span more than one line (`conditional`). Enable
-`rules: {complexity/inline-call-argument: on}` to ask for named intermediate
-values before construction or consumption. A package override can disable
-the rule for all four forms together.
+Four independent rules ask for a name before passing a value to a call.
+Smelt Policy enables all four. Set any one to `off` in the project or a
+package override to allow that form. Each finding keeps its JSON `kind`.
 
-Unlike complexity/excess-comprehension-steps, comprehensions include simple mappings: the concern is separating
-calculation from the consuming call. Generator expressions passed directly,
-conditional expressions on one line, starred arguments and conditionally or
-repeatedly evaluated expression contexts are excluded; a reported reduction is named as a whole so its generator stays
-lazy. Each finding carries its `kind` in the machine-readable payload. No
-automatic rewrite is performed; preserve callable lookup and argument evaluation
-order when extracting a variable.
+| Rule | Direct argument | Kind |
+| --- | --- | --- |
+| [complexity/inline-await-argument](rules/complexity/inline-await-argument.md) | `await client.read()` | `await` |
+| [complexity/inline-comprehension-argument](rules/complexity/inline-comprehension-argument.md) | A list, set or dict comprehension, including a simple mapping | `comprehension` |
+| [complexity/inline-aggregate-argument](rules/complexity/inline-aggregate-argument.md) | A generator consumed by builtin `all`, `any`, `max`, `min`, `sorted` or `sum` | `aggregate` |
+| [complexity/inline-conditional-argument](rules/complexity/inline-conditional-argument.md) | A conditional expression that spans more than one line | `conditional` |
+
+Name the whole reduction so the generator stays lazy.
+
+```python
+total = sum(item.price for item in items)
+return Summary(total=total)
+```
+
+Passing a generator directly is fine. None of these rules rewrites code.
+Preserve callable lookup, argument evaluation order and guards when
+extracting a variable.
 
 Opt-in [complexity/inline-constructor-receiver](rules/complexity/inline-constructor-receiver.md) reviews
 direct calls such as `PointerTools().tool(...)`. To require a named instance

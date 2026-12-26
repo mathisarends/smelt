@@ -20,7 +20,8 @@ class CompositionRootLeak(Rule):
             "A root package can re-export names from its own composition root in a "
             "literal __all__ without using them itself. A named import or a "
             "qualified read through a stable package binding is checked at the "
-            "consumer, even with transitive checks off. "
+            "consumer, even with transitive checks off. Callers of other exports do "
+            "not inherit what the composition root imports. "
             "With architecture.import_graph.transitive, paths through arbitrary project "
             "modules are checked and reported with a shortest import chain."
         ),
