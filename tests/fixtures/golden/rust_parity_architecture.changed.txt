@@ -22,6 +22,11 @@ architecture/cross-feature-import shop/features/billing/providers_copy.py:1:49 f
 architecture/cross-feature-import shop/features/orders/__init___copy.py:1:24 feature orders must not import feature billing ((feature root) -> (feature root))
 architecture/cross-feature-import shop/features/orders/__init___copy.py:1:24 feature orders must not import feature billing ((feature root) -> application)
 architecture/cross-feature-import shop/features/orders/__init___copy.py:1:24 feature orders must not import feature billing ((feature root) -> infra)
+architecture/forbidden-local-import shop/tools/enums/kinds_copy.py:62:5 value is imported outside module scope
+architecture/forbidden-local-import shop/tools/style/sibling_copy.py:40:5 shop.tools.style.other.local is imported outside module scope
+architecture/forbidden-local-import shop/tools/style/sibling_copy.py:41:5 shop.tools.fan.local_parent is imported outside module scope
+architecture/forbidden-local-import shop/tools/style/sibling_copy.py:42:5 shop.tools.style.nested is imported outside module scope
+architecture/forbidden-local-import shop/tools/style/sibling_copy.py:46:5 shop.tools.style.other.in_class is imported outside module scope
 architecture/shared-imports-feature shop/shared/wired.py:2:44 shared module shop.shared.wired must not import feature orders
 architecture/unclassified-module shop/__main___copy.py:None:None shop.__main___copy is not part of a feature, layer, shared or composition root
 architecture/unclassified-module shop/main_copy.py:None:None shop.main_copy is not part of a feature, layer, shared or composition root

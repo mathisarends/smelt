@@ -1004,13 +1004,12 @@ fn check_files(
                     index,
                 ));
                 if configuration_findings {
-                    let active = |code: &str| import_rules.iter().any(|rule| rule.code == code);
                     diagnostics.extend(dependencies::unmatched(
                         request,
                         &files,
                         index,
-                        active("architecture/forbidden-importer"),
-                        active("architecture/eager-optional-import"),
+                        &test_sources,
+                        |code| import_rules.iter().any(|rule| rule.code == code),
                     ));
                 }
             }
@@ -1037,6 +1036,7 @@ fn check_files(
                         contracts: &contracts,
                         sources: &source_pairs,
                         tests: &all_test_pairs,
+                        test_sources: &test_sources,
                         test_roots: &request.project.test_roots,
                         test_policy: &request.tests,
                         root_packages: &request.project.root_packages,

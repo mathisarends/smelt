@@ -32,7 +32,7 @@ _CAPTURED: ContextVar[_CapturedIndex | None] = ContextVar(
 
 class GitService:
     def __init__(self, executable: str) -> None:
-        from concurrent.futures import (  # noqa: PLC0415 -- Every command enters check_scope; few start the Git service.
+        from concurrent.futures import (  # smelt: ignore[architecture/forbidden-local-import] -- Every command enters check_scope; few start the Git service.
             ThreadPoolExecutor,
         )
 

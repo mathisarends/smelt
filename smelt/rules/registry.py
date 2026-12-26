@@ -50,6 +50,7 @@ _IMPLEMENTATIONS = (
     "smelt.rules.dependencies.permissions:ForbiddenImporter",
     "smelt.rules.dependencies.permissions:ForbiddenSymbolImport",
     "smelt.rules.dependencies.optional:EagerOptionalImport",
+    "smelt.rules.dependencies.local:ForbiddenLocalImport",
     "smelt.rules.dependencies.layers:ForbiddenLayerDependency",
     "smelt.rules.dependencies.features:CrossFeatureImport",
     "smelt.rules.dependencies.cycles:ImportCycle",

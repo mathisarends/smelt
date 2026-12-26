@@ -126,6 +126,12 @@ architecture/forbidden-layer-dependency shop/platform/auth/guard.py:3:47 platfor
 architecture/forbidden-layer-dependency shop/platform/auth/guard.py:3:47 platform must not import boto3 (platform allows no third-party packages) (indirectly)
 architecture/forbidden-layer-dependency shop/platform/auth/guard.py:3:47 platform must not import pydantic (platform allows no third-party packages) (indirectly)
 architecture/forbidden-layer-dependency shop/platform/auth/guard.py:3:47 platform must not import requests (platform allows no third-party packages) (indirectly)
+architecture/forbidden-local-import shop/tools/enums/kinds.py:62:5 value is imported outside module scope
+architecture/forbidden-local-import shop/tools/style/sibling.py:40:5 shop.tools.style.other.local is imported outside module scope
+architecture/forbidden-local-import shop/tools/style/sibling.py:41:5 shop.tools.fan.local_parent is imported outside module scope
+architecture/forbidden-local-import shop/tools/style/sibling.py:42:5 shop.tools.style.nested is imported outside module scope
+architecture/forbidden-local-import shop/tools/style/sibling.py:46:5 shop.tools.style.other.in_class is imported outside module scope
+architecture/forbidden-local-import shop/tools/typed_left.py:5:5 shop.tools.typed_third is imported outside module scope
 architecture/import-cycle shop/features/billing/application/charges.py:2:54 import cycle between features: billing -> orders -> billing
 architecture/import-cycle shop/features/catalog/alpha/first.py:1:54 import cycle between concrete modules: shop.features.catalog.alpha.first -> shop.features.catalog.nested.beta.second -> shop.features.catalog.nested.beta.third -> shop.features.catalog.alpha.first (type checking only)
 architecture/import-cycle shop/features/catalog/alpha/first.py:1:54 import cycle between layers: catalog.alpha -> catalog.beta -> catalog.alpha (type checking only)

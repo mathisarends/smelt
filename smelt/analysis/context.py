@@ -65,7 +65,7 @@ class AnalysisContext:
 
     @cached_property
     def files(self) -> FileIndex:
-        from .files import (  # noqa: PLC0415 -- Load indexes only for checks that use them.
+        from .files import (  # smelt: ignore[architecture/forbidden-local-import] -- Load indexes only for checks that use them.
             FileIndex,
         )
 
@@ -73,7 +73,7 @@ class AnalysisContext:
 
     @cached_property
     def architecture_scopes(self) -> tuple[ArchitectureScope, ...]:
-        from smelt.config.workspace import (  # noqa: PLC0415 -- Defer workspace resolution to the architecture view.
+        from smelt.config.workspace import (  # smelt: ignore[architecture/forbidden-local-import] -- Defer workspace resolution to the architecture view.
             architecture_scopes,
         )
 
@@ -81,7 +81,7 @@ class AnalysisContext:
 
     @cached_property
     def model(self) -> ArchitectureModel:
-        from smelt.model import (  # noqa: PLC0415 -- Keep model imports off the discovery path.
+        from smelt.model import (  # smelt: ignore[architecture/forbidden-local-import] -- Keep model imports off the discovery path.
             ArchitectureModel,
         )
 
@@ -104,7 +104,7 @@ class AnalysisContext:
 
     @cached_property
     def coverage(self) -> CoverageIndex:
-        from .errors import (  # noqa: PLC0415 -- Only a missing coverage index needs this error.
+        from .errors import (  # smelt: ignore[architecture/forbidden-local-import] -- Only a missing coverage index needs this error.
             AnalysisError,
         )
 
@@ -117,7 +117,7 @@ class AnalysisContext:
 
     @cached_property
     def workspace(self) -> WorkspaceIndex:
-        from .workspace_policy import (  # noqa: PLC0415 -- Defer workspace analysis until the first lookup.
+        from .workspace_policy import (  # smelt: ignore[architecture/forbidden-local-import] -- Defer workspace analysis until the first lookup.
             WorkspaceIndex,
         )
 
@@ -125,7 +125,7 @@ class AnalysisContext:
 
     @cached_property
     def contracts(self) -> ContractIndex:
-        from .contracts import (  # noqa: PLC0415 -- Defer contract imports until the first lookup.
+        from .contracts import (  # smelt: ignore[architecture/forbidden-local-import] -- Defer contract imports until the first lookup.
             ContractIndex,
         )
 
@@ -133,7 +133,7 @@ class AnalysisContext:
 
     @cached_property
     def resolve_python_target(self) -> PythonTargetResolver:
-        from .python_version import (  # noqa: PLC0415 -- Only version checks need the packaging parser.
+        from .python_version import (  # smelt: ignore[architecture/forbidden-local-import] -- Only version checks need the packaging parser.
             PythonTargetResolver,
         )
 

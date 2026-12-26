@@ -681,7 +681,7 @@ class RuleSettings:
         root = RuleSettings(self.rules, self._base_loaded, validate=False)
         root_ctx = None
         if ctx is not None:
-            from smelt.analysis.context import (  # noqa: PLC0415 -- Only scoped comparisons need another analysis context.
+            from smelt.analysis.context import (  # smelt: ignore[architecture/forbidden-local-import] -- Only scoped comparisons need another analysis context.
                 AnalysisContext,
             )
 

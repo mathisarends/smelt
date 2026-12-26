@@ -19,6 +19,8 @@ api/prefer-facade-import app/client_copy.py:9:1 fix import these names from the 
 api/prefer-facade-import app/nested/deep/mod_copy.py:1:1 fix import these names from the existing app.sub package API
 api/prefer-facade-import tests/Upper/test_case_copy.py:1:1 fix import these names from the existing app.sub package API
 api/prefer-facade-import tests/helpers_copy.py:1:1 fix import these names from the existing app.sub package API
+architecture/forbidden-local-import app/client_copy.py:48:5 app.sub.Wide is imported outside module scope
+architecture/forbidden-local-import app/client_copy.py:49:5 app.sub.impl.Second is imported outside module scope
 complexity/duplicate-function app/client.py:47:1 Function function repeats function in app/client_copy.py
 complexity/duplicate-function app/client_copy.py:47:1 Function function repeats function in app/client.py
 complexity/unused-definition app/dynamic/inner_copy.py:1:1 class Hidden has no observed use

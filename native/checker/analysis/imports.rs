@@ -1,5 +1,6 @@
 //! The project's import graph, with the module resolution the Python engine uses.
 mod dynamic;
+mod lazy;
 
 use super::edits::python_lines;
 use super::namespace::resolve_relative;
@@ -50,6 +51,8 @@ impl ImportDetail {
 #[derive(Default)]
 struct ModuleImports {
     details: Vec<ImportDetail>,
+    /// An exact, named import can execute a branch of a module's __getattr__.
+    lazy: HashMap<String, usize>,
     /// Positions in `details` by target and place, the order every chain search follows.
     search_order: Vec<usize>,
     unresolved: Vec<serde_json::Value>,
@@ -160,6 +163,20 @@ impl ImportIndex {
             .map_or(&[], |edges| &edges.details)
     }
 
+    pub fn lazy_target(&self, module: &str, name: &str) -> Option<&ImportDetail> {
+        let imports = self.outgoing.get(module)?;
+        imports.lazy.get(name).map(|&index| &imports.details[index])
+    }
+
+    pub fn activated_by<'a>(
+        &'a self,
+        edge: &'a ImportDetail,
+    ) -> impl Iterator<Item = &'a ImportDetail> {
+        edge.names
+            .iter()
+            .filter_map(|name| self.lazy_target(edge.from_module.as_deref()?, name))
+    }
+
     fn search_order(&self, module: &str) -> impl Iterator<Item = &ImportDetail> {
         self.outgoing.get(module).into_iter().flat_map(|edges| {
             edges
@@ -197,7 +214,7 @@ impl ImportIndex {
         include_type_checking: bool,
         first_party_roots: Option<&[String]>,
     ) -> Vec<Vec<&ImportDetail>> {
-        self.chains(module, first_party_roots, |detail| {
+        self.chains(module, first_party_roots, false, |detail| {
             include_type_checking || !detail.type_checking
         })
     }
@@ -248,44 +265,51 @@ impl ImportIndex {
     }
 
     pub fn eager_chains_from(&self, module: &str) -> Vec<Vec<&ImportDetail>> {
-        self.chains(module, None, |detail| detail.eager && !detail.type_checking)
+        self.chains(module, None, true, |detail| {
+            detail.eager && !detail.type_checking
+        })
     }
 
     fn chains(
         &self,
         module: &str,
         first_party_roots: Option<&[String]>,
+        follow_lazy: bool,
         include: impl Fn(&ImportDetail) -> bool,
     ) -> Vec<Vec<&ImportDetail>> {
-        let mut chains = Vec::new();
-        let mut previous: HashMap<&str, &ImportDetail> = HashMap::new();
+        let mut chains: Vec<Vec<&ImportDetail>> = Vec::new();
         let mut visited: HashSet<&str> = HashSet::from([module]);
-        let mut queue: VecDeque<&str> = VecDeque::from([module]);
-        while let Some(current) = queue.pop_front() {
+        let mut queue: VecDeque<(&str, Option<usize>)> = VecDeque::from([(module, None)]);
+        while let Some((current, previous)) = queue.pop_front() {
             for detail in self.search_order(current) {
                 if !include(detail) {
                     continue;
                 }
-                if !detail.external {
-                    if first_party_roots
-                        .is_some_and(|roots| !roots.iter().any(|r| r == detail.top_level()))
-                    {
-                        continue;
+                // Importing another name from an already visited package may
+                // load a different adapter. Keep the triggering import in its path.
+                let forwarded = follow_lazy
+                    .then(|| self.activated_by(detail))
+                    .into_iter()
+                    .flatten();
+                for target in std::iter::once(detail).chain(forwarded) {
+                    if !target.external {
+                        if first_party_roots
+                            .is_some_and(|roots| !roots.iter().any(|r| r == target.top_level()))
+                            || !visited.insert(target.imported.as_str())
+                        {
+                            continue;
+                        }
+                        queue.push_back((target.imported.as_str(), Some(chains.len())));
                     }
-                    if !visited.insert(detail.imported.as_str()) {
-                        continue;
+                    let mut path = previous
+                        .map(|index| chains[index].clone())
+                        .unwrap_or_default();
+                    path.push(detail);
+                    if !std::ptr::eq(target, detail) {
+                        path.push(target);
                     }
-                    previous.insert(detail.imported.as_str(), detail);
-                    queue.push_back(detail.imported.as_str());
+                    chains.push(path);
                 }
-                let mut path = vec![detail];
-                while let Some(last) = path.last()
-                    && last.importer != module
-                {
-                    path.push(previous[last.importer.as_str()]);
-                }
-                path.reverse();
-                chains.push(path);
             }
         }
         chains
@@ -466,6 +490,7 @@ impl<'a> Resolver<'a> {
             (&detail.imported, detail.line, detail.column)
         });
         ModuleImports {
+            lazy: lazy::exports(source, parsed, &details),
             details,
             search_order,
             unresolved,
@@ -672,6 +697,14 @@ fn eager_sites(body: &[Stmt], sites: &mut HashSet<TextSize>) {
             sites.insert(call.start());
         }
     }
+}
+
+/// Import names as written, including external dependencies left out of the
+/// project graph for tests. A relative name keeps its leading dots.
+pub fn explicit_import_names(parsed: &ParsedSource) -> impl Iterator<Item = String> + '_ {
+    import_statements(parsed)
+        .into_iter()
+        .flat_map(ImportStatement::imported_objects)
 }
 
 fn import_statements(parsed: &ParsedSource) -> Vec<ImportStatement<'_>> {

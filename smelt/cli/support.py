@@ -59,7 +59,7 @@ def use_color(stream: TextIO, *, disabled: bool) -> bool:
 
 
 def load_project_config(config_path: str | None, cwd: Path) -> LoadedConfig:
-    from smelt.config import (  # noqa: PLC0415 - keep schemas out of CLI startup
+    from smelt.config import (  # smelt: ignore[architecture/forbidden-local-import] -- keep schemas out of CLI startup
         discover_config,
     )
 
@@ -78,7 +78,7 @@ def load_project_config(config_path: str | None, cwd: Path) -> LoadedConfig:
         raise CliError(msg, kind="config")
     loaded = _load_reporting_selectors(found)
     if loaded.config.project.workspace == "uv":
-        from smelt.config.workspace import (  # noqa: PLC0415 -- Only uv workspaces need member discovery.
+        from smelt.config.workspace import (  # smelt: ignore[architecture/forbidden-local-import] -- Only uv workspaces need member discovery.
             member_directories,
         )
 
@@ -102,10 +102,10 @@ def configure_streams() -> None:
 
 
 def _load_reporting_selectors(path: Path) -> LoadedConfig:
-    from smelt.config.loader import (  # noqa: PLC0415 -- Keep schemas out of CLI startup.
+    from smelt.config.loader import (  # smelt: ignore[architecture/forbidden-local-import] -- Keep schemas out of CLI startup.
         load_config,
     )
-    from smelt.config.locations import (  # noqa: PLC0415 -- Keep schemas out of CLI startup.
+    from smelt.config.locations import (  # smelt: ignore[architecture/forbidden-local-import] -- Keep schemas out of CLI startup.
         raw_config,
     )
 
@@ -119,10 +119,10 @@ def _load_reporting_selectors(path: Path) -> LoadedConfig:
             or any(issue.path == "extends" for issue in exc.issues)
         ):
             raise
-        from smelt.engine.rules.settings import (  # noqa: PLC0415 -- Only invalid policies need selector diagnostics.
+        from smelt.engine.rules.settings import (  # smelt: ignore[architecture/forbidden-local-import] -- Only invalid policies need selector diagnostics.
             unknown_selectors,
         )
-        from smelt.rules.registry import (  # noqa: PLC0415 -- Load the rule catalog only for selector errors.
+        from smelt.rules.registry import (  # smelt: ignore[architecture/forbidden-local-import] -- Load the rule catalog only for selector errors.
             build_rule_set,
         )
 

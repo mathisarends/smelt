@@ -36,7 +36,7 @@ def debt_targets(
                 DebtScope(posixpath.join(loaded.member, _DEFAULT_DEBT), loaded.member),
             )
         return configured
-    from smelt.analysis.workspace import (  # noqa: PLC0415 -- Only member debt needs the workspace inventory.
+    from smelt.analysis.workspace import (  # smelt: ignore[architecture/forbidden-local-import] -- Only member debt needs the workspace inventory.
         workspace_members,
     )
 

@@ -97,6 +97,17 @@ def _sync(config: Path, console: Console, copy: PolicyCopy, *, force: bool) -> N
     else:
         copy.write()
         console.print(f"  Wrote {copy.name}")
+        if (
+            copy.version
+            and copy.installed
+            and "architecture/forbidden-local-import:" not in copy.installed
+        ):
+            console.print(
+                "Smelt Policy now checks local imports. If you use Ruff PLC0415, "
+                "review overlapping files and move reasons for necessary delays "
+                "to Smelt before removing unused noqa comments. "
+                "Run `smelt check --select architecture/forbidden-local-import`."
+            )
     for schema in outdated_schemas(config):
         schema.write()
         console.print(f"  Updated the schema line in {schema.name}")

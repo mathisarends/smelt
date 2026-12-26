@@ -21,7 +21,7 @@ and `*_test.py` under `tests/`.
 | `class Box(Generic[T])` | `UP046` reports the explicit base | [Inline type parameters](rules/typing/prefer-inline-type-parameters.md) can report the same class | Review one migration and check both tools again. |
 | Methods returning their receiver | `PYI034` covers methods such as `__enter__` | [Self returns](rules/typing/prefer-self-return.md) skips those methods and covers ordinary methods such as `reset` | Check the actual return paths and subclass overrides. |
 | Polling inside a timeout | `ASYNC110` can still report the loop | [Unbounded waits](rules/tests/unbounded-wait.md) accepts a recognized deadline | Prefer a completion signal with a timeout when one exists. |
-| An SDK used only by an optional operation | `PLC0415` reports a local import | [Eager optional imports](rules/architecture/eager-optional-import.md) protects configured entry points | Check which module actually needs the dependency. |
+| An SDK used only by an optional operation | `PLC0415` reports a local import | [Local imports](rules/architecture/forbidden-local-import.md) recognizes the declared extra and its eager adapters | Let one checker own local imports on each file. |
 
 ## Keep evaluation order
 
@@ -119,19 +119,84 @@ and deadlines. Other async libraries can need their own checks.
 
 ## Keep optional imports lazy
 
-For an optional SDK, first check whether an eager re-export brings it into
-a protected entry point. If the SDK must always load lazily, Ruff can
-enforce that decision too. Merge these keys into your existing tables.
+Smelt Policy checks both sides of an optional import. Declare the extra once.
+Here, CLI startup must work without Matplotlib.
+
+```yaml
+architecture:
+  optional_imports:
+    default_entries: [app.cli]
+    extras:
+      plot: {imports: [matplotlib]}
+```
+
+```python
+# app/chart.py
+from matplotlib import pyplot
+
+
+def draw():
+    pyplot.show()
+
+
+# app/cli.py
+def chart():
+    from .chart import draw
+
+    draw()
+```
+
+[Eager optional imports](rules/architecture/eager-optional-import.md)
+reports moving `from .chart import draw` to module scope. The local import
+rule allows the function to load that adapter and still reports an ordinary
+local `import os`. A module-level class body runs at import time. Test startup
+without the extra installed.
+
+### Moving an existing project
+
+1. Run `smelt check --select architecture/forbidden-local-import`. Check
+   the source roots, test helpers and exclusions. Compare them with
+   `ruff check --no-fix --no-fix-only --ignore-noqa --select PLC0415`. Ruff's file exceptions
+   and `TID253` settings do not automatically carry over to Smelt.
+2. Keep Ruff's check on files only Ruff analyzes. For files both tools
+   cover, remove `PLC0415` from explicit Ruff selections. If you select
+   `PL`, add `PLC0415` to the corresponding `ignore` or per-file list.
+   Retire a duplicate `TID253` list only if it served solely to allow the
+   local imports. Keep independent bans on module-level imports.
+3. Move ordinary imports to module scope when initialization order permits.
+   Delete `# noqa: PLC0415` for explained extras. For another necessary
+   delay, move its reason to Smelt before letting Ruff clean up. One example
+   is an expensive import that would slow down CLI help.
+
+   ```python
+   def render():
+       # smelt: ignore-next[architecture/forbidden-local-import] -- keep CLI help fast
+       from .renderer import render_page
+
+       return render_page()
+   ```
+
+4. With `RUF100` enabled, preview `ruff check --fixable RUF100 --diff`.
+   Keep the reason for any codes left on a line. Check formatting after
+   moving comments, then run both tools again.
+
+## Use one function complexity limit
+
+This repository keeps Ruff `C901` at 10 and leaves out `PLR0911`, `PLR0912`
+and `PLR0915`. They count returns, branches and statements respectively.
+They often describe the same function, but a long straight-line function
+or a set of early returns can exceed only one of those limits. Inspect
+those cases before choosing the same trade-off for your project.
+
+For a project covering the same files with both tools and selecting all
+of `PL`, merge the following into the existing Ruff settings. Keep all
+unrelated selections and ignores. Smelt never writes these settings.
 
 ```toml
 [tool.ruff.lint]
-extend-select = ["TID253"]
+extend-select = ["C901"]
+ignore = ["PLC0415", "PLR0911", "PLR0912", "PLR0915"]
 
-[tool.ruff.lint.flake8-tidy-imports]
-banned-module-level-imports = ["sounddevice"]
+[tool.ruff.lint.mccabe]
+max-complexity = 10
 ```
-
-With `TID253` active for that module, `PLC0415` accepts its local import.
-A project-wide ban is too broad if an adapter can import the SDK at module
-level and only the optional operation imports the adapter. Test startup
-without the extra installed.

@@ -40,6 +40,7 @@ rules:
   api/missing-facade-export: on
   api/prefer-facade-import: on
   api/reexport-only-module: on
+  architecture/forbidden-local-import: on
   architecture/import-cycle: on
   architecture/unclassified-module: on
   architecture/uncovered-source: on

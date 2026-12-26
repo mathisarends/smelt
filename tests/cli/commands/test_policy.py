@@ -62,6 +62,41 @@ def test_sync_and_check_only_manage_the_smelt_base(
     assert b"\r\n" in smelt.read_bytes()
 
 
+def test_sync_explains_the_new_import_rule_once_without_touching_ruff(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code, out, _ = run_cli(capsys, "policy", "sync")
+    assert code == 0
+    assert "PLC0415" not in out
+    base = project / ".smelt/base.yml"
+    original = base.read_text(encoding="utf-8")
+    base.write_text(
+        "".join(
+            line
+            for line in original.splitlines(keepends=True)
+            if "architecture/forbidden-local-import:" not in line
+        ),
+        encoding="utf-8",
+    )
+    ruff = project / ".smelt/ruff.toml"
+    settings = b'[lint]\nselect = ["PLC0415", "RUF"]\n'
+    ruff.write_bytes(settings)
+    source = project / "app/__init__.py"
+    content = "def run():\n    import os  # noqa: PLC0415 -- Keep CLI help fast.\n"
+    source.write_text(content, encoding="utf-8")
+
+    code, out, _ = run_cli(capsys, "policy", "sync")
+
+    assert code == 0
+    assert "smelt check --select architecture/forbidden-local-import" in out
+    assert "Ruff PLC0415" in out
+    assert ruff.read_bytes() == settings
+    assert source.read_text(encoding="utf-8") == content
+    code, out, _ = run_cli(capsys, "policy", "sync")
+    assert code == 0
+    assert "PLC0415" not in out
+
+
 def test_managed_skill_version_must_match(
     project: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

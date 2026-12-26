@@ -225,11 +225,21 @@ architecture:
 An extra needs at least one effective entry. Here `models` checks four,
 `mcp` checks three and `tests` checks only `app.testing`.
 
-Direct literal loader calls in expressions and assignments count. Conditions,
+Direct literal loader calls in expressions and assignments count. A named
+import can activate a module's `__getattr__` when a literal `if name == "draw"`
+or `case "draw"` branch imports and returns that export from `__all__`.
+Importing the module alone does not activate the branch. Other conditions,
 fallbacks, deferred bodies and unresolved loaders are outside this analysis.
 Smelt does not simulate calls, implicit parent initialization or import order.
 Keep smoke tests for package imports and CLI help in an installation without
 the extra. Check the protected entries with `smelt context TARGET --verbose`.
+
+[architecture/forbidden-local-import](rules/architecture/forbidden-local-import.md)
+uses the same declarations in reverse. A function may defer a declared import
+or an adapter that loads it through unconditional imports. An adapter that
+only imports the SDK inside another function does not need to be deferred.
+The rule is on in Smelt Policy. See [local imports with Ruff](ruff.md#keep-optional-imports-lazy)
+if Ruff checks the same files.
 
 ### Restrict names on a public entry point
 
