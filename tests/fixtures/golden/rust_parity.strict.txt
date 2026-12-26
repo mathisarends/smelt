@@ -2073,8 +2073,6 @@ modeling/str-enum-value-convention parity/enum_styles/own_line.py:5:1 fix StrEnu
 modeling/str-enum-value-convention parity/enum_styles/relative.py:4:1 fix StrEnum Relative derives values with auto()
 modeling/str-enum-value-convention parity/enum_styles/renamed_use.py:4:1 fix StrEnum Only derives values with auto()
 modeling/str-enum-value-convention parity/enum_styles/still_used.py:4:1 fix StrEnum Only derives values with auto()
-pydantic/forbidden-settings-default parity/frameworks.py:17:5 settings field Settings.database_password declares a default
-pydantic/forbidden-settings-default parity/frameworks.py:19:5 settings field Settings.private_key declares a default
 pydantic/prefer-secret-type parity/frameworks.py:16:5 review secret settings field Settings.api_key; use a masked secret type
 pydantic/prefer-secret-type parity/frameworks.py:17:5 review secret settings field Settings.database_password; use a masked secret type
 pydantic/prefer-secret-type parity/frameworks.py:18:5 review secret settings field Settings.refresh_token; use a masked secret type

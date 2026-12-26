@@ -283,7 +283,7 @@ library it reviews.
 | Previous code | Previous name | Agreed name |
 | --- | --- | --- |
 | [FWK001](../rules/pydantic/prefer-secret-type.md) | `frameworks/prefer-secret-type` | `pydantic/prefer-secret-type` |
-| [FWK005](../rules/pydantic/forbidden-settings-default.md) | `frameworks/forbidden-settings-default` | `pydantic/forbidden-settings-default` |
+| [FWK005](https://github.com/mathisarends/smelt/blob/v0.37.0/docs/rules/pydantic/forbidden-settings-default.md) | `frameworks/forbidden-settings-default` | `pydantic/forbidden-settings-default` |
 | [FWK006](../rules/pydantic/prefer-model.md) | `frameworks/prefer-pydantic-model` | `pydantic/prefer-model` |
 | [FWK002](../rules/dishka/redundant-provider.md) | `frameworks/redundant-dishka-provider` | `dishka/redundant-provider` |
 | [FWK003](../rules/fastapi-canon/contract-in-router.md) | `frameworks/fastapi-canon-wire-model-in-router` | `fastapi-canon/contract-in-router` |

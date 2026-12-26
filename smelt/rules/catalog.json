@@ -2545,32 +2545,6 @@
     }
   },
   {
-    "target": "smelt.rules.integrations.pydantic.settings_defaults:SettingsFieldDefault",
-    "code": "pydantic/forbidden-settings-default",
-    "name": "pydantic/forbidden-settings-default",
-    "category": "pydantic",
-    "requires": [
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "An environment-backed settings field declares a fallback value.",
-    "config": [
-      "rules",
-      "overrides"
-    ],
-    "before_edit": false,
-    "instruction": "Declare settings fields without defaults",
-    "activation": null,
-    "integration": "pydantic",
-    "import_roots": [
-      "pydantic",
-      "pydantic_settings"
-    ]
-  },
-  {
     "target": "smelt.rules.integrations.pydantic.frozen:MutableFieldInFrozenModel",
     "code": "pydantic/mutable-field-in-frozen-model",
     "name": "pydantic/mutable-field-in-frozen-model",

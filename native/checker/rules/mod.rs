@@ -71,7 +71,7 @@ use integrations::{
 use ruff_text_size::TextSize;
 use serde_json::Value;
 
-pub const PORTED: [&str; 161] = [
+pub const PORTED: [&str; 160] = [
     "docs/excess-document-words",
     "docs/excess-instruction-words",
     "docs/excess-paragraph-words",
@@ -114,7 +114,6 @@ pub const PORTED: [&str; 161] = [
     "fastapi-canon/prefer-empty-response",
     "fastapi/missing-route-contract",
     "fastapi/redundant-router-name",
-    "pydantic/forbidden-settings-default",
     "pydantic/prefer-model",
     "pydantic/prefer-settings",
     "pydantic/mutable-field-in-frozen-model",

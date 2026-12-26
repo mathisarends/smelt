@@ -219,7 +219,6 @@ V2_NAMES = {
 
 RENAMED_RULES: dict[str, str] = {
     "frameworks/fastapi-canon-contract-in-router": "fastapi-canon/contract-in-router",
-    "frameworks/forbidden-settings-default": "pydantic/forbidden-settings-default",
     "frameworks/prefer-pydantic-model": "pydantic/prefer-model",
     "frameworks/prefer-secret-type": "pydantic/prefer-secret-type",
     "frameworks/redundant-dishka-provider": "dishka/redundant-provider",

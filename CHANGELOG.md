@@ -14,6 +14,14 @@ current configuration and complete rule contracts, see the [README](README.md),
   `smelt config migrate --write`, and delete the exceptions you kept for this rule.
   [Upgrade notes](docs/upgrading.md#remove-idiomsprefer-callable-instance).
 - The error for a removed rule names the commands that delete the selector.
+- **Breaking:** `pydantic/forbidden-settings-default` (formerly FWK005) was removed,
+  also from Smelt Policy. Defaults in settings classes are fine. A configuration
+  that names the rule is rejected, even with `off`. Run `smelt policy sync` if you
+  use Smelt Policy, then `smelt config migrate --write`, and delete the exceptions
+  you kept for this rule.
+  [Upgrade notes](docs/upgrading.md#remove-pydanticforbidden-settings-default).
+- `smelt config migrate` no longer fails when an override only set a removed rule,
+  or when a comment stands above the only entry it deletes from a section.
 
 ## [0.37.0] - 2026-12-26
 
@@ -1679,7 +1687,7 @@ how to opt into the new rules.
   manager.
 - Enable [TYP010](docs/rules/typing/literal-duplicates-enum.md) to review multi-value `Literal` types
   that repeat the member values of a `StrEnum` in the same root package.
-- Enable [FWK005](docs/rules/pydantic/forbidden-settings-default.md) to flag default values on fields of
+- Enable [FWK005](https://github.com/mathisarends/smelt/blob/v0.37.0/docs/rules/pydantic/forbidden-settings-default.md) to flag default values on fields of
   Pydantic `BaseSettings` classes, including subclasses of a project base class.
 
 ## [0.21.0] - 2026-11-28

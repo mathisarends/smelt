@@ -18,6 +18,7 @@ REMOVED_DOCSTRING_RULE = "a required docstring often only repeats the signature"
 REMOVED_CALLABLE_RULE = (
     "a single public method does not show that a class should be callable"
 )
+REMOVED_SETTINGS_RULE = "defaults in settings classes are fine"
 CODES = {
     "modeling/forbidden-class-affix": "modeling/forbidden-class-affix",
 }
@@ -92,6 +93,9 @@ def test_retired_hint_points_to_the_replacement(key: str, hint: str) -> None:
         ("prefer-callable-instance", REMOVED_CALLABLE_RULE),
         ("IDM003", REMOVED_CALLABLE_RULE),
         ("SMT333", REMOVED_CALLABLE_RULE),
+        ("pydantic/forbidden-settings-default", REMOVED_SETTINGS_RULE),
+        ("frameworks/forbidden-settings-default", REMOVED_SETTINGS_RULE),
+        ("FWK005", REMOVED_SETTINGS_RULE),
     ],
 )
 def test_a_removed_rule_has_no_replacement(key: str, reason: str) -> None:
@@ -122,6 +126,10 @@ def test_a_removed_rule_has_no_replacement(key: str, reason: str) -> None:
         (
             "rules: {idioms/prefer-callable-instance: off}",
             f'unknown rule "idioms/prefer-callable-instance"; removed because {REMOVED_CALLABLE_RULE}',
+        ),
+        (
+            "rules: {pydantic/forbidden-settings-default: off}",
+            f'unknown rule "pydantic/forbidden-settings-default"; removed because {REMOVED_SETTINGS_RULE}',
         ),
         (
             "ignore: [{rule: TST012, paths: [app/__init__.py], reason: Legacy.}]",

@@ -149,7 +149,6 @@ rules:
   fastapi-canon/prefer-empty-response: on
   fastapi/missing-route-contract: on
   fastapi/redundant-router-name: on
-  pydantic/forbidden-settings-default: on
   pydantic/mutable-field-in-frozen-model: on
   pydantic/prefer-copy-replace: on
   pydantic/prefer-model: on

@@ -4,7 +4,6 @@ Browse these rules with `smelt explain pydantic`. The imports below control disc
 
 | Rule | Reviewed files | Import (any) |
 | --- | --- | --- |
-| [pydantic/forbidden-settings-default](forbidden-settings-default.md) | source | `pydantic`, `pydantic_settings` |
 | [pydantic/mutable-field-in-frozen-model](mutable-field-in-frozen-model.md) | source | `pydantic`, `pydantic_settings` |
 | [pydantic/prefer-copy-replace](prefer-copy-replace.md) | source | `pydantic` |
 | [pydantic/prefer-model](prefer-model.md) | source | `pydantic` |
@@ -16,7 +15,7 @@ Browse these rules with `smelt explain pydantic`. The imports below control disc
 
 ```yaml
 rules:
-  pydantic/forbidden-settings-default: on
+  pydantic/mutable-field-in-frozen-model: on
 ```
 
 [All integrations](../README.md)

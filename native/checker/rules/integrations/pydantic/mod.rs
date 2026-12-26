@@ -5,4 +5,3 @@ pub(in crate::checker::rules) mod frozen;
 pub(in crate::checker::rules) mod models;
 mod returned_self;
 pub(in crate::checker::rules) mod settings;
-pub(in crate::checker::rules) mod settings_defaults;

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import textwrap
 from typing import TYPE_CHECKING, Any
 
@@ -894,6 +895,83 @@ ignore:
     ]
 
 
+@pytest.mark.parametrize(
+    ("overrides", "kept"),
+    [
+        (
+            [
+                {"match": "app", "rules": {"FWK005": "off"}},
+                {"match": "app.api", "rules": {"TST012": "off", "ALL": "off"}},
+                {
+                    "match": "app.core",
+                    "style": {"reexports": "allow"},
+                    "rules": {"FWK005": "off"},
+                },
+            ],
+            [
+                {"match": "app.api", "rules": {"ALL": "off"}},
+                {"match": "app.core", "style": {"reexports": "allow"}, "rules": {}},
+            ],
+        ),
+        ({"app": {"match": "app", "rules": {"FWK005": "off"}}}, {}),
+    ],
+    ids=["list", "named"],
+)
+def test_migrate_deletes_an_override_that_only_set_a_removed_rule(
+    tmp_path: Path, overrides: object, kept: object
+) -> None:
+    policy = {
+        "version": 5,
+        "project": {"root_packages": ["app"]},
+        "overrides": overrides,
+    }
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": json.dumps(policy),
+            "app/__init__.py": "",
+            "app/api/__init__.py": "",
+            "app/core/__init__.py": "",
+        },
+    )
+    path = tmp_path / "smelt.yml"
+
+    assert main(["--config", str(path), "config", "migrate", "--write"]) == 0
+
+    assert _document(path.read_text(encoding="utf-8"))["overrides"] == kept
+    assert main(["--config", str(path), "check"]) == 0
+
+
+def test_migrate_empties_commented_sections_of_a_removed_rule(tmp_path: Path) -> None:
+    source = """version: 5
+project: {root_packages: [app]}
+rules:
+  # Settings may have defaults.
+  FWK005: off
+overrides:
+  # The port never changes.
+  - match: app
+    rules:
+      # Not here either.
+      FWK005: off
+ignore:
+  # The host never changes.
+  - rule: FWK005
+    paths: [app/__init__.py]
+    reason: Same host everywhere.
+tests: {layout: mirror}
+"""
+    write_project(tmp_path, {"smelt.yml": source, "app/__init__.py": ""})
+    path = tmp_path / "smelt.yml"
+
+    assert main(["--config", str(path), "config", "migrate", "--write"]) == 0
+
+    assert path.read_text(encoding="utf-8") == (
+        "version: 5\nproject: {root_packages: [app]}\n"
+        "rules: {}\noverrides: []\nignore: []\ntests: {layout: mirror}\n"
+    )
+
+
 _RENAMED_POLICY = """# yaml-language-server: $schema={schema}
 version: 5
 project: {{root_packages: [app]}}
@@ -903,7 +981,7 @@ rules:
     "{masked}": on  # every package
 overrides:
     - match: app
-      rules: {{{default}: off}}
+      rules: {{{model}: off}}
 ignore:
 - rule: {masked}
   paths: [app/legacy.py]
@@ -917,7 +995,7 @@ def test_migrate_renames_rules_of_a_current_policy_in_place(
     before = _RENAMED_POLICY.format(
         schema=schema_url("0.26.0"),
         masked="frameworks/prefer-secret-type",
-        default="frameworks/forbidden-settings-default",
+        model="frameworks/prefer-pydantic-model",
     )
     write_project(
         tmp_path, {"smelt.yml": before, "app/__init__.py": "", "app/legacy.py": ""}
@@ -936,7 +1014,7 @@ def test_migrate_renames_rules_of_a_current_policy_in_place(
     assert path.read_text(encoding="utf-8") == _RENAMED_POLICY.format(
         schema=schema_url(__version__),
         masked="pydantic/prefer-secret-type",
-        default="pydantic/forbidden-settings-default",
+        model="pydantic/prefer-model",
     )
     capsys.readouterr()
     assert main(args) == 0
