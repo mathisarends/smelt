@@ -6,6 +6,7 @@ use crate::checker::analysis::bindings::root_name;
 use crate::checker::analysis::definitions::Definition;
 use crate::checker::rules::structure::StructureContext;
 use crate::checker::source::ParsedSource;
+use rayon::prelude::*;
 use ruff_python_ast::visitor::{self, Visitor};
 use ruff_python_ast::{
     CmpOp, Comprehension, Expr, ExprCall, ExprContext, Keyword, Operator, Stmt, StmtClassDef,
@@ -55,23 +56,36 @@ pub(super) fn collect<'a>(
         return Vec::new();
     }
     let records = Records::new(context, candidates);
-    let mut evidence: Vec<_> = (0..candidates.len()).map(|_| Evidence::default()).collect();
-    for (module, (source, parsed)) in context.sources.iter().enumerate() {
-        let mut uses = Uses {
-            records: &records,
-            module,
-            parsed,
-            path: &source.path,
-            candidates,
-            owner: None,
-            in_function: false,
-            enclosing: Scope::new(),
-            names: Scope::new(),
-            evidence: &mut evidence,
-        };
-        uses.visit_body(&parsed.module().body);
+    let modules: Vec<Vec<Evidence<'a>>> = context
+        .sources
+        .par_iter()
+        .enumerate()
+        .map(|(module, (source, parsed))| {
+            let mut uses = Uses {
+                records: &records,
+                module,
+                parsed,
+                path: &source.path,
+                candidates,
+                owner: None,
+                in_function: false,
+                enclosing: Scope::new(),
+                names: Scope::new(),
+                evidence: candidates.iter().map(|_| Evidence::default()).collect(),
+            };
+            uses.visit_body(&parsed.module().body);
+            uses.evidence
+        })
+        .collect();
+    let mut merged: Vec<Evidence<'a>> = candidates.iter().map(|_| Evidence::default()).collect();
+    // The first module in source order names the read.
+    for module in modules {
+        for (item, found) in merged.iter_mut().zip(module) {
+            item.read = item.read.take().or(found.read);
+            item.mapping |= found.mapping;
+        }
     }
-    evidence
+    merged
         .into_iter()
         .map(|item| item.read.filter(|_| !item.mapping))
         .collect()
@@ -110,7 +124,7 @@ struct Uses<'a, 'b> {
     /// The names methods of the current class see. Class attributes are not among them.
     enclosing: Scope<'a>,
     names: Scope<'a>,
-    evidence: &'b mut [Evidence<'a>],
+    evidence: Vec<Evidence<'a>>,
 }
 
 impl<'a> Uses<'a, '_> {
