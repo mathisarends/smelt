@@ -46,7 +46,7 @@ use super::integrations::{
     fastapi_canon::contract_in_router,
     pydantic::{environment_reads, frozen, models},
 };
-use super::self_returns;
+use super::{dataclass_options, self_returns};
 use crate::checker::analysis::architecture::ArchitectureModel;
 use crate::checker::analysis::coverage::Coverage;
 use crate::checker::analysis::definitions::Definitions;
@@ -72,7 +72,7 @@ use rayon::prelude::*;
 use serde_json::Value;
 use std::sync::OnceLock;
 
-pub const STRUCTURE_RULES: [&str; 52] = [
+pub const STRUCTURE_RULES: [&str; 53] = [
     "dishka/redundant-provider",
     "visibility/redundant-private-delegate",
     "docs/excess-document-words",
@@ -85,6 +85,7 @@ pub const STRUCTURE_RULES: [&str; 52] = [
     "api/missing-required-module",
     "complexity/excess-attribute-depth",
     "modeling/duplicate-str-enum",
+    "modeling/missing-dataclass-option",
     "modeling/discriminator-name-convention",
     "modeling/misplaced-discriminator",
     "complexity/duplicate-function",
@@ -144,7 +145,7 @@ pub const TEST_READING_RULES: [&str; 4] = [
 
 /// Structure rules that decide each finding from one file or its name. Other modules
 /// change at most the hint and the fix, so a module the check does not know adds no finding.
-pub const SINGLE_FILE_RULES: [&str; 10] = [
+pub const SINGLE_FILE_RULES: [&str; 11] = [
     "docs/excess-document-words",
     "docs/excess-paragraph-words",
     "docs/missing-document-budget",
@@ -153,6 +154,7 @@ pub const SINGLE_FILE_RULES: [&str; 10] = [
     "layout/module-name-convention",
     "layout/redundant-module-name",
     "modeling/forbidden-class-affix",
+    "modeling/missing-dataclass-option",
     "modeling/prefer-error-name",
     "typing/prefer-self-return",
 ];
@@ -333,6 +335,7 @@ fn rule_findings<'r>(
             "api/missing-required-module" => required_modules::check(context),
             "complexity/excess-attribute-depth" => navigation::check(context),
             "modeling/duplicate-str-enum" => duplicate_enums::check(context),
+            "modeling/missing-dataclass-option" => dataclass_options::check(context),
             "modeling/discriminator-name-convention" => discriminator_names::check(context),
             "modeling/misplaced-discriminator" => discriminator_positions::check(context),
             "complexity/duplicate-function" => duplicate_functions::check(context),

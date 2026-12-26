@@ -31,6 +31,10 @@ current configuration and complete rule contracts, see the [README](README.md),
   [Upgrade notes](docs/upgrading.md#remove-pydanticforbidden-settings-default).
 - `smelt config migrate` no longer fails when an override only set a removed rule,
   or when a comment stands above the only entry it deletes from a section.
+- `modeling/missing-dataclass-option` checks for field assignments across
+  production modules before offering `frozen=True`. A conflicting write is
+  shown with its location. The unsafe fix can still add `slots=True` where
+  compatible, and the check keeps reporting the missing frozen option.
 
 ## [0.37.0] - 2026-12-26
 

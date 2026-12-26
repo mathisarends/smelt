@@ -10,7 +10,7 @@ class MissingDataclassOption(Rule):
     name = "modeling/missing-dataclass-option"
     code = name
     category = Category.MODELING
-    requires = frozenset({Index.SYNTAX})
+    requires = frozenset({Index.FILES, Index.SYNTAX})
     fix_availability = FixAvailability.SOMETIMES
     doc = RuleDoc(
         before_edit=True,
@@ -43,13 +43,16 @@ class MissingDataclassOption(Rule):
             "Add the missing options to the decorator. A dataclass that must "
             "stay mutable or unslotted keeps a reasoned suppression, or lives "
             "in a package whose contract sets its own dataclass_options. "
-            "check --fix --unsafe-fixes sets the missing options to True, unless "
-            "the decorator passes **options or the same module shows a conflict. "
-            "For frozen=True, check writes through self, annotated instances or "
-            "directly constructed instances, and review mutable fields. Replace "
+            "check --fix --unsafe-fixes skips decorators with **options. "
+            "Across analyzed production modules, Smelt looks for writes through "
+            "self, parameters and variables annotated with the class, and names "
+            "assigned a direct constructor call. A visible write blocks frozen=True "
+            "and the finding names its location. The fix can still add slots=True "
+            "for declared fields. The frozen requirement remains in force. Replace "
             "the instance or explain why it must stay mutable. For slots=True, "
             "replace vars(instance) and instance.__dict__ with explicit fields. "
-            "Review other modules and indirect access manually. Enable it with "
+            "Review mutable fields, indirect aliases, dynamic writes such as setattr, "
+            "factory results without annotations and external callers manually. Enable it with "
             "style: {dataclass_options: [frozen, slots]}, or for one package "
             "with the same option in a style override."
         ),

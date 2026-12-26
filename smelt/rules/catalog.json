@@ -2258,6 +2258,7 @@
     "name": "modeling/missing-dataclass-option",
     "category": "modeling",
     "requires": [
+      "files",
       "syntax"
     ],
     "enabled_by_default": false,
