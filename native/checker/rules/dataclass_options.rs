@@ -1,11 +1,14 @@
 //! modeling/missing-dataclass-option: `modeling/missing-dataclass-option`.
+mod members;
 use super::frozen_collections::mutable_collection;
 use super::structure::{StructureContext, StructureFinding};
 use crate::checker::analysis::bindings::{FileBindings, dotted_tail};
 use crate::checker::analysis::definitions::Definitions;
 use crate::checker::analysis::edits::fix;
+use crate::checker::analysis::instances::Value as Bound;
 use crate::checker::analysis::nodes::walk_statements;
 use crate::checker::source::ParsedSource;
+use members::Target;
 use ruff_python_ast::visitor::{self, Visitor};
 use ruff_python_ast::{Expr, ExprContext, ModModule, Stmt, StmtClassDef};
 use ruff_text_size::{Ranged, TextSize};
@@ -232,7 +235,7 @@ pub(super) fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
             let Stmt::ClassDef(owner) = statement else {
                 continue;
             };
-            let missing = missing_options(owner, &required, &external);
+            let mut missing = missing_options(owner, &required, &external);
             if missing.is_empty() {
                 continue;
             }
@@ -244,6 +247,13 @@ pub(super) fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
             } else {
                 None
             };
+            // A write alone might be a bug. An explicit opt-out alone might be stale.
+            if evidence.is_some_and(|uses| uses.write.is_some()) && explicitly_mutable(owner) {
+                missing.retain(|option| *option != "frozen");
+                if missing.is_empty() {
+                    continue;
+                }
+            }
             let (repair, hint) = repair_options(&bindings, owner, &missing, evidence);
             let (line, column) = parsed.text.position(usize::from(parsed.class_start(owner)));
             found.push(StructureFinding {
@@ -285,7 +295,12 @@ fn repair_options(
         if let Some(write) = evidence.and_then(|uses| uses.write.as_ref()) {
             allowed.retain(|option| *option != "frozen");
             reasons.push(format!(
-                "frozen=True would prevent the write to {write}. Replace the instance instead, or keep it mutable with a reasoned suppression."
+                "frozen=True would prevent the write to {write}. Replace the instance or declare intentional mutation with frozen=False instead of a suppression."
+            ));
+        } else if let Some(write) = evidence.and_then(|uses| uses.possible_write.as_ref()) {
+            allowed.retain(|option| *option != "frozen");
+            reasons.push(format!(
+                "A descriptor given this class may expose an instance at {write}. Check the write before freezing."
             ));
         } else {
             let names = bindings.unshadowed(&["dict", "list", "set"]);
@@ -328,10 +343,18 @@ fn repair_options(
 #[derive(Default)]
 struct Conflicts {
     write: Option<String>,
+    possible_write: Option<String>,
     dictionary: Option<String>,
 }
 
 type ClassId = (usize, TextSize);
+type Instance<'a> = Bound<Target<'a>>;
+
+fn explicitly_mutable(owner: &StmtClassDef) -> bool {
+    dataclass_decorator(owner).is_some_and(|decorator| {
+        matches!(decorator_keywords(decorator).get("frozen"), Some(Expr::BooleanLiteral(value)) if !value.value)
+    })
+}
 
 /// Collect the first incompatible uses in source order. The defining module
 /// and class offset distinguish homonyms, including nested classes.
@@ -359,11 +382,61 @@ struct InstanceUses<'a, 'b> {
     bindings: FileBindings<'a>,
     definitions: &'b Definitions<'a>,
     owner: Option<&'a StmtClassDef>,
-    names: HashMap<&'a str, (usize, &'a StmtClassDef)>,
+    names: HashMap<&'a str, Instance<'a>>,
     found: &'b mut HashMap<ClassId, Conflicts>,
 }
 
-impl InstanceUses<'_, '_> {
+impl<'a> InstanceUses<'a, '_> {
+    fn annotation(&self, annotation: &Expr) -> Option<Instance<'a>> {
+        members::annotated(self.definitions, self.module, annotation)
+    }
+
+    fn value(&self, expr: &Expr) -> Option<Instance<'a>> {
+        match expr {
+            Expr::Name(name) => self.names.get(name.id.as_str()).copied(),
+            Expr::Subscript(item) => self.value(&item.value)?.item(&item.slice),
+            Expr::Await(node) => self.value(&node.value),
+            Expr::Call(call)
+                if matches!(call.func.as_ref(), Expr::Name(name) if name.id.as_str() == "super")
+                    && call.arguments.is_empty()
+                    && self.bindings.unshadowed(&["super"]).contains_key("super") =>
+            {
+                let owner = self.names.get("self")?.instance()?;
+                let [base] = owner.class.bases() else {
+                    return None;
+                };
+                let parent = self.definitions.class_definition(owner.module, base)?;
+                Some(Bound::Instance(Target::known(parent)))
+            }
+            Expr::Attribute(attr) => self.value(&attr.value)?.instance()?.member(
+                self.definitions,
+                attr.attr.as_str(),
+                false,
+            ),
+            Expr::Call(call)
+                if let Expr::Attribute(method) = call.func.as_ref()
+                    && let Some(receiver) = self.value(&method.value) =>
+            {
+                if let Some(instance) = receiver.instance() {
+                    instance.member(self.definitions, method.attr.as_str(), true)
+                } else {
+                    receiver.mapping_method(method.attr.as_str())
+                }
+            }
+            _ => members::constructed(self.definitions, self.module, expr),
+        }
+    }
+
+    fn receiver(expr: &Expr) -> String {
+        match expr {
+            Expr::Name(name) => name.id.to_string(),
+            Expr::Attribute(attr) => format!("{}.{}", Self::receiver(&attr.value), attr.attr),
+            Expr::Subscript(item) => format!("{}[...]", Self::receiver(&item.value)),
+            Expr::Call(call) => format!("{}(...)", Self::receiver(&call.func)),
+            _ => "...".to_owned(),
+        }
+    }
+
     fn location(&self, node: &Expr) -> String {
         let (line, _) = self
             .bindings
@@ -398,11 +471,12 @@ impl<'a> Visitor<'a> for InstanceUses<'a, '_> {
                             )
                         })
                     {
-                        self.names
-                            .insert(parameter.name.as_str(), (self.module, class));
+                        self.names.insert(
+                            parameter.name.as_str(),
+                            Bound::Instance(Target::known((self.module, class))),
+                        );
                     } else if let Some(annotation) = parameter.annotation()
-                        && let Some(class) =
-                            self.definitions.class_definition(self.module, annotation)
+                        && let Some(class) = self.annotation(annotation)
                     {
                         self.names.insert(parameter.name.as_str(), class);
                     }
@@ -413,63 +487,83 @@ impl<'a> Visitor<'a> for InstanceUses<'a, '_> {
             }
             Stmt::AnnAssign(binding) if let Expr::Name(name) = binding.target.as_ref() => {
                 visitor::walk_stmt(self, node);
-                if let Some(class) = self
-                    .definitions
-                    .class_definition(self.module, &binding.annotation)
-                {
+                if let Some(class) = self.annotation(&binding.annotation) {
                     self.names.insert(name.id.as_str(), class);
                 }
             }
             Stmt::Assign(binding) => {
+                let value = self.value(&binding.value);
                 visitor::walk_stmt(self, node);
-                if let Expr::Call(call) = binding.value.as_ref()
-                    && let [Expr::Name(name)] = binding.targets.as_slice()
-                    && let Some(class) = self.definitions.class_definition(self.module, &call.func)
-                {
-                    self.names.insert(name.id.as_str(), class);
+                if let Some(value) = value {
+                    for target in &binding.targets {
+                        if let Expr::Name(name) = target {
+                            self.names.insert(name.id.as_str(), value);
+                        }
+                    }
                 }
+            }
+            Stmt::For(loop_) => {
+                self.visit_expr(&loop_.iter);
+                let item = self
+                    .value(&loop_.iter)
+                    .and_then(|v| v.iterated(&loop_.target));
+                self.visit_expr(&loop_.target);
+                if let Some((name, value)) = item {
+                    self.names.insert(name, value);
+                }
+                self.visit_body(&loop_.body);
+                self.visit_body(&loop_.orelse);
             }
             _ => visitor::walk_stmt(self, node),
         }
     }
 
     fn visit_expr(&mut self, node: &'a Expr) {
-        if self.names.is_empty() {
-            return;
-        }
         match node {
             Expr::Name(name) if matches!(name.ctx, ExprContext::Store | ExprContext::Del) => {
                 self.names.remove(name.id.as_str());
             }
             Expr::Attribute(attr)
-                if let Expr::Name(receiver) = attr.value.as_ref()
-                    && let Some(&(module, class)) = self.names.get(receiver.id.as_str()) =>
+                if (matches!(attr.ctx, ExprContext::Store | ExprContext::Del)
+                    || attr.attr.as_str() == "__dict__")
+                    && let Some(Target {
+                        module,
+                        class,
+                        uncertain,
+                    }) = self.value(&attr.value).and_then(Bound::instance) =>
             {
                 let write = matches!(attr.ctx, ExprContext::Store | ExprContext::Del);
-                if !write && attr.attr.as_str() != "__dict__" {
+                let access = format!("{} at {}", Self::receiver(node), self.location(node));
+                let evidence = self.found.entry((module, class.start())).or_default();
+                let declared = class.body.iter().any(|stmt| {
+                    matches!(stmt, Stmt::AnnAssign(field) if matches!(field.target.as_ref(),
+                        Expr::Name(name) if name.id.as_str() == attr.attr.as_str()))
+                });
+                if uncertain {
+                    if write && declared {
+                        evidence.possible_write.get_or_insert(access);
+                    }
                     return;
                 }
-                let access = format!("{}.{} at {}", receiver.id, attr.attr, self.location(node));
-                let evidence = self.found.entry((module, class.start())).or_default();
                 if write {
                     evidence.write.get_or_insert_with(|| access.clone());
                 }
-                if attr.attr.as_str() == "__dict__"
-                    || !class.body.iter().any(|stmt| {
-                        matches!(stmt, Stmt::AnnAssign(field) if matches!(field.target.as_ref(),
-                        Expr::Name(name) if name.id.as_str() == attr.attr.as_str()))
-                    })
-                {
+                if attr.attr.as_str() == "__dict__" || !declared {
                     evidence.dictionary.get_or_insert(access);
                 }
             }
             Expr::Call(call)
                 if matches!(call.func.as_ref(), Expr::Name(name) if name.id.as_str() == "vars")
-                    && let [Expr::Name(receiver)] = call.arguments.args.as_ref()
-                    && let Some(&(module, class)) = self.names.get(receiver.id.as_str())
+                    && let [receiver] = call.arguments.args.as_ref()
+                    && let Some(Target { module, class, .. }) =
+                        self.value(receiver).and_then(Bound::instance)
                     && self.bindings.unshadowed(&["vars"]).contains_key("vars") =>
             {
-                let access = format!("vars({}) at {}", receiver.id, self.location(node));
+                let access = format!(
+                    "vars({}) at {}",
+                    Self::receiver(receiver),
+                    self.location(node)
+                );
                 self.found
                     .entry((module, class.start()))
                     .or_default()

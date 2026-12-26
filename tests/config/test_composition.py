@@ -426,6 +426,9 @@ def test_smelt_policy_distinguishes_optional_fields_from_keyword_contracts(
                 class Options(TypedDict):
                     retries: int
 
+                def retry_count(options: Options) -> int:
+                    return options["retries"]
+
                 def send(**fields):
                     options = {"retries": 3}
                     connect(**options)

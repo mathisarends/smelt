@@ -1,7 +1,153 @@
 from pathlib import Path
 
+import pytest
+
 from smelt.engine.check import CheckOptions
 from tests.helpers import MEMBER_BOUNDARIES, codes_at, violations, write_project
+
+
+def _records(tmp_path: Path, consumer: str) -> Path:
+    return write_project(
+        tmp_path,
+        {
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
+            "app/__init__.py": "import pydantic\nfrom .records import Step\n",
+            "app/records.py": """\
+                from typing import TypedDict, NotRequired as Maybe
+                class Step(TypedDict):
+                    at: str
+                    lamp: int
+                class Patch(TypedDict):
+                    at: str
+                    lamp: "Maybe[int]"
+                class Update(TypedDict, total=False):
+                    at: str
+                class Health(TypedDict):
+                    ok: bool
+                Data = TypedDict("Data", {"at": Maybe[str]})
+                """,
+            "app/consumer.py": consumer,
+        },
+    )
+
+
+def test_only_read_records_with_required_keys_need_a_model(tmp_path: Path) -> None:
+    root = _records(
+        tmp_path,
+        """\
+        from .records import Data, Health, Patch, Step, Update
+        import json
+        def display(step: Step, patch: Patch, update: Update, data: Data):
+            report: Health = {"ok": True}
+            return step["at"], patch["at"], update["at"], data["at"], json.dumps(report)
+        """,
+    )
+
+    [finding] = violations(root, CheckOptions(select=("pydantic/prefer-model",)))
+
+    assert finding.expected == {"name": "Step", "kind": "class"}
+    assert "app/consumer.py:5" in (finding.hint or "")
+    assert "at" in (finding.hint or "")
+
+
+@pytest.mark.parametrize(
+    "expression",
+    [
+        "def read(step: 'Action'): return step['at']",
+        "def read(step: Action | None): return step['at'] if step else None",
+        "def read():\n    step: Action = build()\n    return step['lamp']",
+        "def read(): return Action(at='10', lamp=1)['lamp']",
+        "def read(steps: Sequence[Action]):\n    for step in steps: print(step['at'])",
+        "def read(steps: list[Action]): return [s['at'] for s in steps]",
+        "def read(steps: dict[str, Action]): return steps['first']['at']",
+        "def make() -> Action: ...\ndef read(): return make()['at']",
+        "async def make() -> Action: ...\nasync def read(): return (await make())['at']",
+    ],
+)
+def test_field_reads_follow_typed_values(tmp_path: Path, expression: str) -> None:
+    root = _records(
+        tmp_path,
+        "from app import Step as Action\nfrom typing import Sequence\n" + expression,
+    )
+
+    [finding] = violations(root, CheckOptions(select=("pydantic/prefer-model",)))
+
+    assert finding.expected == {"name": "Step", "kind": "class"}
+
+
+@pytest.mark.parametrize(
+    "mapping_use",
+    [
+        "send(**record)",
+        "{**record}",
+        "record.items()",
+        "record.keys()",
+        "record.values()",
+        "record.get('at')",
+        "record.update(at='later')",
+        "record['at'] = 'later'",
+        "'at' in record",
+        "record[key]",
+    ],
+)
+def test_mapping_use_in_another_module_protects_a_read_record(
+    tmp_path: Path, mapping_use: str
+) -> None:
+    root = _records(
+        tmp_path, "from app import Step\ndef read(s: Step): return s['at']\n"
+    )
+    write_project(
+        root,
+        {
+            "app/send.py": f"from app import Step\ndef send(record: Step): {mapping_use}\n"
+        },
+    )
+
+    assert violations(root, CheckOptions(select=("pydantic/prefer-model",))) == []
+
+
+@pytest.mark.parametrize(
+    "change",
+    ["headers['new'] = 'v'", "del headers['old']", "headers.update(values)"],
+)
+def test_mutating_a_callers_nested_mapping_keeps_the_record(
+    tmp_path: Path, change: str
+) -> None:
+    source = (
+        "from typing import Optional, TypedDict\n"
+        "class Request(TypedDict):\n    headers: dict[str, str]\n"
+        "def callback(request: Optional[Request], values):\n"
+        "    if request is None: return\n"
+        "    headers = request['headers']\n"
+    )
+    root = _records(tmp_path, source + f"    {change}\n")
+    selected = CheckOptions(select=("pydantic/prefer-model",))
+
+    assert violations(root, selected) == []
+    write_project(root, {"app/consumer.py": source + "    return headers\n"})
+    [finding] = violations(root, selected)
+    assert finding.expected == {"name": "Request", "kind": "class"}
+
+
+def test_protocol_results_and_unproven_reads_do_not_require_conversion(
+    tmp_path: Path,
+) -> None:
+    root = _records(
+        tmp_path,
+        """\
+        from app import Step
+        from app.records import Health
+        from typing import Protocol
+        class Client(Protocol):
+            def describe(self) -> Step: ...
+        def read(s: Step, h: Health):
+            print(s['at'], h['unknown'])
+            h = other()
+            return h['ok']
+        """,
+    )
+
+    assert violations(root, CheckOptions(select=("pydantic/prefer-model",))) == []
 
 
 def test_only_selected_input_packages_review_typed_dicts(tmp_path: Path) -> None:
@@ -33,6 +179,9 @@ def test_only_selected_input_packages_review_typed_dicts(tmp_path: Path) -> None
                 @dataclass
                 class Internal:
                     name: str
+
+                def label(user: User, address: Address):
+                    return user["name"], address["city"]
                 """,
         },
     )
@@ -62,6 +211,7 @@ def test_keep_typed_dict_bases_used_to_compose_mapping_contracts(
                 "References = TypedDict('References', {'$ref': str})\n"
                 "class Options(TypedDict, total=False):\n    name: str\n"
                 "class Request(TypedDict):\n    path: str\n"
+                "def read(request: Request): return request['path']\n"
             ),
             "app/messages.py": (
                 "from app import References as Refs\n"
@@ -116,10 +266,13 @@ def test_keyword_contracts_exempt_only_the_resolved_declarations(
                 Local = TypedDict("Local", {"retry": bool})
                 def send(**fields: Unpack[Local]): ...
                 Remote = TypedDict("Remote", {"path": str})
+                def read(user: UserInput, local: Local, remote: Remote):
+                    return user['name'], local['retry'], remote['path']
                 """,
             "app/inputs/other.py": """\
                 from typing import TypedDict
-                class RunOptions(TypedDict): ...
+                class RunOptions(TypedDict): name: str
+                def read(options: RunOptions): return options['name']
                 """,
             "app/agent.py": """\
                 from typing import Unpack as Expand
@@ -147,7 +300,8 @@ def test_uncertain_or_non_keyword_uses_do_not_exempt_declarations(
             "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
             "app/__init__.py": """\
                 from typing import TypedDict
-                class Options(TypedDict): ...
+                class Options(TypedDict): name: str
+                def read(options: Options): return options['name']
                 """,
             "app/validation.py": "import pydantic\n",
             "app/other.py": """\
@@ -188,11 +342,13 @@ def test_workspace_keeps_same_named_contracts_separate(tmp_path: Path) -> None:
             "services/api/src/api/validation.py": "import pydantic\n",
             "packages/core/src/core/model.py": """\
                 from typing import TypedDict
-                class Options(TypedDict): ...
+                class Options(TypedDict): name: str
+                def read(options: Options): return options['name']
                 """,
             "services/api/src/api/model.py": """\
                 from typing import TypedDict
-                class Options(TypedDict): ...
+                class Options(TypedDict): name: str
+                def read(options: Options): return options['name']
                 """,
             "services/api/src/api/http.py": """\
                 import core.model
@@ -226,6 +382,7 @@ def test_packages_without_pydantic_imports_keep_typed_dicts(tmp_path: Path) -> N
                 from typing import TypedDict
                 class Payload(TypedDict):
                     name: str
+                def read(payload: Payload): return payload["name"]
                 """,
             "app/validation.py": "import pydantic.dataclasses\n",
             "tools/__init__.py": "",
@@ -233,6 +390,7 @@ def test_packages_without_pydantic_imports_keep_typed_dicts(tmp_path: Path) -> N
                 from typing import TypedDict
                 class Counts(TypedDict):
                     positive: int
+                def read(counts: Counts): return counts["positive"]
                 """,
         },
     )
@@ -270,6 +428,7 @@ def test_typed_dicts_unpacked_into_declared_callees_are_exempt(
 
 
                 def counts(clips: _ClipFields) -> ClipCounts:
+                    print(clips["positive"])
                     return ClipCounts(**clips)
                 """,
             "app/open.py": """\
@@ -284,6 +443,7 @@ def test_typed_dicts_unpacked_into_declared_callees_are_exempt(
 
 
                 def send(extra: Extra) -> None:
+                    print(extra["name"])
                     forward(**extra)
                 """,
             "app/plain.py": """\
@@ -300,7 +460,6 @@ def test_typed_dicts_unpacked_into_declared_callees_are_exempt(
         },
     )
     assert codes_at(violations(root)) == [
-        ("pydantic/prefer-model", "app/open.py", 4),
         ("pydantic/prefer-model", "app/plain.py", 4),
     ]
 
@@ -321,20 +480,24 @@ def test_only_the_nearest_package_decides_whether_pydantic_is_imported(
             "app/generator/schemas.py": "from pydantic import BaseModel\n",
             "app/generator/records.py": """\
                 from typing import TypedDict
-                class Entry(TypedDict): ...
+                class Entry(TypedDict): name: str
+                def read(entry: Entry): return entry["name"]
                 """,
             "app/transports/__init__.py": """\
                 from typing import TypedDict
-                class Options(TypedDict): ...
+                class Options(TypedDict): name: str
+                def read(options: Options): return options["name"]
                 """,
             "app/transports/messages.py": """\
                 from typing import TypedDict
-                class Command(TypedDict): ...
+                class Command(TypedDict): name: str
+                def read(command: Command): return command["name"]
                 """,
             "app/clients/__init__.py": "",
             "app/clients/payloads.py": """\
                 from typing import TypedDict
-                class Payload(TypedDict): ...
+                class Payload(TypedDict): name: str
+                def read(payload: Payload): return payload["name"]
                 """,
             "app/clients/http/__init__.py": "",
             "app/clients/http/models.py": "import pydantic\n",

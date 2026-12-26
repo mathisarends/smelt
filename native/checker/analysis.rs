@@ -16,6 +16,7 @@ pub mod hierarchy;
 mod import_blocks;
 pub mod imports;
 pub mod installed;
+pub mod instances;
 mod lazy_exports;
 pub mod members;
 pub mod mirror;

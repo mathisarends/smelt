@@ -1412,8 +1412,10 @@ def test_keyword_contract_and_final_actions_have_native_parity(tmp_path: Path) -
             "app/__init__.py": "import pydantic\n",
             "app/options.py": """\
                 from typing import TypedDict
-                class Options(TypedDict): ...
-                class Payload(TypedDict): ...
+                class Options(TypedDict): name: str
+                class Payload(TypedDict): name: str
+                def read(options: Options, payload: Payload):
+                    return options["name"], payload["name"]
                 """,
             "app/send.py": """\
                 from typing import Unpack
