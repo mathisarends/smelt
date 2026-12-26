@@ -344,7 +344,46 @@ def test_smelt_policy_reports_ambiguous_pytest_cases(tmp_path: Path) -> None:
     ]
 
 
-def test_smelt_policy_allows_three_terms_in_a_condition(tmp_path: Path) -> None:
+def test_smelt_policy_names_all_four_kinds_of_call_argument(tmp_path: Path) -> None:
+    write_project(
+        tmp_path,
+        {
+            ".smelt/base.yml": _SMELT_POLICY,
+            "smelt.yml": """\
+                version: 5
+                extends: .smelt/base.yml
+                project: {root_packages: [app]}
+                architecture: {shared: [app]}
+                """,
+            "app/__init__.py": """\
+                async def summarize(client, items, flag):
+                    total = sum(item.price for item in items)
+                    return Summary(
+                        text=await client.read(),
+                        labels=[item.label for item in items],
+                        count=sum(item.active for item in items),
+                        label="sale"
+                        if flag
+                        else "normal",
+                        total=total,
+                    )
+                """,
+        },
+    )
+    findings = check(tmp_path).report.violations
+    assert [
+        (item.code, item.line)
+        for item in findings
+        if item.code.startswith("complexity/inline-")
+    ] == [
+        ("complexity/inline-await-argument", 4),
+        ("complexity/inline-comprehension-argument", 5),
+        ("complexity/inline-aggregate-argument", 6),
+        ("complexity/inline-conditional-argument", 7),
+    ]
+
+
+def test_smelt_policy_allows_four_terms_in_a_condition(tmp_path: Path) -> None:
     write_project(
         tmp_path,
         {
@@ -357,9 +396,9 @@ def test_smelt_policy_allows_three_terms_in_a_condition(tmp_path: Path) -> None:
                 """,
             "app/__init__.py": """\
                 def may_enter(door, visitor):
-                    if door.open and visitor.invited and not visitor.banned:
-                        return True
                     if door.open and visitor.invited and visitor.sober and door.quiet:
+                        return True
+                    if door.open and visitor.invited and visitor.sober and door.quiet and door.staffed:
                         return True
                     return False
                 """,
@@ -371,7 +410,7 @@ def test_smelt_policy_allows_three_terms_in_a_condition(tmp_path: Path) -> None:
 
     assert finding.line == 4
     assert finding.expected is not None
-    assert finding.expected["max_boolean_terms"] == 3
+    assert finding.expected["max_boolean_terms"] == 4
 
 
 def test_smelt_policy_allows_schema_descriptions_but_reports_model_prose(

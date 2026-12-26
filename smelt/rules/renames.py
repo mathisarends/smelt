@@ -183,13 +183,22 @@ _MERGED_CODES: dict[str, str] = {
 
 _SPLIT_FAMILY = "frameworks"
 
+SPLIT_RULES = {
+    "complexity/inline-call-argument": (
+        "complexity/inline-aggregate-argument",
+        "complexity/inline-await-argument",
+        "complexity/inline-comprehension-argument",
+        "complexity/inline-conditional-argument",
+    ),
+}
 
-def migration_catalog() -> dict[str, str]:
-    return {
-        key: replacement_selectors(key)[0]
-        for key in sorted(_retired_selectors())
-        if replacement_selectors(key)
-    }
+
+def migration_catalog() -> dict[str, str | tuple[str, ...]]:
+    catalog: dict[str, str | tuple[str, ...]] = {}
+    for key in sorted(_retired_selectors()):
+        if targets := replacement_selectors(key):
+            catalog[key] = targets[0] if len(targets) == 1 else targets
+    return catalog
 
 
 def removal_catalog() -> dict[str, str]:
@@ -209,6 +218,7 @@ def _retired_selectors() -> set[str]:
         *_CURRENT_RENAMES,
         *_V3_TARGETS,
         *RENAMED_RULES,
+        *SPLIT_RULES,
         *_REMOVED_RULES,
         _INFORMATION_HIDING,
     }
@@ -228,6 +238,11 @@ def retired_hint(key: str, codes: dict[str, str]) -> str:
     if removal := _removal_hint(key):
         return removal
     if replacements := replacement_selectors(key):
+        if len(replacements) > 1:
+            return (
+                f"; split into {', '.join(replacements)}. Run `smelt config migrate` "
+                f"(see {UPGRADE_GUIDE_URL})"
+            )
         return f'; renamed to "{replacements[0]}"; run `smelt config migrate` (see {UPGRADE_GUIDE_URL})'
     if key.lower().removesuffix("/") == _SPLIT_FAMILY:
         return (
@@ -247,6 +262,8 @@ def replacement_selectors(key: str) -> tuple[str, ...]:
     if key.lower() == _INFORMATION_HIDING:
         return (_INFORMATION_HIDING_TARGET,)
     target = v3_rule_name(v2_rule_name(key))
+    if target in SPLIT_RULES:
+        return SPLIT_RULES[target]
     return (target,) if target not in (key, removed_rule(key)) else ()
 
 

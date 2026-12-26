@@ -6,7 +6,9 @@ extends it in `smelt.yml` and keeps local choices there. Updating the CLI
 alone leaves the copy unchanged. Smelt itself extends the packaged base directly.
 
 If you used `smelt verify`, follow the [upgrade guide](upgrading.md#run-ruff-separately)
-to keep your project's Ruff configuration and checks.
+to keep your project's Ruff configuration and checks. See
+[Using Smelt with Ruff](ruff.md) for examples where a proposed change can
+trigger a finding from the other tool.
 
 ## Adopt
 
@@ -180,37 +182,25 @@ suggested `{extend: [Api]}` form. Future base additions then reach the project.
 
 ### Conditions
 
-The shared policy allows three terms in a condition. The default of
+The shared policy allows four terms in a condition. The default of
 `complexity/excess-boolean-terms` is five. Each operand of `and` and `or`
 counts once, and so does a call or a comparison.
 
 ```python
-# Four terms
+# One decision with four terms
 if depth == 0 or path is None or path.name != "__init__.py" or module in seen:
-    return False
-
-# Three terms
-is_package = path is not None and path.name == "__init__.py"
-if depth == 0 or not is_package or module in seen:
     return False
 ```
 
-Name the terms that answer one question, or return early for a separate case.
+For longer conditions, name the terms that answer one question or return
+early for a separate case.
 A name is computed before the condition. Where a term has a side effect or
 relies on an earlier term, use an early return or a function instead. Do not
 split into names that only repeat the expression.
 
-A nested `if` can trigger Ruff `SIM102`. Combining both conditions can
-then exceed the three-term limit. Exit early to preserve evaluation order
-and type narrowing.
-
-```python
-def place(book, shelf, room, full):
-    if book is None or book == shelf or room is None:
-        return
-    if room in full:
-        raise ShelfError(book)
-```
+For nested conditions that trigger Ruff `SIM102`, see
+[how to keep evaluation order](ruff.md#keep-evaluation-order) while
+staying within the four-term limit.
 
 ### Pytest cases
 

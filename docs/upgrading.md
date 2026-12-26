@@ -1,5 +1,30 @@
 # Upgrading Smelt
 
+## Split the inline call argument rule
+
+`complexity/inline-call-argument` has become four independent rules. The
+checks and JSON `kind` values are unchanged. Smelt Policy enables all four.
+For a project outside Smelt Policy, enable the forms you want.
+
+```yaml
+rules:
+  complexity/inline-await-argument: on
+  complexity/inline-comprehension-argument: on
+  complexity/inline-aggregate-argument: on
+  complexity/inline-conditional-argument: on
+```
+
+1. If your project uses a managed base, run `smelt policy sync`.
+2. Preview `smelt config migrate`, then use `smelt config migrate --write`.
+   It expands the old entry in each scope and preserves disabled settings
+   and reasons. If you have already set a new rule in the same scope,
+   reconcile the entries first. Review expanded YAML ignores and remove
+   any that no longer hide a finding.
+3. Replace the old selector in scripts and inline suppressions with the
+   [rule for that argument](structure.md). Smelt leaves comments alone
+   because the old name cannot identify which exception you intended.
+   Review recorded debt for the old name and rerun `smelt check`.
+
 ## Run Ruff separately
 
 Smelt no longer ships or checks Ruff settings. Keep the project's rule
@@ -513,12 +538,10 @@ and review each outstanding exception before recording a new baseline with
 
 ## Inline call arguments
 
-Remove `call_argument_kinds` from `style` and from package overrides. If it
-was the only setting enabling [inline argument review](rules/complexity/inline-call-argument.md), add
-`complexity/inline-call-argument: hint` to `rules` in the same scope. Keep
-any existing rule severity or explicit disable. Review all three expression
-forms together, including those a previous filter excluded. Check evaluation
-order before introducing a local variable.
+Remove `call_argument_kinds` from `style` and from package overrides.
+For current versions, [select the individual rules](#split-the-inline-call-argument-rule)
+in the same scope. Each of the old `await`, `comprehension` and `aggregate`
+filters has a matching rule. Review the conditional rule separately.
 
 ## 0.23.0 to 0.24.0
 
@@ -1431,7 +1454,7 @@ new rules are opt-in. See the [changelog](../CHANGELOG.md#070---2026-11-14).
    | [SMT337](rules/typing/deprecated-async-contextmanager-return.md) | `rules: {deprecated-async-contextmanager-return: warning}` | `AsyncIterator` returns on `@asynccontextmanager` |
    | [SMT338](rules/typing/duplicate-literal-type.md) | `rules: {duplicate-literal-type: hint}` | Repeated multi-value `Literal` types |
    | [SMT339](rules/visibility/foreign-private-access.md) | `rules: {private-symbol-import: warning}` | Production access to private project symbols |
-   | [SMT340](rules/complexity/inline-call-argument.md) | `rules: {await-in-call-argument: hint}` | Awaited results passed directly as arguments |
+   | [SMT340](rules/complexity/inline-await-argument.md) | `rules: {await-in-call-argument: hint}` | Awaited results passed directly as arguments |
    | [SMT341](rules/modeling/str-enum-value-convention.md) | `rules: {str-enum-auto-values: hint}` | `StrEnum` values via `auto()` |
    | [SMT342](https://github.com/mathisarends/smelt/blob/v0.7.0/docs/rules/SMT342.md) | `rules: {str-enum-explicit-values: hint}` | `StrEnum` values as explicit strings |
 

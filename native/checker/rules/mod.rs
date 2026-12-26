@@ -71,7 +71,7 @@ use integrations::{
 use ruff_text_size::TextSize;
 use serde_json::Value;
 
-pub const PORTED: [&str; 160] = [
+pub const PORTED: [&str; 163] = [
     "docs/excess-document-words",
     "docs/excess-instruction-words",
     "docs/excess-paragraph-words",
@@ -94,7 +94,10 @@ pub const PORTED: [&str; 160] = [
     "architecture/eager-optional-import",
     "complexity/excess-attribute-depth",
     "complexity/forbidden-generator-unpacking",
-    "complexity/inline-call-argument",
+    "complexity/inline-aggregate-argument",
+    "complexity/inline-await-argument",
+    "complexity/inline-comprehension-argument",
+    "complexity/inline-conditional-argument",
     "complexity/excess-positional-parameters",
     "complexity/duplicate-function",
     "complexity/forbidden-nested-conditional",
@@ -359,7 +362,18 @@ pub fn check<'a>(
     };
     match rule.code.as_str() {
         "complexity/forbidden-generator-unpacking" => call_arguments::generator_unpacking(&input),
-        "complexity/inline-call-argument" => call_arguments::check(&input),
+        "complexity/inline-aggregate-argument" => {
+            call_arguments::check(&input, call_arguments::Kind::Aggregate)
+        }
+        "complexity/inline-await-argument" => {
+            call_arguments::check(&input, call_arguments::Kind::Await)
+        }
+        "complexity/inline-comprehension-argument" => {
+            call_arguments::check(&input, call_arguments::Kind::Comprehension)
+        }
+        "complexity/inline-conditional-argument" => {
+            call_arguments::check(&input, call_arguments::Kind::Conditional)
+        }
         "complexity/excess-positional-parameters" => parameters::check(&input),
         "complexity/repeated-numeric-factor" => numeric_factors::check(&input),
         "complexity/forbidden-nested-conditional" => conditional_expressions::check(&input),

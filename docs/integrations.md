@@ -99,7 +99,7 @@ published hooks.
 
 ## GitHub Actions
 
-For projects using Smelt and Ruff, run `uv add --dev smelt-cli ruff` and commit
+For projects [using Smelt and Ruff](ruff.md), run `uv add --dev smelt-cli ruff` and commit
 the lockfile. Run the checks separately from the project root. Include the
 `policy` step only for [Smelt Policy](policy.md) users. The Ruff flags keep
 linting read-only even when the project enables fixes. Each check runs even

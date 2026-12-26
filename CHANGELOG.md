@@ -7,6 +7,15 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- **Breaking change.** [Split the inline call argument rule](docs/upgrading.md#split-the-inline-call-argument-rule)
+  into independent checks for awaited results, comprehensions, builtin
+  reductions over generators and multiline conditionals. Smelt Policy keeps
+  all four enabled. Run `smelt config migrate` to preview updated settings
+  and replace the old selector in inline suppressions.
+- Smelt Policy now allows four terms per condition, up from three. The
+  standalone rule still defaults to five. To keep the previous limit after
+  `smelt policy sync`, set `rules: {complexity/excess-boolean-terms: {max: 3}}`
+  in your project. The nesting limit is unchanged.
 - **Breaking change.** Smelt Policy now manages only the Smelt base.
   Install Ruff directly and [replace `smelt verify`](docs/upgrading.md#run-ruff-separately)
   in CI and hooks. The `smelt-cli[policy]` extra is gone. Existing Ruff files
@@ -591,7 +600,7 @@ extends: [team.base.yml]
   whose body holds more statements than `max` (default 10, minimum 1). Enable it
   with `rules: {complexity/excess-branch-statements: hint}` and set `max` on the
   rule or a package override. Smelt Policy does not enable it.
-- **Compatibility:** [complexity/inline-call-argument](docs/rules/complexity/inline-call-argument.md)
+- **Compatibility:** [complexity/inline-call-argument](docs/upgrading.md#split-the-inline-call-argument-rule)
   also reports a conditional expression (`a if test else b`) that is passed
   directly as a positional or named keyword argument and spans more than one
   line. Bind it to a local name before the call. A conditional expression on one
@@ -1587,7 +1596,7 @@ that raises your hook and CI pins.
   nonempty reason. Invalid directives leave the original finding visible.
   Move file exceptions to [scoped YAML entries](docs/adoption.md) and
   remove the obsolete `suppressions.require_reason` setting.
-- **Breaking**. [Inline call argument review](docs/rules/complexity/inline-call-argument.md) now covers awaited results,
+- **Breaking**. [Inline call argument review](docs/upgrading.md#split-the-inline-call-argument-rule) now covers awaited results,
   eager comprehensions and generator reductions together. Replace
   `style.call_argument_kinds` with the [rule setting](docs/upgrading.md#inline-call-arguments)
   in each affected scope. The review remains opt-in.
@@ -2893,7 +2902,7 @@ See the [upgrade checklist](docs/upgrading.md#060-to-070).
   of prefixing every detail with `Expected`, and omits the constant
   `automatic_rename` flag. JSON and SARIF are unchanged.
 
-- Optional [SMT340](docs/rules/complexity/inline-call-argument.md) reports an awaited result passed
+- Optional [SMT340](docs/rules/complexity/inline-await-argument.md) reports an awaited result passed
   directly as a call argument, such as `Result(text=await client.read())`, and
   suggests naming it in a local variable first (the keyword for keyword
   arguments). Enable `rules: {await-in-call-argument: hint}`. Awaits in
