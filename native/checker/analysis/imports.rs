@@ -699,6 +699,14 @@ fn eager_sites(body: &[Stmt], sites: &mut HashSet<TextSize>) {
     }
 }
 
+/// Import names as written, including external dependencies left out of the
+/// project graph for tests. A relative name keeps its leading dots.
+pub fn explicit_import_names(parsed: &ParsedSource) -> impl Iterator<Item = String> + '_ {
+    import_statements(parsed)
+        .into_iter()
+        .flat_map(ImportStatement::imported_objects)
+}
+
 fn import_statements(parsed: &ParsedSource) -> Vec<ImportStatement<'_>> {
     tree_nodes(parsed.module())
         .into_iter()

@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from smelt.engine.check import CheckOptions
-from tests.helpers import violations, write_project
+from tests.helpers import check, violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -39,6 +39,37 @@ def _project(root: Path, source: str) -> Path:
             "app/ordinary.py": "import os\n",
         },
     )
+
+
+@pytest.mark.parametrize(
+    ("path", "statement"),
+    [
+        ("tests/test_chart.py", "import plot_vendor.chart"),
+        ("tests/support.py", "from plot_vendor import chart"),
+    ],
+)
+def test_extra_imported_only_in_tests_is_known_without_installing_it(
+    tmp_path: Path, path: str, statement: str
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": CONFIG.replace(
+                "[matplotlib]", "[plot_vendor.chart, plot_vendor.charts]"
+            )
+            + f"rules: {{{RULE}: on}}\n",
+            "app/__init__.py": "",
+            "app/cli.py": "",
+            path: f"def render():\n    {statement}\n",
+        },
+    )
+
+    report = check(root).report
+
+    assert report.violations == ()
+    assert [d.key for d in report.configuration_diagnostics] == [
+        "architecture.optional_imports.plot.imports[1]"
+    ]
 
 
 def test_local_extra_direct_and_through_an_eager_adapter(tmp_path: Path) -> None:
