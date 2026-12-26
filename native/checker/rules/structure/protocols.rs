@@ -2,15 +2,20 @@
 //! that were actually emitted under the same rule and the applicable policies.
 use super::StructureContext;
 use crate::checker::analysis::definitions::Definitions;
+use crate::checker::analysis::nodes::parse_eval;
+use crate::checker::analysis::ordering::UNION_BUILTINS;
 use crate::checker::source::ParsedSource;
 use crate::checker::violation::Violation;
 use ruff_python_ast::comparable::ComparableExpr;
 use ruff_python_ast::visitor::{self, Visitor};
 use ruff_python_ast::{Expr, Stmt, StmtClassDef, StmtFunctionDef};
 use ruff_text_size::Ranged;
+use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 
 const PROTOCOLS: [&str; 2] = ["typing.Protocol", "typing_extensions.Protocol"];
+const LITERALS: [&str; 2] = ["typing.Literal", "typing_extensions.Literal"];
+const BUILTIN_DECORATORS: [&str; 3] = ["classmethod", "property", "staticmethod"];
 
 pub(super) fn keep_contract(context: &StructureContext<'_>, found: &mut Vec<Violation>) {
     if found.len() < 2 {
@@ -22,7 +27,7 @@ pub(super) fn keep_contract(context: &StructureContext<'_>, found: &mut Vec<Viol
         .enumerate()
         .filter_map(|(i, v)| Some(((v.path.as_str(), v.line?), i)))
         .collect();
-    let mut contracts = HashMap::<&str, Vec<(usize, &StmtClassDef)>>::new();
+    let mut contracts = HashMap::<&str, Vec<Contract<'_>>>::new();
     let mut candidates = Vec::new();
     for (module, (file, parsed)) in context.sources.iter().enumerate() {
         for stmt in &parsed.module().body {
@@ -51,7 +56,11 @@ pub(super) fn keep_contract(context: &StructureContext<'_>, found: &mut Vec<Viol
                 };
                 let name = method.name.as_str();
                 if protocol {
-                    contracts.entry(name).or_default().push((module, class));
+                    contracts.entry(name).or_default().push(Contract {
+                        index,
+                        module,
+                        class,
+                    });
                 } else {
                     candidates.push((index, name, module, class));
                 }
@@ -62,13 +71,15 @@ pub(super) fn keep_contract(context: &StructureContext<'_>, found: &mut Vec<Viol
     let mut duplicates = HashSet::new();
     for (index, name, module, class) in candidates {
         if let Some(owners) = contracts.get(name)
-            && owners.iter().any(|&(origin, owner)| {
+            && owners.iter().any(|owner| {
                 let scope = Scope {
                     definitions: context.definitions(),
-                    origin,
+                    origin: owner.module,
                     module,
                 };
-                matches_contract(owner, class, &scope)
+                // Under another limit the implementation breaks a contract of its own.
+                limit(&found[owner.index]) == limit(&found[index])
+                    && matches_contract(owner.class, class, &scope)
             })
         {
             duplicates.insert(index);
@@ -79,6 +90,17 @@ pub(super) fn keep_contract(context: &StructureContext<'_>, found: &mut Vec<Viol
         index += 1;
         !duplicates.contains(&(index - 1))
     });
+}
+
+/// A project Protocol with a method that was reported as `found[index]`.
+struct Contract<'a> {
+    index: usize,
+    module: usize,
+    class: &'a StmtClassDef,
+}
+
+fn limit(violation: &Violation) -> Option<&Value> {
+    violation.expected.get("max_positional_parameters")
 }
 
 fn methods(class: &StmtClassDef) -> impl Iterator<Item = &StmtFunctionDef> {
@@ -173,21 +195,41 @@ struct Bindings<'a, 'b, 'c> {
     same: bool,
 }
 
-impl<'a> Visitor<'a> for Bindings<'_, '_, '_> {
-    fn visit_expr(&mut self, expr: &'a Expr) {
+impl Bindings<'_, '_, '_> {
+    /// Whether both modules bind the name to one definition. A name neither module is
+    /// known to bind, such as one behind a star import, may differ between them.
+    fn shared(&self, name: &Expr) -> bool {
         let Scope {
             definitions,
             origin,
             module,
         } = *self.scope;
+        let Some(left) = definitions.qualified(origin, name) else {
+            return false;
+        };
+        let known = left.strip_prefix("builtins.").is_none_or(|builtin| {
+            UNION_BUILTINS.contains(&builtin) || BUILTIN_DECORATORS.contains(&builtin)
+        });
+        known && definitions.qualified(module, name) == Some(left)
+    }
+}
+
+impl<'a> Visitor<'a> for Bindings<'_, '_, '_> {
+    fn visit_expr(&mut self, expr: &'a Expr) {
         match expr {
-            Expr::Name(_) => {
-                self.same &=
-                    definitions.qualified(origin, expr) == definitions.qualified(module, expr)
-            }
-            Expr::StringLiteral(_) => {
-                self.same &=
-                    definitions.named_types(origin, expr) == definitions.named_types(module, expr)
+            Expr::Name(_) => self.same &= self.shared(expr),
+            Expr::StringLiteral(text) => match parse_eval(text.value.to_str()) {
+                Some(parsed) => Visitor::visit_expr(self, parsed.expr()),
+                None => self.same = false,
+            },
+            // The strings of a Literal are values, not annotations.
+            Expr::Subscript(item)
+                if self
+                    .scope
+                    .definitions
+                    .is_one_of(self.scope.origin, &item.value, &LITERALS) =>
+            {
+                self.visit_expr(&item.value);
             }
             _ => visitor::walk_expr(self, expr),
         }

@@ -101,6 +101,76 @@ def test_whole_mapping_data_does_not_hide_fixed_keywords(tmp_path: Path) -> None
     assert [v.line for v in found] == [4, 5, 6, 7, 8]
 
 
+@pytest.mark.parametrize(
+    "body",
+    [
+        "def inner(): return options['retries']\n    return inner",
+        "log(options)\n    def inner(): return send(**options)\n    return inner",
+        "fields: dict = options\n    return fields['name']",
+        "if flag: options = {}\n    return options['name']",
+        "match options:\n        case {'retries': value}: return value",
+        "match options:\n        case {'a': 1} | {'b': 2} as found: return found",
+        "del options['trace']\n    return options",
+        "options['count'] += 1\n    return options",
+        "return options.keys() - {'host', 'port'}",
+        "return set(options) <= {'host', 'port'}",
+    ],
+    ids=[
+        "closure",
+        "forwarded-in-closure",
+        "annotated-alias",
+        "conditional-rebinding",
+        "match",
+        "match-alternatives",
+        "delete",
+        "augmented",
+        "key-difference",
+        "key-subset",
+    ],
+)
+def test_a_literal_key_reveals_the_contract(tmp_path: Path, body: str) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
+            "app/__init__.py": f"def configure(flag, **options):\n    {body}\n",
+        },
+    )
+
+    assert codes_at(violations(root, _SELECTED)) == [(_RULE, "app/__init__.py", 1)]
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "def inner(): return emit(labels)\n    return inner",
+        "def inner(labels): return labels['name']\n    return emit(labels, inner)",
+        "labels['version'] = 1\n    return emit(labels)",
+        "labels = parse(labels)\n    return labels['name']",
+        "return labels.keys() - reserved",
+        "match labels:\n        case {**rest}: return rest",
+    ],
+    ids=[
+        "closure",
+        "shadowing-closure",
+        "added-key",
+        "rebinding",
+        "computed-keys",
+        "match-all",
+    ],
+)
+def test_a_mapping_without_literal_reads_stays_data(tmp_path: Path, body: str) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
+            "app/__init__.py": f"def count(reserved, /, **labels):\n    {body}\n",
+        },
+    )
+
+    assert violations(root, _SELECTED) == []
+
+
 def test_open_signatures_include_consumers_that_also_forward_keywords(
     tmp_path: Path,
 ) -> None:
