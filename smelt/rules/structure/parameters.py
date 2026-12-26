@@ -10,7 +10,7 @@ class ExcessPositionalParameters(Rule):
     name = "complexity/excess-positional-parameters"
     code = name
     category = Category.COMPLEXITY
-    requires = frozenset({Index.SYNTAX})
+    requires = frozenset({Index.FILES, Index.SYNTAX})
     fix_availability = FixAvailability.SOMETIMES
     doc = RuleDoc(
         before_edit=True,
@@ -30,7 +30,11 @@ class ExcessPositionalParameters(Rule):
             "checked. FastAPI and fastapi-canon supply HTTP route arguments by name. "
             "Smelt recognizes module-level handlers on a directly constructed application or router assigned once. "
             "Positional-only parameters count like any other positional "
-            "parameter."
+            "parameter. When every method of a project Protocol matches, including "
+            "annotations, the same finding belongs to the Protocol alone. Additional "
+            "parameters, missing methods or a contract outside the rule's scope keep "
+            "the implementation in review. Data protocols and inherited contracts "
+            "are outside this structural comparison."
         ),
         bad=(
             "def connect(user_id: UUID, run_id: UUID, tab_id: UUID) -> None:\n    ..."

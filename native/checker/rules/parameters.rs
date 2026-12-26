@@ -1,8 +1,9 @@
 //! complexity/excess-positional-parameters: `complexity/excess-positional-parameters`.
-use super::{Finding, RuleInput};
+use super::structure::{StructureContext, StructureFinding};
 use crate::checker::analysis::fastapi_routes;
+use crate::checker::files::SourceFile;
 use crate::checker::source::ParsedSource;
-use crate::checker::violation::Violation;
+use rayon::prelude::*;
 use regex::Regex;
 use ruff_python_ast::{
     Decorator, ExceptHandler, Expr, ParameterWithDefault, Stmt, StmtFunctionDef,
@@ -23,21 +24,33 @@ struct Signature<'a> {
     positional: Vec<&'a str>,
 }
 
-pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
-    let (limit, origin) = input.contracts.max_positional(&input.source.module);
+pub(super) fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
+    context
+        .sources
+        .par_iter()
+        .flat_map_iter(|(source, parsed)| check_file(context, source, parsed))
+        .collect()
+}
+
+fn check_file(
+    context: &StructureContext<'_>,
+    source: &SourceFile,
+    parsed: &ParsedSource,
+) -> Vec<StructureFinding> {
+    let (limit, origin) = context.contracts.max_positional(&source.module);
     let label = origin
         .as_ref()
         .map_or("default", |item| item.label.as_str());
     let contract = origin.as_ref().map(|item| item.contract);
     let mut signatures = Vec::new();
-    walk(&input.parsed.module().body, false, &mut signatures);
+    walk(&parsed.module().body, false, &mut signatures);
     let mut found = Vec::new();
-    let handlers = fastapi_routes::handlers(input.source, input.parsed);
+    let handlers = fastapi_routes::handlers(source, parsed);
     for function in signatures {
         if function.positional.len() <= limit || handlers.contains(&function.node.start()) {
             continue;
         }
-        let fix = suggestion(input.parsed, &function, limit);
+        let fix = suggestion(parsed, &function, limit);
         let excess = &function.positional[limit..];
         let anchor = if limit > 0 {
             format!("after {}", function.positional[limit - 1])
@@ -45,17 +58,16 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
             "before the first parameter".to_owned()
         };
         let name = function.node.name.as_str();
-        let start = input.parsed.function_start(function.node);
-        let (line, column) = input.parsed.text.position(usize::from(start));
-        found.push(input.violation(Finding {
+        let start = parsed.function_start(function.node);
+        let (line, column) = parsed.text.position(usize::from(start));
+        found.push(StructureFinding {
             message: format!(
                 "{name} accepts {} positional parameters; {label} allows {limit}",
                 function.positional.len()
             ),
-            line,
-            column: column + 1,
-            end_line: None,
-            end_column: None,
+            position: Some((line, column + 1)),
+            path: source.path.clone(),
+            source_module: Some(source.module.clone()),
             expected: json!({
                 "contract": contract,
                 "max_positional_parameters": limit,
@@ -70,7 +82,8 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
                 excess.join(", ")
             ),
             fix,
-        }));
+            ..StructureFinding::default()
+        });
     }
     found
 }

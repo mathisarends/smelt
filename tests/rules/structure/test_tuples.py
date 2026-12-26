@@ -52,9 +52,9 @@ def test_reports_dict_value_tuple_from_the_issue(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     ("source", "spelled"),
     [
-        ("def route(pair: tuple[UUID, UUID]) -> None: ...\n", "tuple[UUID, UUID]"),
+        ("def _route(pair: tuple[UUID, UUID]) -> None: ...\n", "tuple[UUID, UUID]"),
         ("def route() -> tuple[int, str, bytes]: ...\n", "tuple[int, str, bytes]"),
-        ("def route(*pairs: tuple[int, int]) -> None: ...\n", "tuple[int, int]"),
+        ("def _route(*pairs: tuple[int, int]) -> None: ...\n", "tuple[int, int]"),
         ("ROUTES: list[tuple[str, str]] = []\n", "tuple[str, str]"),
         ("type Route = tuple[UUID, UUID]\n", "tuple[UUID, UUID]"),
         (
@@ -79,9 +79,27 @@ def test_reports_annotation_positions(
     assert finding.expected["tuple"] == spelled
 
 
-def test_names_the_parameter_of_a_project_constructor(tmp_path: Path) -> None:
+def test_public_inputs_keep_accepting_plain_tuples(tmp_path: Path) -> None:
+    root = _project(
+        tmp_path,
+        "def crop(size: tuple[int, int]) -> tuple[int, int]: return size\n"
+        "class Image:\n"
+        "    def __init__(self, size: tuple[int, int]): self.size = size\n"
+        "    def resize(self, size: tuple[int, int]): ...\n"
+        "    def _resize(self, size: tuple[int, int]): ...\n"
+        "def outer():\n"
+        "    def local(size: tuple[int, int]): ...\n",
+    )
+
+    found = violations(root, SELECT)
+
+    assert [v.line for v in found] == [1, 5, 7]
+    assert "parameter" not in found[0].message
+
+
+def test_names_the_parameter_of_a_private_constructor(tmp_path: Path) -> None:
     source = HEADER + (
-        "class Client:\n"
+        "class _Client:\n"
         "    def __init__(\n"
         "        self, *, reconnect_backoff: tuple[float, float] = (1.0, 30.0)\n"
         "    ) -> None:\n"

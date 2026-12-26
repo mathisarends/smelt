@@ -1,15 +1,15 @@
 # complexity/excess-constructor-parameters
 
-An explicit constructor takes more parameters than the configured limit.
+An explicit constructor takes too many dependencies or unclassified parameters.
 
 - **Category:** complexity
 - **Activation:** explicit — Enable by rule setting or --select.
 - **Automatic fix:** none; repair by hand
-- **Guide:** Keep explicit constructor parameter counts within the configured limit
+- **Guide:** Keep constructor dependencies and unclassified parameters within the limit
 
 ## Why
 
-A long construction signature can expose several responsibilities or a group of values that travels together. Smelt counts positional and keyword-only parameters in explicit production __init__ methods, excluding the receiver and variadics. It counts all parameter roles. Generated constructors, recognized override and overload decorators, and classes with directly imported external bases are outside the check. Smelt cannot judge whether fields or collaborators should be grouped. The limit defaults to eight.
+A long construction signature can expose several responsibilities or a group of values that travels together. Smelt counts positional and keyword-only parameters in explicit production __init__ methods, excluding the receiver, variadics and recognized plain values. Scalar builtins, UUIDs, dates and times, decimals, paths, fractions, literals and project enums are plain values, as are known containers and unions made up entirely of them. A service, Any, an unknown alias or a missing annotation still counts. This check can miss long lists of configuration flags. The positional limit remains independent. Generated constructors, recognized override and overload decorators, and classes with directly imported external bases are outside the check. Smelt cannot judge whether fields or collaborators should be grouped. The limit defaults to eight.
 
 ## Bad
 

@@ -285,7 +285,6 @@ pub(crate) fn reads_one_file(code: &str) -> bool {
 pub struct Project<'a> {
     pub contracts: &'a Contracts<'a>,
     pub targets: &'a PythonTargets,
-    pub roots: &'a [String],
 }
 
 /// The source a rule decides on, and the policy that applies to it.
@@ -296,7 +295,6 @@ pub struct RuleInput<'a> {
     pub bindings: &'a FileBindings<'a>,
     pub contracts: &'a Contracts<'a>,
     pub targets: &'a PythonTargets,
-    pub roots: &'a [String],
 }
 
 /// The parts of a finding that differ between rules.
@@ -355,12 +353,10 @@ pub fn check<'a>(
         bindings,
         contracts: project.contracts,
         targets: project.targets,
-        roots: project.roots,
     };
     match rule.code.as_str() {
         "complexity/forbidden-generator-unpacking" => call_arguments::generator_unpacking(&input),
         "complexity/inline-call-argument" => call_arguments::check(&input),
-        "complexity/excess-positional-parameters" => parameters::check(&input),
         "complexity/repeated-numeric-factor" => numeric_factors::check(&input),
         "complexity/forbidden-nested-conditional" => conditional_expressions::check(&input),
         "complexity/excess-boolean-terms" => {
@@ -372,7 +368,6 @@ pub fn check<'a>(
         "complexity/excess-branch-statements" => branch_statements::check(&input),
         "complexity/excess-comprehension-steps" => comprehensions::check(&input),
         "complexity/excess-constructor-decisions" => constructors::check(&input),
-        "complexity/excess-constructor-parameters" => constructors::check_parameters(&input),
         "complexity/inline-constructor-receiver" => call_receivers::check(&input),
         "pydantic/prefer-secret-type" => settings::check(&input),
         "fastapi-canon/redundant-server-name" => integrations::fastapi_canon::names::check(&input),

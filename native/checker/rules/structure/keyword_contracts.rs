@@ -12,7 +12,7 @@ use crate::checker::files::SourceFile;
 use crate::checker::source::ParsedSource;
 use rayon::prelude::*;
 use ruff_python_ast::visitor::{self, Visitor};
-use ruff_python_ast::{Expr, Keyword, Stmt};
+use ruff_python_ast::{CmpOp, Expr, Keyword, Stmt};
 use ruff_text_size::{Ranged, TextSize};
 use serde_json::{Value, json};
 use std::collections::HashSet;
@@ -106,12 +106,15 @@ fn open_parameters(parsed: &ParsedSource) -> Vec<Reported> {
         };
         let param = parameter.name.as_str();
         let mut usage = Usage {
-            name: param,
+            names: HashSet::from([param]),
+            fixed: false,
             forwarded: false,
             other: false,
         };
         usage.visit_body(&function.body);
-        if usage.forwarded && !usage.other {
+        // A whole mapping is the data. A pure forwarding call is checked
+        // at the callee, so it does not need a second signature finding.
+        if !usage.fixed && !(usage.forwarded && usage.other) {
             continue;
         }
         found.push(Reported {
@@ -125,16 +128,28 @@ fn open_parameters(parsed: &ParsedSource) -> Vec<Reported> {
 }
 
 struct Usage<'a> {
-    name: &'a str,
+    names: HashSet<&'a str>,
+    fixed: bool,
     forwarded: bool,
     other: bool,
 }
 
-impl<'a> Visitor<'a> for Usage<'_> {
+impl Usage<'_> {
+    fn parameter(&self, expr: &Expr) -> bool {
+        matches!(expr, Expr::Name(name) if self.names.contains(name.id.as_str()))
+    }
+
+    fn keys(&self, expr: &Expr) -> bool {
+        self.parameter(expr)
+            || matches!(expr, Expr::Call(call)
+                if matches!(call.func.as_ref(), Expr::Attribute(attr)
+                    if attr.attr.as_str() == "keys" && self.parameter(&attr.value)))
+    }
+}
+
+impl<'a> Visitor<'a> for Usage<'a> {
     fn visit_keyword(&mut self, keyword: &'a Keyword) {
-        if keyword.arg.is_none()
-            && matches!(&keyword.value, Expr::Name(name) if name.id == self.name)
-        {
+        if keyword.arg.is_none() && self.parameter(&keyword.value) {
             self.forwarded = true;
         } else {
             visitor::walk_keyword(self, keyword);
@@ -142,15 +157,68 @@ impl<'a> Visitor<'a> for Usage<'_> {
     }
 
     fn visit_expr(&mut self, expr: &'a Expr) {
-        if matches!(expr, Expr::Name(name) if name.id == self.name) {
-            self.other = true;
+        match expr {
+            Expr::Name(_) if self.parameter(expr) => self.other = true,
+            Expr::Subscript(item)
+                if self.parameter(&item.value) && item.slice.is_string_literal_expr() =>
+            {
+                self.fixed = true;
+            }
+            Expr::Call(call)
+                if let Expr::Attribute(attr) = call.func.as_ref()
+                    && self.parameter(&attr.value)
+                    && matches!(
+                        attr.attr.as_str(),
+                        "get" | "pop" | "setdefault" | "__getitem__"
+                    )
+                    && call
+                        .arguments
+                        .args
+                        .first()
+                        .is_some_and(Expr::is_string_literal_expr) =>
+            {
+                self.fixed = true;
+            }
+            Expr::Compare(compare) => {
+                for (op, pair) in compare.ops.iter().zip(compare.operands.windows(2)) {
+                    let [left, right] = pair else { continue };
+                    if matches!(op, CmpOp::In | CmpOp::NotIn)
+                        && left.is_string_literal_expr()
+                        && self.keys(right)
+                    {
+                        self.fixed = true;
+                    }
+                }
+            }
+            Expr::Dict(dict)
+                if dict
+                    .items
+                    .iter()
+                    .any(|item| item.key.is_none() && self.parameter(&item.value)) =>
+            {
+                self.forwarded = true;
+            }
+            _ => {}
         }
         visitor::walk_expr(self, expr);
     }
 
     fn visit_stmt(&mut self, stmt: &'a Stmt) {
-        if !matches!(stmt, Stmt::FunctionDef(_) | Stmt::ClassDef(_)) {
-            visitor::walk_stmt(self, stmt);
+        if matches!(stmt, Stmt::FunctionDef(_) | Stmt::ClassDef(_)) {
+            return;
+        }
+        visitor::walk_stmt(self, stmt);
+        if let Stmt::Assign(node) = stmt {
+            let alias = self.parameter(&node.value);
+            for target in &node.targets {
+                if let Expr::Name(name) = target {
+                    if alias {
+                        self.names.insert(name.id.as_str());
+                    } else {
+                        self.names.remove(name.id.as_str());
+                    }
+                }
+            }
         }
     }
 }

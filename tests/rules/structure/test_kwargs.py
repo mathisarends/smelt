@@ -76,6 +76,31 @@ def _calls(root: Path, body: str) -> Path:
     )
 
 
+def test_whole_mapping_data_does_not_hide_fixed_keywords(tmp_path: Path) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
+            "app/__init__.py": """\
+                def count(metric: str, /, **labels: object): emit(metric, labels)
+                def pairs(**labels: object): return list(labels.items())
+                def by_key(key, /, **options): return options.get(key)
+                def lookup(**options): return options.get("retries")
+                def present(**fields): return "name" in fields
+                def absent(**fields): return "name" not in fields.keys()
+                def update(**options): return {**options, "version": 1}
+                def aliased(**options):
+                    fields = options
+                    return fields["name"]
+                """,
+        },
+    )
+
+    found = violations(root, _SELECTED)
+
+    assert [v.line for v in found] == [4, 5, 6, 7, 8]
+
+
 def test_open_signatures_include_consumers_that_also_forward_keywords(
     tmp_path: Path,
 ) -> None:
@@ -96,7 +121,7 @@ def test_open_signatures_include_consumers_that_also_forward_keywords(
                 class Service:
                     @classmethod
                     def parse(cls, **values: object):
-                        return values
+                        return values["name"]
                 """,
         },
     )

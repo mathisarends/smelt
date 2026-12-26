@@ -33,6 +33,7 @@ mod paragraphs;
 mod parallel_mappings;
 mod parameter_groups;
 mod private_access;
+mod protocols;
 mod required_modules;
 mod str_dispatch;
 mod test_location;
@@ -72,7 +73,9 @@ use rayon::prelude::*;
 use serde_json::Value;
 use std::sync::OnceLock;
 
-pub const STRUCTURE_RULES: [&str; 53] = [
+pub const STRUCTURE_RULES: [&str; 55] = [
+    "complexity/excess-constructor-parameters",
+    "complexity/excess-positional-parameters",
     "dishka/redundant-provider",
     "visibility/redundant-private-delegate",
     "docs/excess-document-words",
@@ -197,7 +200,9 @@ const MEMBER_USAGE_RULES: [&str; 3] = [
     "visibility/prefer-private-symbol",
 ];
 const TEST_MODULE_RULES: [&str; 1] = ["visibility/prefer-private-symbol"];
-const DEFINITION_RULES: [&str; 15] = [
+const DEFINITION_RULES: [&str; 17] = [
+    "complexity/excess-constructor-parameters",
+    "complexity/excess-positional-parameters",
     "modeling/missing-dataclass-option",
     "dishka/redundant-provider",
     "pydantic/prefer-model",
@@ -334,6 +339,10 @@ fn rule_findings<'r>(
             "architecture/uncovered-source" => coverage::check(context)?,
             "api/missing-required-module" => required_modules::check(context),
             "complexity/excess-attribute-depth" => navigation::check(context),
+            "complexity/excess-positional-parameters" => super::parameters::check(context),
+            "complexity/excess-constructor-parameters" => {
+                super::constructors::check_parameters(context)
+            }
             "modeling/duplicate-str-enum" => duplicate_enums::check(context),
             "modeling/missing-dataclass-option" => dataclass_options::check(context),
             "modeling/discriminator-name-convention" => discriminator_names::check(context),
@@ -415,6 +424,12 @@ fn rule_findings<'r>(
                 found.push(violation(rule, finding));
             }
         }
+    }
+    if matches!(
+        rule.code.as_str(),
+        "complexity/excess-positional-parameters" | "typing/untyped-dict-return"
+    ) {
+        protocols::keep_contract(context, &mut found);
     }
     Ok(found)
 }
