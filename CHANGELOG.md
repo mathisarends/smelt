@@ -7,6 +7,10 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- Keep the full Ruff selection when reviewing obsolete suppressions with
+  `ruff check --fixable RUF100 --diff`. For Pylint, separate the reason with
+  a second `#`. `meta/missing-tool-suppression-reason` now reports `--` in
+  a Pylint directive because Pylint reads it as another message name.
 - **Breaking:** `idioms/prefer-callable-instance` (formerly IDM003) was removed,
   also from Smelt Policy. A single public method rarely showed that a class reads
   better with `__call__`. A configuration that names the rule is rejected, even
@@ -33,7 +37,7 @@ before syncing the shared policy. Smelt 0.36.0 cannot read its new
 
 - The shared Ruff settings leave out `PERF401`. Keep loops that record partial
   results or contain a conditional transformation. After `smelt policy sync`,
-  review `ruff check --select RUF100 --diff` for obsolete suppressions.
+  review `ruff check --fixable RUF100 --diff` for obsolete suppressions.
   Smelt suppression reasons are exempt from Ruff's line length check.
 - [Adopt the policy](docs/policy.md#adopt) with workspace import roots and
   [isolated tools](docs/policy.md#isolated-tools). Format before measuring.

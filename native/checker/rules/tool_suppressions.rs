@@ -1,6 +1,8 @@
 //! meta/missing-tool-suppression-reason: `meta/missing-tool-suppression-reason`.
 use super::{Finding, RuleInput};
-use crate::checker::analysis::comments::{Comments, is_reason, tool_suppressions};
+use crate::checker::analysis::comments::{
+    Comments, has_pylint_dash_reason, is_reason, tool_suppressions,
+};
 use crate::checker::violation::Violation;
 use ruff_text_size::TextSize;
 use serde_json::json;
@@ -13,12 +15,14 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
         if directives.is_empty() {
             continue;
         }
-        if is_reason(text)
-            || comments
-                .block_above(line)
-                .into_iter()
-                .filter_map(|above| comments.text(above))
-                .any(is_reason)
+        let invalid_separator = has_pylint_dash_reason(text);
+        if !invalid_separator
+            && (is_reason(text)
+                || comments
+                    .block_above(line)
+                    .into_iter()
+                    .filter_map(|above| comments.text(above))
+                    .any(is_reason))
         {
             continue;
         }
@@ -43,16 +47,28 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
             .collect::<Vec<_>>()
             .join(" and ");
         let verb = if labels.len() == 1 { "hides" } else { "hide" };
+        let message = if invalid_separator {
+            "Pylint reads `--` and the reason as additional message names".to_owned()
+        } else {
+            format!("{named} {verb} {finding} without saying why")
+        };
+        let hint = if invalid_separator {
+            "Replace ` -- <reason>` with ` # <reason>` after the Pylint message names.".to_owned()
+        } else if labels.iter().any(|label| label.starts_with("pylint:")) {
+            format!("{repair}, or add ` # <reason>` after the Pylint message names.")
+        } else {
+            format!(
+                "{repair}, or add ` -- <reason>` to the comment so a reviewer can tell when it can be removed."
+            )
+        };
         found.push(input.violation(Finding {
-            message: format!("{named} {verb} {finding} without saying why"),
+            message,
             line,
             column,
             end_line: None,
             end_column: None,
             expected: json!({"directives": directives, "automatic_rewrite": false}),
-            hint: format!(
-                "{repair}, or add ` -- <reason>` to the comment so a reviewer can tell when it can be removed."
-            ),
+            hint,
             fix: None,
         }));
     }

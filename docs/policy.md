@@ -373,8 +373,9 @@ Keep an explicit loop for a conditional step, such as
 events from an async stream, append each event as it arrives. Extending a
 list with an async comprehension waits for the entire stream and loses
 partial results on failure or cancellation. After syncing, inspect
-`ruff check --select RUF100 --diff` and remove obsolete `# noqa: PERF401`
-comments. The loop stays unchanged.
+`ruff check --fixable RUF100 --diff` and remove obsolete `# noqa: PERF401`
+comments. This limits the proposed fixes while keeping the rules that
+determine which suppressions are still needed. The loop stays unchanged.
 
 For flat `match` dispatch, move setup outside the dispatcher and share a
 return when cases naturally produce the same result. Where each variant
