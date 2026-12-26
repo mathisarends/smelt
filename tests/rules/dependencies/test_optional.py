@@ -166,3 +166,236 @@ def test_a_missing_shared_entry_is_a_configuration_error(tmp_path: Path) -> None
 
     with pytest.raises(ConfigError, match=r'module "app.clii" does not exist'):
         check(tmp_path)
+
+
+_LAZY = """
+version: 5
+project: {root_packages: [app]}
+architecture:
+  optional_imports:
+    default_entries: [app.cli]
+    extras:
+      plot: {imports: [matplotlib]}
+"""
+_DRAW_BRANCH = """\
+__all__ = ["draw", "always"]
+def __getattr__(name):
+    if name == "draw":
+        from .chart import draw
+        return draw
+    raise AttributeError(name)
+"""
+
+
+def _lazy_project(root: Path, *, cli: str, api: str = _DRAW_BRANCH) -> Path:
+    return write_project(
+        root,
+        {
+            "smelt.yml": _LAZY,
+            "app/__init__.py": "",
+            "app/api.py": api,
+            "app/chart.py": "from matplotlib import pyplot\n",
+            "app/cli.py": cli,
+            "app/ordinary.py": "import os\n",
+        },
+    )
+
+
+@pytest.mark.parametrize(
+    "api",
+    [
+        _DRAW_BRANCH,
+        _DRAW_BRANCH.replace("import draw", "import draw as plot").replace(
+            "return draw", "return plot"
+        ),
+        "from typing import TYPE_CHECKING\n"
+        "if TYPE_CHECKING:\n"
+        "    from .chart import draw\n" + _DRAW_BRANCH,
+        """\
+        __all__ = ["draw", "always"]
+        def __getattr__(name):
+            if name == "always":
+                from .ordinary import always
+                return always
+            if name == "draw":
+                from .chart import draw
+                return draw
+            raise AttributeError(name)
+        """,
+        """\
+        __all__ = ["draw"]
+        def __getattr__(name):
+            match name:
+                case "draw":
+                    from .chart import draw
+                    return draw
+            raise AttributeError(name)
+        """,
+    ],
+    ids=["if", "alias", "type-checking-import", "second-branch", "match"],
+)
+def test_named_import_runs_the_lazy_export_at_startup(tmp_path: Path, api: str) -> None:
+    root = _lazy_project(
+        tmp_path, cli="import app.api\nfrom app.api import draw\n", api=api
+    )
+
+    [finding] = violations(root)
+
+    assert (finding.code, finding.path, finding.line, finding.target_module) == (
+        "architecture/eager-optional-import",
+        "app/cli.py",
+        2,
+        "matplotlib",
+    )
+    assert [link.imported for link in finding.import_chain] == [
+        "app.api",
+        "app.chart",
+        "matplotlib",
+    ]
+
+
+@pytest.mark.parametrize(
+    "cli",
+    [
+        "import app.api\n",
+        "from app import api\n",
+        "from app.api import always\n",
+        "def main():\n    from app.api import draw\n",
+        "if TYPE_CHECKING:\n    from app.api import draw\n",
+    ],
+    ids=["package", "module", "other-name", "deferred", "type-checking"],
+)
+def test_other_imports_do_not_run_the_lazy_export(tmp_path: Path, cli: str) -> None:
+    assert violations(_lazy_project(tmp_path, cli=cli)) == []
+
+
+@pytest.mark.parametrize(
+    "api",
+    [
+        _DRAW_BRANCH.replace('["draw", "always"]', '["always"]'),
+        _DRAW_BRANCH.replace('__all__ = ["draw", "always"]\n', ""),
+        _DRAW_BRANCH.replace('["draw", "always"]', "sorted(EXPORTS)"),
+        "from .ordinary import draw\n" + _DRAW_BRANCH,
+        "from .ordinary import *\n" + _DRAW_BRANCH,
+        "def draw(): ...\n" + _DRAW_BRANCH,
+        "try:\n    from .ordinary import draw\nexcept ImportError:\n    pass\n"
+        + _DRAW_BRANCH,
+        "with guard():\n    from .ordinary import draw\n" + _DRAW_BRANCH,
+        _DRAW_BRANCH + "__getattr__ = wrap(__getattr__)\n",
+        _DRAW_BRANCH.replace("return draw", "return other"),
+        _DRAW_BRANCH.replace("return draw", "return draw()"),
+        _DRAW_BRANCH.replace('name == "draw"', 'name == "draw" and enabled'),
+        _DRAW_BRANCH.replace('name == "draw"', "name in EXPORTS"),
+        _DRAW_BRANCH.replace('name == "draw"', 'other == "draw"'),
+        """\
+        __all__ = ["draw"]
+        def __getattr__(name):
+            match name:
+                case "draw" if enabled:
+                    from .chart import draw
+                    return draw
+            raise AttributeError(name)
+        """,
+    ],
+    ids=[
+        "not-public",
+        "without-all",
+        "dynamic-all",
+        "bound-import",
+        "star-import",
+        "bound-function",
+        "fallback-import",
+        "import-in-block",
+        "replaced-handler",
+        "different-value",
+        "called-value",
+        "compound-condition",
+        "lookup",
+        "other-variable",
+        "guarded-case",
+    ],
+)
+def test_shadowed_and_dynamic_lazy_exports_are_not_reported(
+    tmp_path: Path, api: str
+) -> None:
+    root = _lazy_project(tmp_path, cli="from app.api import draw\n", api=api)
+
+    assert violations(root) == []
+
+
+def test_lazy_export_sharing_its_name_with_a_submodule_is_uncertain(
+    tmp_path: Path,
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": _LAZY,
+            "app/__init__.py": "",
+            "app/api/__init__.py": _DRAW_BRANCH.replace(".chart", "..chart"),
+            "app/api/draw.py": "",
+            "app/chart.py": "import matplotlib\n",
+            "app/cli.py": "from app.api import draw\n",
+        },
+    )
+
+    assert violations(root) == []
+
+
+def test_lazy_exports_forward_through_each_other_despite_a_cycle(
+    tmp_path: Path,
+) -> None:
+    root = _lazy_project(tmp_path, cli="from app.outer import draw, loop\n")
+    write_project(
+        root,
+        {
+            "app/outer.py": """\
+                __all__ = ["draw", "loop"]
+                def __getattr__(name):
+                    if name == "draw":
+                        from .api import draw
+                        return draw
+                    if name == "loop":
+                        from .outer import loop
+                        return loop
+                    raise AttributeError(name)
+            """
+        },
+    )
+
+    [finding] = violations(root)
+
+    assert [link.imported for link in finding.import_chain] == [
+        "app.outer",
+        "app.api",
+        "app.chart",
+        "matplotlib",
+    ]
+
+
+def test_each_name_of_a_package_loads_its_own_extra(tmp_path: Path) -> None:
+    root = _lazy_project(tmp_path, cli="from app.api import draw, trace\n")
+    write_project(
+        root,
+        {
+            "smelt.yml": _LAZY + "      tracing: {imports: [opentelemetry.sdk]}\n",
+            "app/api.py": """\
+                __all__ = ["draw", "trace"]
+                def __getattr__(name):
+                    if name == "draw":
+                        from .chart import draw
+                        return draw
+                    if name == "trace":
+                        from .tracing import trace
+                        return trace
+                    raise AttributeError(name)
+            """,
+            "app/tracing.py": "from opentelemetry.sdk.trace import TracerProvider\n",
+        },
+    )
+
+    found = violations(root)
+
+    assert sorted(v.expected["extra"] for v in found if v.expected is not None) == [
+        "plot",
+        "tracing",
+    ]

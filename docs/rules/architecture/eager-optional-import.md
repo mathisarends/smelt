@@ -12,7 +12,7 @@ Loading an entry module eagerly imports an optional dependency.
 
 ## Why
 
-An optional SDK can break basic imports or CLI help even behind a permitted adapter. Declare exact local entry modules and explicit Python import roots per extra. The shortest explicit path follows unconditional module and class imports, including re-exports and direct literal loader calls. It excludes typing guards, other conditionals, fallback handling and function bodies. Implicit package initialization, calls into functions and unresolved loaders can still load dependencies. Verify a minimal installation separately.
+An optional SDK can break basic imports or CLI help even behind a permitted adapter. Declare exact local entry modules and explicit Python import roots per extra. The shortest explicit path follows unconditional module and class imports, including re-exports and direct literal loader calls. A from-import also follows the literal __getattr__ branch that imports and returns that name, if a static __all__ lists it. Importing the package alone or another name does not. The path excludes typing guards, other conditionals, fallback handling and function bodies. Implicit package initialization, calls into functions and unresolved loaders can still load dependencies. Verify a minimal installation separately.
 
 ## Bad
 
