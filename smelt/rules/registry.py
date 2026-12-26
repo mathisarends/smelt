@@ -197,7 +197,6 @@ _IMPLEMENTATIONS = (
     "smelt.rules.integrations.pydantic.copies:PreferCopyReplace",
     "smelt.rules.integrations.pydantic.environment_reads:PreferSettings",
     "smelt.rules.integrations.pydantic.settings:SecretSettingsField",
-    "smelt.rules.integrations.pydantic.settings_defaults:SettingsFieldDefault",
     "smelt.rules.integrations.pytest.expected_errors:BundledExceptionCases",
     "smelt.rules.integrations.pytest.fixtures:DuplicateFixtureName",
     "smelt.rules.integrations.pytest.parametrization:MissingCaseId",

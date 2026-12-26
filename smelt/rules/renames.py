@@ -43,6 +43,7 @@ _V3_TARGETS = {
     "typing/implicit-optional-default": "idioms/fallback-on-falsy-value",
     "frameworks/fastapi-canon-wire-model-in-router": "frameworks/fastapi-canon-contract-in-router",
     "frameworks/fastapi-canon-error-in-router": "frameworks/fastapi-canon-contract-in-router",
+    "frameworks/forbidden-settings-default": "pydantic/forbidden-settings-default",
     "tests/duplicate-fixture-name": "tests/fixture-shadowing",
 }
 
@@ -157,6 +158,7 @@ _REMOVED_RULES = {
     "layout/missing-interface-docstring": (
         "a required docstring often only repeats the signature"
     ),
+    "pydantic/forbidden-settings-default": ("defaults in settings classes are fine"),
     "tests/missing-mirror-test": (
         "a test file at the mirrored path does not show that the module is tested"
     ),

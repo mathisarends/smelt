@@ -15,6 +15,7 @@ if TYPE_CHECKING:
 REMOVED = "a test file at the mirrored path does not show that the module is tested"
 REMOVED_REASON_RULE = "a comment does not make a swallowed error visible"
 REMOVED_DOCSTRING_RULE = "a required docstring often only repeats the signature"
+REMOVED_SETTINGS_RULE = "defaults in settings classes are fine"
 CODES = {
     "modeling/forbidden-class-affix": "modeling/forbidden-class-affix",
 }
@@ -85,6 +86,9 @@ def test_retired_hint_points_to_the_replacement(key: str, hint: str) -> None:
         ("missing-interface-docstring", REMOVED_DOCSTRING_RULE),
         ("IDM005", REMOVED_DOCSTRING_RULE),
         ("SMT348", REMOVED_DOCSTRING_RULE),
+        ("pydantic/forbidden-settings-default", REMOVED_SETTINGS_RULE),
+        ("frameworks/forbidden-settings-default", REMOVED_SETTINGS_RULE),
+        ("FWK005", REMOVED_SETTINGS_RULE),
     ],
 )
 def test_a_removed_rule_has_no_replacement(key: str, reason: str) -> None:
@@ -109,6 +113,10 @@ def test_a_removed_rule_has_no_replacement(key: str, reason: str) -> None:
         (
             "rules: {layout/missing-interface-docstring: off}",
             f'unknown rule "layout/missing-interface-docstring"; removed because {REMOVED_DOCSTRING_RULE}',
+        ),
+        (
+            "rules: {pydantic/forbidden-settings-default: off}",
+            f'unknown rule "pydantic/forbidden-settings-default"; removed because {REMOVED_SETTINGS_RULE}',
         ),
         (
             "ignore: [{rule: TST012, paths: [app/__init__.py], reason: Legacy.}]",
