@@ -7,6 +7,12 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+## [0.37.0] - 2026-12-26
+
+[Upgrade the CLI and CI pins](docs/upgrading.md#upgrade-from-036-to-037)
+before syncing the shared policy. Smelt 0.36.0 cannot read its new
+`wiring` exemption.
+
 ### Shared policy and upgrades
 
 - The shared Ruff settings leave out `PERF401`. Keep loops that record partial
@@ -21,7 +27,7 @@ current configuration and complete rule contracts, see the [README](README.md),
   defaults, dropped rule parameters and lists that can use `extend`. It also
   checks repeated Ruff settings and flags uncovered workspace source roots.
   Import findings name the inherited restriction and explain layer choices.
-- [Upgrade directly from 0.34](docs/upgrading.md#upgrade-directly-from-034-to-036)
+- [Upgrade directly from 0.34](docs/upgrading.md#upgrade-directly-from-034-to-037)
   even with old House Policy copies. Migration reports removed rules and
   validates the conversion before showing a successful result.
 - `policy check` and `verify` flag a checked-in Smelt skill of another release.
@@ -156,7 +162,7 @@ Recorded debt keeps matching.
 
 ### Move from house-policy to Smelt Policy
 
-For a [direct upgrade from 0.34 to 0.36](docs/upgrading.md#upgrade-directly-from-034-to-036),
+For a [direct upgrade from 0.34 to 0.36](https://github.com/mathisarends/smelt/blob/e77c73ba050802da2fa1df05276d92fb0c98f642/docs/upgrading.md#upgrade-directly-from-034-to-036),
 move the old root copies aside. Point Smelt at `.smelt/base.yml` and Ruff at
 `.smelt/ruff.toml`. With Smelt
 0.36.0 run `smelt policy sync` before `smelt config migrate --review-v5` and
@@ -3510,7 +3516,8 @@ smelt explain SMT313 --format json
 - Import fanout, match suggestions and missing-assertion checks are review aids;
   their default severities differ. Configure policy and severity deliberately.
 
-[Unreleased]: https://github.com/mathisarends/smelt/compare/v0.36.0...HEAD
+[Unreleased]: https://github.com/mathisarends/smelt/compare/v0.37.0...HEAD
+[0.37.0]: https://github.com/mathisarends/smelt/compare/v0.36.0...v0.37.0
 [0.36.0]: https://github.com/mathisarends/smelt/compare/v0.35.0...v0.36.0
 [0.35.0]: https://github.com/mathisarends/smelt/compare/v0.34.0...v0.35.0
 [0.34.0]: https://github.com/mathisarends/smelt/compare/v0.33.0...v0.34.0
