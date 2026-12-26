@@ -47,7 +47,7 @@ rules:
   complexity/duplicate-parameter-group: on
   complexity/excess-attribute-depth: on
   complexity/excess-boolean-nesting: on
-  complexity/excess-boolean-terms: {max: 3}
+  complexity/excess-boolean-terms: {max: 4}
   complexity/excess-comprehension-steps: {max: 1}
   complexity/excess-constructor-decisions: {max: 2}
   complexity/excess-constructor-parameters: on
@@ -56,7 +56,10 @@ rules:
   complexity/excess-private-definitions: {max: 12}
   complexity/forbidden-generator-unpacking: on
   complexity/forbidden-nested-conditional: on
-  complexity/inline-call-argument: on
+  complexity/inline-aggregate-argument: on
+  complexity/inline-await-argument: on
+  complexity/inline-comprehension-argument: on
+  complexity/inline-conditional-argument: on
   complexity/inline-constructor-receiver: on
   complexity/repeated-numeric-factor: on
   complexity/unused-definition: on

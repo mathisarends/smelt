@@ -240,6 +240,7 @@ pub fn check_third_party(
     let mut reported: HashSet<(&str, &str)> = HashSet::new();
     // A module reaches many names of one owner, and all of them share its chain.
     let mut chains: HashMap<(&str, &str), Option<Vec<&ImportDetail>>> = HashMap::new();
+    let mut own_paths: HashMap<&str, Vec<Vec<&ImportDetail>>> = HashMap::new();
     let mut found = Vec::new();
     for item in imports {
         if !item.target.external
@@ -264,19 +265,25 @@ pub fn check_third_party(
         if !policy.denies(&names) {
             continue;
         }
+        let mut chain = Cow::Borrowed(&item.chain);
+        let mut first = item.first;
         // Wiring joins layers. Leave a framework imported by another layer
         // to that layer's own policy, keeping direct and same-layer checks.
-        if source.wiring
-            && !item.chain.is_empty()
-            && let Some(owner) = context.model.info(&item.target.importer)
-            && let Some(other) = owner.layer.as_deref()
-            && other != layer
-            && let Some(allowed) = context.model.config.layer(other)
-            && !allowed.third_party.denies(&names)
-        {
-            continue;
+        if source.wiring && !item.chain.is_empty() && owned_elsewhere(context, layer, item.target) {
+            // The shortest path may hide one through a helper of this layer.
+            let paths = own_paths
+                .entry(&item.first.importer)
+                .or_insert_with(|| paths_in_layer(context, &item.first.importer, layer));
+            let Some(path) = paths.iter().find(|path| {
+                path.last().is_some_and(|last| {
+                    last.imported == item.target.imported && last.names == item.target.names
+                })
+            }) else {
+                continue;
+            };
+            first = path[0];
+            chain = Cow::Owned(path.clone());
         }
-        let mut chain = Cow::Borrowed(&item.chain);
         if !item.chain.is_empty()
             && let Some(owner) = indirect_owner(context, &names)
         {
@@ -295,7 +302,12 @@ pub fn check_third_party(
             continue;
         }
         reported.insert(key);
-        let detail = item.detail();
+        let detail = BoundaryImport {
+            first,
+            target: item.target,
+            chain: chain.to_vec(),
+        }
+        .detail();
         let (mut message, expected, hint) = if item.target.leaves_top_level_package() {
             outside_package(layer, &detail, &chain)
         } else if let Some(source) = &policy.default_source {
@@ -335,6 +347,40 @@ pub fn check_third_party(
         ));
     }
     found
+}
+
+/// Whether a layer other than `layer` makes this third-party import and allows it.
+fn owned_elsewhere(context: &GraphContext<'_>, layer: &str, detail: &ImportDetail) -> bool {
+    let Some(owner) = context.model.info(&detail.importer) else {
+        return false;
+    };
+    owner
+        .layer
+        .as_deref()
+        .filter(|other| *other != layer)
+        .and_then(|other| context.model.config.layer(other))
+        .is_some_and(|other| !other.third_party.denies(&imported_names(detail)))
+}
+
+/// The indirect paths from `module` to third-party imports no other layer owns.
+fn paths_in_layer<'a>(
+    context: &GraphContext<'a>,
+    module: &str,
+    layer: &str,
+) -> Vec<Vec<&'a ImportDetail>> {
+    let model = context.model;
+    let mut paths = context.imports.shortest_chains_from(
+        module,
+        model.config.import_graph.include_type_checking,
+        model.scope_roots(),
+    );
+    paths.retain(|path| {
+        path.len() > 1
+            && path
+                .last()
+                .is_some_and(|last| last.external && !owned_elsewhere(context, layer, last))
+    });
+    paths
 }
 
 /// The importer policy with `indirect: allow` that governs every one of `names`.

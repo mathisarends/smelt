@@ -6,12 +6,15 @@ use crate::checker::analysis::installed::static_all;
 use crate::checker::analysis::module_access::module_attributes;
 use crate::checker::analysis::namespace::resolve_relative;
 use crate::checker::analysis::walk::{TreeNode, tree_nodes};
+use crate::checker::patterns::is_within;
 use crate::checker::settings::CatalogRule;
 use crate::checker::violation::Violation;
 use ruff_python_ast::{Expr, Stmt};
 use ruff_text_size::Ranged;
 use serde_json::json;
 use std::collections::{HashMap, HashSet};
+
+type Exports<'a> = HashMap<&'a str, Vec<Export<'a>>>;
 
 struct Export<'a> {
     edge: &'a ImportDetail,
@@ -31,11 +34,17 @@ impl Export<'_> {
     }
 }
 
+/// `import app.orders` binds `app`, so it reaches the facade like `import app`.
+fn reaches(detail: &ImportDetail, package: &str) -> bool {
+    detail.imported == package
+        || (detail.from_module.is_none() && is_within(&detail.imported, package))
+}
+
 /// Inspect only modules with a plain import of a publishing facade. The
 /// lexical binding resolver excludes parameters and rebound aliases.
 fn qualified_reads<'a>(
     context: &GraphContext<'a>,
-    exports: &HashMap<&str, Vec<Export<'_>>>,
+    exports: &Exports<'_>,
 ) -> HashMap<&'a str, HashSet<String>> {
     let mut reads = HashMap::new();
     if exports.is_empty() {
@@ -48,7 +57,7 @@ fn qualified_reads<'a>(
             .iter()
             .any(|edge| {
                 edge.from_module.is_none()
-                    && exports.contains_key(edge.imported.as_str())
+                    && exports.keys().any(|package| reaches(edge, package))
                     && !skip_import(context, edge)
             })
         {
@@ -71,7 +80,7 @@ fn qualified_reads<'a>(
 
 /// Only a direct top-level re-export with no other reference in the package
 /// qualifies. In particular a call to the factory still couples the facade to it.
-fn published_roots<'a>(context: &GraphContext<'a>) -> HashMap<&'a str, Vec<Export<'a>>> {
+fn published_roots<'a>(context: &GraphContext<'a>) -> Exports<'a> {
     let mut exports = HashMap::new();
     if context.model.config.composition_root.is_empty() {
         return exports;
@@ -137,6 +146,39 @@ fn published_roots<'a>(context: &GraphContext<'a>) -> HashMap<&'a str, Vec<Expor
     exports
 }
 
+/// Whether an indirect path crosses a published export that its importer does not use.
+///
+/// The facade itself only forwards the name. What the composition root imports in
+/// turn is its own business, not that of the facade or of callers of other exports.
+fn crosses_unused_export(
+    context: &GraphContext<'_>,
+    exports: &Exports<'_>,
+    reads: &HashMap<&str, HashSet<String>>,
+    chain: &[&ImportDetail],
+) -> bool {
+    let crossed = chain.iter().enumerate().find_map(|(index, hop)| {
+        let export = exports
+            .get(hop.importer.as_str())?
+            .iter()
+            .find(|export| std::ptr::eq(export.edge, *hop))?;
+        Some((index, export))
+    });
+    let Some((index, export)) = crossed else {
+        return false;
+    };
+    let Some(consumer) = index
+        .checked_sub(1)
+        .map(|previous| &chain[previous].importer)
+    else {
+        return true;
+    };
+    !context.imports.imports_of(consumer).iter().any(|edge| {
+        !skip_import(context, edge)
+            && reaches(edge, &export.edge.importer)
+            && export.used_by(edge, reads)
+    })
+}
+
 pub(super) fn composition_leak(
     model: &ArchitectureModel<'_>,
     source: &ModuleInfo,
@@ -161,34 +203,31 @@ pub fn check_composition_root(
     // importing a different one. Keep the chain for the actual named import.
     let mut via_facade = Vec::new();
     for item in imports.iter().filter(|item| item.chain.is_empty()) {
-        if let Some(published) = exports.get(item.target.imported.as_str()) {
-            for export in published
-                .iter()
-                .filter(|export| export.used_by(item.target, &reads))
-            {
-                via_facade.push(BoundaryImport {
-                    first: item.first,
-                    target: export.edge,
-                    chain: vec![item.first, export.edge],
-                });
-            }
+        let published = exports
+            .iter()
+            .filter(|(package, _)| reaches(item.target, package))
+            .flat_map(|(_, published)| published);
+        for export in published.filter(|export| export.used_by(item.target, &reads)) {
+            via_facade.push(BoundaryImport {
+                first: item.first,
+                target: export.edge,
+                chain: vec![item.first, export.edge],
+            });
         }
     }
-    let direct = imports.iter().filter(|item| {
-        let Some(export) = exports
+    let other = imports.iter().filter(|item| {
+        let published = exports
             .get(item.target.importer.as_str())
-            .and_then(|entries| {
+            .is_some_and(|entries| {
                 entries
                     .iter()
-                    .find(|entry| std::ptr::eq(entry.edge, item.target))
-            })
-        else {
-            return true;
-        };
-        // One and two hop paths are handled above.
-        item.chain.len() > 2 && export.used_by(item.chain[item.chain.len() - 2], &reads)
+                    .any(|entry| std::ptr::eq(entry.edge, item.target))
+            });
+        // One and two hop paths to a published root are handled above.
+        !(published && item.chain.len() <= 2)
+            && !crosses_unused_export(context, &exports, &reads, &item.chain)
     });
-    for item in direct.chain(&via_facade) {
+    for item in other.chain(&via_facade) {
         if item.target.external || skip_import(context, item.first) {
             continue;
         }
@@ -207,6 +246,13 @@ pub fn check_composition_root(
             "composition root"
         };
         let detail = item.detail();
+        let mut chain = item.links();
+        // A plain submodule import loads the facade that the read goes through.
+        for index in 1..chain.len() {
+            if chain[index - 1].imported != chain[index].importer {
+                chain[index - 1].imported = chain[index].importer.clone();
+            }
+        }
         found.push(import_violation(
             rule,
             context,
@@ -222,7 +268,7 @@ pub fn check_composition_root(
                      what you need in from the root instead."
                         .to_owned(),
                 ),
-                chain: item.links(),
+                chain,
                 edge: None,
             },
         ));

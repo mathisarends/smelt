@@ -1,9 +1,17 @@
 //! Retired selectors are migration advice, never aliases in the active catalog.
 use super::config::errors::upgrade_guide_url;
+use serde::Deserialize;
 use std::collections::HashMap;
 use std::sync::LazyLock;
 
-static MIGRATIONS: LazyLock<HashMap<&str, &str>> = LazyLock::new(|| {
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum Migration<'a> {
+    Rename(&'a str),
+    Split(Vec<&'a str>),
+}
+
+static MIGRATIONS: LazyLock<HashMap<&str, Migration<'static>>> = LazyLock::new(|| {
     serde_json::from_str(include_str!("../../smelt/rules/migrations.json"))
         .expect("generated rule migration catalog")
 });
@@ -40,12 +48,24 @@ pub fn removal(key: &str) -> Option<&'static str> {
         .copied()
 }
 
-/// The v3 rule that covers a retired selector.
-pub fn replacement(key: &str) -> Option<&'static str> {
+fn migration(key: &str) -> Option<&'static Migration<'static>> {
     MIGRATIONS
         .get(key)
         .or_else(|| MIGRATIONS.get(key.to_ascii_uppercase().as_str()))
-        .copied()
+}
+
+pub fn replacement(key: &str) -> Option<&'static str> {
+    match migration(key)? {
+        Migration::Rename(name) => Some(name),
+        Migration::Split(_) => None,
+    }
+}
+
+pub fn split(key: &str) -> Option<&'static [&'static str]> {
+    match migration(key)? {
+        Migration::Split(names) => Some(names),
+        Migration::Rename(_) => None,
+    }
 }
 
 /// Replacing a single source of a merged rule would broaden the exception.
@@ -69,6 +89,13 @@ pub fn retired_hint(key: &str, _names: &HashMap<&str, &str>) -> String {
         return format!(
             "; removed because {reason}. Run `smelt config migrate --write` to delete the \
              selector, or `smelt policy sync` for a copy of Smelt Policy (see {})",
+            upgrade_guide_url()
+        );
+    }
+    if let Some(targets) = split(key) {
+        return format!(
+            "; split into {}. Run `smelt config migrate` (see {})",
+            targets.join(", "),
             upgrade_guide_url()
         );
     }

@@ -102,12 +102,12 @@ complexity/forbidden-nested-conditional parity/suppressed.py:12:13 This conditio
 complexity/forbidden-nested-conditional parity/suppressed.py:13:14 This conditional expression contains multiple decision branches; use explicit if/elif or match statements
 complexity/forbidden-nested-conditional parity/suppressed.py:14:14 This conditional expression contains multiple decision branches; use explicit if/elif or match statements
 complexity/forbidden-nested-conditional parity/suppressed.py:21:8 This conditional expression contains multiple decision branches; use explicit if/elif or match statements
-complexity/inline-call-argument parity/call_kinds/awaits/__init__.py:2:10 name the awaited result before passing it to show()
-complexity/inline-call-argument parity/call_kinds/awaits/__init__.py:3:10 Name the collection transformation before passing it to show()
-complexity/inline-call-argument parity/call_kinds/awaits/__init__.py:4:10 Name the collection transformation before passing it to show()
-complexity/inline-call-argument parity/call_kinds/comprehensions/__init__.py:2:10 name the awaited result before passing it to show()
-complexity/inline-call-argument parity/call_kinds/comprehensions/__init__.py:3:10 Name the collection transformation before passing it to show()
-complexity/inline-call-argument parity/call_kinds/comprehensions/__init__.py:4:10 Name the collection transformation before passing it to show()
+complexity/inline-aggregate-argument parity/call_kinds/awaits/__init__.py:4:10 Name the collection transformation before passing it to show()
+complexity/inline-aggregate-argument parity/call_kinds/comprehensions/__init__.py:4:10 Name the collection transformation before passing it to show()
+complexity/inline-await-argument parity/call_kinds/awaits/__init__.py:2:10 name the awaited result before passing it to show()
+complexity/inline-await-argument parity/call_kinds/comprehensions/__init__.py:2:10 name the awaited result before passing it to show()
+complexity/inline-comprehension-argument parity/call_kinds/awaits/__init__.py:3:10 Name the collection transformation before passing it to show()
+complexity/inline-comprehension-argument parity/call_kinds/comprehensions/__init__.py:3:10 Name the collection transformation before passing it to show()
 idioms/prefer-match-type-dispatch parity/dispatch.py:100:5 consider match event: for 3 type-dispatch guards that each return or raise
 idioms/prefer-match-type-dispatch parity/dispatch.py:19:5 consider match event: for 4 type-dispatch branches
 idioms/prefer-match-type-dispatch parity/dispatch.py:31:9 consider match value: for 2 type-dispatch branches

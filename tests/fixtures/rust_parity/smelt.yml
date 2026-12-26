@@ -22,15 +22,24 @@ overrides:
   call_arguments:
     match: parity.call_kinds
     rules:
-      complexity/inline-call-argument: on
+      complexity/inline-await-argument: on
+      complexity/inline-comprehension-argument: on
+      complexity/inline-aggregate-argument: on
+      complexity/inline-conditional-argument: on
   stricter_calls:
     match: parity.call_kinds.awaits
     rules:
-      complexity/inline-call-argument: on
+      complexity/inline-await-argument: on
+      complexity/inline-comprehension-argument: on
+      complexity/inline-aggregate-argument: on
+      complexity/inline-conditional-argument: on
   quiet_calls:
     match: parity.call_kinds.aggregates
     rules:
-      complexity/inline-call-argument: off
+      complexity/inline-await-argument: off
+      complexity/inline-comprehension-argument: off
+      complexity/inline-aggregate-argument: off
+      complexity/inline-conditional-argument: off
   dataclass_policy:
     match: parity.dataclass_policy
     style:

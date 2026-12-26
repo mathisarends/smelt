@@ -207,7 +207,7 @@ Where does one expression, function or module take on too much work or repeat ex
 | Previous code | Previous name | Agreed name |
 | --- | --- | --- |
 | [CPX001](../rules/complexity/excess-attribute-depth.md) | `complexity/excess-attribute-depth` | `complexity/excess-attribute-depth` |
-| [CPX002](../rules/complexity/inline-call-argument.md) | `complexity/inline-call-argument` | `complexity/inline-call-argument` |
+| [CPX002](../upgrading.md#split-the-inline-call-argument-rule) | `complexity/inline-call-argument` | `complexity/inline-call-argument` |
 | [CPX008](../rules/complexity/inline-constructor-receiver.md) | `complexity/inline-constructor-receiver` | `complexity/inline-constructor-receiver` |
 | [CPX005](../rules/complexity/forbidden-nested-conditional.md) | `complexity/forbidden-nested-conditional` | `complexity/forbidden-nested-conditional` |
 | [CPX006](../rules/complexity/excess-comprehension-steps.md) | `complexity/excess-comprehension-loops` | `complexity/excess-comprehension-steps` |

@@ -748,6 +748,20 @@ def test_suppression_fixes_keep_what_is_still_needed(
     assert (root / "app/service.py").read_text().splitlines()[1] == expected
 
 
+def test_split_argument_rule_does_not_guess_which_suppression_to_write(
+    tmp_path: Path,
+) -> None:
+    source = "show(sum(x for x in xs))  # smelt: ignore[complexity/inline-call-argument] -- keep order\n"
+    root = _defaults(tmp_path, source)
+    options = CheckOptions(select=("meta/unused-suppression",))
+    [finding] = check(root, options).report.violations
+    assert finding.hint is not None
+    assert "complexity/inline-await-argument" in finding.hint
+    assert "complexity/inline-aggregate-argument" in finding.hint
+    assert _fix(root, options, unsafe=True).applied == 0
+    assert (root / "app/service.py").read_text(encoding="utf-8") == source
+
+
 def test_unknown_suppression_identifier_is_only_suggested(tmp_path: Path) -> None:
     source = "x = 1  # smelt: ignore[TYP999] -- legacy\n"
     root = _defaults(tmp_path, source)

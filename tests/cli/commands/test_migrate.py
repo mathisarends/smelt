@@ -505,6 +505,91 @@ def test_review_v3_reports_all_required_decisions_and_leaves_valid_v2_unchanged(
     assert path.read_text(encoding="utf-8") == config
 
 
+@pytest.mark.parametrize(
+    ("version", "selector", "enabled"),
+    [
+        (2, "CPX002", "warning"),
+        (4, "complexity/inline-call-argument", "error"),
+        (5, "complexity/inline-call-argument", "on"),
+    ],
+)
+def test_migrate_splits_call_arguments(
+    tmp_path: Path, version: int, selector: str, enabled: str
+) -> None:
+    path = tmp_path / "smelt.yml"
+    config = f"""\
+version: {version}
+project: {{root_packages: [app]}}
+rules: {{{selector}: {enabled}}}
+ignore:
+  - rule: {selector}
+    paths: [app/legacy.py]
+    reason: Preserve evaluation order
+"""
+    write_project(
+        tmp_path, {"smelt.yml": config, "app/__init__.py": "", "app/legacy.py": ""}
+    )
+    args = ["--config", str(path), "config", "migrate"]
+    assert main(args) == 0
+    assert path.read_text(encoding="utf-8") == config
+    assert main([*args, "--write"]) == 0
+    migrated = path.read_text(encoding="utf-8")
+    document = _document(migrated)
+    rules = {
+        "complexity/inline-await-argument",
+        "complexity/inline-aggregate-argument",
+        "complexity/inline-comprehension-argument",
+        "complexity/inline-conditional-argument",
+    }
+    assert document["rules"] == dict.fromkeys(rules, "on")
+    assert {item["rule"] for item in document["ignore"]} == rules
+    assert all(
+        item["paths"] == ["app/legacy.py"]
+        and item["reason"] == "Preserve evaluation order"
+        for item in document["ignore"]
+    )
+    assert main([*args, "--write"]) == 0
+    assert path.read_text(encoding="utf-8") == migrated
+
+
+def test_migrate_splits_disabled_override_but_preserves_reason(tmp_path: Path) -> None:
+    path = tmp_path / "smelt.yml"
+    config = """\
+version: 5
+project: {root_packages: [app]}
+overrides:
+  - match: app.bridge
+    rules:
+      complexity/inline-call-argument: {state: off, reason: Generated client}
+"""
+    write_project(
+        tmp_path,
+        {"smelt.yml": config, "app/__init__.py": "", "app/bridge/__init__.py": ""},
+    )
+    assert main(["--config", str(path), "config", "migrate", "--write"]) == 0
+    rules = _document(path.read_text(encoding="utf-8"))["overrides"][0]["rules"]
+    assert len(rules) == 4
+    assert rules["complexity/inline-aggregate-argument"] == {
+        "state": "off",
+        "reason": "Generated client",
+    }
+    assert all(rule["state"] == "off" for rule in rules.values())
+
+
+def test_split_refuses_to_overwrite_an_explicit_rule(tmp_path: Path) -> None:
+    path = tmp_path / "smelt.yml"
+    config = """\
+version: 5
+project: {root_packages: [app]}
+rules:
+  complexity/inline-call-argument: on
+  complexity/inline-conditional-argument: off
+"""
+    write_project(tmp_path, {"smelt.yml": config, "app/__init__.py": ""})
+    assert main(["--config", str(path), "config", "migrate", "--write"]) == 2
+    assert path.read_text(encoding="utf-8") == config
+
+
 def test_review_rejects_retired_filters_before_resolving_their_scope(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -514,7 +599,7 @@ def test_review_rejects_retired_filters_before_resolving_their_scope(
     assert main(["--config", str(path), "config", "migrate", "--review-v3"]) == 2
     error = capsys.readouterr().err
     assert "call_argument_kinds was removed" in error
-    assert "complexity/inline-call-argument" in error
+    assert "complexity/inline-await-argument" in error
     assert path.read_text(encoding="utf-8") == config
 
 

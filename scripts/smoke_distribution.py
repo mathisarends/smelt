@@ -54,7 +54,7 @@ def smoke(directory: Path) -> None:
             ):
                 run([str(binary), *arguments], root)
             check_skill(binary, root)
-            check_policy(binary, python, distribution, root=root)
+            check_policy(binary, root)
             check_caller(binary, distribution, root)
             sys.stdout.write(f"Installed and checked {distribution.name}\n")
 
@@ -110,31 +110,19 @@ def check_caller(binary: Path, distribution: Path, root: Path) -> None:
             raise AssertionError("uv overlay and installed checker disagree")
 
 
-def check_policy(binary: Path, python: Path, distribution: Path, *, root: Path) -> None:
+def check_policy(binary: Path, root: Path) -> None:
     project = root / "policy-project"
     (project / "app").mkdir(parents=True)
     (project / "pyproject.toml").write_text(
-        '[tool.ruff]\nextend = ".smelt/ruff.toml"\n', encoding="utf-8"
+        '[project]\nname = "app"\n', encoding="utf-8"
     )
     check_policy_upgrade(binary, project)
-    for action in ("sync", "check", "show"):
-        run([str(binary), "policy", action], project)
-    if distribution.suffix == ".whl":
-        run(
-            [
-                "uv",
-                "pip",
-                "install",
-                "--python",
-                str(python),
-                f"smelt-cli[policy] @ {distribution.as_uri()}",
-            ],
-            root,
-        )
-        if not (binary.parent / ("ruff.exe" if os.name == "nt" else "ruff")).is_file():
-            raise AssertionError("the policy extra did not install Ruff")
-        if "All checks passed." not in run([str(binary), "verify"], project):
-            raise AssertionError("installed verify did not run all checks")
+    run([str(binary), "policy", "sync"], project)
+    run([str(binary), "policy", "check", "--active"], project)
+    run([str(binary), "policy", "show"], project)
+    run([str(binary), "check"], project)
+    if (project / ".smelt/ruff.toml").exists():
+        raise AssertionError("policy sync wrote a Ruff configuration")
 
 
 def check_policy_upgrade(binary: Path, project: Path) -> None:

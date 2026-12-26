@@ -45,10 +45,6 @@ jobs:
       - run: uv sync --locked
       - name: Check generated files for drift
         run: uv run --frozen python scripts/generate.py --check
-      - name: Check the shared settings with the minimum Ruff version
-        env:
-          SMELT_NATIVE_CLIENT: ${{ github.workspace }}/.venv/bin/smelt
-        run: uv run --frozen --with ruff==0.16.0 python -m pytest tests/cli/test_policy_files.py tests/cli/commands/test_verify.py
       - run: uv run --frozen prek run --all-files --show-diff-on-failure
       - name: Check the repository against its own policy
         if: ${{ !cancelled() }}
