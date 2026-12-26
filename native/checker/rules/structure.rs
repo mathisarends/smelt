@@ -145,7 +145,7 @@ pub const TEST_READING_RULES: [&str; 4] = [
 
 /// Structure rules that decide each finding from one file or its name. Other modules
 /// change at most the hint and the fix, so a module the check does not know adds no finding.
-pub const SINGLE_FILE_RULES: [&str; 11] = [
+pub const SINGLE_FILE_RULES: [&str; 10] = [
     "docs/excess-document-words",
     "docs/excess-paragraph-words",
     "docs/missing-document-budget",
@@ -154,7 +154,6 @@ pub const SINGLE_FILE_RULES: [&str; 11] = [
     "layout/module-name-convention",
     "layout/redundant-module-name",
     "modeling/forbidden-class-affix",
-    "modeling/missing-dataclass-option",
     "modeling/prefer-error-name",
     "typing/prefer-self-return",
 ];
@@ -198,7 +197,8 @@ const MEMBER_USAGE_RULES: [&str; 3] = [
     "visibility/prefer-private-symbol",
 ];
 const TEST_MODULE_RULES: [&str; 1] = ["visibility/prefer-private-symbol"];
-const DEFINITION_RULES: [&str; 14] = [
+const DEFINITION_RULES: [&str; 15] = [
+    "modeling/missing-dataclass-option",
     "dishka/redundant-provider",
     "pydantic/prefer-model",
     "visibility/redundant-private-delegate",

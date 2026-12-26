@@ -496,7 +496,9 @@ reviews sequences paired with `zip`.
 Choose a frozen dataclass for an internal value, a Pydantic model for input
 validation or a `TypedDict` for an API that requires a mapping. A package that
 owns validated inputs can review explicit `TypedDict` declarations with
-[pydantic/prefer-model](rules/pydantic/prefer-model.md). It works with both class and functional declarations.
+[pydantic/prefer-model](rules/pydantic/prefer-model.md). It names a literal
+field read on a typed value. Optional keys, mapping uses and records only
+written out as JSON do not need an exception.
 Use [modeling/prefer-project-base-class](rules/modeling/prefer-project-base-class.md) separately to enforce a project model base.
 
 ```yaml

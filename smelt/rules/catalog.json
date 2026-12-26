@@ -2614,13 +2614,13 @@
     "architecture_scoped": false,
     "scope": "source",
     "fix_availability": "none",
-    "summary": "A package that prefers validated models declares a TypedDict.",
+    "summary": "A TypedDict with required fields is read by key in a package that uses Pydantic.",
     "config": [
       "rules",
       "overrides"
     ],
     "before_edit": false,
-    "instruction": "Prefer Pydantic models for validated inputs and keep TypedDict for required mapping contracts",
+    "instruction": "Prefer Pydantic models for records read by key and preserve mapping contracts",
     "activation": null,
     "integration": "pydantic",
     "import_roots": [

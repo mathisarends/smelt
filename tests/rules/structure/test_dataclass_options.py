@@ -321,6 +321,92 @@ def test_external_write_keeps_the_frozen_finding_after_slotting(
     assert "c.failures" in finding.hint
 
 
+@pytest.mark.parametrize(
+    "holder",
+    [
+        "    def __init__(self): self.rooms = {k: Room() for k in keys}\n"
+        "    def mark(self, k):\n        room = self.rooms[k]\n        room.found = True\n",
+        "    def __init__(self): self.rooms: dict[str, Room] = {}\n"
+        "    def mark(self, k): self.rooms[k].found = True\n",
+        "    def room(self) -> Room: ...\n"
+        "    def mark(self): self.room().found = True\n",
+        "    room: Room\n    def mark(self): self.room.found = True\n",
+        "    room = descriptor(Room)\n    def mark(self): self.room.found = True\n",
+    ],
+    ids=["registry", "annotated-registry", "method", "field", "descriptor"],
+)
+def test_registry_and_attribute_writes_block_the_freeze_fix(
+    tmp_path: Path, holder: str
+) -> None:
+    root = _project(
+        tmp_path,
+        "@dataclass(slots=True)\nclass Room:\n    found: bool = False\n",
+        extra={"app/device.py": "from .records import Room\nclass Device:\n" + holder},
+    )
+
+    [finding] = violations(root, SELECT)
+
+    assert finding.fix is None
+    assert "app/device.py:" in (finding.hint or "")
+
+
+@pytest.mark.parametrize(
+    "use",
+    [
+        "def make() -> Room: ...\ndef mark(): make().found = True\n",
+        "class Collector:\n"
+        "    async def collect(self) -> Room: ...\n"
+        "class Reporter(Collector):\n"
+        "    async def collect(self) -> Room:\n"
+        "        room = await super().collect()\n"
+        "        room.found = True\n"
+        "        return room\n",
+        "class Building:\n"
+        "    def room(self) -> Room: ...\n"
+        "class LoadBuilding:\n"
+        "    async def __call__(self) -> Building: ...\n"
+        "class Editor:\n"
+        "    def __init__(self, loader: LoadBuilding): self._load = loader\n"
+        "    async def mark(self):\n"
+        "        building = await self._load()\n"
+        "        building.room().found = True\n",
+    ],
+    ids=["direct-result", "super-result", "stored-callable"],
+)
+def test_writes_on_declared_factory_results_block_freezing(
+    tmp_path: Path, use: str
+) -> None:
+    root = _project(
+        tmp_path,
+        "@dataclass(slots=True)\nclass Room:\n    found: bool = False\n",
+        extra={"app/device.py": "from .records import Room\n" + use},
+    )
+
+    [finding] = violations(root, SELECT)
+
+    assert finding.fix is None
+    assert "app/device.py:" in (finding.hint or "")
+
+
+def test_a_descriptor_factory_alone_is_not_write_evidence(tmp_path: Path) -> None:
+    root = _project(
+        tmp_path,
+        "@dataclass(slots=True)\nclass Room:\n    found: bool = False\n",
+        extra={
+            "app/device.py": (
+                "from .records import Room\nclass Device:\n"
+                "    room = descriptor(Room)\n"
+                "    def read(self): return self.room.found\n"
+                "class Unrelated:\n    def mark(self): self.room.found = True\n"
+            )
+        },
+    )
+
+    [finding] = violations(root, SELECT)
+
+    assert finding.fix is not None
+
+
 def test_namesake_and_read_only_usage_allow_freezing(tmp_path: Path) -> None:
     root = _project(
         tmp_path,
@@ -378,3 +464,59 @@ def test_undeclared_attribute_needs_an_instance_dictionary(tmp_path: Path) -> No
     assert finding.hint is not None
     assert "slots=True" in finding.hint
     assert "c.last_error" in finding.hint
+
+
+@pytest.mark.parametrize(
+    ("annotation", "use"),
+    [
+        ("dict[str, Room]", "target = rooms['kitchen']\n    target.found = True"),
+        ("Mapping[str, Room]", "rooms['kitchen'].found = True"),
+        ("list[Room]", "alias = rooms[0]\n    other = alias\n    other.found = True"),
+        ("Sequence[Room]", "for room in rooms:\n        room.found = True"),
+        ("dict[str, Room]", "for room in rooms.values():\n        room.found = True"),
+        ("dict[str, Room]", "for _, room in rooms.items():\n        room.found = True"),
+    ],
+)
+def test_writes_through_typed_containers_block_freezing(
+    tmp_path: Path, annotation: str, use: str
+) -> None:
+    root = _project(
+        tmp_path,
+        "@dataclass(slots=True)\nclass Room:\n    found: bool = False\n",
+        extra={
+            "app/update.py": (
+                "from collections.abc import Mapping, Sequence\n"
+                "from .records import Room\n"
+                f"def update(rooms: {annotation}):\n    {use}\n"
+            )
+        },
+    )
+    [finding] = violations(root, SELECT)
+    assert finding.fix is None
+    assert finding.hint is not None
+    assert "app/update.py:" in finding.hint
+    assert ".found" in finding.hint
+
+
+def test_mapping_keys_and_rebound_names_are_not_values(tmp_path: Path) -> None:
+    root = _project(
+        tmp_path,
+        "@dataclass(slots=True)\nclass Room:\n    found: bool = False\n"
+        "def update(rooms: dict[Key, Room]):\n"
+        "    for key in rooms:\n        key.found = True\n"
+        "    target = rooms[key]\n    target = another()\n    target.found = True\n",
+    )
+    [finding] = violations(root, SELECT)
+    assert finding.fix is not None
+
+
+def test_mutability_needs_both_explicit_intent_and_a_write(tmp_path: Path) -> None:
+    root = _project(
+        tmp_path,
+        "@dataclass(frozen=False)\nclass Counter:\n    hits: int = 0\n"
+        "    def record(self): self.hits += 1\n",
+    )
+    assert _missing(root) == [("Counter", ["slots"])]
+    apply_fixes(check(root, SELECT), lambda: check(root, SELECT), unsafe=True)
+    assert violations(root, SELECT) == []
+    assert "frozen=False" in (root / "app/records.py").read_text()

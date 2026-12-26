@@ -1,26 +1,29 @@
 # pydantic/prefer-model
 
-A package that prefers validated models declares a TypedDict.
+A TypedDict with required fields is read by key in a package that uses Pydantic.
 
 - **Category:** pydantic
 - **Activation:** explicit — Enable by rule setting or --select.
 - **Automatic fix:** none; repair by hand
-- **Guide:** Prefer Pydantic models for validated inputs and keep TypedDict for required mapping contracts
-- **Smell:** An input contract relies on unvalidated dictionary fields.
-- **No smell:** Keep TypedDict for inherited mapping fields, Unpack and mappings passed with ** to a declared callee. Document external mapping requirements the checker cannot see.
+- **Guide:** Prefer Pydantic models for records read by key and preserve mapping contracts
+- **Smell:** A record with required fields is read through literal dictionary keys.
+- **No smell:** Keep TypedDict for optional keys, output-only records and mapping contracts.
 - **Fix:** Validate the input with a Pydantic model and preserve the external representation.
 
 ## Why
 
-A TypedDict declaration alone provides no runtime input validation. Enable this opt-in review in packages that own validated inputs. It reviews a declaration only if the package that directly contains its module, or a subpackage of it, imports pydantic. Elsewhere the repair could add a dependency the package does not have, for example when only a sibling package behind an optional extra uses Pydantic. Unvalidated input in such a package is not reported. It recognizes top-level classes directly inheriting TypedDict and single-name assignments to the functional constructor from typing or typing_extensions, including unshadowed import aliases. It skips indirect bases, dataclasses, ordinary dictionaries and unresolved names. A production function with **kwargs: Unpack[Options] requires a TypedDict. The rule skips that declaration even when the consumer is outside the selected package. It follows direct imports, including aliases and qualified names, and accepts Unpack from typing or typing_extensions. Ambiguous bindings, re-exports and dynamic aliases do not establish a contract. The rule also skips a TypedDict that types a mapping passed with ** to a project callee with declared parameters, as in Record(**fields), because typing/implicit-keyword-contract requires that type. It resolves these calls as that rule does. A TypedDict used as a base of another top-level class keeps its mapping contract, including through project imports and re-exports. Check other mapping requirements manually.
+A record read as step['at'] can expose a typed attribute and validate input at the boundary. The containing package or a subpackage must already import Pydantic. A top-level TypedDict from typing or typing_extensions needs at least one production read of a declared field with a literal key. The finding names one such read. Smelt follows annotated parameters and variables, simple assignments, project function results and one level of known containers. It does not infer a record from an unannotated json.loads result. Write-only reports, optional keys (NotRequired or total=False), protocol results, composed mapping bases and Unpack contracts are excluded. Mapping operations such as **record, .get(), .items(), key iteration, mutation and dynamic indexing also keep the mapping. This includes writes through a field such as headers = request['headers'] followed by headers[key] = value. Validation may copy that collection. Indirect aliases, untyped consumers and external callers can hide requirements. Check published data before changing its representation.
 
 ## Bad
 
 ```python
 from typing import TypedDict
 
-class UserInput(TypedDict):
-    name: str
+class Step(TypedDict):
+    at: str
+
+def label(step: Step) -> str:
+    return step['at']
 ```
 
 ## Good
@@ -28,16 +31,16 @@ class UserInput(TypedDict):
 ```python
 from pydantic import BaseModel
 
-class UserInput(BaseModel):
-    name: str
+class Step(BaseModel):
+    at: str
 
-def read_user(raw: object) -> UserInput:
-    return UserInput.model_validate(raw)
+def label(step: Step) -> str:
+    return step.at
 ```
 
 ## How to fix
 
-Use the project's Pydantic base and validate incoming data at the boundary. For output from an existing model, return model.model_dump(include={...}) to select the required fields without rebuilding a dictionary. This also satisfies modeling/anonymous-dict-return. Review required fields, aliases, serialization and consumers before changing a mapping to an object.
+Validate input with the project's Pydantic base and use attribute access. For a purely internal value, consider a frozen dataclass. Check numeric coercion, aliases, key order and serialization before changing the contract. Use model_dump(include={...}) to select output fields from an existing model.
 
 ## Config
 
