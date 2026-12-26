@@ -396,9 +396,9 @@ annotations keeps quotes before 3.14. Runtime strings, `Literal` values and
 [modeling/anonymous-tuple-record](rules/modeling/anonymous-tuple-record.md) suggests named records for fixed tuple types with
 repeated element types or at least three fields. Prefer a `NamedTuple` or frozen
 dataclass when field names clarify a record's meaning. Composite mapping keys,
-source spans and version pairs may intentionally retain tuple semantics. The
-rule also reads the parameters of a project's own `__init__`, such as
-`reconnect_backoff: tuple[float, float]`, and names the parameter. It excludes
+source spans and version pairs may intentionally retain tuple semantics.
+Public functions, methods and constructors can keep plain tuple inputs.
+Return values, variables, fields and private parameters still count. It excludes
 variable-length tuples, two distinct element types, quoted annotations, other
 dunder methods and override/overload signatures.
 
@@ -513,7 +513,9 @@ overrides:
 ```
 
 - [typing/implicit-keyword-contract](rules/typing/implicit-keyword-contract.md) reviews signatures with an unannotated `**kwargs`
-  or a value type of `Any` or `object`. Prefer keyword-only parameters or
+  or a value type of `Any` or `object`. A mapping used as data, such as
+  `emit(metric, labels)`, can keep arbitrary names. For a fixed set of fields
+  prefer keyword-only parameters or
   a named options model. The same rule reviews a local dictionary such as
   `options = {"retries": 3}` used only in the following `connect(**options)`.
   Prefer `connect(retries=3)`. It also reports any other `**` into a project

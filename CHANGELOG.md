@@ -7,21 +7,6 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
-- `pydantic/prefer-model` points to an observed field read. Remove exceptions
-  for output-only records, optional keys, protocol results and records used
-  as mappings. Review the external representation before converting a type.
-- Remove exceptions for composition-root names that the root package only
-  re-exports in a literal `__all__`. Smelt checks named imports and qualified
-  reads at the caller. Wiring can reach a framework imported and allowed
-  by another layer. Literal `public` paths no longer count toward
-  `min_imports_to_bundle`.
-- Dataclass repairs follow simple aliases and values extracted from typed
-  containers. A visible write blocks the unsafe freeze. Pair deliberate
-  writes with `@dataclass(frozen=False)` to remove the suppression while
-  keeping checks for `slots` and other required options.
-- `complexity/excess-module-imports` counts modules outside the caller's
-  immediate package. Remove exceptions for modules that only exceeded the
-  limit by importing siblings. Subpackages still count.
 - Keep the full Ruff selection when reviewing obsolete suppressions with
   `ruff check --fixable RUF100 --diff`. For Pylint, separate the reason with
   a second `#`. `meta/missing-tool-suppression-reason` now reports `--` in
@@ -50,6 +35,29 @@ current configuration and complete rule contracts, see the [README](README.md),
   production modules before offering `frozen=True`. A conflicting write is
   shown with its location. The unsafe fix can still add `slots=True` where
   compatible, and the check still reports an omitted frozen option.
+
+### Record, signature and import checks
+
+- Remove signature exceptions for whole keyword mappings used as data,
+  plain constructor values and public tuple inputs. Matching implementations
+  now share the positional-parameter and untyped-return findings of a
+  method-only project Protocol. Extra parameters and partial matches still
+  receive their own findings.
+- `pydantic/prefer-model` points to an observed field read. Remove exceptions
+  for output-only records, optional keys, protocol results and records used
+  as mappings. Review the external representation before converting a type.
+- Remove exceptions for composition-root names that the root package only
+  re-exports in a literal `__all__`. Smelt checks named imports and qualified
+  reads at the caller. Wiring can reach a framework imported and allowed
+  by another layer. Literal `public` paths no longer count toward
+  `min_imports_to_bundle`.
+- Dataclass repairs follow simple aliases and values extracted from typed
+  containers. A visible write blocks the unsafe freeze. Pair deliberate
+  writes with `@dataclass(frozen=False)` to remove the suppression while
+  keeping checks for `slots` and other required options.
+- `complexity/excess-module-imports` counts modules outside the caller's
+  immediate package. Remove exceptions for modules that only exceeded the
+  limit by importing siblings. Subpackages still count.
 
 ## [0.37.0] - 2026-12-26
 

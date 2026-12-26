@@ -447,9 +447,6 @@ typing/duplicate-literal-type shop/tools/literals/first.py:37:10 consider a shar
 typing/duplicate-literal-type shop/tools/literals/first.py:43:8 consider a shared alias for Literal['x', 'y']; 3 occurrences in shop
 typing/duplicate-literal-type shop/tools/literals/second.py:3:7 consider a shared alias for Literal['left', 'right']; 14 occurrences in shop
 typing/duplicate-literal-type shop/tools/literals/second.py:5:11 consider a shared alias for Literal['down', 'up']; 5 occurrences in shop
-typing/implicit-keyword-contract shop/tools/shapes/one.py:5:54 alpha accepts arbitrary keys and values through **extra
-typing/implicit-keyword-contract shop/tools/shapes/two.py:14:70 alpha_default_differs accepts arbitrary keys and values through **extra
-typing/implicit-keyword-contract shop/tools/shapes/two.py:5:59 alpha_copy accepts arbitrary keys and values through **extra
 typing/prefer-unquoted-annotations shop/tools/literals/first.py:16:9 8 quoted annotation(s); the annotations future import already defers them
 visibility/prefer-private-symbol shop/tools/bases.py:1:1 decorator is public, but has no observed use outside its module
 visibility/prefer-private-symbol shop/tools/dupes/two.py:1:1 decorator is public, but has no observed use outside its module

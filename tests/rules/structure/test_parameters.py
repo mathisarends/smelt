@@ -22,6 +22,93 @@ overrides:
 SELECT = CheckOptions(select=("complexity/excess-positional-parameters",))
 
 
+def test_protocol_owns_only_matching_implementation_signatures(tmp_path: Path) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": POLICY.replace("{limit}", "2"),
+            "app/__init__.py": "",
+            "app/contract.py": """\
+                from typing import Protocol, Any
+                class Storage(Protocol):
+                    def close(self) -> None: ...
+                    def load(self, bucket: str, key: str, version: str) -> dict[str, Any]: ...
+                """,
+            "app/storage.py": """\
+                from typing import Any
+                class Disk:
+                    def close(self) -> None: ...
+                    def load(self, bucket: str, key: str, version: str) -> dict[str, Any]: ...
+                class Partial:
+                    def load(self, bucket: str, key: str, version: str) -> dict[str, Any]: ...
+                class Wider:
+                    def close(self) -> None: ...
+                    def load(self, bucket: str, key: str, version: str, region: str) -> dict[str, Any]: ...
+                """,
+        },
+    )
+    selected = CheckOptions(
+        select=("complexity/excess-positional-parameters", "typing/untyped-dict-return")
+    )
+
+    found = violations(root, selected)
+
+    assert [(v.path, v.line) for v in found] == [
+        ("app/contract.py", 4),
+        ("app/contract.py", 4),
+        ("app/storage.py", 6),
+        ("app/storage.py", 6),
+        ("app/storage.py", 9),
+        ("app/storage.py", 9),
+    ]
+
+
+def test_identically_spelled_unrelated_types_keep_both_findings(tmp_path: Path) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": POLICY.replace("{limit}", "2"),
+            "app/__init__.py": "",
+            "app/contract.py": """\
+                from typing import Protocol
+                from one import Item
+                class Queue(Protocol):
+                    def send(self, ids: list[Item], x: int, y: int): ...
+                """,
+            "app/client.py": """\
+                from two import Item
+                class Client:
+                    def send(self, ids: list[Item], x: int, y: int): ...
+                """,
+        },
+    )
+
+    assert {v.path for v in violations(root, SELECT)} == {
+        "app/contract.py",
+        "app/client.py",
+    }
+
+
+def test_protocol_without_a_finding_does_not_hide_the_implementation(
+    tmp_path: Path,
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": POLICY.replace("{limit}", "2").replace(
+                "match: app", "match: app.storage"
+            ),
+            "app/__init__.py": "",
+            "app/contract.py": "from typing import Protocol\nclass Storage(Protocol):\n    def load(self, a, b, c): ...\n",
+            "app/storage/__init__.py": "class Disk:\n    def load(self, a, b, c): ...\n",
+        },
+    )
+
+    [finding] = violations(root)
+
+    assert finding.path == "app/storage/__init__.py"
+
+
 def _project(tmp_path: Path, source: str, *, limit: int = 2) -> Path:
     return write_project(
         tmp_path,

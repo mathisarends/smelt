@@ -211,6 +211,5 @@ typing/duplicate-literal-type shop/tools/literals/second.py:4:7 consider a share
 typing/duplicate-literal-type shop/tools/literals/second_copy.py:3:7 consider a shared alias for Literal['left', 'right']; 2 occurrences in shop
 typing/duplicate-literal-type shop/tools/literals/second_copy.py:4:7 consider a shared alias for Literal['other', 'solo']; 2 occurrences in shop
 typing/duplicate-literal-type shop/tools/literals/second_copy.py:5:11 consider a shared alias for Literal['down', 'up']; 2 occurrences in shop
-typing/implicit-keyword-contract shop/tools/shapes/one_copy.py:5:54 alpha accepts arbitrary keys and values through **extra
 visibility/prefer-private-symbol shop/tools/dupes/two_copy.py:1:1 decorator is public, but has no observed use outside its module
 visibility/prefer-private-symbol shop/tools/enums/kinds_copy.py:75:1 decorator is public, but has no observed use outside its module
