@@ -63,16 +63,15 @@ smelt check                 # enforce it
 Every finding from an active rule fails the check. Try a rule with
 `smelt check --select <rule>` before enabling it in your project.
 
-For Ruff and Smelt together, run `uv add --dev "smelt-cli[policy]"` and
-`uv run smelt verify`. To share the same conventions across repositories,
-[adopt Smelt Policy](https://github.com/mathisarends/smelt/blob/v0.37.0/docs/policy.md) once per project.
+To share conventions across repositories, [adopt Smelt Policy](https://github.com/mathisarends/smelt/blob/v0.37.0/docs/policy.md)
+once per project. Run [Ruff separately](https://github.com/mathisarends/smelt/blob/v0.37.0/docs/integrations.md#github-actions)
+for linting and formatting.
 
 | You want to… | Command |
 | --- | --- |
 | Check the project | `smelt check` |
-| Check policy, Ruff, formatting and Smelt | `smelt verify` |
 | Update the shared settings | `smelt policy sync` |
-| Check the copies or inspect local settings | `smelt policy check` or `smelt policy show` |
+| Check the shared base or inspect local settings | `smelt policy check` or `smelt policy show` |
 | Check only your changes | `smelt check --changed` |
 | Check the commit | `smelt check --staged` |
 | See which policy applies to a file | `smelt context src/shop/application/refunds.py` |

@@ -176,8 +176,8 @@ reasoned exclusion.
 ## Shared local policy
 
 To share the conventions maintained with Smelt, see
-[Smelt Policy](policy.md). `smelt policy sync` writes two
-managed copies, `.smelt/base.yml` and `.smelt/ruff.toml`. You can also maintain
+[Smelt Policy](policy.md). `smelt policy sync` writes
+the managed base to `.smelt/base.yml`. You can also maintain
 your own base files as shown below.
 
 Independent projects can share explicit policy through `extends`. Each

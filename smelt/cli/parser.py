@@ -309,37 +309,27 @@ def _add_config(sub: _Subparsers) -> None:
 def _add_policy(sub: _Subparsers) -> None:
     policy = sub.add_parser(
         "policy",
-        help="manage shared Smelt and Ruff settings",
-        description="Manage the optional Smelt and Ruff base files beside pyproject.toml.",
+        help="manage shared Smelt settings",
+        description="Manage the optional Smelt base beside pyproject.toml.",
     )
     actions = policy.add_subparsers(dest="action", metavar="ACTION", required=True)
     for action, help_text in (
-        ("sync", "write .smelt/base.yml and .smelt/ruff.toml"),
-        ("check", "compare the policy copies without changing them"),
+        ("sync", "write .smelt/base.yml and update schema references"),
+        ("check", "check the shared base, schema references and skill version"),
         ("show", "show policy versions, sources and project settings"),
     ):
         command = actions.add_parser(action, help=help_text, description=help_text)
         command.set_defaults(handler=commands.handler("policy"))
         if action == "sync":
             command.add_argument(
-                "--force", action="store_true", help="replace unrecognized policy files"
+                "--force", action="store_true", help="replace an unrecognized base file"
             )
-    verify = sub.add_parser(
-        "verify",
-        help="check policy copies, Ruff, formatting and Smelt",
-        description=(
-            "Check managed policy copies, Ruff lint, formatting and Smelt without "
-            "applying fixes. Every remaining finding fails the check."
-        ),
-        epilog='Install Ruff alongside Smelt with uv add --dev "smelt-cli[policy]".',
-    )
-    verify.add_argument(
-        "--format",
-        choices=["text", "github"],
-        default="text",
-        help="report findings as text or GitHub Actions annotations",
-    )
-    verify.set_defaults(handler=commands.handler("verify"))
+        elif action == "check":
+            command.add_argument(
+                "--active",
+                action="store_true",
+                help="also require the project to extend the managed base",
+            )
 
 
 def _add_skill(sub: _Subparsers) -> None:
