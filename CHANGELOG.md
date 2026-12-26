@@ -15,10 +15,12 @@ current configuration and complete rule contracts, see the [README](README.md),
   reads at the caller. Wiring can reach a framework imported and allowed
   by another layer. Literal `public` paths no longer count toward
   `min_imports_to_bundle`.
-- Dataclass repairs follow simple aliases and values extracted from typed
-  containers. A visible write blocks the unsafe freeze. Pair deliberate
-  writes with `@dataclass(frozen=False)` to remove the suppression while
-  keeping checks for `slots` and other required options.
+- Dataclass repairs follow aliases, module-level instances, closures and values
+  extracted from typed containers. A visible write blocks the unsafe freeze,
+  also for related dataclasses. An instance that may reach a write only
+  blocks the fix. Pair deliberate writes with `@dataclass(frozen=False)` to
+  remove the suppression while keeping checks for `slots` and other required
+  options.
 - `complexity/excess-module-imports` counts modules outside the caller's
   immediate package. Remove exceptions for modules that only exceeded the
   limit by importing siblings. Subpackages still count.

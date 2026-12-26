@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import subprocess
+import sys
 from typing import TYPE_CHECKING
 
 import pytest
@@ -22,6 +24,16 @@ overrides:
 """
 SELECT = CheckOptions(select=("modeling/missing-dataclass-option",))
 HEADER = "from dataclasses import dataclass\n\n\n"
+PROGRAM_ROOM = """\
+from __future__ import annotations
+from dataclasses import dataclass
+
+
+@dataclass
+class Room:
+    found: bool = False
+"""
+MUTABLE_ROOM = PROGRAM_ROOM.replace("@dataclass", "@dataclass(frozen=False)")
 
 
 def _project(
@@ -520,3 +532,238 @@ def test_mutability_needs_both_explicit_intent_and_a_write(tmp_path: Path) -> No
     apply_fixes(check(root, SELECT), lambda: check(root, SELECT), unsafe=True)
     assert violations(root, SELECT) == []
     assert "frozen=False" in (root / "app/records.py").read_text()
+
+
+def _program(tmp_path: Path, use: str, records: str = PROGRAM_ROOM) -> Path:
+    return write_project(
+        tmp_path,
+        {
+            "smelt.yml": POLICY,
+            "app/__init__.py": "",
+            "app/records.py": records,
+            "app/use.py": f"from __future__ import annotations\n{use}",
+        },
+    )
+
+
+def _run(root: Path) -> str:
+    result = subprocess.run(
+        [sys.executable, "-c", "from app.use import main; main()"],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    return result.stderr
+
+
+@pytest.mark.parametrize(
+    "use",
+    [
+        pytest.param(
+            "from .records import Room\n"
+            "def mark(rooms: dict[str, Room]):\n"
+            "    target = rooms['kitchen']\n    target.found = True\n"
+            "def main(): mark({'kitchen': Room()})\n",
+            id="unannotated-alias",
+        ),
+        pytest.param(
+            "from .records import Room\n"
+            "def mark(room: Room):\n"
+            "    def apply(): room.found = True\n"
+            "    apply()\n"
+            "def main(): mark(Room())\n",
+            id="closure",
+        ),
+        pytest.param(
+            "from .records import Room\n"
+            "def main(room: Room | None = None):\n"
+            "    room = room or Room()\n    room.found = True\n",
+            id="default",
+        ),
+        pytest.param(
+            "from .records import Room\n"
+            "def mark(rooms: dict[str, Room]):\n"
+            "    if room := rooms.get('kitchen'): room.found = True\n"
+            "def main(): mark({'kitchen': Room()})\n",
+            id="walrus",
+        ),
+        pytest.param(
+            "from .records import Room\n"
+            "def build(): return Room()\n"
+            "def mark(rooms: dict[str, Room]):\n"
+            "    room = rooms.get('kitchen')\n"
+            "    if room is None: room = build()\n"
+            "    room.found = True\n"
+            "def main(): mark({'kitchen': Room()})\n",
+            id="unknown-branch",
+        ),
+        pytest.param(
+            "from .records import Room\n"
+            "def mark(rooms: dict[str, list[Room]]):\n"
+            "    for index, room in enumerate(rooms['house']): room.found = True\n"
+            "def main(): mark({'house': [Room()]})\n",
+            id="nested-container",
+        ),
+        pytest.param(
+            "from .records import Room\n"
+            "def mark(value: object):\n"
+            "    if isinstance(value, Room): value.found = True\n"
+            "def main(): mark(Room())\n",
+            id="narrowed-type",
+        ),
+        pytest.param(
+            "from .records import Room\n"
+            "def mark(value: object):\n"
+            "    match value:\n"
+            "        case Room() as room: room.found = True\n"
+            "def main(): mark(Room())\n",
+            id="class-pattern",
+        ),
+        pytest.param(
+            "from .records import Room\n"
+            "class Device:\n"
+            "    def __init__(self): self.room = Room()\n"
+            "class Lamp(Device):\n"
+            "    def mark(self): self.room.found = True\n"
+            "def main(): Lamp().mark()\n",
+            id="inherited-attribute",
+        ),
+        pytest.param(
+            "from collections import defaultdict\n"
+            "from .records import Room\n"
+            "class House:\n"
+            "    def __init__(self): self.rooms = defaultdict(Room)\n"
+            "    def mark(self): self.rooms['kitchen'].found = True\n"
+            "def main(): House().mark()\n",
+            id="default-factory",
+        ),
+        pytest.param(
+            "from dataclasses import replace\n"
+            "from .records import Room\n"
+            "def main():\n"
+            "    room = replace(Room())\n    room.found = True\n",
+            id="copy",
+        ),
+        pytest.param(
+            "from .records import Room\n"
+            "class Hall(Room):\n"
+            "    def mark(self): self.found = True\n"
+            "def main(): Hall().mark()\n",
+            id="subclass",
+        ),
+    ],
+)
+def test_program_runs_after_the_unsafe_fix(tmp_path: Path, use: str) -> None:
+    root = _program(tmp_path, use)
+    assert _run(root) == ""
+
+    apply_fixes(check(root, SELECT), lambda: check(root, SELECT), unsafe=True)
+
+    assert _run(root) == ""
+    assert "@dataclass(slots=True)" in (root / "app/records.py").read_text()
+    [finding] = violations(root, SELECT)
+    assert finding.expected is not None
+    assert finding.expected["missing"] == ["frozen"]
+    assert "app/use.py:" in (finding.hint or "")
+
+
+@pytest.mark.parametrize(
+    "use",
+    [
+        "from .records import ROOM\ndef main(): ROOM.found = True\n",
+        "from . import records\ndef main(): records.ROOM.found = True\n",
+    ],
+    ids=["imported-name", "module-attribute"],
+)
+def test_write_to_an_instance_of_another_module_documents_mutation(
+    tmp_path: Path, use: str
+) -> None:
+    instance = "\n\nROOM = Room()\n"
+    root = _program(tmp_path, use, PROGRAM_ROOM + instance)
+    [finding] = violations(root, SELECT)
+    assert "ROOM.found at app/use.py:" in (finding.hint or "")
+
+    write_project(root, {"app/records.py": MUTABLE_ROOM + instance})
+    apply_fixes(check(root, SELECT), lambda: check(root, SELECT), unsafe=True)
+
+    assert violations(root, SELECT) == []
+    assert _run(root) == ""
+
+
+def test_an_unclear_type_blocks_the_fix_without_documenting_mutation(
+    tmp_path: Path,
+) -> None:
+    use = (
+        "from .records import Room\n"
+        "def mark(value: Room | list[str]): value.found = True\n"
+        "def main(): mark(Room())\n"
+    )
+    root = _program(tmp_path, use, MUTABLE_ROOM)
+
+    apply_fixes(check(root, SELECT), lambda: check(root, SELECT), unsafe=True)
+
+    [finding] = violations(root, SELECT)
+    assert finding.expected is not None
+    assert finding.expected["missing"] == ["frozen"]
+    assert _run(root) == ""
+
+
+@pytest.mark.parametrize(
+    "write",
+    ["def main(): Room().found = True; Hall()\n", "def main(): Hall().size = 2\n"],
+    ids=["base", "child"],
+)
+def test_related_dataclasses_stay_mutable_together(tmp_path: Path, write: str) -> None:
+    hall = "\n\n@dataclass\nclass Hall(Room):\n    size: int = 0\n"
+    root = _program(
+        tmp_path, f"from .records import Hall, Room\n{write}", PROGRAM_ROOM + hall
+    )
+
+    apply_fixes(check(root, SELECT), lambda: check(root, SELECT), unsafe=True)
+
+    assert _run(root) == ""
+    assert "frozen=True" not in (root / "app/records.py").read_text()
+
+
+@pytest.mark.parametrize(
+    "use",
+    [
+        "def mark(ROOM): ROOM.found = True\n",
+        "def mark():\n    ROOM = other()\n    ROOM.found = True\n",
+        "class Door:\n    found: bool = False\n"
+        "def mark(door: Door): door.found = ROOM.found\n",
+    ],
+    ids=["parameter", "local", "namesake"],
+)
+def test_writes_to_other_values_keep_the_freeze_fix(tmp_path: Path, use: str) -> None:
+    root = _program(
+        tmp_path,
+        f"from .records import ROOM\n{use}",
+        f"{PROGRAM_ROOM}\n\nROOM = Room()\n",
+    )
+
+    [finding] = violations(root, SELECT)
+
+    assert "frozen=True, slots=True" in str(finding.fix)
+
+
+def test_inherited_fields_and_setters_do_not_need_an_instance_dictionary(
+    tmp_path: Path,
+) -> None:
+    hall = (
+        "\n\n@dataclass(frozen=False)\nclass Hall(Room):\n    size: int = 0\n"
+        "    @property\n    def area(self): return self.size\n"
+        "    @area.setter\n    def area(self, value): self.size = value\n"
+    )
+    use = (
+        "from .records import Hall\n"
+        "def main():\n    hall = Hall()\n    hall.found = True\n    hall.area = 4\n"
+    )
+    root = _program(tmp_path, use, MUTABLE_ROOM + hall)
+
+    apply_fixes(check(root, SELECT), lambda: check(root, SELECT), unsafe=True)
+
+    assert violations(root, SELECT) == []
+    assert _run(root) == ""

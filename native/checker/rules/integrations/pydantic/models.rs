@@ -1,5 +1,6 @@
 //! Suggest a model only for a record with evidence of a field read and no mapping contract.
 mod reads;
+mod records;
 use crate::checker::analysis::bindings::{
     BindingCounts, Coverage, direct_import_bindings, qualified_name, typing_name,
     unshadowed_bindings,
