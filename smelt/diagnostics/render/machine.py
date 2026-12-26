@@ -150,7 +150,7 @@ def render_sarif(report: Report, version: str) -> str:
 
 def render_github(report: Report) -> str:
     prefix = report.repository_prefix
-    lines = [github_annotation(v, prefix) for v in report.violations]
+    lines = [_github_annotation(v, prefix) for v in report.violations]
     lines.extend(
         f"::error file={_escape_property(posixpath.join(prefix, diagnostic.path))},title=Smelt configuration::{_escape_data(f'{diagnostic.key}: {diagnostic.message}')}"
         for diagnostic in report.configuration_diagnostics
@@ -164,7 +164,7 @@ def render_github(report: Report) -> str:
     return "\n".join(lines) + "\n"
 
 
-def github_annotation(violation: Violation, prefix: str = "") -> str:
+def _github_annotation(violation: Violation, prefix: str) -> str:
     properties: list[str] = []
     if violation.path:
         properties.append(

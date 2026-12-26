@@ -31,7 +31,6 @@ _UNCOMPARED = frozenset({"version", "extends", "project", "rules"})
 class SettingsReview(NamedTuple):
     redundant: dict[Path, tuple[Location, ...]]
     bases: tuple[Path, ...]
-    source_roots: tuple[str, ...]
     inherited: dict[Path, list[str]]
     dropped: dict[Location, JsonObject]
     extensions: dict[Location, list[str]]
@@ -50,7 +49,6 @@ def review_settings(config: Path) -> SettingsReview:
     return SettingsReview(
         repeated,
         tuple(base.files[:-1]),
-        find.source_roots,
         inherited,
         dropped,
         extensions,
@@ -116,14 +114,12 @@ class _FindRedundant:
         loaded = load_config(config, store=self._drafts)
         self._loaded = loaded
         self.document = self._drafts.document(loaded.path)
-        self.source_roots: tuple[str, ...] = ()
         self._path = loaded.path
         self._catalog = build_rule_set(loaded, lazy=True)
         self._codes = RuleSettings(self._catalog, loaded).codes
         self._resolved = self._resolve(loaded)
         self.files: dict[Path, str | None] = {loaded.path: None}
         if loaded.config.project.workspace == "uv":
-            self.source_roots = loaded.config.project.source_roots
             members = member_config_files(loaded.root, store=self._drafts)
             self.files |= {file: member for member, file in members.items()}
 

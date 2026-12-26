@@ -7,6 +7,12 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- **Breaking change.** Smelt Policy now manages only the Smelt base.
+  Install Ruff directly and [replace `smelt verify`](docs/upgrading.md#run-ruff-separately)
+  in CI and hooks. The `smelt-cli[policy]` extra is gone. Existing Ruff files
+  stay in place, including during `smelt policy sync --force`. Use
+  `smelt policy check --active` to check that the project still extends its
+  managed Smelt base.
 - Keep the full Ruff selection when reviewing obsolete suppressions with
   `ruff check --fixable RUF100 --diff`. For Pylint, separate the reason with
   a second `#`. `meta/missing-tool-suppression-reason` now reports `--` in

@@ -1,125 +1,77 @@
 # Smelt Policy
 
-Use `uv run smelt verify` for one read-only check of the project. Ruff handles
-formatting, import ordering and common Python mistakes. Smelt checks architecture,
-API contracts and test conventions. Both tools read their own configuration.
+Smelt Policy is an optional [base configuration](../smelt/policy/base.yml)
+for projects that share Python conventions. Each repository commits a copy,
+extends it in `smelt.yml` and keeps local choices there. Updating the CLI
+alone leaves the copy unchanged. Smelt itself extends the packaged base directly.
 
-Projects can share the two base files below. Each repository decides whether
-to extend them and keeps its exceptions next to its own settings. The files
-are versioned with the CLI. A dependency upgrade alone changes no project file.
-
-Smelt itself extends the packaged [base.yml](../smelt/policy/base.yml) and
-[ruff.toml](../smelt/policy/ruff.toml) directly. It needs no synchronized copies.
+If you used `smelt verify`, follow the [upgrade guide](upgrading.md#run-ruff-separately)
+to keep your project's Ruff configuration and checks.
 
 ## Adopt
 
-1. Install Smelt with Ruff in your project or [isolate both tools](#isolated-tools). Run `uv run smelt init` if you
-   need a starter `smelt.yml`.
+1. Install Smelt and copy the base. In a uv workspace, run these commands
+   at the root.
 
    ```console
-   uv add --dev "smelt-cli[policy]"
+   uv add --dev smelt-cli
    uv run smelt policy sync
    ```
 
-2. Commit `.smelt/base.yml` and `.smelt/ruff.toml` at the project root.
-   Extend the copies in your existing settings. Keep the project's roots,
-   layers and other local choices. In a uv workspace, do this at the root.
+2. Run `uv run smelt init` if you need a starter `smelt.yml`. Commit
+   `.smelt/base.yml` and extend it in `smelt.yml`, keeping the project's
+   roots, layers and other local settings.
 
    ```yaml
-   # smelt.yml
    version: 5
    extends: [.smelt/base.yml]
    ```
 
-   ```toml
-   # pyproject.toml
-   [tool.ruff]
-   extend = ".smelt/ruff.toml"
-   ```
-
-   If Ruff uses `.ruff.toml` or `ruff.toml`, put the `extend` line at the
-   top level of that file. The copy uses paths relative to `.smelt/` so the
-   shared test settings still apply across the project.
-
-   For a uv workspace with packages under member source directories, set
-   `src = ["backend/src", "libs/*/src"]` under `[tool.ruff]` or at the top
-   of Ruff's own file. Match your layout before applying import fixes. Otherwise
-   Ruff can sort workspace packages with external dependencies.
-
-3. Inspect the sources and local settings, delete the
-   [redundant ones](#redundant-settings), then check the whole project.
+3. Inspect the sources and local settings. Review inherited layer defaults
+   before changing imports and remove [redundant settings](#redundant-settings)
+   where appropriate. Check the policy and the code separately.
 
    ```console
    uv run smelt policy show
-   uv run ruff format
-   uv run smelt verify
+   uv run smelt policy check --active
+   uv run smelt check
    ```
-
-   Review formatting separately. At 88 columns a conditional call argument can
-   wrap onto several lines and start triggering `complexity/inline-call-argument`.
-   Measure Smelt findings after formatting. Review inherited layer defaults
-   before changing imports.
-
-   `verify` reports stale or disconnected copies, Ruff findings, files that
-   need formatting and every Smelt finding. To check only the contents of
-   both copies, run `uv run smelt policy check`.
-   To run Smelt on its own, use `uv run smelt check`.
 
 ## CI and hooks
 
-Run `smelt verify` once in CI, as a step or as a hook. These examples use
-the project's lockfile.
-
-**As a step**, when CI does not run the project's hooks. Findings appear as
-annotations in the pull request. Add this after checkout and uv setup:
+Use the project's lockfile to run the same checks locally and in CI.
 
 ```yaml
 - run: uv sync --locked
-- run: uv run --frozen smelt verify --format github
+- run: uv run --frozen smelt policy check --active
+- if: ${{ !cancelled() }}
+  run: uv run --frozen smelt check --format github
 ```
 
-**As a hook**, when CI already runs `prek run --all-files` or pre-commit. The same
-check then also runs before each commit. Add one local hook:
+`smelt policy check` reports a missing, modified or outdated copy, stale
+schema lines and an outdated project skill. `--active` also checks that the
+root configuration loads the copy. A chain of local bases is fine.
+`smelt check` reports code findings. The base enables
+`architecture/uncovered-source`, so strict coverage is already on.
 
-```yaml
-repos:
-  - repo: local
-    hooks:
-      - id: smelt-verify
-        name: smelt verify
-        entry: uv run --frozen smelt verify
-        language: system
-        pass_filenames: false
-        always_run: true
-        require_serial: true
-```
-
-The hook replaces separate hooks for Ruff, formatting and Smelt. Keep a Ruff hook
-with `--fix` only if commits should apply fixes. `always_run` matters: an edited
-copy can fail the check without a changed Python file. The hook reads the working
-tree, including unstaged edits.
-
-You do not need both. A CI job with the step and the hook checks everything twice.
-If the full check is too slow for each commit, use the step in CI and the
-[staged hook](integrations.md#prek-hooks) locally.
-
-The base enables `architecture/uncovered-source`, so strict coverage is always on.
-Neither `smelt verify` nor `smelt check` needs `--strict-coverage`.
+For a faster commit check, use the [staged hook](integrations.md#prek-hooks)
+and keep the full checks in CI. If your project uses Ruff, configure it
+independently and run its [lint and format checks](integrations.md#github-actions)
+as separate steps.
 
 ### Isolated tools
 
-Adding a dev dependency can change the versions locked for production, including
-Pydantic. To keep both tools outside the application lockfile, use the same
-pinned command in CI and in a local hook. Run it at the project root.
+To keep Smelt outside the application lockfile, use the same pinned CLI for
+the check, sync and hook. For example, with `SMELT_VERSION` set to the
+version your project uses, run the following in a POSIX shell.
 
 ```console
-uvx --from "smelt-cli[policy]==0.37.0" --with "ruff==0.17.8" smelt verify
+uvx --from "smelt-cli==$SMELT_VERSION" smelt policy check --active
+uvx --from "smelt-cli==$SMELT_VERSION" smelt check
 ```
 
-For the hook above, replace its `entry` with that command. Keep
-`language: system`, `pass_filenames: false` and `always_run: true`.
-Use the same prefix with `smelt policy sync` for updates. Ensure the isolated
-environment contains any dependencies needed to resolve imports during checks.
+Ensure the isolated environment contains any dependencies needed to resolve
+imports during checks.
 
 ## Smelt settings
 
@@ -225,9 +177,6 @@ package overrides.
 
 Where a local list repeats the inherited list and adds entries, consider the
 suggested `{extend: [Api]}` form. Future base additions then reach the project.
-For Ruff, review equal scalar settings, selectors already covered by the base
-in `extend-select` and codes already ignored for the same file pattern in
-`extend-per-file-ignores`.
 
 ### Conditions
 
@@ -304,210 +253,34 @@ ignore:
 
 ### Broad exception handlers
 
-The Smelt settings do not ask for a comment at a broad `except`: a comment does
-not make a swallowed error visible. `BLE001` in the Ruff settings reports
-`except Exception` unless the handler raises again or logs the traceback.
-
-`contextlib.suppress(Exception)` hides an error in the same way, and Ruff does not
-report it. `idioms/forbidden-broad-suppress` does.
-
-## Ruff settings
-
-[ruff.toml](../smelt/policy/ruff.toml) requires Ruff 0.16.0 or newer. Earlier
-versions can report `BLE001` even when a handler logs `exc_info=True`.
-Use the locked Ruff in local hooks and CI. If a separate ruff-pre-commit hook
-is pinned, upgrade its revision with the lock.
-
-Ruff orders imports. Smelt checks import style in source packages and
-the dot limit in tests and test support. With those test roots declared,
-there is no need to add `TID252`. The base uses 88 columns and allows
-`print` in scripts and command-line programs. `RUF001` to `RUF003` accept `×`,
-as in `1920 × 1080`. They still report the en dash, which is easy to mistake for
-the hyphen of an option or a range in code.
-
-A project adds its deviations with the settings that extend a list:
-
-```toml
-[tool.ruff]
-extend = ".smelt/ruff.toml"
-
-[tool.ruff.lint]
-extend-select = ["T20"]
-ignore = ["PLR0911"]
-
-[tool.ruff.lint.extend-per-file-ignores]
-"scripts/**" = ["T20"]
-```
-
-`select` replaces the inherited rule selection. With managed copies,
-`smelt verify` fails if the replacement drops shared selectors. It names
-the file and line, shows examples and suggests how to keep local additions.
-`smelt policy sync` and `smelt policy show` give the same advice without
-changing Ruff settings or failing the command.
-
-For example, replace `select = ["E4", "F", "ANN"]` with
-`extend-select = ["ANN"]`. The base already selects `E` and `F`. If a file
-already has `extend-select`, keep its entries and add `ANN` there.
-If the base covers every entry, delete `select`.
-
-Smelt follows the root Ruff configuration's `extend` chain and compares
-selectors, including broader prefixes and `ALL`. It counts local
-`extend-select` entries and leaves explicit `ignore` choices alone.
-Ruff still checks the project with its current settings.
-
-`per-file-ignores` replaces the shared file exceptions. Smelt suggests
-`extend-per-file-ignores` and allows a deliberate replacement.
-To restore a check ignored for a path, `extend-select` is insufficient.
-If you deliberately replace `per-file-ignores`, retain the other exceptions
-you need and review that table on every upgrade.
-
-Ruff allows a Smelt suppression with its reason to exceed 88 columns.
-Keep the explanation on the same line as the directive. Regular comments
-still follow the line length limit.
-
-### Loops and dispatch
-
-The base leaves out Ruff `PERF401`. Use a simple comprehension for a mapping.
-Keep an explicit loop for a conditional step, such as
-`decoded.append(None if item is None else decoder(item))`. When recording
-events from an async stream, append each event as it arrives. Extending a
-list with an async comprehension waits for the entire stream and loses
-partial results on failure or cancellation. After syncing, inspect
-`ruff check --fixable RUF100 --diff` and remove obsolete `# noqa: PERF401`
-comments. This limits the proposed fixes while keeping the rules that
-determine which suppressions are still needed. The loop stays unchanged.
-
-For flat `match` dispatch, move setup outside the dispatcher and share a
-return when cases naturally produce the same result. Where each variant
-needs its own return, keep the cases together. Suppress only the reported
-limits on the function, for example
-`# noqa: C901, PLR0911, PLR0912 -- one case per event`.
-
-### Tests
-
-The base allows unused arguments and long lines under `tests/`. In
-`test_*.py` and `*_test.py` there, pytest supplies arguments by name, so
-the base skips `FBT001`. Keep `FBT003` for positional booleans at call sites.
-These are filename patterns. They include helpers defined in a test file.
-For other test layouts, match the same files as your Smelt test roots.
-
-Prefer a completion signal with a timeout. When a system offers no signal,
-use a deadline around the loop. Ruff's `ASYNC110` reports even bounded
-polling, so the same test files use Smelt's `tests/unbounded-wait` with
-`polling_loops: true`. Keep that rule enabled. It checks single-sleep
-asyncio loops over visible state and negated no-argument predicates.
-It cannot establish every deadline, follow arbitrary callbacks or cover
-other async libraries. Separate support modules retain Ruff's check.
-
-Smelt limits positional parameters in production functions and skips recognized
-FastAPI HTTP handlers. The base leaves Ruff `PLR0917` and `PLR0913` unselected.
-Projects adding `PL` can skip both for pytest functions while keeping support
-modules checked.
-
-```toml
-[tool.ruff.lint.extend-per-file-ignores]
-"**/tests/**/test_*.py" = ["PLR0913", "PLR0917"]
-"**/tests/**/*_test.py" = ["PLR0913", "PLR0917"]
-```
-
-### Optional dependencies
-
-Smelt follows unconditional imports from protected entry points. First
-remove unnecessary eager re-exports. When an SDK must **always** load
-lazily, this Ruff setting allows local imports of that SDK under `PLC0415`
-and reports module-level imports of it instead.
-
-```toml
-[tool.ruff.lint]
-extend-select = ["TID253"]
-
-[tool.ruff.lint.flake8-tidy-imports]
-banned-module-level-imports = ["sounddevice"]
-```
-
-When tests import the installed SDK to patch its objects, add the following
-exceptions to the existing table. Keep `conftest.py` and helpers outside the
-patterns. Ignoring `TID253` brings back `PLC0415` for lazy imports in those
-files. For an optional SDK in a test, use `pytest.importorskip("sounddevice")`.
-
-```toml
-[tool.ruff.lint.extend-per-file-ignores]
-"**/tests/**/test_*.py" = ["TID253"]
-"**/tests/**/*_test.py" = ["TID253"]
-```
-
-An adapter may legitimately import the SDK at module level if only the
-optional operation loads the adapter. In that case the project-wide ban
-would be too broad. Keep the exception at the one import that must be lazy,
-for example `from .audio import play  # noqa: PLC0415 -- needs the audio extra`.
-Smoke-test the protected entry point without the extra installed.
-
-### Protocol parameters
-
-If a keyword belongs to the interface, removing or renaming it to satisfy
-`ARG002` can break callers. When the project owns the Protocol and wants
-explicit inheritance, use `@override`. A Protocol without empty slots can
-give a slotted dataclass a `__dict__` again. Check its other bases as well.
-
-```python
-from dataclasses import dataclass
-from typing import Protocol, override
-
-
-class Signer(Protocol):
-    """Sign a request for the given transport."""
-
-    __slots__ = ()
-
-    def sign(self, request: str, transport: str) -> str:
-        """Return the signed request."""
-        ...
-
-
-@dataclass(frozen=True, slots=True)
-class Echo(Signer):
-    @override
-    def sign(self, request: str, transport: str) -> str:
-        return request
-```
-
-For a structural implementation of an external Protocol, preserve its public
-keywords and object layout. Use a reasoned exception on the affected method
-if needed. Do not add a runtime base solely to silence a linter.
+`idioms/forbidden-broad-suppress` reports `contextlib.suppress(Exception)`.
+For broad `except` handlers, projects using Ruff can enable `BLE001` separately.
 
 ## Moving existing copies
 
-Smelt keeps updating managed `smelt.base.yml` and `ruff.base.toml` in place.
-To switch an existing project, review local edits and move both files together.
-Create `.smelt/` first if it does not exist.
-
-```console
-git mv smelt.base.yml .smelt/base.yml
-git mv ruff.base.toml .smelt/ruff.toml
-```
-
-Update the Smelt `extends` and Ruff `extend` paths as in [Adopt](#adopt).
-For intermediate files, use paths relative to those files.
-Run `uv run smelt policy sync` to adjust Ruff's test patterns, then
-`uv run smelt verify`. Commit both copies and the updated settings together.
-A workspace shares one pair at its root. Keep any existing `.smelt/debt.json`.
+Smelt keeps updating a managed `smelt.base.yml` at the root in place.
+To switch to the new location, create `.smelt/` if needed and run
+`git mv smelt.base.yml .smelt/base.yml`. Update `extends` in the file
+that references the base, relative to that file. Keep any existing
+`.smelt/debt.json` and Ruff files where they are. In a workspace, use one
+copy at the root.
 
 ## Upgrade
 
-Update the Smelt dependency and lockfile, run `uv run smelt policy sync`,
-review the diff and run `uv run smelt verify`. Commit the changed files with the
-lockfile. Local settings belong in the files that extend the copies.
+Update the Smelt dependency and lockfile. Run `uv run smelt policy sync`,
+review the diff, then run `uv run smelt policy check --active` and
+`uv run smelt check`. Commit the updated base with the lockfile.
+Keep local settings in the file that extends the base.
 
-`sync` also raises the version in the schema line of `smelt.yml`, in the root and
-in every workspace member. Editors use that line to check the file. `smelt policy
-check` and `smelt verify` report a line that names another version. A local schema
-path and another host stay as they are. A URL tracking `main` keeps tracking
-`main` at the new path `docs/schema/smelt.schema.json`.
+`sync` also updates Smelt's editor schema URLs in the root `smelt.yml` and
+each workspace member. A local schema path or another host stays as it is.
+A URL tracking `main` keeps tracking `main` at `docs/schema/smelt.schema.json`.
 
-If the project checks in the Smelt skill, `smelt policy check` and
-`smelt verify` compare `.agents/skills/smelt/VERSION` with the CLI.
+If the project checks in the Smelt skill, `smelt policy check` compares
+`.agents/skills/smelt/VERSION` with the CLI.
 Save local edits before running `smelt skill install --force`. The unmodified
 installed `SKILL.md` is exempt from document word budgets. Local edits still count.
 
-Projects that use the former `house-policy` package follow the
-[migration steps](../CHANGELOG.md#move-from-house-policy-to-smelt-policy).
+Projects that use the former `house-policy` package can follow the
+[direct upgrade](upgrading.md#upgrade-directly-from-034-to-037) before
+[separating Ruff](upgrading.md#run-ruff-separately).

@@ -19,7 +19,7 @@ the [README](../README.md).
 
 | Topic | Guide |
 | --- | --- |
-| Shared Smelt and Ruff settings | [Smelt Policy](policy.md) |
+| Shared Smelt conventions | [Smelt Policy](policy.md) |
 | Every configuration key | [Configuration](configuration.md) |
 | Enabling and selecting rules | [Rule activation](rule-selection.md) |
 | Every rule | [Rule catalog](rules/README.md) (generated) |

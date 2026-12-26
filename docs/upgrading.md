@@ -1,9 +1,48 @@
 # Upgrading Smelt
 
+## Run Ruff separately
+
+Smelt no longer ships or checks Ruff settings. Keep the project's rule
+selection and formatting stable during the upgrade.
+
+1. If your development dependencies include `smelt-cli[policy]`, replace it
+   with `smelt-cli` and add `ruff` directly. Keep the Ruff version from your
+   lockfile for the first run. Update the lockfile and any isolated tool
+   installations, including hooks. A project that never used Ruff needs
+   only `smelt-cli`.
+2. Leave `.smelt/ruff.toml` or `ruff.base.toml` and Ruff's `extend` path in
+   place. The file now belongs to the project. Remove its generated header
+   when you take over maintenance. Moving the file can change how its test
+   globs resolve. Keep any local `extend-select` and `extend-per-file-ignores`.
+   Review the result with `ruff check --show-settings path/to/file.py` for
+   a source file and a test. Smelt no longer flags replaced Ruff selectors,
+   missing workspace roots or stale Ruff settings.
+3. If you use Smelt Policy, run `smelt policy sync` after upgrading Smelt.
+   Review the diff and commit the updated base. The command leaves Ruff
+   files alone, including with `--force`. Refresh the checked-in Smelt skill
+   if present. Save local edits before running `smelt skill install --force`.
+4. Replace `smelt verify` in hooks, CI and agent instructions with the
+   checks below. Run them from the project root and collect each result.
+   Skip the first command for projects without a managed Smelt base.
+
+   ```console
+   uv run smelt policy check --active
+   uv run ruff check --no-fix --no-fix-only
+   uv run ruff format --check
+   uv run smelt check
+   ```
+
+   For [prek hooks](integrations.md#prek-hooks), replace the old
+   `smelt-verify` hook with separate local hooks. Use one command per
+   `entry`, with `language: system`, `pass_filenames: false` and
+   `always_run: true`. Keep the working tree clean by using the read-only
+   flags above. See [GitHub Actions](integrations.md#github-actions) for
+   annotations.
+
 ## Policy and schema paths
 
 New installations keep the managed settings under `.smelt/`. Existing
-projects can [move both copies](policy.md#moving-existing-copies) after
+projects can [move the Smelt base](policy.md#moving-existing-copies) after
 upgrading their YAML. The editor schema now lives at
 [docs/schema/smelt.schema.json](schema/smelt.schema.json). Old release URLs
 keep working. If your editor tracks `main`, run `smelt policy sync` for a

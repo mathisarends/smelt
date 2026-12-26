@@ -99,16 +99,22 @@ published hooks.
 
 ## GitHub Actions
 
-For projects using both Ruff and Smelt, install `smelt-cli[policy]` in the
-development group and commit the lockfile. Use the same command locally and
-in CI. A [shared policy](policy.md) is optional. If CI already runs
-the project's hooks, use [one hook](policy.md#ci-and-hooks) instead of
-the last step.
+For projects using Smelt and Ruff, run `uv add --dev smelt-cli ruff` and commit
+the lockfile. Run the checks separately from the project root. Include the
+`policy` step only for [Smelt Policy](policy.md) users. The Ruff flags keep
+linting read-only even when the project enables fixes. Each check runs even
+if another reports findings.
 
 ```yaml
 - uses: astral-sh/setup-uv@v7
 - run: uv sync --locked
-- run: uv run --frozen smelt verify --format github
+- run: uv run --frozen smelt policy check --active
+- if: ${{ !cancelled() }}
+  run: uv run --frozen ruff check --no-fix --no-fix-only --output-format github
+- if: ${{ !cancelled() }}
+  run: uv run --frozen ruff format --check --output-format github
+- if: ${{ !cancelled() }}
+  run: uv run --frozen smelt check --format github
 ```
 
 For a Smelt-only job, run the project's hooks and a full Smelt check. This

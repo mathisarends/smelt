@@ -9,26 +9,24 @@ from smelt.cli.policy_files import (
     SchemaLine,
     SkillVersion,
     outdated_schemas,
-    policy_copies,
+    policy_copy,
     policy_drift,
     project_config,
-    ruff_settings,
 )
 from smelt.cli.support import EXIT_OK, EXIT_VIOLATIONS, CliError, Console
+from smelt.config import load_config
 from smelt.config.source import SourceStore
-from smelt.diagnostics.render.machine import github_annotation
 from smelt.engine.migrated_files import shown_path
 from smelt.engine.redundant_settings import review_settings
 
 if TYPE_CHECKING:
     import argparse
-    from collections.abc import Iterable, Iterator, Sequence
+    from collections.abc import Iterable, Iterator
     from pathlib import Path
 
-    from smelt.cli.ruff_policy import RuffSettings
     from smelt.engine.redundant_settings import Location, SettingsReview
 
-_HIDDEN = frozenset({"version", "extends", "extend"})
+_HIDDEN = frozenset({"version", "extends"})
 
 
 def policy(args: argparse.Namespace, console: Console, cwd: Path) -> int:
@@ -36,49 +34,34 @@ def policy(args: argparse.Namespace, console: Console, cwd: Path) -> int:
     if not (config.parent / "pyproject.toml").is_file():
         raise CliError(f"{config.parent} has no pyproject.toml")
     console.print(f"Smelt Policy {__version__}")
+    copy = policy_copy(config.parent)
     if args.action == "sync":
-        _sync(config, console, force=args.force)
+        _sync(config, console, copy, force=args.force)
         return EXIT_OK
-    copies = policy_copies(config.parent)
     if args.action == "check":
-        return report_drift(policy_drift(config, copies), console)
+        return _check(config, console, copy, active=args.active)
     schemas = outdated_schemas(config)
-    _show_files((*copies, *schemas), console)
-    if schemas or not all(copy.current for copy in copies):
+    _show_files((copy, *schemas), console)
+    if schemas or not copy.current:
         console.print("Run `smelt policy sync` to refresh these files.")
-    roots = _show_smelt(config, console, copies[0])
-    _show_ruff(config.parent, console, copies[1], roots=roots)
+    _show_smelt(config, console, copy)
     return EXIT_OK
 
 
-def report_ruff_overrides(
-    ruff: RuffSettings, console: Console, *, github: bool = False
-) -> None:
-    if ruff.file_exceptions:
-        console.print(
-            f"  {ruff.file_exceptions}  per-file-ignores replaces the shared file exceptions. "
-            "Use extend-per-file-ignores to keep them."
-        )
-    for issue in ruff.overrides:
-        if github:
-            console.print(github_annotation(issue))
-            continue
-        location = f"{issue.path}:{issue.line}" if issue.line else issue.path
-        console.print(f"  {location}  {issue.message}")
-        console.print(f"    {issue.hint}")
-
-
-def report_drift(
-    drift: Sequence[PolicyCopy | SchemaLine | SkillVersion], console: Console
-) -> int:
+def _check(config: Path, console: Console, copy: PolicyCopy, *, active: bool) -> int:
+    drift = policy_drift(config, copy)
     if not drift:
-        console.print("  Smelt and Ruff settings are up to date.")
+        if active and copy.path not in load_config(config).inputs:
+            console.print(
+                f"{config.name} does not load {copy.name}. "
+                f"Add it to the existing bases or set extends: [{copy.name}]."
+            )
+            return EXIT_VIOLATIONS
+        console.print("  Smelt settings are up to date.")
         return EXIT_OK
     _show_files(drift, console)
     if any(file.status == "modified" for file in drift):
-        console.print(
-            "Sync overwrites edits. Move your own to smelt.yml or the Ruff settings."
-        )
+        console.print("Sync overwrites edits. Move your own to smelt.yml.")
     if any(isinstance(file, SkillVersion) for file in drift):
         console.print(
             "Back up local skill edits before running `smelt skill install --force`."
@@ -95,54 +78,40 @@ def _show_files(
         console.print(f"  {file.name}  {file.status}")
 
 
-def _sync(config: Path, console: Console, *, force: bool) -> None:
-    copies = policy_copies(config.parent)
-    for copy in copies:
-        if force or copy.installed is None or copy.version is not None:
-            continue
-        if copy.name in {
-            "smelt.base.yml",
-            "ruff.base.toml",
-        } and copy.installed.startswith("# House Policy "):
+def _sync(config: Path, console: Console, copy: PolicyCopy, *, force: bool) -> None:
+    if not force and copy.installed is not None and copy.version is None:
+        if copy.name == "smelt.base.yml" and copy.installed.startswith(
+            "# House Policy "
+        ):
             raise CliError(
-                "Move old House Policy copies smelt.base.yml and ruff.base.toml aside. "
-                "Extend .smelt/base.yml and .smelt/ruff.toml, then run `smelt policy sync` "
+                "Move the old House Policy file smelt.base.yml aside. "
+                "Extend .smelt/base.yml, then run `smelt policy sync` "
                 "before `smelt config migrate --review-v5`."
             )
         raise CliError(
             f"{copy.name} has no policy header. "
             "Back up local settings before using `smelt policy sync --force`."
         )
-    for copy in copies:
-        if not copy.current:
-            copy.write()
-            console.print(f"  Wrote {copy.name}")
-        else:
-            console.print(f"  {copy.name}  up to date")
+    if copy.current:
+        console.print(f"  {copy.name}  up to date")
+    else:
+        copy.write()
+        console.print(f"  Wrote {copy.name}")
     for schema in outdated_schemas(config):
         schema.write()
         console.print(f"  Updated the schema line in {schema.name}")
     console.print("Policy synchronized.")
-    try:
-        ruff = ruff_settings(config.parent)
-    except (CliError, OSError, UnicodeError) as exc:
-        console.print(f"Could not inspect Ruff settings: {exc}")
-    else:
-        report_ruff_overrides(ruff, console)
-    if any(copy.installed is None for copy in copies):
+    if copy.installed is None:
         console.print(
-            f"To adopt the settings, set extends: [{copies[0].name}] in smelt.yml"
-        )
-        console.print(
-            f'and extend = "{copies[1].name}" in [tool.ruff] or your Ruff file.'
+            f"To adopt the settings, set extends: [{copy.name}] in {config.name}."
         )
     console.print("Run `smelt policy show` to review the project settings.")
 
 
-def _show_smelt(config: Path, console: Console, copy: PolicyCopy) -> tuple[str, ...]:
+def _show_smelt(config: Path, console: Console, copy: PolicyCopy) -> None:
     if not config.is_file():
         console.print(f"Smelt   {config.name} missing. Run `smelt init`.")
-        return ()
+        return
     config = config.resolve()
     review = review_settings(config)
     console.print(f"Smelt   {config.name}")
@@ -160,7 +129,6 @@ def _show_smelt(config: Path, console: Console, copy: PolicyCopy) -> tuple[str, 
             f"Redundant settings: {count}. Each repeats a base or a default. "
             "Without them, the resolved policy stays the same."
         )
-    return review.source_roots
 
 
 def _show_entries(config: Path, review: SettingsReview, console: Console) -> int:
@@ -189,26 +157,6 @@ def _note(review: SettingsReview, location: Location) -> str:
     if added := review.extensions.get(location):
         return f"  (use {{extend: {json.dumps(added)}}} to keep future additions)"
     return ""
-
-
-def _show_ruff(
-    root: Path, console: Console, copy: PolicyCopy, *, roots: tuple[str, ...]
-) -> None:
-    ruff = ruff_settings(root)
-    console.print(f"Ruff    {ruff.path.name}")
-    for base in ruff.bases:
-        console.print(f"  extends {_display(base, root)}")
-    if not ruff.bases:
-        console.print(f'  No base. To use the copy, set extend = "{copy.name}"')
-    for location, value in _settings(ruff.settings):
-        mark = ruff.repetition(location, value)
-        console.print(f"  {_setting(location, value)}{mark}")
-    if missing := ruff.missing_roots(roots):
-        console.print(
-            f"  Add these workspace sources to Ruff's src before sorting imports: {json.dumps(missing)}"
-        )
-    if copy.current:
-        report_ruff_overrides(ruff, console)
 
 
 def _display(path: Path, root: Path) -> str:

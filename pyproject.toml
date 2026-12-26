@@ -19,9 +19,6 @@ dependencies = [
     "ruamel-yaml>=0.19.1",
 ]
 
-[project.optional-dependencies]
-policy = ["ruff>=0.16.0"]
-
 [project.urls]
 Repository = "https://github.com/mathisarends/smelt"
 Issues = "https://github.com/mathisarends/smelt/issues"
@@ -38,7 +35,6 @@ python-source = "."
 python-packages = ["smelt"]
 include = [
     { path = "smelt/policy/*.yml", format = ["sdist", "wheel"] },
-    { path = "smelt/policy/*.toml", format = ["sdist", "wheel"] },
     { path = "smelt/rules/catalog.json", format = ["sdist", "wheel"] },
     { path = "smelt/skills/smelt/SKILL.md", format = ["sdist", "wheel"] },
 ]
@@ -69,40 +65,70 @@ dev = [
 # Ruff
 # --------------------------------------------------------------------------- #
 [tool.ruff]
-extend = "smelt/policy/ruff.toml"
+required-version = ">=0.16.0"
+line-length = 88
 target-version = "py312"
 # Documentation includes generated examples and editor metadata.
 extend-exclude = ["tests/fixtures", "docs"]
 force-exclude = true
 
 [tool.ruff.lint]
-# Checks that only this project adds to Smelt Policy.
-extend-select = [
+select = [
     "A",     # flake8-builtins
+    "ARG",   # unused arguments
+    "ASYNC", # blocking calls and mistakes in async code
+    "B",     # likely bugs
+    "BLE",   # blind except
+    "C4",    # comprehensions
+    "C90",   # cyclomatic complexity
+    "DTZ",   # datetimes without a time zone
+    "E",     # pycodestyle errors
     "ERA",   # eradicate (commented-out code)
+    "F",     # Pyflakes
+    "FBT",   # boolean positional arguments
     "FURB",  # refurb
+    "G",     # logging format strings
+    "I",     # import order
+    "LOG",   # logging mistakes
     "N",     # pep8-naming
+    # Keep explicit loops for conditional mappings and partial results on stream errors.
+    "PERF101", "PERF102", "PERF203", "PERF402", "PERF403",
+    "PIE",   # redundant code
     "PL",    # pylint
     "PT",    # flake8-pytest-style
+    "PTH",   # os.path instead of pathlib
+    "RET",   # return statements
+    "RSE102", # raise Error() without arguments
+    "RUF",   # Ruff's own checks
     "S",     # flake8-bandit
+    "SIM",   # simplifications
     "T20",   # flake8-print
     "TC",    # flake8-type-checking
     "TD003", # TODO comments must reference an issue or ticket
+    "UP",    # outdated syntax for the minimum Python version
     "W",     # pycodestyle warnings
 ]
+task-tags = ["smelt:"]
+allowed-confusables = ["×"] # 1920 × 1080
 ignore = [
     "E501", # the formatter wraps code; messages and rule texts stay searchable on one line
     "S603", # reports every variable argument list; S602, S604 and S605 still report shells
 ]
 
-[tool.ruff.lint.extend-per-file-ignores]
+[tool.ruff.lint.per-file-ignores]
 "tests/**" = [
     "S101",    # assert is fine in tests
     "PLR2004", # magic values are fine in tests
-    "ARG",     # repeats Smelt Policy, whose entries only match below its own folder
+    "ARG",     # pytest fixtures can be requested for their side effects
 ]
-# Repeats Smelt Policy for the same reason.
+# Pytest supplies arguments by name. Smelt checks test polling for deadlines.
 "tests/**/test_*.py" = ["FBT001", "ASYNC110"]
+
+[tool.ruff.lint.pycodestyle]
+ignore-overlong-task-comments = true
+
+[tool.ruff.lint.isort]
+combine-as-imports = true
 
 [tool.ruff.format]
 docstring-code-format = true
