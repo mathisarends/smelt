@@ -68,8 +68,6 @@ complexity/unused-definition app/client_copy.py:191:5 method Annotated.use has n
 complexity/unused-definition app/client_copy.py:52:5 method Controller.reset has no observed use
 complexity/unused-definition app/client_copy.py:64:5 method Controller.use has no observed use
 complexity/unused-definition app/plain/__init___copy.py:7:5 method Plain.use has no observed use
-idioms/prefer-callable-instance app/client_copy.py:171:5 review Local.go as __call__ with an operation-based class name
-idioms/prefer-callable-instance app/client_copy.py:178:1 review Shadowed.use as __call__ with an operation-based class name
 layout/definition-order app/client_copy.py:52:None fix definitions in module.Controller#0 have 7 avoidable ordering inversion(s)
 layout/definition-order app/models.py:98:None imports appear after later definition groups
 modeling/duplicate-class-name app/client.py:178:1 Class Shadowed is also defined in app.client_copy:178

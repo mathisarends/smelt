@@ -79,6 +79,7 @@ RULES_SINCE_V3 = frozenset(
 RULES_REMOVED_SINCE_V3 = frozenset(
     {
         "idioms/missing-broad-except-reason",
+        "idioms/prefer-callable-instance",
         "layout/missing-interface-docstring",
         "pydantic/forbidden-settings-default",
         "tests/missing-mirror-test",

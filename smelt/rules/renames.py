@@ -155,6 +155,9 @@ _REMOVED_RULES = {
     "idioms/missing-broad-except-reason": (
         "a comment does not make a swallowed error visible"
     ),
+    "idioms/prefer-callable-instance": (
+        "a single public method does not show that a class should be callable"
+    ),
     "layout/missing-interface-docstring": (
         "a required docstring often only repeats the signature"
     ),
@@ -256,7 +259,11 @@ def _removal_hint(key: str) -> str:
     reason = removal_reason(key)
     if reason is None:
         return ""
-    return f"; removed because {reason}. Delete the selector (see {UPGRADE_GUIDE_URL})"
+    return (
+        f"; removed because {reason}. Run `smelt config migrate --write` to delete the "
+        "selector, or `smelt policy sync` for a copy of Smelt Policy "
+        f"(see {UPGRADE_GUIDE_URL})"
+    )
 
 
 def v2_rule_names(name: str) -> tuple[str, ...]:

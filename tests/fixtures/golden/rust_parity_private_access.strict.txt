@@ -16,8 +16,6 @@ complexity/unused-definition app/client.py:108:5 staticmethod Holder.static has 
 complexity/unused-definition app/client.py:117:5 method Rebinding.use has no observed use
 complexity/unused-definition app/pkg/user.py:6:1 function use has no observed use
 complexity/unused-definition app/sibling.py:5:1 function run has no observed use
-idioms/prefer-callable-instance app/client.py:116:1 review Rebinding.use as __call__ with an operation-based class name
-idioms/prefer-callable-instance app/service.py:19:1 review Images.retain as __call__ with an operation-based class name
 layout/definition-order app/service.py:20:None fix definitions in module.Images#0 have 1 avoidable ordering inversion(s)
 layout/definition-order app/service.py:44:None fix definitions in module.SessionLog#0 have 6 avoidable ordering inversion(s)
 layout/definition-order app/service.py:6:None fix definitions in module have 8 avoidable ordering inversion(s)

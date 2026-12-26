@@ -393,6 +393,20 @@ declares `plugins` is a configuration error, even with an empty list.
 Python code can no longer import `Rule`, `calls` or `references` from
 `smelt.rules`. Policies without `plugins` keep their findings and policy hash.
 
+## Remove idioms/prefer-callable-instance
+
+The release after 0.37 removes `idioms/prefer-callable-instance` without a
+replacement. A configuration that names it is rejected, even where the rule
+is `off`. Update Smelt first, then clean up.
+
+1. If you use Smelt Policy, run `smelt policy sync` to replace the shared copy.
+2. Use `smelt config migrate --write` to remove the rule from `rules`,
+   `overrides` and `ignore`.
+3. Run `smelt check --select meta/unused-suppression --fix` to delete it from
+   inline exceptions, and delete its entries from the debt file.
+
+Classes you already changed to `__call__` can stay as they are.
+
 ## Remove pydantic/forbidden-settings-default
 
 The release after 0.37 removes `pydantic/forbidden-settings-default` without
@@ -1428,7 +1442,7 @@ new rules are opt-in. See the [changelog](../CHANGELOG.md#060---2026-11-08).
    | --- | --- | --- |
    | [SMT331](rules/layout/file-name-convention.md) | `structure.file_naming.yaml_extension: yaml` (or `yml`) | Canonical YAML extensions |
    | [SMT332](https://github.com/mathisarends/smelt/blob/v0.6.0/docs/rules/SMT332.md) | `structure.file_naming.compose_basename: compose` (or `docker-compose`) | Canonical Compose basenames |
-   | [SMT333](rules/idioms/prefer-callable-instance.md) | `rules: {prefer-callable-instance: hint}` | Single public instance method |
+   | [SMT333](https://github.com/mathisarends/smelt/blob/v0.37.0/docs/rules/idioms/prefer-callable-instance.md) | `rules: {prefer-callable-instance: hint}` | Single public instance method |
    | [SMT334](rules/layout/misplaced-private-constant.md) | `rules: {private-class-constant: warning}` | Private literal class constants |
    | [SMT335](rules/visibility/prefer-private-symbol.md) | `rules: {internal-public-attribute: warning}` | Public data without external use |
    | [SMT336](rules/layout/redundant-module-name.md) | `rules: {redundant-module-name: hint}` | Module filenames repeating package context |

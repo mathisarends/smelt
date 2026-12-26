@@ -67,7 +67,8 @@ pub fn safe_replacement(key: &str) -> Option<&'static str> {
 pub fn retired_hint(key: &str, _names: &HashMap<&str, &str>) -> String {
     if let Some(reason) = removal(key) {
         return format!(
-            "; removed because {reason}. Delete the selector (see {})",
+            "; removed because {reason}. Run `smelt config migrate --write` to delete the \
+             selector, or `smelt policy sync` for a copy of Smelt Policy (see {})",
             upgrade_guide_url()
         );
     }

@@ -39,9 +39,6 @@ complexity/unused-definition app/client.py:170:1 function factory has no observe
 complexity/unused-definition app/client.py:178:1 class Shadowed has no observed use
 complexity/unused-definition app/client.py:17:1 class Controller has no observed use
 complexity/unused-definition app/client.py:187:1 class Annotated has no observed use
-idioms/prefer-callable-instance app/client.py:171:5 review Local.go as __call__ with an operation-based class name
-idioms/prefer-callable-instance app/client.py:178:1 review Shadowed.use as __call__ with an operation-based class name
-idioms/prefer-callable-instance app/models.py:12:1 review Service.run as __call__ with an operation-based class name
 idioms/redundant-name-alias app/models.py:95:1 Loop is a second name for class L10
 layout/definition-order app/client.py:52:None fix definitions in module.Controller#0 have 7 avoidable ordering inversion(s)
 modeling/mutable-field-in-frozen-dataclass app/models.py:38:5 Frozen dataclass Other.values contains mutable dict contents

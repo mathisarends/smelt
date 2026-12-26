@@ -1391,27 +1391,6 @@
     "activation": null
   },
   {
-    "target": "smelt.rules.structure.callables:PreferCallableInstance",
-    "code": "idioms/prefer-callable-instance",
-    "name": "idioms/prefer-callable-instance",
-    "category": "idioms",
-    "requires": [
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "Review __call__ and an operation-based class name for a single public method.",
-    "config": [
-      "rules",
-      "overrides"
-    ],
-    "before_edit": false,
-    "instruction": "Prefer an operation-named class with __call__ over a class with a single public method",
-    "activation": null
-  },
-  {
     "target": "smelt.rules.structure.explicit_else:PreferExplicitElse",
     "code": "idioms/prefer-explicit-else",
     "name": "idioms/prefer-explicit-else",

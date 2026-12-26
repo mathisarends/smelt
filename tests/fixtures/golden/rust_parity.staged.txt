@@ -820,10 +820,6 @@ idioms/loop-invariant-collection parity/loop_collections_copy.py:840:20 Lookup s
 idioms/loop-invariant-collection parity/loop_collections_copy.py:846:20 Lookup set {item for item in rows[0]} is rebuilt on each iteration from stable immutable inputs; review computing it once
 idioms/loop-invariant-collection parity/loop_collections_copy.py:849:20 Lookup set {item for item in ('a', 'b')} is rebuilt on each iteration from stable immutable inputs; review computing it once
 idioms/loop-invariant-collection parity/loop_collections_copy.py:877:26 Lookup set {other.ratio for other in items} is rebuilt on each iteration from stable immutable inputs; review computing it once
-idioms/prefer-callable-instance parity/loop_collections_copy.py:210:5 review Nested.method as __call__ with an operation-based class name
-idioms/prefer-callable-instance parity/ordering/comments_copy.py:13:1 review Holder.public as __call__ with an operation-based class name
-idioms/prefer-callable-instance parity/receivers_copy.py:24:1 review Rebound.run as __call__ with an operation-based class name
-idioms/prefer-callable-instance parity/test_support/service_copy.py:38:1 review Worker.run as __call__ with an operation-based class name
 idioms/prefer-match-type-dispatch parity/versioned/__init___copy.py:11:5 consider match value: for 2 type-dispatch branches
 idioms/redundant-name-alias parity/name_aliases_copy.py:34:1 First is a second name for class Model
 idioms/redundant-name-alias parity/name_aliases_copy.py:35:1 Second is a second name for class Model

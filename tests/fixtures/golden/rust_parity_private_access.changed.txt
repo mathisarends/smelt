@@ -12,7 +12,6 @@ complexity/unused-definition app/service_copy.py:64:1 class Record has no observ
 complexity/unused-definition app/service_copy.py:70:1 class Frozen has no observed use
 complexity/unused-definition app/service_copy.py:87:1 class Grandchild has no observed use
 complexity/unused-definition app/service_copy.py:91:1 class Mixed has no observed use
-idioms/prefer-callable-instance app/service_copy.py:19:1 review Images.retain as __call__ with an operation-based class name
 layout/definition-order app/__init__.py:17:None imports appear after later definition groups
 layout/definition-order app/internal.py:8:None imports appear after later definition groups
 layout/definition-order app/pkg/user.py:10:None imports appear after later definition groups

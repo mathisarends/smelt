@@ -1420,38 +1420,6 @@ idioms/loop-invariant-collection parity/loop_collections.py:840:20 Lookup set {i
 idioms/loop-invariant-collection parity/loop_collections.py:846:20 Lookup set {item for item in rows[0]} is rebuilt on each iteration from stable immutable inputs; review computing it once
 idioms/loop-invariant-collection parity/loop_collections.py:849:20 Lookup set {item for item in ('a', 'b')} is rebuilt on each iteration from stable immutable inputs; review computing it once
 idioms/loop-invariant-collection parity/loop_collections.py:877:26 Lookup set {other.ratio for other in items} is rebuilt on each iteration from stable immutable inputs; review computing it once
-idioms/prefer-callable-instance parity/broad_handlers.py:303:9 review Scoped.method as __call__ with an operation-based class name
-idioms/prefer-callable-instance parity/call_order.py:386:1 review Twice.helper as __call__ with an operation-based class name
-idioms/prefer-callable-instance parity/callables.py:100:1 review EmptyParentheses.run as __call__ with an operation-based class name
-idioms/prefer-callable-instance parity/callables.py:156:1 review Generic.run as __call__ with an operation-based class name
-idioms/prefer-callable-instance parity/callables.py:162:5 review Nested.run as __call__ with an operation-based class name
-idioms/prefer-callable-instance parity/callables.py:18:1 review NoConstructor.run as __call__ with an operation-based class name
-idioms/prefer-callable-instance parity/callables.py:25:1 review Asynchronous.fetch as __call__ with an operation-based class name
-idioms/prefer-callable-instance parity/callables.py:30:1 review PositionalOnly.go as __call__ with an operation-based class name
-idioms/prefer-callable-instance parity/callables.py:38:1 review TwoPositionalOnly.go as __call__ with an operation-based class name
-idioms/prefer-callable-instance parity/callables.py:43:1 review DefaultOnReceiver.go as __call__ with an operation-based class name
-idioms/prefer-callable-instance parity/callables.py:48:1 review OnlyVariadic.go as __call__ with an operation-based class name
-idioms/prefer-callable-instance parity/callables.py:53:1 review OnlyKeywords.go as __call__ with an operation-based class name
-idioms/prefer-callable-instance parity/callables.py:58:1 review WithPrivate.run as __call__ with an operation-based class name
-idioms/prefer-callable-instance parity/callables.py:66:1 review Annotated.go as __call__ with an operation-based class name
-idioms/prefer-callable-instance parity/callables.py:71:1 review Literal.run as __call__ with an operation-based class name
-idioms/prefer-callable-instance parity/callables.py:8:1 review Service.generate as __call__ with an operation-based class name
-idioms/prefer-callable-instance parity/dispatch.py:29:1 review Holder.method as __call__ with an operation-based class name
-idioms/prefer-callable-instance parity/frozen_wildcard.py:12:1 review Local.run as __call__ with an operation-based class name
-idioms/prefer-callable-instance parity/instance_assignments.py:121:9 review Inner.method as __call__ with an operation-based class name
-idioms/prefer-callable-instance parity/instance_assignments.py:183:5 review Nested.method as __call__ with an operation-based class name
-idioms/prefer-callable-instance parity/instance_assignments.py:193:5 review Local.method as __call__ with an operation-based class name
-idioms/prefer-callable-instance parity/lazy/widgets.py:4:1 review Widget.render as __call__ with an operation-based class name
-idioms/prefer-callable-instance parity/loop_collections.py:210:5 review Nested.method as __call__ with an operation-based class name
-idioms/prefer-callable-instance parity/none_defaults.py:254:5 review Nested.method as __call__ with an operation-based class name
-idioms/prefer-callable-instance parity/ordering/comments.py:13:1 review Holder.public as __call__ with an operation-based class name
-idioms/prefer-callable-instance parity/ordering/single_line_class.py:4:1 review Spread.visible as __call__ with an operation-based class name
-idioms/prefer-callable-instance parity/receivers.py:24:1 review Rebound.run as __call__ with an operation-based class name
-idioms/prefer-callable-instance parity/signatures.py:121:5 review Inner.deep as __call__ with an operation-based class name
-idioms/prefer-callable-instance parity/signatures.py:137:5 review InElse.method as __call__ with an operation-based class name
-idioms/prefer-callable-instance parity/signatures.py:183:9 review InCase.method as __call__ with an operation-based class name
-idioms/prefer-callable-instance parity/stateful.py:175:1 review Plain.set as __call__ with an operation-based class name
-idioms/prefer-callable-instance parity/test_support/service.py:38:1 review Worker.run as __call__ with an operation-based class name
 idioms/prefer-match-type-dispatch parity/dispatch.py:100:5 consider match event: for 3 type-dispatch guards that each return or raise
 idioms/prefer-match-type-dispatch parity/dispatch.py:19:5 consider match event: for 4 type-dispatch branches
 idioms/prefer-match-type-dispatch parity/dispatch.py:31:9 consider match value: for 2 type-dispatch branches

@@ -1,4 +1,4 @@
-"""idioms/prefer-callable-instance: classes with one public method, and their signatures."""
+"""Small classes with one public method, and their signatures."""
 
 
 def decorator(target):
