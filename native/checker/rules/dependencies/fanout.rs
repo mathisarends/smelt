@@ -10,6 +10,15 @@ use std::collections::{BTreeMap, HashSet};
 pub const DEFAULT_MAX_MODULE_IMPORTS: usize = 20;
 const DEFAULT_EXEMPTIONS: [&str; 2] = ["facades", "composition_root"];
 
+// A subpackage is its own boundary even for a caller in the project root.
+fn package_of<'a>(name: &'a str, packages: &HashSet<&str>) -> &'a str {
+    if packages.contains(name) {
+        name
+    } else {
+        name.rsplit_once('.').map_or("", |(parent, _)| parent)
+    }
+}
+
 pub fn check(rule: &CatalogRule, context: &GraphContext<'_>) -> Vec<Violation> {
     let packages: HashSet<&str> = context.files.packages.iter().map(String::as_str).collect();
     let mut found = Vec::new();
@@ -35,12 +44,16 @@ pub fn check(rule: &CatalogRule, context: &GraphContext<'_>) -> Vec<Violation> {
         {
             continue;
         }
+        let package = package_of(&source.module, &packages);
         let mut seen = HashSet::new();
         let targets: Vec<&ImportDetail> = context
             .imports
             .imports_of(&source.module)
             .iter()
             .filter(|detail| !detail.external && !skip_import(context, detail))
+            .filter(|detail| {
+                package.is_empty() || package_of(&detail.imported, &packages) != package
+            })
             .filter(|detail| seen.insert(detail.imported.as_str()))
             .collect();
         if targets.len() <= limit {
@@ -56,11 +69,7 @@ pub fn check(rule: &CatalogRule, context: &GraphContext<'_>) -> Vec<Violation> {
         names.sort();
         let mut grouped: BTreeMap<String, Vec<String>> = BTreeMap::new();
         for target in &names {
-            let package = if packages.contains(target.as_str()) {
-                target.as_str()
-            } else {
-                target.rsplit_once('.').map_or("", |(parent, _)| parent)
-            };
+            let package = package_of(target, &packages);
             grouped
                 .entry(package.to_owned())
                 .or_default()
@@ -91,7 +100,7 @@ pub fn check(rule: &CatalogRule, context: &GraphContext<'_>) -> Vec<Violation> {
             rule: rule.name.clone(),
             category: rule.category.clone(),
             message: format!(
-                "{} imports {} project modules (limit {limit}); review its responsibilities or \
+                "{} imports {} project modules outside its package (limit {limit}); review its responsibilities or \
                  package facades",
                 source.module,
                 targets.len()

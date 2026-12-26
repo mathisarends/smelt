@@ -20,7 +20,9 @@ class ForbiddenLayerDependency(Rule):
             "used without the database, HTTP client or framework behind it. With "
             "architecture.import_graph.transitive, the allowlist also applies to every "
             "reachable layer, including paths through allowed layers and helpers. "
-            "Indirect findings include a shortest import chain. A layer without "
+            "For wiring, a third-party import made and allowed in a different layer "
+            "belongs to that layer. Direct imports and imports through same-layer "
+            "helpers still count. Indirect findings include a shortest import chain. A layer without "
             "third_party inherits architecture.default_third_party from its member, "
             "workspace root or base. Smelt Policy sets this default to deny."
         ),

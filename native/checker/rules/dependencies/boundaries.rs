@@ -140,7 +140,7 @@ pub(super) fn permits_dependency(
     if !part.owns(module)
         || forbidden_layer(part, &source, Some(&target)).is_some()
         || shared_feature(part, &source, &target).is_some()
-        || composition_leak(part, &source, &target)
+        || super::composition::composition_leak(part, &source, &target)
     {
         return false;
     }
@@ -262,6 +262,18 @@ pub fn check_third_party(
         };
         let names = imported_names(item.target);
         if !policy.denies(&names) {
+            continue;
+        }
+        // Wiring joins layers. Leave a framework imported by another layer
+        // to that layer's own policy, keeping direct and same-layer checks.
+        if source.wiring
+            && !item.chain.is_empty()
+            && let Some(owner) = context.model.info(&item.target.importer)
+            && let Some(other) = owner.layer.as_deref()
+            && other != layer
+            && let Some(allowed) = context.model.config.layer(other)
+            && !allowed.third_party.denies(&names)
+        {
             continue;
         }
         let mut chain = Cow::Borrowed(&item.chain);
@@ -484,66 +496,6 @@ pub fn check_shared(
                     "Move what {importer} needs out of {feature} into {kind} code, or move \
                      {importer} into the {feature} feature."
                 )),
-                chain: item.links(),
-                edge: None,
-            },
-        ));
-    }
-    found
-}
-
-fn composition_leak(
-    model: &ArchitectureModel<'_>,
-    source: &ModuleInfo,
-    target: &ModuleInfo,
-) -> bool {
-    source.kind != ModuleKind::CompositionRoot
-        && !source.wiring
-        && (target.kind == ModuleKind::CompositionRoot || target.wiring)
-        && !super::wiring_facade(model, source, target)
-}
-
-pub fn check_composition_root(
-    rule: &CatalogRule,
-    context: &GraphContext<'_>,
-    imports: &[BoundaryImport<'_>],
-) -> Vec<Violation> {
-    let model = context.model;
-    let mut found = Vec::new();
-    for item in imports {
-        if item.target.external || skip_import(context, item.first) {
-            continue;
-        }
-        let Some(source) = model.info(&item.first.importer) else {
-            continue;
-        };
-        let Some(target) = model.info(&item.target.imported) else {
-            continue;
-        };
-        if !composition_leak(model, &source, &target) {
-            continue;
-        }
-        let label = if target.wiring {
-            "wiring module"
-        } else {
-            "composition root"
-        };
-        let detail = item.detail();
-        found.push(import_violation(
-            rule,
-            context,
-            &detail,
-            ImportFinding {
-                message: format!(
-                    "{} must not import the {label} {}",
-                    detail.importer, detail.imported
-                ),
-                expected: json!({"composition_root": model.config.composition_root}),
-                hint: Some(
-                    "The composition root depends on everything; nothing depends on it. Pass \
-                     what you need in from the root instead."
-                        .to_owned(),
-                ),
                 chain: item.links(),
                 edge: None,
             },

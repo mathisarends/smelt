@@ -306,6 +306,48 @@ class TestTransitive:
         ]
 
 
+def test_wiring_does_not_inherit_the_framework_of_another_layer(tmp_path: Path) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": """
+                version: 5
+                project: {root_packages: [app]}
+                architecture:
+                  import_graph: {transitive: true}
+                  wiring: [app.adapters.provider]
+                  layers:
+                    adapters:
+                      root_path: adapters
+                      third_party: deny
+                    web:
+                      root_path: web
+                      third_party: {default: deny, allow: [fastapi]}
+            """,
+            "app/__init__.py": "",
+            "app/adapters/__init__.py": "",
+            "app/adapters/provider.py": (
+                "from app.web import router\n"
+                "from app.adapters import helper\n"
+                "import dishka\n"
+            ),
+            "app/adapters/helper.py": "import requests\n",
+            "app/web/__init__.py": "",
+            "app/web/router.py": "import fastapi\n",
+        },
+    )
+
+    found = violations(
+        root, CheckOptions(select=("architecture/forbidden-layer-dependency",))
+    )
+
+    assert {(v.source_module, v.target_module) for v in found} == {
+        ("app.adapters.provider", "dishka"),
+        ("app.adapters.provider", "requests"),
+        ("app.adapters.helper", "requests"),
+    }
+
+
 def test_edges_group_modules_by_their_layer_assignment(tmp_path: Path) -> None:
     config = """
 version: 5

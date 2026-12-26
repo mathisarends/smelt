@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+import pytest
+
 from smelt.engine.check import CheckOptions
 from smelt.rules.dependencies.composition_root import CompositionRootLeak
 from tests.helpers import check, violations, write_project
@@ -33,6 +35,75 @@ def _project(tmp_path: Path, files: dict[str, str]) -> Path:
 
 
 class TestCompositionRootLeak:
+    @pytest.mark.parametrize("transitive", [False, True])
+    @pytest.mark.parametrize(
+        "consumer",
+        [
+            "from app import create_app as start\n",
+            "import app as package\ninstance = package.create_app()\n",
+        ],
+        ids=["named", "qualified"],
+    )
+    def test_explicit_export_is_checked_at_the_consumer(
+        self, tmp_path: Path, consumer: str, *, transitive: bool
+    ) -> None:
+        root = _project(
+            tmp_path,
+            {
+                "smelt.yml": CONFIG
+                + f"  import_graph: {{transitive: {str(transitive).lower()}}}\n",
+                "app/__init__.py": (
+                    "from .bootstrap import make_app as create_app\n"
+                    "from .orders import Order\n"
+                    "__all__ = ['Order', 'create_app']\n"
+                ),
+                "app/orders.py": "class Order: pass\n",
+                "app/bootstrap.py": "def make_app(): ...\n",
+                "app/application/service.py": consumer,
+                "app/application/order.py": "from app import Order\n",
+                "app/application/shadow.py": (
+                    "import app as package\nitem = package.Order()\n"
+                    "def use(package): return package.create_app()\n"
+                ),
+            },
+        )
+
+        [found] = violations(
+            root, CheckOptions(select=("architecture/composition-root-leak",))
+        )
+
+        assert found.source_module == "app.application.service"
+        assert found.target_module == "app.bootstrap"
+        assert [link.imported for link in found.import_chain] == [
+            "app",
+            "app.bootstrap",
+        ]
+
+    @pytest.mark.parametrize(
+        "body",
+        [
+            "__all__ = ['other']",
+            "__all__ = ['make_app']\napplication = make_app()",
+            "__all__ = get_exports()",
+        ],
+    )
+    def test_other_uses_in_the_package_still_leak(
+        self, tmp_path: Path, body: str
+    ) -> None:
+        root = _project(
+            tmp_path,
+            {
+                "app/__init__.py": f"from .bootstrap import make_app\n{body}\n",
+                "app/bootstrap.py": "def make_app(): ...\n",
+            },
+        )
+
+        [found] = violations(
+            root, CheckOptions(select=("architecture/composition-root-leak",))
+        )
+
+        assert found.source_module == "app"
+
     def test_plain_import_chain_cannot_hide_the_composition_root(
         self, tmp_path: Path
     ) -> None:

@@ -779,7 +779,7 @@
     "architecture_scoped": false,
     "scope": "source",
     "fix_availability": "none",
-    "summary": "A module imports more project modules than its policy allows.",
+    "summary": "A module imports too many project modules outside its own package.",
     "config": [
       "style.module_import_exemptions",
       "overrides",
@@ -788,7 +788,7 @@
       "architecture.import_graph.type_checking"
     ],
     "before_edit": false,
-    "instruction": "Keep project imports per module within the limit; split modules by responsibility",
+    "instruction": "Keep project imports outside the current package within the limit; split modules by responsibility",
     "activation": {
       "description": "style or a package override sets module_import_exemptions.",
       "option": "module_import_exemptions",

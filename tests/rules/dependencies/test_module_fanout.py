@@ -16,6 +16,34 @@ SELECT = CheckOptions(select=("complexity/excess-module-imports",))
 IMPORTS = "from app.users.read import Read\nfrom app.users.write import Write\nfrom other.pay import Pay\n"
 
 
+def test_siblings_do_not_hide_a_cross_package_dependency(tmp_path: Path) -> None:
+    root = _project(
+        tmp_path,
+        "",
+        settings="rules: {complexity/excess-module-imports: {state: on, max: 1}}\n",
+    )
+    write_project(
+        root,
+        {
+            "app/users/client.py": (
+                "from .read import Read\n"
+                "from app.users.write import Write\n"
+                "from . import Read as Exported\n"
+                "from .history import Record\n"
+            ),
+            "app/users/history/__init__.py": "Record = 1\n",
+        },
+    )
+    assert violations(root, SELECT) == []
+    with (root / "app/users/client.py").open("a", encoding="utf-8") as file:
+        file.write("from other.pay import Pay\n")
+    [finding] = violations(root, SELECT)
+    assert finding.line == 4
+    assert "2 project modules outside" in finding.message
+    assert finding.expected is not None
+    assert finding.expected["modules"] == ["app.users.history", "other.pay"]
+
+
 def test_counts_across_packages_and_groups_evidence(tmp_path: Path) -> None:
     root = _project(tmp_path, IMPORTS)
     [finding] = violations(root)

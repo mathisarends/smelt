@@ -1,6 +1,7 @@
 //! Rules over the resolved import graph.
 pub mod allowances;
 mod boundaries;
+mod composition;
 mod contracts;
 mod cycles;
 mod facades;
@@ -357,7 +358,7 @@ fn rule_findings<'r>(
                 boundaries::check_shared(rule, context, boundary)
             }
             "architecture/composition-root-leak" => {
-                boundaries::check_composition_root(rule, context, boundary)
+                composition::check_composition_root(rule, context, boundary)
             }
             "api/forbidden-module-import" => contracts::check_private_modules(rule, context),
             "api/missing-facade-export" => facades::check(rule, context)?,
