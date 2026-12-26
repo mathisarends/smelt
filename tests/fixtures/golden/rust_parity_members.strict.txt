@@ -43,8 +43,6 @@ complexity/unused-definition app/helpers.py:93:5 staticmethod Browser.__dunder_s
 complexity/unused-definition app/modular/record.py:10:1 function describe has no observed use
 complexity/unused-definition app/static_shadow.py:5:1 class Holder has no observed use
 complexity/unused-definition app/user.py:6:1 function use has no observed use
-idioms/prefer-callable-instance app/helpers.py:148:1 review Base.hook as __call__ with an operation-based class name
-idioms/prefer-callable-instance app/helpers.py:165:1 review Exported.exported_method as __call__ with an operation-based class name
 idioms/redundant-getattr app/helpers.py:129:16 `self` is `Browser`, which declares `reflected`; read `self.reflected` directly
 layout/callee-before-caller app/all_exports.py:9:1 fix review placing unlisted before the helpers it calls
 layout/callee-before-caller app/helpers.py:13:1 fix review placing caller before the helpers it calls

@@ -86,7 +86,6 @@ complexity/unused-definition shop/tools/shapes/one_copy.py:5:1 function alpha ha
 complexity/unused-definition shop/tools/shapes/one_copy.py:78:1 class Holder has no observed use
 complexity/unused-definition shop/tools/style/sibling_copy.py:39:1 function function has no observed use
 complexity/unused-definition shop/tools/style/sibling_copy.py:45:1 class Holder has no observed use
-idioms/prefer-callable-instance shop/tools/shapes/one_copy.py:78:1 review Holder.method_is_ignored as __call__ with an operation-based class name
 layout/definition-order shop/tools/dupes/__init__.py:5:None imports appear after later definition groups
 layout/definition-order shop/tools/dupes/sub/three.py:4:None imports appear after later definition groups
 layout/definition-order shop/tools/enums/attribute_write.py:9:None imports appear after later definition groups

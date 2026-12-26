@@ -94,7 +94,6 @@ _IMPLEMENTATIONS = (
     "smelt.rules.structure.documents:MissingDocumentBudget",
     "smelt.rules.structure.instructions:ExcessInstructionWords",
     "smelt.rules.structure.workspace_layout:WorkspaceLayoutConvention",
-    "smelt.rules.structure.callables:PreferCallableInstance",
     "smelt.rules.structure.constants:PrivateClassConstant",
     "smelt.rules.structure.naming:RedundantModuleName",
     "smelt.rules.structure.naming:DuplicateModulePrefix",

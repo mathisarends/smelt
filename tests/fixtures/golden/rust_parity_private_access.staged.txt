@@ -21,7 +21,6 @@ complexity/unused-definition app/service_copy.py:64:1 class Record has no observ
 complexity/unused-definition app/service_copy.py:70:1 class Frozen has no observed use
 complexity/unused-definition app/service_copy.py:87:1 class Grandchild has no observed use
 complexity/unused-definition app/service_copy.py:91:1 class Mixed has no observed use
-idioms/prefer-callable-instance app/service_copy.py:19:1 review Images.retain as __call__ with an operation-based class name
 layout/definition-order app/service_copy.py:20:None fix definitions in module.Images#0 have 1 avoidable ordering inversion(s)
 layout/definition-order app/service_copy.py:44:None fix definitions in module.SessionLog#0 have 6 avoidable ordering inversion(s)
 layout/definition-order app/service_copy.py:6:None fix definitions in module have 8 avoidable ordering inversion(s)

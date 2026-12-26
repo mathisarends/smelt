@@ -7,6 +7,14 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- **Breaking:** `idioms/prefer-callable-instance` (formerly IDM003) was removed,
+  also from Smelt Policy. A single public method rarely showed that a class reads
+  better with `__call__`. A configuration that names the rule is rejected, even
+  with `off`. Run `smelt policy sync` if you use Smelt Policy, then
+  `smelt config migrate --write`, and delete the exceptions you kept for this rule.
+  [Upgrade notes](docs/upgrading.md#remove-idiomsprefer-callable-instance).
+- The error for a removed rule names the commands that delete the selector.
+
 ## [0.37.0] - 2026-12-26
 
 [Upgrade the CLI and CI pins](docs/upgrading.md#upgrade-from-036-to-037)
@@ -2938,7 +2946,7 @@ required for this upgrade. See the [upgrade checklist](docs/upgrading.md#050-to-
   decorated classes retain their attribute contracts; moves and reference updates
   remain manual. Implements [#82](https://github.com/mathisarends/smelt/issues/82).
 
-- Optional [SMT333](docs/rules/idioms/prefer-callable-instance.md), enabled with
+- Optional [SMT333](https://github.com/mathisarends/smelt/blob/v0.37.0/docs/rules/idioms/prefer-callable-instance.md), enabled with
   `rules: {prefer-callable-instance: hint}`, reviews classes with one public
   instance method for `__call__` and an operation-based class name. Findings keep
   constructor and call-time signatures separate. Existing callable APIs,

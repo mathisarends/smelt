@@ -15,6 +15,9 @@ if TYPE_CHECKING:
 REMOVED = "a test file at the mirrored path does not show that the module is tested"
 REMOVED_REASON_RULE = "a comment does not make a swallowed error visible"
 REMOVED_DOCSTRING_RULE = "a required docstring often only repeats the signature"
+REMOVED_CALLABLE_RULE = (
+    "a single public method does not show that a class should be callable"
+)
 CODES = {
     "modeling/forbidden-class-affix": "modeling/forbidden-class-affix",
 }
@@ -85,11 +88,17 @@ def test_retired_hint_points_to_the_replacement(key: str, hint: str) -> None:
         ("missing-interface-docstring", REMOVED_DOCSTRING_RULE),
         ("IDM005", REMOVED_DOCSTRING_RULE),
         ("SMT348", REMOVED_DOCSTRING_RULE),
+        ("idioms/prefer-callable-instance", REMOVED_CALLABLE_RULE),
+        ("prefer-callable-instance", REMOVED_CALLABLE_RULE),
+        ("IDM003", REMOVED_CALLABLE_RULE),
+        ("SMT333", REMOVED_CALLABLE_RULE),
     ],
 )
 def test_a_removed_rule_has_no_replacement(key: str, reason: str) -> None:
     assert retired_hint(key, CODES) == (
-        f"; removed because {reason}. Delete the selector (see {UPGRADE_GUIDE_URL})"
+        f"; removed because {reason}. Run `smelt config migrate --write` to delete the "
+        "selector, or `smelt policy sync` for a copy of Smelt Policy "
+        f"(see {UPGRADE_GUIDE_URL})"
     )
     assert key not in migration_catalog()
     assert removal_reason(key) == reason
@@ -109,6 +118,10 @@ def test_a_removed_rule_has_no_replacement(key: str, reason: str) -> None:
         (
             "rules: {layout/missing-interface-docstring: off}",
             f'unknown rule "layout/missing-interface-docstring"; removed because {REMOVED_DOCSTRING_RULE}',
+        ),
+        (
+            "rules: {idioms/prefer-callable-instance: off}",
+            f'unknown rule "idioms/prefer-callable-instance"; removed because {REMOVED_CALLABLE_RULE}',
         ),
         (
             "ignore: [{rule: TST012, paths: [app/__init__.py], reason: Legacy.}]",

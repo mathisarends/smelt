@@ -9,7 +9,6 @@ mod broad_suppress;
 mod call_arguments;
 mod call_order;
 mod call_receivers;
-mod callables;
 mod comprehensions;
 mod conditional_expressions;
 mod constants;
@@ -72,7 +71,7 @@ use integrations::{
 use ruff_text_size::TextSize;
 use serde_json::Value;
 
-pub const PORTED: [&str; 162] = [
+pub const PORTED: [&str; 161] = [
     "docs/excess-document-words",
     "docs/excess-instruction-words",
     "docs/excess-paragraph-words",
@@ -130,7 +129,6 @@ pub const PORTED: [&str; 162] = [
     "idioms/bundled-instance-assignment",
     "idioms/prefer-explicit-else",
     "idioms/prefer-match-type-dispatch",
-    "idioms/prefer-callable-instance",
     "idioms/redundant-name-alias",
     "idioms/duplicate-narrowing-assert",
     "idioms/loop-invariant-collection",
@@ -389,7 +387,6 @@ pub fn check<'a>(
         "idioms/bundled-instance-assignment" => assignments::check(&input),
         "idioms/prefer-explicit-else" => explicit_else::check(&input),
         "idioms/prefer-match-type-dispatch" => type_dispatch::check(&input),
-        "idioms/prefer-callable-instance" => callables::check(&input),
         "idioms/redundant-name-alias" => aliases::check(&input),
         "idioms/duplicate-narrowing-assert" => narrowing_asserts::check(&input),
         "idioms/loop-invariant-collection" => loop_collections::check(&input),

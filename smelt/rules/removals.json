@@ -1,13 +1,17 @@
 {
+  "IDM003": "a single public method does not show that a class should be callable",
   "IDM005": "a required docstring often only repeats the signature",
   "IDM006": "a comment does not make a swallowed error visible",
+  "SMT333": "a single public method does not show that a class should be callable",
   "SMT348": "a required docstring often only repeats the signature",
   "SMT350": "a comment does not make a swallowed error visible",
   "TST012": "a test file at the mirrored path does not show that the module is tested",
   "idioms/missing-broad-except-reason": "a comment does not make a swallowed error visible",
   "idioms/missing-interface-docstring": "a required docstring often only repeats the signature",
+  "idioms/prefer-callable-instance": "a single public method does not show that a class should be callable",
   "layout/missing-interface-docstring": "a required docstring often only repeats the signature",
   "missing-broad-except-reason": "a comment does not make a swallowed error visible",
   "missing-interface-docstring": "a required docstring often only repeats the signature",
+  "prefer-callable-instance": "a single public method does not show that a class should be callable",
   "tests/missing-mirror-test": "a test file at the mirrored path does not show that the module is tested"
 }

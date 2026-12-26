@@ -133,7 +133,6 @@ complexity/unused-definition shop/tools/shapes/one_copy.py:5:1 function alpha ha
 complexity/unused-definition shop/tools/shapes/one_copy.py:78:1 class Holder has no observed use
 complexity/unused-definition shop/tools/style/sibling_copy.py:39:1 function function has no observed use
 complexity/unused-definition shop/tools/style/sibling_copy.py:45:1 class Holder has no observed use
-idioms/prefer-callable-instance shop/tools/shapes/one_copy.py:78:1 review Holder.method_is_ignored as __call__ with an operation-based class name
 layout/excess-module-name-parts shop/features/billing/infra/_billing_client_copy.py:None:None module name "_billing_client_copy" has 3 parts (limit 2)
 layout/excess-module-name-parts shop/features/orders/application/order_service_copy.py:None:None module name "order_service_copy" has 3 parts (limit 2)
 layout/excess-module-name-parts shop/tools/_tools/tools_inner_copy.py:None:None module name "tools_inner_copy" has 3 parts (limit 2)
