@@ -56,7 +56,10 @@ rules:
   complexity/excess-private-definitions: {max: 12}
   complexity/forbidden-generator-unpacking: on
   complexity/forbidden-nested-conditional: on
-  complexity/inline-call-argument: on
+  complexity/inline-aggregate-argument: on
+  complexity/inline-await-argument: on
+  complexity/inline-comprehension-argument: on
+  complexity/inline-conditional-argument: on
   complexity/inline-constructor-receiver: on
   complexity/repeated-numeric-factor: on
   complexity/unused-definition: on

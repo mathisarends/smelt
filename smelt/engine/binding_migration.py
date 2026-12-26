@@ -10,7 +10,7 @@ from .check import CheckOptions
 from .check_run import run_check
 from .legacy_bindings import LegacyRoot, WasBlocking
 from .migrated_files import MigratedFile, preview, shown_path
-from .migration import binding_policy
+from .migration import binding_policy, split_rules
 from .rules.renaming import rename_rules
 
 if TYPE_CHECKING:
@@ -31,13 +31,14 @@ def renamed_config(path: Path) -> dict[Path, MigratedFile]:
     }
     for source, file in files.items():
         try:
+            file.apply(split_rules(file.after))
             renamed = rename_rules(file.after)
         except ConfigError as exc:
             raise ConfigError(
                 exc.issues, shown_path(source, inputs.project[-1].parent)
             ) from exc
-        if renamed.notes:
-            file.apply(renamed)
+        file.apply(renamed)
+        if file.notes:
             file.update_schema()
     return files
 

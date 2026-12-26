@@ -344,6 +344,45 @@ def test_smelt_policy_reports_ambiguous_pytest_cases(tmp_path: Path) -> None:
     ]
 
 
+def test_smelt_policy_names_all_four_kinds_of_call_argument(tmp_path: Path) -> None:
+    write_project(
+        tmp_path,
+        {
+            ".smelt/base.yml": _SMELT_POLICY,
+            "smelt.yml": """\
+                version: 5
+                extends: .smelt/base.yml
+                project: {root_packages: [app]}
+                architecture: {shared: [app]}
+                """,
+            "app/__init__.py": """\
+                async def summarize(client, items, flag):
+                    total = sum(item.price for item in items)
+                    return Summary(
+                        text=await client.read(),
+                        labels=[item.label for item in items],
+                        count=sum(item.active for item in items),
+                        label="sale"
+                        if flag
+                        else "normal",
+                        total=total,
+                    )
+                """,
+        },
+    )
+    findings = check(tmp_path).report.violations
+    assert [
+        (item.code, item.line)
+        for item in findings
+        if item.code.startswith("complexity/inline-")
+    ] == [
+        ("complexity/inline-await-argument", 4),
+        ("complexity/inline-comprehension-argument", 5),
+        ("complexity/inline-aggregate-argument", 6),
+        ("complexity/inline-conditional-argument", 7),
+    ]
+
+
 def test_smelt_policy_allows_four_terms_in_a_condition(tmp_path: Path) -> None:
     write_project(
         tmp_path,
