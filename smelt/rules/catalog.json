@@ -1939,7 +1939,7 @@
       "project.exclude"
     ],
     "before_edit": false,
-    "instruction": "Give every noqa, type: ignore and pylint: disable comment a -- reason",
+    "instruction": "Give every noqa and type ignore a -- <reason> and every Pylint suppression a # <reason>",
     "activation": null
   },
   {

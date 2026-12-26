@@ -263,7 +263,7 @@ def test_text_beside_a_directive_is_reported_unless_it_is_a_suppression_reason(
         "x = []  # type: ignore[var-annotated] -- the stub is wrong\n",
         "x = 1  # pyright: ignore[reportGeneralTypeIssues]\n",
         "x = 1  # noqa: E501 -- see https://example.com/a#b\n",
-        "x = 1  # pylint: disable=invalid-name -- the name mirrors the API\n",
+        "x = 1  # pylint: disable=invalid-name # the name mirrors the API\n",
         "# ruff: noqa: E501\nx = 1\n",
         "# pyright: strict\nx = 1\n",
         "# pyright: reportPrivateUsage=false\nx = 1\n",

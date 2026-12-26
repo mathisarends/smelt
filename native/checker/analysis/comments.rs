@@ -60,6 +60,17 @@ pub fn is_reason(comment: &str) -> bool {
     })
 }
 
+/// A second comment marker ends a Pylint directive. Other tools on the
+/// same line can still use their own reason separator.
+pub fn has_pylint_dash_reason(comment: &str) -> bool {
+    comment.split('#').any(|segment| {
+        segment.split_whitespace().any(|word| word == "--")
+            && SUPPRESSION
+                .captures(segment)
+                .is_some_and(|captures| captures.name("pylint").is_some())
+    })
+}
+
 /// The directives in a comment that silence another tool, such as `type: ignore`.
 pub fn tool_suppressions(comment: &str) -> Vec<String> {
     comment
