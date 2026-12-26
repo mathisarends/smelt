@@ -68,7 +68,7 @@ def _asks_for_json(argv: list[str]) -> bool:
 
 
 def _error_json(exc: Exception) -> str:
-    from smelt.diagnostics.render.machine import (  # noqa: PLC0415 -- Only a failed JSON command renders an error document.
+    from smelt.diagnostics.render.machine import (  # smelt: ignore[architecture/forbidden-local-import] -- Only a failed JSON command renders an error document.
         render_error_json,
     )
 

@@ -112,6 +112,10 @@ task-tags = ["smelt:"]
 allowed-confusables = ["×"] # 1920 × 1080
 ignore = [
     "E501", # the formatter wraps code; messages and rule texts stay searchable on one line
+    "PLC0415", # Smelt checks local imports against declared extras.
+    # C901 limits independent paths. Separate return, branch and statement
+    # limits often repeat the same finding or flag straightforward dispatch.
+    "PLR0911", "PLR0912", "PLR0915",
     "S603", # reports every variable argument list; S602, S604 and S605 still report shells
 ]
 

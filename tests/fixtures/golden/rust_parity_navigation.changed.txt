@@ -1,5 +1,6 @@
 modules: 6, suppressed: 0, in debt: 0
 coverage: {"excluded": 0, "facade": 1, "governed": 0, "test_support": 0, "unclassified": 5, "uncovered": 0} complete=False
+architecture/forbidden-local-import app/client_copy.py:136:9 self is imported outside module scope
 complexity/duplicate-function app/client.py:142:5 Method Controller.walrus repeats Controller.walrus in app/client_copy.py
 complexity/duplicate-function app/client.py:147:5 Method Controller.except_bind repeats Controller.except_bind in app/client_copy.py
 complexity/duplicate-function app/client.py:154:5 Method Controller.match_bind repeats Controller.match_bind in app/client_copy.py

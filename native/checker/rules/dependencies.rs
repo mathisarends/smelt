@@ -5,6 +5,7 @@ mod contracts;
 mod cycles;
 mod facades;
 pub(super) mod fanout;
+mod local;
 mod members;
 mod optional;
 mod permissions;
@@ -36,7 +37,7 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::OnceLock;
 
-pub const IMPORT_RULES: [&str; 15] = [
+pub const IMPORT_RULES: [&str; 16] = [
     "architecture/forbidden-layer-dependency",
     "architecture/cross-feature-import",
     "architecture/import-cycle",
@@ -49,13 +50,15 @@ pub const IMPORT_RULES: [&str; 15] = [
     "architecture/forbidden-importer",
     "api/forbidden-symbol-import",
     "architecture/eager-optional-import",
+    "architecture/forbidden-local-import",
     "api/excess-package-import-paths",
     "complexity/excess-module-imports",
     "layout/duplicate-module-prefix",
 ];
 
 /// The import rules that read the project imports of discovered tests.
-pub const TEST_IMPORT_RULES: [&str; 3] = [
+pub const TEST_IMPORT_RULES: [&str; 4] = [
+    "architecture/forbidden-local-import",
     "api/forbidden-module-import",
     "api/missing-facade-export",
     "api/excess-package-import-paths",
@@ -89,6 +92,8 @@ pub struct GraphContext<'a> {
     pub contracts: &'a Contracts<'a>,
     pub sources: &'a [(&'a SourceFile, &'a ParsedSource)],
     pub tests: &'a [(&'a SourceFile, &'a ParsedSource)],
+    /// Includes helpers under the test roots, independently of test collection.
+    pub test_sources: &'a [(&'a SourceFile, &'a ParsedSource)],
     pub test_roots: &'a [String],
     pub test_policy: &'a TestPolicy,
     pub root_packages: &'a [String],
@@ -344,6 +349,7 @@ fn rule_findings<'r>(
             "architecture/forbidden-importer" => permissions::check_importers(rule, context),
             "api/forbidden-symbol-import" => permissions::check_symbols(rule, context),
             "architecture/eager-optional-import" => optional::check(rule, context),
+            "architecture/forbidden-local-import" => local::check(rule, context),
             "architecture/forbidden-layer-dependency" => {
                 let mut findings = boundaries::check_layers(rule, context, boundary);
                 findings.extend(boundaries::check_third_party(rule, context, boundary));

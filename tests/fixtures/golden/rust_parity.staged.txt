@@ -18,6 +18,11 @@ api/reexport-only-module parity/reexport_styles/allowed/__init___copy.py:1:21 pa
 api/reexport-only-module parity/reexport_styles/parenthesized/__init___copy.py:2:5 parity.reexport_styles.parenthesized.__init___copy only re-exports imported names
 api/reexport-only-module parity/reexports/declared_copy.py:5:21 parity.reexports.declared_copy only re-exports imported names
 api/reexport-only-module parity/test_support/__init___copy.py:1:41 parity.test_support.__init___copy only re-exports imported names
+architecture/forbidden-local-import parity/import_graph/other_copy.py:28:5 parity.import_graph.guarded is imported outside module scope
+architecture/forbidden-local-import parity/import_graph/other_copy.py:29:5 parity.import_graph.leaf is imported outside module scope
+architecture/forbidden-local-import parity/import_graph/other_copy.py:34:5 parity.import_graph.namespace.inner.item is imported outside module scope
+architecture/forbidden-local-import parity/import_graph/other_copy.py:40:9 parity.import_graph.leaf is imported outside module scope
+architecture/forbidden-local-import parity/loop_collections_copy.py:607:9 os is imported outside module scope
 architecture/uncovered-source parity/async_contexts/__init___copy.py:None:None parity/async_contexts/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 architecture/uncovered-source parity/async_contexts/dotted_import.py:None:None parity/async_contexts/dotted_import.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 architecture/uncovered-source parity/async_contexts/dotted_only.py:None:None parity/async_contexts/dotted_only.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.

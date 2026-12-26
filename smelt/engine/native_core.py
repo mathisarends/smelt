@@ -138,7 +138,7 @@ def _config_error(error: dict[str, Any]) -> ConfigError:
 def _known(findings: list[dict[str, object]] | None) -> Debt | None:
     if findings is None:
         return None
-    from smelt.diagnostics.debt import (  # noqa: PLC0415 -- Only comparisons with a baseline need debt documents.
+    from smelt.diagnostics.debt import (  # smelt: ignore[architecture/forbidden-local-import] -- Only comparisons with a baseline need debt documents.
         Debt,
     )
 

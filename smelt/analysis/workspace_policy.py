@@ -113,7 +113,7 @@ class WorkspaceIndex:
 
 
 def _dependency_names(dependencies: list[str], path: str) -> Iterator[str]:
-    from packaging.requirements import (  # noqa: PLC0415 -- Member lookups do not parse requirements.
+    from packaging.requirements import (  # smelt: ignore[architecture/forbidden-local-import] -- Member lookups do not parse requirements.
         InvalidRequirement,
         Requirement,
     )
@@ -129,7 +129,7 @@ def _dependency_names(dependencies: list[str], path: str) -> Iterator[str]:
 
 
 def _canonical_name(name: str) -> str:
-    from packaging.utils import (  # noqa: PLC0415 -- Member lookups do not compare project names.
+    from packaging.utils import (  # smelt: ignore[architecture/forbidden-local-import] -- Member lookups do not compare project names.
         canonicalize_name,
     )
 

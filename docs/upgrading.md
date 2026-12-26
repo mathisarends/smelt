@@ -39,6 +39,15 @@ selection and formatting stable during the upgrade.
    flags above. See [GitHub Actions](integrations.md#github-actions) for
    annotations.
 
+## Review local imports and complexity
+
+The new Smelt base enables `architecture/forbidden-local-import`. A copy
+of the former Ruff base still selects `PLC0415`. [Review overlapping files
+and transfer reasons](ruff.md#moving-an-existing-project) before removing
+old codes. If you also adopt this repository's [single complexity limit](ruff.md#use-one-function-complexity-limit),
+review `PLR0911`, `PLR0912` and `PLR0915` suppressions. The project owns
+both decisions. Synchronizing the Smelt base leaves Ruff untouched.
+
 ## Policy and schema paths
 
 New installations keep the managed settings under `.smelt/`. Existing

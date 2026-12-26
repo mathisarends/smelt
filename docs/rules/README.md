@@ -20,6 +20,7 @@ See [library integrations](../integrations/README.md) and [project rules](../pro
 | [architecture/eager-optional-import](architecture/eager-optional-import.md) | architecture | policy |
 | [architecture/forbidden-importer](architecture/forbidden-importer.md) | architecture | policy |
 | [architecture/forbidden-layer-dependency](architecture/forbidden-layer-dependency.md) | architecture | policy |
+| [architecture/forbidden-local-import](architecture/forbidden-local-import.md) | architecture | explicit |
 | [architecture/import-cycle](architecture/import-cycle.md) | architecture | explicit |
 | [architecture/member-boundary](architecture/member-boundary.md) | architecture | policy |
 | [architecture/shared-imports-feature](architecture/shared-imports-feature.md) | architecture | policy |

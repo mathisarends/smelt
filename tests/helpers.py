@@ -22,6 +22,7 @@ if TYPE_CHECKING:
 FIXTURES = Path(__file__).parent / "fixtures"
 RULES_SINCE_V3 = frozenset(
     {
+        "architecture/forbidden-local-import",
         "complexity/excess-boolean-nesting",
         "complexity/excess-boolean-terms",
         "complexity/excess-branch-statements",

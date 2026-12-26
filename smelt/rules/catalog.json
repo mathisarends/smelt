@@ -405,6 +405,29 @@
     }
   },
   {
+    "target": "smelt.rules.dependencies.local:ForbiddenLocalImport",
+    "code": "architecture/forbidden-local-import",
+    "name": "architecture/forbidden-local-import",
+    "category": "architecture",
+    "requires": [
+      "imports",
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A local import does not defer a declared optional dependency.",
+    "config": [
+      "rules",
+      "architecture.optional_imports",
+      "project.test_roots"
+    ],
+    "before_edit": true,
+    "instruction": "Keep imports at module scope unless a function defers an optional dependency",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.dependencies.cycles:ImportCycle",
     "code": "architecture/import-cycle",
     "name": "architecture/import-cycle",

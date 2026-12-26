@@ -1,6 +1,11 @@
 modules: 9, suppressed: 0, in debt: 0
 coverage: {"excluded": 0, "facade": 0, "governed": 0, "test_support": 0, "unclassified": 9, "uncovered": 0} complete=False
 api/reexport-convention app/__init__.py:3:22 fix use a plain import for _counter under the __all__ convention
+architecture/forbidden-local-import app/__init__.py:12:5 app.internal._helper is imported outside module scope
+architecture/forbidden-local-import app/client.py:130:5 app.service is imported outside module scope
+architecture/forbidden-local-import app/client.py:149:5 os.* is imported outside module scope
+architecture/forbidden-local-import app/client.py:155:5 app.service is imported outside module scope
+architecture/forbidden-local-import app/client.py:156:5 app.internal is imported outside module scope
 architecture/uncovered-source app/__init__.py:None:None app/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 architecture/uncovered-source app/_private_module.py:None:None app/_private_module.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 architecture/uncovered-source app/client.py:None:None app/client.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.

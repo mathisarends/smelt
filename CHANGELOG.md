@@ -13,6 +13,13 @@ current configuration and complete rule contracts, see the [README](README.md),
   stay in place, including during `smelt policy sync --force`. Use
   `smelt policy check --active` to check that the project still extends its
   managed Smelt base.
+- **Smelt Policy** now checks local imports against `architecture.optional_imports`.
+  A function may defer a declared extra or its eager adapter. Run
+  `smelt policy sync` and [review overlap with Ruff](docs/ruff.md#moving-an-existing-project)
+  before removing any `PLC0415` comments. Transfer reasons for other delays
+  first. This repository keeps `C901` at 10 and drops `PLR0911`, `PLR0912`
+  and `PLR0915`. Projects that follow suit can preview obsolete codes with
+  `ruff check --fixable RUF100 --diff`. No project Ruff file is rewritten.
 - Keep the full Ruff selection when reviewing obsolete suppressions with
   `ruff check --fixable RUF100 --diff`. For Pylint, separate the reason with
   a second `#`. `meta/missing-tool-suppression-reason` now reports `--` in

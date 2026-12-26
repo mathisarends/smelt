@@ -19,6 +19,8 @@ api/prefer-facade-import app/client_copy.py:9:1 fix import these names from the 
 api/prefer-facade-import app/nested/deep/mod_copy.py:1:1 fix import these names from the existing app.sub package API
 api/prefer-facade-import tests/Upper/test_case_copy.py:1:1 fix import these names from the existing app.sub package API
 api/prefer-facade-import tests/helpers_copy.py:1:1 fix import these names from the existing app.sub package API
+architecture/forbidden-local-import app/client_copy.py:48:5 app.sub.Wide is imported outside module scope
+architecture/forbidden-local-import app/client_copy.py:49:5 app.sub.impl.Second is imported outside module scope
 architecture/uncovered-source app/__init__.py:None:None app/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 architecture/uncovered-source app/client.py:None:None app/client.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 architecture/uncovered-source app/client_copy.py:None:None app/client_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.

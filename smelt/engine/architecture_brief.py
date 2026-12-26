@@ -148,7 +148,7 @@ def _covered_policy(info: ModuleInfo | None, coverage: CoverageBrief) -> str:
             return _boundary_policy(info)
 
 
-def _boundary_policy(info: ModuleInfo | None) -> str:  # noqa: PLR0911 -- Each architecture role has its own policy description.
+def _boundary_policy(info: ModuleInfo | None) -> str:
     if info is None:
         return "Layer and feature boundaries apply as configured; wiring and composition roots have exceptions."
     if info.kind is ModuleKind.COMPOSITION_ROOT:

@@ -30,6 +30,8 @@ api/prefer-facade-import tests/test_client.py:2:1 fix import these names from th
 api/prefer-facade-import tests/test_client.py:3:1 fix import these names from the existing app package API
 api/prefer-facade-import tests/test_client.py:4:1 fix import these names from the existing pydantic package API
 api/reexport-convention app/sub/__init__.py:2:26 fix use a plain import for Third under the __all__ convention
+architecture/forbidden-local-import app/client.py:48:5 app.sub.Wide is imported outside module scope
+architecture/forbidden-local-import app/client.py:49:5 app.sub.impl.Second is imported outside module scope
 architecture/uncovered-source app/__init__.py:None:None app/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 architecture/uncovered-source app/client.py:None:None app/client.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 architecture/uncovered-source app/defined.py:None:None app/defined.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.

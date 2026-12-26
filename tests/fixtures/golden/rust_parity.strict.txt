@@ -76,6 +76,22 @@ api/reexport-only-module parity/reexports/declared_twice.py:2:15 parity.reexport
 api/reexport-only-module parity/reexports/multiline.py:2:5 parity.reexports.multiline only re-exports imported names
 api/reexport-only-module parity/reexports/plain.py:1:21 parity.reexports.plain only re-exports imported names
 api/reexport-only-module parity/reexports/relative_future.py:1:25 parity.reexports.relative_future only re-exports imported names
+architecture/forbidden-local-import parity/async_contexts/local_import.py:5:5 collections.abc.AsyncIterator is imported outside module scope
+architecture/forbidden-local-import parity/call_order.py:103:5 os.path is imported outside module scope
+architecture/forbidden-local-import parity/call_order.py:97:5 helper is imported outside module scope
+architecture/forbidden-local-import parity/constructors.py:134:9 math is imported outside module scope
+architecture/forbidden-local-import parity/constructors.py:135:9 parity.sibling is imported outside module scope
+architecture/forbidden-local-import parity/constructors.py:136:9 parity.frozen is imported outside module scope
+architecture/forbidden-local-import parity/import_graph/other.py:28:5 parity.import_graph.guarded is imported outside module scope
+architecture/forbidden-local-import parity/import_graph/other.py:29:5 parity.import_graph.leaf is imported outside module scope
+architecture/forbidden-local-import parity/import_graph/other.py:34:5 parity.import_graph.namespace.inner.item is imported outside module scope
+architecture/forbidden-local-import parity/import_graph/other.py:40:9 parity.import_graph.leaf is imported outside module scope
+architecture/forbidden-local-import parity/loop_collections.py:607:9 os is imported outside module scope
+architecture/forbidden-local-import parity/modeling/models.py:79:5 pydantic.BaseModel is imported outside module scope
+architecture/forbidden-local-import parity/none_defaults.py:195:5 value is imported outside module scope
+architecture/forbidden-local-import parity/none_defaults.py:196:5 os.other is imported outside module scope
+architecture/forbidden-local-import parity/none_defaults.py:197:5 third.part is imported outside module scope
+architecture/forbidden-local-import parity_tests/test_import_graph.py:21:5 parity.import_graph.other.value is imported outside module scope
 architecture/import-cycle parity/import_graph/guarded.py:1:8 import cycle between modules in parity.import_graph: guarded -> other -> guarded
 architecture/uncovered-source parity/async_contexts/aliased.py:None:None parity/async_contexts/aliased.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 architecture/uncovered-source parity/async_contexts/dotted_import.py:None:None parity/async_contexts/dotted_import.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.

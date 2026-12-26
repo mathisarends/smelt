@@ -1037,6 +1037,7 @@ fn check_files(
                         contracts: &contracts,
                         sources: &source_pairs,
                         tests: &all_test_pairs,
+                        test_sources: &test_sources,
                         test_roots: &request.project.test_roots,
                         test_policy: &request.tests,
                         root_packages: &request.project.root_packages,

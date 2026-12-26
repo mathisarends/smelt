@@ -250,6 +250,14 @@ ignore:
 `idioms/forbidden-broad-suppress` reports `contextlib.suppress(Exception)`.
 For broad `except` handlers, projects using Ruff can enable `BLE001` separately.
 
+### Local imports
+
+Keep ordinary imports at module scope. Declare [optional extras](architecture.md#keep-optional-extras-out-of-startup)
+once in `architecture.optional_imports`. A function can then import a
+declared dependency or its eager adapter on demand. See
+[how to migrate existing Ruff exceptions](ruff.md#moving-an-existing-project)
+before removing any `PLC0415` comments.
+
 ## Moving existing copies
 
 Smelt keeps updating a managed `smelt.base.yml` at the root in place.
