@@ -11,6 +11,7 @@ from ruamel.yaml.error import YAMLError
 from ruamel.yaml.tokens import CommentToken
 
 from smelt.config.errors import ConfigError, ConfigIssue
+from smelt.rules.renames import removal_reason
 
 from .merge_keys import expand_merge_keys, restore_merge_keys
 
@@ -100,6 +101,32 @@ def write_migration(
     return Migration(output, tuple(notes))
 
 
+def drop_removed_rules(root: CommentedMap, notes: list[str]) -> None:
+    emptied: list[CommentedMap] = []
+    for location, rules in rule_maps(root):
+        for name in list(rules):
+            if isinstance(name, str) and (reason := removal_reason(name)):
+                del rules[name]
+                notes.append(
+                    f"Removed {location}.{name}: the rule was removed because {reason}."
+                )
+                if not rules:
+                    emptied.append(rules)
+    if _is_emptied(root, emptied):
+        _reset(root, "rules")
+    _tidy_overrides(root, emptied, notes)
+    ignore = root.get("ignore")
+    for entry in list(ignore) if isinstance(ignore, list) else ():
+        name = entry.get("rule") if isinstance(entry, dict) else None
+        if isinstance(name, str) and (reason := removal_reason(name)):
+            ignore.remove(entry)
+            notes.append(
+                f"Removed the ignore entry for {name}: the rule was removed because {reason}."
+            )
+            if not ignore:
+                _reset(root, "ignore")
+
+
 def rule_maps(root: CommentedMap) -> Iterator[tuple[str, CommentedMap]]:
     if isinstance(rules := root.get("rules"), CommentedMap):
         yield "rules", rules
@@ -164,6 +191,41 @@ def move_entry(
     target.insert(index, new, source.pop(old))
     if comment is not None:
         target.ca.items[new] = comment
+
+
+def _tidy_overrides(
+    root: CommentedMap, emptied: list[CommentedMap], notes: list[str]
+) -> None:
+    overrides = root.get("overrides")
+    scopes = list(_scopes(overrides))
+    for key, scope in reversed(scopes):
+        if not _is_emptied(scope, emptied):
+            continue
+        if set(scope) <= {"match", "rules"}:
+            del overrides[key]
+            notes.append(f"Removed overrides.{key}: it only set removed rules.")
+        else:
+            _reset(scope, "rules")
+    if scopes and not overrides:
+        _reset(root, "overrides")
+
+
+def _scopes(overrides: object) -> Iterator[tuple[object, CommentedMap]]:
+    if isinstance(overrides, list):
+        overrides = dict(enumerate(overrides))
+    if isinstance(overrides, dict):
+        for key, scope in overrides.items():
+            if isinstance(scope, CommentedMap):
+                yield key, scope
+
+
+def _is_emptied(scope: CommentedMap, emptied: list[CommentedMap]) -> bool:
+    return any(scope.get("rules") is rules for rules in emptied)
+
+
+def _reset(owner: CommentedMap, key: str) -> None:
+    owner[key] = type(owner[key])()
+    owner.ca.items.pop(key, None)
 
 
 def _write(yaml: YAML, root: CommentedMap) -> str:

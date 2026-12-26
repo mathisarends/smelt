@@ -17,7 +17,6 @@ from smelt.config.models import (
 )
 from smelt.rules.registry import build_rule_set
 from smelt.rules.renames import (
-    removal_reason,
     replacement_selectors,
     v2_rule_name,
     v2_rule_names,
@@ -37,6 +36,7 @@ from .policy_document import (
     append_entry,
     begin_migration,
     child_mapping,
+    drop_removed_rules,
     edit_scalars,
     load_policy,
     move_entry,
@@ -69,13 +69,13 @@ def migrate_policy(
     original = begin_migration(text, root)
     notes: list[str] = []
     if review:
-        _drop_removed_rules(root, notes)
+        drop_removed_rules(root, notes)
         _v3_layout(root, notes, review=True)
         _split_merged_rules(root)
         return write_migration(yaml, root, original, notes=notes)
     _structure(root)
     _coverage(root, notes)
-    _drop_removed_rules(root, notes)
+    drop_removed_rules(root, notes)
     catalog = build_rule_set(lazy=True)
     _rules(root.get("rules"), catalog, notes)
     style = root.get("style")
@@ -130,7 +130,7 @@ def binding_policy(text: str, *, legacy_path: str | None = None) -> Migration:
     yaml, root = load_policy(text)
     original = begin_migration(text, root)
     notes: list[str] = []
-    _drop_removed_rules(root, notes)
+    drop_removed_rules(root, notes)
     version = root.get("version")
     if version in (3, 4):
         root["version"] = _BINDING_VERSION
@@ -220,24 +220,6 @@ def _convert(
             rules[selector] = state
         if level in ("hint", "warning"):
             notes.append(f"Review {key}. Its {level} findings become binding.")
-
-
-def _drop_removed_rules(root: CommentedMap, notes: list[str]) -> None:
-    for location, rules in rule_maps(root):
-        for name in list(rules):
-            if isinstance(name, str) and (reason := removal_reason(name)):
-                del rules[name]
-                notes.append(
-                    f"Removed {location}.{name}: the rule was removed because {reason}."
-                )
-    ignore = root.get("ignore")
-    for entry in list(ignore) if isinstance(ignore, list) else ():
-        name = entry.get("rule") if isinstance(entry, dict) else None
-        if isinstance(name, str) and (reason := removal_reason(name)):
-            ignore.remove(entry)
-            notes.append(
-                f"Removed the ignore entry for {name}: the rule was removed because {reason}."
-            )
 
 
 def _v3_layout(root: CommentedMap, notes: list[str], *, review: bool = False) -> None:

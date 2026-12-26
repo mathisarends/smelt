@@ -40,8 +40,7 @@ class PreferSettings(Rule):
         fix=(
             "Declare the variable as a field of a settings class and pass the settings or "
             "the value to the code that needs it. Check env_prefix and aliases, so that the "
-            "variable keeps its name. A fallback becomes a field default, which "
-            "pydantic/forbidden-settings-default reports where that policy applies; type a "
+            "variable keeps its name. A fallback becomes a field default; type a "
             "credential as pydantic/prefer-secret-type asks. "
             "Check how the old code read empty and boolean values, because a field parses "
             'them differently: bool(os.getenv(...)) is true for "false" and "0", a bool '

@@ -350,7 +350,7 @@ is rejected with the new name in the message.
 | Before | Now |
 | --- | --- |
 | `frameworks/fastapi-canon-contract-in-router` | `fastapi-canon/contract-in-router` |
-| `frameworks/forbidden-settings-default` | `pydantic/forbidden-settings-default` |
+| `frameworks/forbidden-settings-default` | [removed](#remove-pydanticforbidden-settings-default) |
 | `frameworks/prefer-pydantic-model` | `pydantic/prefer-model` |
 | `frameworks/prefer-secret-type` | `pydantic/prefer-secret-type` |
 | `frameworks/redundant-dishka-provider` | `dishka/redundant-provider` |
@@ -392,6 +392,19 @@ declares `plugins` is a configuration error, even with an empty list.
 
 Python code can no longer import `Rule`, `calls` or `references` from
 `smelt.rules`. Policies without `plugins` keep their findings and policy hash.
+
+## Remove pydantic/forbidden-settings-default
+
+The release after 0.37 removes `pydantic/forbidden-settings-default` without
+a replacement. Defaults in settings classes are fine.
+
+1. In a project with Smelt Policy, run `smelt policy sync`. The old copy of
+   the base names the rule.
+2. Use `smelt config migrate --write` to remove the rule from `rules`,
+   `overrides` and `ignore`, even where it was off. Preview it without `--write`:
+   a comment right after a removed entry is deleted as well.
+3. Run `smelt check --select meta/unused-suppression --fix` to delete it from
+   inline exceptions, and delete its entries from the debt file.
 
 ## Remove layout/missing-interface-docstring
 
@@ -549,7 +562,7 @@ order before introducing a local variable.
    ```
 
 3. Optionally enable [TYP010](rules/typing/literal-duplicates-enum.md) to review `Literal` types that
-   repeat a `StrEnum`'s values, or [FWK005](rules/pydantic/forbidden-settings-default.md) to warn about
+   repeat a `StrEnum`'s values, or [FWK005](https://github.com/mathisarends/smelt/blob/v0.37.0/docs/rules/pydantic/forbidden-settings-default.md) to warn about
    Pydantic settings defaults. With FWK005, provide values in each environment
    before removing defaults from settings classes.
 
