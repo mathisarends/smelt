@@ -341,7 +341,7 @@ pub fn definition_names(tree: &ModModule) -> HashSet<&str> {
 /// Literal top-level `__all__` assignments; `None` when absent or built dynamically.
 ///
 /// Reading `__all__`, as a module `__dir__` does, leaves it static.
-fn static_all(tree: &ModModule) -> Option<HashSet<String>> {
+pub(crate) fn static_all(tree: &ModModule) -> Option<HashSet<String>> {
     let mut names = HashSet::new();
     let mut assigned = HashSet::new();
     for statement in &tree.body {

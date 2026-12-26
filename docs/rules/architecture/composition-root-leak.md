@@ -9,7 +9,7 @@ A module imports the composition root or a declared wiring module.
 
 ## Why
 
-Wiring belongs in one place. When features reach for the container or the bootstrap module, construction logic spreads and dependencies become hidden. With architecture.import_graph.transitive, paths through arbitrary project modules are checked and reported with a shortest import chain.
+Wiring belongs in one place. When features reach for the container or the bootstrap module, construction logic spreads and dependencies become hidden. A root package can re-export names from its own composition root in a literal __all__ without using them itself. A named import or a qualified read through a stable package binding is checked at the consumer, even with transitive checks off. With architecture.import_graph.transitive, paths through arbitrary project modules are checked and reported with a shortest import chain.
 
 ## Bad
 

@@ -240,7 +240,7 @@ fn constructor_parameters(_: &CatalogRule, site: &Site<'_>) -> Option<String> {
 fn module_imports(_: &CatalogRule, site: &Site<'_>) -> Option<String> {
     let limit = site.limit("max_module_imports", fanout::DEFAULT_MAX_MODULE_IMPORTS);
     Some(format!(
-        "Import at most {limit} project modules per module; \
+        "Import at most {limit} project modules outside the current package; \
          split by responsibility or import package facades"
     ))
 }

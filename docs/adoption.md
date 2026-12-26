@@ -112,6 +112,10 @@ these findings; review them before explicitly recording new debt.
 
 Disable a rule by full name, for example `rules: {architecture/unclassified-module: off}`.
 
+When a declaration in `smelt.yml` already states the fact a rule needs,
+you should not need a second exception. Report the rule with the declaration
+and a small example if it still asks for one.
+
 Silence a single finding inline, always with a reason:
 
 ```python

@@ -7,6 +7,14 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- Remove exceptions for composition-root names that the root package only
+  re-exports in a literal `__all__`. Smelt checks named imports and qualified
+  reads at the caller. Wiring can reach a framework imported and allowed
+  by another layer. Literal `public` paths no longer count toward
+  `min_imports_to_bundle`.
+- `complexity/excess-module-imports` counts modules outside the caller's
+  immediate package. Remove exceptions for modules that only exceeded the
+  limit by importing siblings. Subpackages still count.
 - Keep the full Ruff selection when reviewing obsolete suppressions with
   `ruff check --fixable RUF100 --diff`. For Pylint, separate the reason with
   a second `#`. `meta/missing-tool-suppression-reason` now reports `--` in
