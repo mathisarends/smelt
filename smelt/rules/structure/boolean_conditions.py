@@ -31,9 +31,9 @@ class ExcessBooleanTerms(Rule):
         ),
         good=(
             "def ready_to_publish() -> bool:\n"
-            "    if not loaded or not has_body or busy or limited or animating:\n"
+            "    if not loaded or not has_body:\n"
             "        return False\n"
-            "    return quiet\n\n"
+            "    return not (busy or limited or animating) and quiet\n\n"
             "if ready_to_publish():\n"
             "    publish()"
         ),

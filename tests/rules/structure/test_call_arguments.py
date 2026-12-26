@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
-AWAIT = CheckOptions(select=("complexity/inline-call-argument",))
+AWAIT = CheckOptions(select=("complexity/inline-await-argument",))
 UNPACKING = "complexity/forbidden-generator-unpacking"
 AWAIT_SOURCE = """\
 async def read(browser):
@@ -37,7 +37,7 @@ def test_keyword_argument_reports_location_and_suggests_keyword_name(
     root = _await_project(tmp_path, AWAIT_SOURCE)
     [finding] = violations(root, AWAIT)
     assert (finding.code, finding.path, finding.line, finding.column) == (
-        "complexity/inline-call-argument",
+        "complexity/inline-await-argument",
         "app/channel.py",
         2,
         33,
@@ -122,14 +122,21 @@ def test_awaits_in_tests_are_not_checked(tmp_path: Path) -> None:
 
 def test_await_rule_is_opt_in_and_blocks_when_enabled(tmp_path: Path) -> None:
     assert violations(_await_project(tmp_path / "default", AWAIT_SOURCE)) == []
-    config = CONFIG + "rules: {complexity/inline-call-argument: on}\n"
+    config = CONFIG + "rules: {complexity/inline-await-argument: on}\n"
     [finding] = violations(
         _await_project(tmp_path / "enabled", AWAIT_SOURCE, config=config)
     )
-    assert finding.code == "complexity/inline-call-argument"
+    assert finding.code == "complexity/inline-await-argument"
 
 
-SELECT = CheckOptions(select=("complexity/inline-call-argument",))
+SELECT = CheckOptions(
+    select=(
+        "complexity/inline-await-argument",
+        "complexity/inline-comprehension-argument",
+        "complexity/inline-aggregate-argument",
+        "complexity/inline-conditional-argument",
+    )
+)
 MAPPING_SOURCE = """\
 def to_start_options_response(result: StartOptionsResult) -> StartOptionsResponse:
     return StartOptionsResponse(
@@ -158,14 +165,14 @@ def test_issue_180_reports_each_transformation_without_rewriting(
         CheckOptions(
             select=(
                 "complexity/excess-comprehension-steps",
-                "complexity/inline-call-argument",
+                "complexity/inline-comprehension-argument",
             )
         ),
     )
     assert [(v.code, v.line, v.column, v.end_line, v.end_column) for v in found] == [
-        ("complexity/inline-call-argument", 3, 36, 6, 10),
-        ("complexity/inline-call-argument", 7, 36, 10, 10),
-        ("complexity/inline-call-argument", 11, 23, 14, 10),
+        ("complexity/inline-comprehension-argument", 3, 36, 6, 10),
+        ("complexity/inline-comprehension-argument", 7, 36, 10, 10),
+        ("complexity/inline-comprehension-argument", 11, 23, 14, 10),
     ]
     assert found[0].expected == {
         "kind": "comprehension",
@@ -361,10 +368,13 @@ def test_rule_is_opt_in_and_configurable(tmp_path: Path) -> None:
     assert violations(root) == []
     write_project(
         root,
-        {"smelt.yml": CONFIG + "rules: {complexity/inline-call-argument: on}\n"},
+        {
+            "smelt.yml": CONFIG
+            + "rules: {complexity/inline-comprehension-argument: on}\n"
+        },
     )
     [finding] = violations(root)
-    assert finding.code == "complexity/inline-call-argument"
+    assert finding.code == "complexity/inline-comprehension-argument"
 
 
 def test_package_overrides_and_suppression(tmp_path: Path) -> None:
@@ -375,15 +385,15 @@ def test_package_overrides_and_suppression(tmp_path: Path) -> None:
         {
             "smelt.yml": CONFIG
             + """\
-rules: {complexity/inline-call-argument: on}
+rules: {complexity/inline-comprehension-argument: on}
 overrides:
-  quiet: {match: app.quiet, rules: {complexity/inline-call-argument: off}}
-  strict: {match: app.strict, rules: {complexity/inline-call-argument: on}}
+  quiet: {match: app.quiet, rules: {complexity/inline-comprehension-argument: off}}
+  strict: {match: app.strict, rules: {complexity/inline-comprehension-argument: on}}
 """,
             "app/quiet/__init__.py": source,
             "app/strict/__init__.py": source,
             "app/intentional.py": source.rstrip()
-            + "  # smelt: ignore[complexity/inline-call-argument] -- preserve the existing argument evaluation order\n",
+            + "  # smelt: ignore[complexity/inline-comprehension-argument] -- preserve the existing argument evaluation order\n",
         },
     )
     found = violations(root)
@@ -424,7 +434,7 @@ def test_multiline_conditional_argument_is_reported_without_rewriting(
     root = _project(tmp_path, CONDITIONAL_SOURCE)
     [finding] = violations(root, SELECT)
     assert (finding.code, finding.path) == (
-        "complexity/inline-call-argument",
+        "complexity/inline-conditional-argument",
         "app/mapping.py",
     )
     assert (finding.line, finding.column, finding.end_line, finding.end_column) == (
@@ -622,7 +632,18 @@ def test_multiline_conditional_arguments_in_tests_are_not_checked(
     assert violations(root, SELECT) == []
 
 
-def test_one_setting_enables_all_kinds(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    ("rule", "kind"),
+    [
+        ("complexity/inline-await-argument", "await"),
+        ("complexity/inline-comprehension-argument", "comprehension"),
+        ("complexity/inline-aggregate-argument", "aggregate"),
+        ("complexity/inline-conditional-argument", "conditional"),
+    ],
+)
+def test_each_rule_only_enables_its_argument_kind(
+    tmp_path: Path, rule: str, kind: str
+) -> None:
     source = (
         "async def run(client, items, flag):\n"
         "    consume(a=await client.fetch())\n"
@@ -636,17 +657,44 @@ def test_one_setting_enables_all_kinds(tmp_path: Path) -> None:
     )
     root = _project(tmp_path, source)
     assert violations(root) == []
+    write_project(root, {"smelt.yml": CONFIG + f"rules: {{{rule}: on}}\n"})
+    [finding] = violations(root)
+    assert finding.code == rule
+    assert finding.expected is not None
+    assert finding.expected["kind"] == kind
+
+
+def test_disabling_conditionals_keeps_aggregates_in_the_same_call(
+    tmp_path: Path,
+) -> None:
+    source = """\
+def summarize(items, flag):
+    return Summary(
+        total=sum(item.price for item in items),
+        label="sale"
+        if flag
+        else "normal",
+    )
+"""
+    root = _project(tmp_path, source)
     write_project(
         root,
-        {"smelt.yml": CONFIG + "rules: {complexity/inline-call-argument: on}\n"},
+        {
+            "smelt.yml": CONFIG
+            + """\
+rules:
+  complexity/inline-aggregate-argument: on
+  complexity/inline-conditional-argument: on
+overrides:
+  - match: app
+    rules: {complexity/inline-conditional-argument: off}
+""",
+        },
     )
-    found = violations(root)
-    assert [(v.expected or {})["kind"] for v in found] == [
-        "await",
-        "comprehension",
-        "aggregate",
-        "conditional",
-    ]
+    [finding] = violations(root)
+    assert finding.code == "complexity/inline-aggregate-argument"
+    assert finding.hint is not None
+    assert "total=total" in finding.hint
 
 
 @pytest.mark.parametrize(
@@ -662,7 +710,7 @@ def test_retired_filter_points_to_the_rule(tmp_path: Path, policy: str) -> None:
     write_project(root, {"smelt.yml": CONFIG + policy + "\n"})
     with pytest.raises(
         ConfigError,
-        match=r"call_argument_kinds was removed.*complexity/inline-call-argument",
+        match=r"call_argument_kinds was removed.*complexity/inline-await-argument",
     ):
         violations(root, SELECT)
 
@@ -805,6 +853,6 @@ def send(items):
     mutable = "modeling/mutable-field-in-frozen-dataclass"
     found = violations(root, CheckOptions(select=(*SELECT.select, mutable)))
     assert sorted((item.path, item.code) for item in found) == [
-        ("app/mapping.py", "complexity/inline-call-argument"),
+        ("app/mapping.py", "complexity/inline-aggregate-argument"),
         ("app/mapping.py", mutable),
     ]

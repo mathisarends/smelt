@@ -142,7 +142,11 @@ def test_a_removed_rule_has_no_replacement(key: str, reason: str) -> None:
         ),
         (
             "rules: {SMT366: on}",
-            'unknown rule "SMT366"; renamed to "complexity/inline-call-argument"',
+            'unknown rule "SMT366"; split into complexity/inline-aggregate-argument',
+        ),
+        (
+            "rules: {complexity/inline-call-argument: off}",
+            'unknown rule "complexity/inline-call-argument"; split into complexity/inline-aggregate-argument',
         ),
     ],
 )

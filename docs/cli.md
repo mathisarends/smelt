@@ -19,11 +19,10 @@ smelt init --maintainability         # write source/test reviews by individual n
 smelt init --member packages/new    # draft one member under an existing uv workspace root
 smelt init --config other.yml       # write the config in that directory
 smelt init --schema-file            # also write .smelt.schema.json for offline editors
-smelt policy sync                    # write the two shared settings files
-smelt policy check                   # check the copies without linting
+smelt policy sync                    # write .smelt/base.yml and refresh schema URLs
+smelt policy check                   # compare the base, schema URLs and installed skill version
+smelt policy check --active          # also require the project to extend the base
 smelt policy show                    # show versions, inherited files and project settings
-smelt verify                         # policy, Ruff, formatting and Smelt
-smelt verify --format github         # annotate findings in GitHub Actions
 smelt check                          # whole project
 smelt check --changed                # only what the working tree introduced since HEAD
 smelt check --staged                 # check the actual commit
@@ -103,25 +102,18 @@ combined with `--fix` or `--diff`, and `--suggestions` requires `--diff`.
 
 ## Smelt Policy and verification
 
-Install Ruff alongside Smelt with `uv add --dev "smelt-cli[policy]"`.
-`smelt verify` runs Ruff lint, Ruff's format check and a full Smelt check
-that fails on any finding. It runs from the project root and never requests
-fixes, even if Ruff normally applies them. With managed copies it also
-checks their contents and that the root configurations extend both files.
-If Ruff's `select` drops shared selectors, verification fails and suggests
-the [local additions to keep](policy.md#ruff-settings).
-Smelt also reports when a project replaces `per-file-ignores`.
-Projects without copies skip that step. Exit code 1 means a finding, a
-formatting change or policy drift. Exit code 2 means a configuration or
-tool error. Use `smelt check` for scoped checks and structured reports.
-
 To opt in to the [shared conventions](policy.md), run
-`smelt policy sync` beside `pyproject.toml` and extend `.smelt/base.yml` and `.smelt/ruff.toml`.
+`smelt policy sync` beside `pyproject.toml` and extend `.smelt/base.yml` in `smelt.yml`.
 The command leaves your project settings alone. It updates the editor schema URL in
 each `smelt.yml`, including those of workspace members. Review any existing file
 without a recognized header before replacing it with `smelt policy sync --force`.
-Use `smelt policy check` to compare just the copies and schema lines against this
-release. `smelt policy show` lists the sources and settings declared by the project
+Use `smelt policy check` to compare the base, schema lines and any checked-in
+skill version against this release. Add `--active` to check that the project
+extends the base, directly or through another file. Run `smelt check` to
+check the code. See [upgrading](upgrading.md#run-ruff-separately) for projects
+that used `smelt verify`.
+
+`smelt policy show` lists the sources and settings declared by the project
 and marks [redundant ones](policy.md#redundant-settings), which repeat
 a base or a default.
 `smelt config show --sources` explains the resolved Smelt configuration.

@@ -631,7 +631,7 @@ fn retired_message(path: &[String]) -> Option<String> {
             Some("module_import_exempt was renamed to module_import_exemptions")
         }
         ["call_argument_kinds"] => Some(
-            "call_argument_kinds was removed. Set rules.complexity/inline-call-argument in this scope to review awaited results, comprehensions and generator reductions together",
+            "call_argument_kinds was removed. Set complexity/inline-await-argument, complexity/inline-comprehension-argument or complexity/inline-aggregate-argument under rules in this scope",
         ),
         ["unmirrored"] => Some("unmirrored was renamed to mirror_exclude"),
         ["forbid_mocks_in"] => Some("forbid_mocks_in was renamed to forbidden_mock_paths"),

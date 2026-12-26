@@ -560,9 +560,9 @@ complexity/forbidden-nested-conditional parity/conditionals_copy.py:7:11 This co
 complexity/forbidden-nested-conditional parity/conditionals_copy.py:8:11 This conditional expression contains multiple decision branches; use explicit if/elif or match statements
 complexity/forbidden-nested-conditional parity/conditionals_copy.py:9:9 This conditional expression contains multiple decision branches; use explicit if/elif or match statements
 complexity/forbidden-nested-conditional parity/ignored_copy.py:4:12 This conditional expression contains multiple decision branches; use explicit if/elif or match statements
-complexity/inline-call-argument parity/call_kinds/comprehensions/__init___copy.py:2:10 name the awaited result before passing it to show()
-complexity/inline-call-argument parity/call_kinds/comprehensions/__init___copy.py:3:10 Name the collection transformation before passing it to show()
-complexity/inline-call-argument parity/call_kinds/comprehensions/__init___copy.py:4:10 Name the collection transformation before passing it to show()
+complexity/inline-aggregate-argument parity/call_kinds/comprehensions/__init___copy.py:4:10 Name the collection transformation before passing it to show()
+complexity/inline-await-argument parity/call_kinds/comprehensions/__init___copy.py:2:10 name the awaited result before passing it to show()
+complexity/inline-comprehension-argument parity/call_kinds/comprehensions/__init___copy.py:3:10 Name the collection transformation before passing it to show()
 complexity/inline-constructor-receiver parity/receivers_copy.py:21:16 Name the Local instance before calling .run()
 complexity/inline-constructor-receiver parity/receivers_copy.py:31:12 Name the Local instance before calling .run()
 complexity/inline-constructor-receiver parity/receivers_copy.py:32:20 Name the Local instance before calling .run()

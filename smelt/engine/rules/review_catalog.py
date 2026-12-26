@@ -9,6 +9,7 @@ from smelt.rules.activation import PolicyActivation, option_policy
 from smelt.rules.base import RuleSet
 from smelt.rules.registry import build_rule_set
 from smelt.rules.renames import (
+    SPLIT_RULES,
     migration_catalog,
     removed_rule,
     v2_rule_name,
@@ -59,9 +60,13 @@ def review_catalog() -> RuleSet:
     for code, name in V2_NAMES.items():
         if removed_rule(name):
             continue
-        rule = copy(current[v3_rule_name(name)])
+        target = v3_rule_name(name)
+        template = SPLIT_RULES[target][0] if target in SPLIT_RULES else target
+        rule = copy(current[template])
         rule.name = name
-        if v3_rule_name(name) in MERGED_NAMES or v3_rule_name(name).startswith("api/"):
+        if target in SPLIT_RULES:
+            rule.code = target
+        if target in MERGED_NAMES or target.startswith("api/"):
             rule.code = code
         if code in _V2_POLICY:
             rule.__dict__["activation"] = _V2_POLICY[code]

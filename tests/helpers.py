@@ -26,6 +26,10 @@ RULES_SINCE_V3 = frozenset(
         "complexity/excess-boolean-terms",
         "complexity/excess-branch-statements",
         "complexity/forbidden-generator-unpacking",
+        "complexity/inline-aggregate-argument",
+        "complexity/inline-await-argument",
+        "complexity/inline-comprehension-argument",
+        "complexity/inline-conditional-argument",
         "complexity/repeated-numeric-factor",
         "complexity/unused-definition",
         "docs/excess-document-words",
@@ -78,6 +82,7 @@ RULES_SINCE_V3 = frozenset(
 )
 RULES_REMOVED_SINCE_V3 = frozenset(
     {
+        "complexity/inline-call-argument",
         "idioms/missing-broad-except-reason",
         "idioms/prefer-callable-instance",
         "layout/missing-interface-docstring",
