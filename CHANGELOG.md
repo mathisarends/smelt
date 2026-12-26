@@ -14,6 +14,11 @@ current configuration and complete rule contracts, see the [README](README.md),
   `smelt config migrate --write`, and delete the exceptions you kept for this rule.
   [Upgrade notes](docs/upgrading.md#remove-idiomsprefer-callable-instance).
 - The error for a removed rule names the commands that delete the selector.
+- Explicit `architecture.packages[].public` entries can keep forwarding modules
+  and their `__all__` lists. Wildcard entries alone do not grant this exception.
+  Packages named in a layer's `modules` can keep their names while the layer
+  still enforces its dependencies. `meta/uncovered-package-facade` skips imports
+  of declared wiring modules.
 - **Breaking:** `pydantic/forbidden-settings-default` (formerly FWK005) was removed,
   also from Smelt Policy. Defaults in settings classes are fine. A configuration
   that names the rule is rejected, even with `off`. Run `smelt policy sync` if you

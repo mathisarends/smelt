@@ -5,11 +5,11 @@ An ordinary module declares __all__ outside a package initializer.
 - **Category:** api
 - **Activation:** explicit — Enable by rule setting or --select.
 - **Automatic fix:** none; repair by hand
-- **Guide:** Declare __all__ only in package __init__.py files
+- **Guide:** Declare __all__ only in package initializers or explicitly named public modules
 
 ## Why
 
-This opt-in convention puts deliberate export lists in __init__.py so a package has one visible public facade. It reports module-scope __all__ bindings, including guarded, annotated, augmented and imported bindings. Function/class-local names and test files are outside scope. Package initializers may declare __all__; layout/definition-order independently checks definition order. This is an API convention, not a claim that Python forbids ordinary module exports.
+This opt-in convention puts deliberate export lists in __init__.py so a package has one visible public facade. It reports module-scope __all__ bindings, including guarded, annotated, augmented and imported bindings. Function/class-local names and test files are outside scope. Package initializers and modules named literally in a package's public list may declare __all__. A wildcard alone does not grant this exception. layout/definition-order independently checks definition order.
 
 ## Bad
 
@@ -38,6 +38,7 @@ Review the package API and move the deliberate export list to __init__.py, prese
 
 ## Config
 
+- `architecture.packages`
 - `rules`
 - `overrides`
 

@@ -141,6 +141,40 @@ def test_test_modules_are_checked(tmp_path: Path, path: str) -> None:
     )
 
 
+def test_facade_coverage_excludes_only_imports_of_wiring(tmp_path: Path) -> None:
+    config = (
+        CONFIG
+        + """
+architecture:
+  composition_root: [app.api, app.cli, app.worker]
+  wiring: [app.storage.provider]
+rules:
+  api/prefer-facade-import: on
+  meta/uncovered-package-facade: on
+"""
+    )
+    imports = (
+        "from app.storage.provider import Provider\nfrom app.jobs.task import Task\n"
+    )
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": config,
+            "app/__init__.py": "",
+            "app/storage/__init__.py": "",
+            "app/storage/provider.py": "class Provider: ...\n",
+            "app/jobs/__init__.py": "",
+            "app/jobs/task.py": "class Task: ...\n",
+            "app/api.py": imports,
+            "app/cli.py": imports,
+            "app/worker.py": imports,
+        },
+    )
+    assert [(item.code, item.path) for item in violations(root)] == [
+        ("meta/uncovered-package-facade", "app/jobs/__init__.py")
+    ]
+
+
 def test_opt_in_excluded_paths_and_unchanged_smelt_reason_rule(
     tmp_path: Path,
 ) -> None:

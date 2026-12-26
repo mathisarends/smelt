@@ -9,7 +9,7 @@ A module or package violates a declared naming convention.
 
 ## Why
 
-Generic names such as utils hide responsibility. A separate private_modules policy can also forbid leading underscores on modules and packages. Each restriction applies only where declared. A package named directly in architecture.shared is exempt from forbidden_names. Its contents still follow the policy. Python entry points keep their reserved names. Private functions and attributes are unaffected.
+Generic names such as utils hide responsibility. A separate private_modules policy can also forbid leading underscores on modules and packages. Each restriction applies only where declared. A package named directly in architecture.shared or in a layer's modules list is exempt from forbidden_names. Its contents still follow the policy and the layer keeps its dependency restrictions. Python entry points keep their reserved names. Private functions and attributes are unaffected.
 
 ## Bad
 
@@ -32,6 +32,7 @@ Choose a descriptive permitted module name and update imports and exports. No fi
 ## Config
 
 - `architecture.shared`
+- `architecture.layers`
 - `style.forbidden_names`
 - `style.private_modules`
 - `overrides`

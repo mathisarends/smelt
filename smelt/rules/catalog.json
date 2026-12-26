@@ -138,11 +138,12 @@
     "fix_availability": "none",
     "summary": "An ordinary module declares __all__ outside a package initializer.",
     "config": [
+      "architecture.packages",
       "rules",
       "overrides"
     ],
     "before_edit": false,
-    "instruction": "Declare __all__ only in package __init__.py files",
+    "instruction": "Declare __all__ only in package initializers or explicitly named public modules",
     "activation": null
   },
   {
@@ -262,11 +263,12 @@
     "fix_availability": "none",
     "summary": "An ordinary module consists entirely of explicit re-exports.",
     "config": [
+      "architecture.packages",
       "rules",
       "overrides"
     ],
     "before_edit": false,
-    "instruction": "Import from the defining module or the package API; do not add re-export-only modules",
+    "instruction": "Keep forwarding modules in explicitly named public entry points",
     "activation": null
   },
   {
@@ -1801,6 +1803,7 @@
     "summary": "A module or package violates a declared naming convention.",
     "config": [
       "architecture.shared",
+      "architecture.layers",
       "style.forbidden_names",
       "style.private_modules",
       "overrides"
@@ -1972,6 +1975,7 @@
     "fix_availability": "none",
     "summary": "A package facade cannot supply names that api/prefer-facade-import is enabled to check.",
     "config": [
+      "architecture.wiring",
       "rules",
       "ignore"
     ],

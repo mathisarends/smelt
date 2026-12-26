@@ -43,13 +43,12 @@ pub fn check_forbidden_names(context: &StructureContext<'_>) -> Vec<StructureFin
     let mut found = Vec::new();
     for package in &context.files.packages {
         let segment = last_segment(package);
-        if forbidden.contains(segment)
-            && !context
-                .model
-                .part_for(package)
-                .config
-                .shared
-                .contains(package)
+        if !forbidden.contains(segment) {
+            continue;
+        }
+        let config = context.model.part_for(package).config;
+        if !config.shared.contains(package)
+            && !config.module_bindings().any(|(name, _)| name == package)
         {
             found.push(StructureFinding {
                 message: format!("package name \"{segment}\" is not allowed ({package})"),

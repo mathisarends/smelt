@@ -184,7 +184,8 @@ class UncoveredPackageFacade(_EngineRule):
             "import public names from an implementation module that no eligible "
             "facade can supply. The evidence goes to the nearest enclosing package "
             "with an initializer outside the caller; package-internal, test, "
-            "initializer, private, star and facade imports do not count, and "
+            "initializer, private, star and facade imports do not count. Imports "
+            "of modules declared in architecture.wiring also stay out of the count. "
             "api/prefer-facade-import ignore entries exclude their callers. It reports the package once "
             "its callers exceed max (default 2). A facade with its own active "
             "api/missing-facade-export threshold is left to that rule. "
@@ -205,7 +206,7 @@ class UncoveredPackageFacade(_EngineRule):
             "ignore entry for meta/uncovered-package-facade matching the package with a reason."
         ),
         canonical="Re-export from package facades the names other modules import",
-        config=("rules", "ignore"),
+        config=("architecture.wiring", "rules", "ignore"),
     )
 
 

@@ -1273,6 +1273,7 @@ fn check_files(
                 catalog: &catalog,
                 settings: &settings,
                 contracts: &contracts,
+                model: &model,
                 files: &files,
                 sources: &source_pairs,
                 test_roots: &request.project.test_roots,
