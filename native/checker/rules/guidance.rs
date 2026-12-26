@@ -415,7 +415,7 @@ fn module_names(_: &CatalogRule, site: &Site<'_>) -> Option<String> {
     let names = &site.request.forbidden_names;
     if !names.is_empty() {
         instructions.push(format!(
-            "Never name a module or package {}; name it after what it does",
+            "Avoid the names {} except for packages explicitly listed in architecture.shared or a layer's modules",
             listed(names, "or")
         ));
     }

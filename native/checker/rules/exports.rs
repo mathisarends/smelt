@@ -12,8 +12,28 @@ use std::collections::HashSet;
 
 const DUNDER_ALL: &str = "__all__";
 
+/// Only a literal entry in the package API designates a forwarding module.
+fn is_export_path(input: &RuleInput<'_>) -> bool {
+    input.source.is_package
+        || input.contracts.resolved.iter().any(|contract| {
+            let Some(relative) = input
+                .source
+                .module
+                .strip_prefix(contract.package)
+                .and_then(|suffix| suffix.strip_prefix('.'))
+            else {
+                return false;
+            };
+            contract
+                .spec
+                .public
+                .as_ref()
+                .is_some_and(|entries| entries.iter().any(|entry| entry == relative))
+        })
+}
+
 pub fn check_dunder_all(input: &RuleInput<'_>) -> Vec<Violation> {
-    if input.source.is_package {
+    if is_export_path(input) {
         return Vec::new();
     }
     let mut bindings = ModuleBindings { found: Vec::new() };
@@ -35,7 +55,7 @@ pub fn check_dunder_all(input: &RuleInput<'_>) -> Vec<Violation> {
                 "allowed_filename": "__init__.py",
                 "automatic_removal": false,
             }),
-            hint: "Review moving the package export declaration to __init__.py; preserve star-import compatibility and check facade cycles.".to_owned(),
+            hint: "Move the export list to __init__.py or name the supported module in the package's public list. Check star imports and facade cycles.".to_owned(),
             fix: None,
         }));
     }
@@ -43,7 +63,7 @@ pub fn check_dunder_all(input: &RuleInput<'_>) -> Vec<Violation> {
 }
 
 pub fn check_reexports(input: &RuleInput<'_>) -> Vec<Violation> {
-    if input.source.is_package {
+    if is_export_path(input) {
         return Vec::new();
     }
     let bindings = reexport_bindings(input.parsed.module());
@@ -60,7 +80,7 @@ pub fn check_reexports(input: &RuleInput<'_>) -> Vec<Violation> {
         end_line: None,
         end_column: None,
         expected: json!({"reexported_names": names}),
-        hint: "Review using the defining module or package API directly. Preserve supported import paths with a reasoned exception.".to_owned(),
+        hint: "Use the defining module or package API directly. Name a supported compatibility module in the package's public list.".to_owned(),
         fix: None,
     })]
 }

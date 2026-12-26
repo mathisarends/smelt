@@ -66,6 +66,41 @@ class TestForbiddenPackageName:
             "app/orders/shared/__init__.py",
         }
 
+    def test_literal_layer_package_keeps_its_name_and_restrictions(
+        self, tmp_path: Path
+    ) -> None:
+        config = (
+            CONFIG
+            + """
+architecture:
+  layers:
+    domain:
+      modules: [app.utils]
+      third_party: {default: deny}
+"""
+        )
+        root = write_project(
+            tmp_path,
+            {
+                "smelt.yml": config,
+                "app/__init__.py": "",
+                "app/utils/__init__.py": "",
+                "app/utils/helpers.py": "import fastapi\n",
+                "app/other/__init__.py": "",
+                "app/other/utils/__init__.py": "",
+            },
+        )
+        rules = (
+            "layout/module-name-convention",
+            "architecture/forbidden-layer-dependency",
+        )
+        found = violations(root, CheckOptions(select=rules))
+        assert {(item.code, item.path) for item in found} == {
+            ("layout/module-name-convention", "app/utils/helpers.py"),
+            ("layout/module-name-convention", "app/other/utils/__init__.py"),
+            ("architecture/forbidden-layer-dependency", "app/utils/helpers.py"),
+        }
+
     def test_no_names_configured(self, tmp_path: Path) -> None:
         root = write_project(
             tmp_path,

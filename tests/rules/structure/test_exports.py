@@ -15,6 +15,35 @@ OPTIONS = CheckOptions(select=("api/misplaced-dunder-all",))
 _REEXPORT_OPTIONS = CheckOptions(select=("api/reexport-only-module",))
 
 
+def test_only_literal_public_paths_allow_forwarding_modules(tmp_path: Path) -> None:
+    config = (
+        CONFIG
+        + """
+architecture:
+  packages:
+    - match: app
+      public: ['.', legacy, '*']
+"""
+    )
+    forwarding = 'from .order import Order\n__all__ = ["Order"]\n'
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": config,
+            "app/__init__.py": "",
+            "app/order.py": "class Order: ...\n",
+            "app/legacy.py": forwarding,
+            "app/other.py": forwarding,
+        },
+    )
+    rules = ("api/reexport-only-module", "api/misplaced-dunder-all")
+    found = violations(root, CheckOptions(select=rules))
+    assert [(item.path, item.code) for item in found] == [
+        ("app/other.py", "api/reexport-only-module"),
+        ("app/other.py", "api/misplaced-dunder-all"),
+    ]
+
+
 @pytest.mark.parametrize(
     "source",
     [

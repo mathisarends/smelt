@@ -4655,7 +4655,7 @@
       },
       "title": "api/reexport-only-module",
       "description": "An ordinary module consists entirely of explicit re-exports. Run `smelt explain api/reexport-only-module --verbose` for the rationale and analysis limits.",
-      "markdownDescription": "An ordinary module consists entirely of explicit re-exports.\n\n**Problem**\n```python\n# app/events_api.py\nfrom .events import Event as Event\n\n# app/client.py\nfrom .events_api import Event\n```\n\n**Preferred**\n```python\n# app/client.py\nfrom .events import Event\n```\n\nReview moving callers to the defining module or an intentional package API. A supported compatibility path can use a reasoned suppression. Check published import paths, side effects and cycles before removing a forwarding module. This is a read-only review.\n\nRun `smelt explain api/reexport-only-module --verbose` for the rationale and analysis limits.",
+      "markdownDescription": "An ordinary module consists entirely of explicit re-exports.\n\n**Problem**\n```python\n# app/events_api.py\nfrom .events import Event as Event\n\n# app/client.py\nfrom .events_api import Event\n```\n\n**Preferred**\n```python\n# app/client.py\nfrom .events import Event\n```\n\nReview moving callers to the defining module or an intentional package API. List a supported compatibility module in the package's public entry points. Check published import paths, side effects and cycles before removing a forwarding module. This is a read-only review.\n\nRun `smelt explain api/reexport-only-module --verbose` for the rationale and analysis limits.",
       "examples": [
         "on"
       ]

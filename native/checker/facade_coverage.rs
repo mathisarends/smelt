@@ -1,4 +1,5 @@
 //! meta/uncovered-package-facade: package facades too empty for an enabled api/prefer-facade-import to check anything.
+use super::analysis::architecture::ArchitectureModel;
 use super::analysis::imports::type_checking_lines;
 use super::analysis::installed::Exports;
 use super::analysis::namespace::resolve_relative;
@@ -24,6 +25,7 @@ pub struct FacadeInputs<'a> {
     pub catalog: &'a [CatalogRule],
     pub settings: &'a Settings<'a>,
     pub contracts: &'a Contracts<'a>,
+    pub model: &'a ArchitectureModel<'a>,
     pub files: &'a FileIndex,
     pub sources: &'a [(&'a SourceFile, &'a ParsedSource)],
     pub test_roots: &'a [String],
@@ -81,6 +83,7 @@ pub fn uncovered_imports(inputs: &FacadeInputs<'_>) -> Vec<Violation> {
                 .sources
                 .get(&base)
                 .is_none_or(|target| target.is_package)
+                || inputs.model.info(&base).is_some_and(|target| target.wiring)
             {
                 continue;
             }
