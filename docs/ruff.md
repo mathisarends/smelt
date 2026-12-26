@@ -15,7 +15,7 @@ and `*_test.py` under `tests/`.
 
 | Code | Ruff | Smelt | Decision |
 | --- | --- | --- | --- |
-| Two nested conditions with two terms each | `SIM102` asks to combine them | [Three terms per condition](rules/complexity/excess-boolean-terms.md) | Handle the first failure with a guard. |
+| Two nested conditions with five terms in total | `SIM102` asks to combine them | [Four terms per condition](rules/complexity/excess-boolean-terms.md) | Handle the first failure with a guard. |
 | Long conditional call argument | The formatter can split it over several lines | [Inline argument](rules/complexity/inline-call-argument.md) checks the source as written | Name the value if it can be computed at that point. |
 | Conditional mapping in a loop | `PERF401` suggests a comprehension | [Comprehension steps](rules/complexity/excess-comprehension-steps.md) flags a nontrivial conditional element | Extract the per-item decision if it has a clear name. |
 | `class Box(Generic[T])` | `UP046` reports the explicit base | [Inline type parameters](rules/typing/prefer-inline-type-parameters.md) can report the same class | Review one migration and check both tools again. |
@@ -26,7 +26,8 @@ and `*_test.py` under `tests/`.
 ## Keep evaluation order
 
 Given `if order.active and order.paid:` followed by a nested
-`if stock.ready and stock.available:`, combining the two gives four terms.
+`if stock.ready and stock.available:`, combining the two gives four terms
+and satisfies both checks. Adding `stock.local` brings the total to five.
 When the function has no work left for an inactive or unpaid order,
 return before reading stock.
 
@@ -34,13 +35,13 @@ return before reading stock.
 def reserve(order, stock):
     if not order.active or not order.paid:
         return
-    if stock.ready and stock.available:
+    if stock.ready and stock.available and stock.local:
         stock.reserve(order)
 ```
 
 If later work must run for every order, returning early would skip it.
 Keep the first decision in `eligible = order.active and order.paid`,
-then use `if eligible and stock.ready and stock.available:`. This keeps
+then use `if eligible and stock.ready and stock.available and stock.local:`. This keeps
 stock reads conditional.
 
 Format before reviewing a long call. At 88 columns the following argument
