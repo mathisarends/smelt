@@ -400,6 +400,20 @@ impl<'a> Definitions<'a> {
         }
     }
 
+    /// The defining module and class for an annotation or constructor name.
+    pub fn class_definition(
+        &self,
+        module: usize,
+        expression: &Expr,
+    ) -> Option<(usize, &'a StmtClassDef)> {
+        let name = self.project_class(module, expression, 0)?;
+        let located = self.get(&name)?;
+        let Definition::Class(class) = located.definition else {
+            return None;
+        };
+        Some((located.module, class))
+    }
+
     /// The canonical name of the project class that `expression` names, also through an alias.
     fn project_class(&self, module: usize, expression: &Expr, depth: usize) -> Option<String> {
         if depth > MAX_HOPS {

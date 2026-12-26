@@ -404,7 +404,6 @@ pub fn check<'a>(
         "modeling/prefer-str-enum-discriminator" => discriminators::check(&input),
         "modeling/str-enum-value-convention" => enum_styles::check(&input),
         "modeling/dataclass-field-mutation" => stateful_dataclasses::check(&input),
-        "modeling/missing-dataclass-option" => dataclass_options::check(&input),
         "modeling/prefer-project-base-class" => project_bases::check(&input),
         "modeling/prefer-domain-exception" => domain_exceptions::check(&input),
         "modeling/implicit-duration-unit" => durations::check(&input),

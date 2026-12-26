@@ -5,7 +5,8 @@ from typing import TYPE_CHECKING
 import pytest
 
 from smelt.engine.check import CheckOptions
-from tests.helpers import violations, write_project
+from smelt.engine.fixes import apply_fixes
+from tests.helpers import check, violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -241,6 +242,23 @@ def test_rules_entry_can_turn_it_off(tmp_path: Path) -> None:
         pytest.param(
             "    def stop(self): self.stopped = True", "self.stopped", id="self"
         ),
+    ],
+)
+def test_local_writes_block_only_freezing(
+    tmp_path: Path, usage: str, evidence: str
+) -> None:
+    source = "@dataclass\nclass RunState:\n    stopped: bool = False\n" + usage + "\n"
+    [finding] = violations(_project(tmp_path, source), SELECT)
+    assert finding.fix is not None
+    assert finding.fix.description == "Set slots=True on RunState"
+    assert finding.hint is not None
+    assert evidence in finding.hint
+    assert "suppression" in finding.hint
+
+
+@pytest.mark.parametrize(
+    ("usage", "evidence"),
+    [
         pytest.param(
             "def convert(state: RunState): return vars(state)", "vars(state)", id="vars"
         ),
@@ -271,3 +289,92 @@ def test_write_to_unrelated_parameter_does_not_prevent_repair(tmp_path: Path) ->
     )
     [finding] = violations(_project(tmp_path, source), SELECT)
     assert finding.fix is not None
+
+
+@pytest.mark.parametrize(
+    "binding",
+    [
+        "from .records import Circuit\ndef fail(c: Circuit):",
+        "from .records import Circuit as State\ndef fail(c: 'State'):",
+        "from . import records\ndef fail(c: records.Circuit):",
+        "from .records import Circuit\ndef fail():\n    c = Circuit()",
+        "from .records import Circuit\ndef fail():\n    c: Circuit = fetch()",
+    ],
+)
+def test_external_write_keeps_the_frozen_finding_after_slotting(
+    tmp_path: Path, binding: str
+) -> None:
+    retry = binding + "\n    c.failures += 1\n"
+    root = _project(
+        tmp_path,
+        "@dataclass\nclass Circuit:\n    failures: int = 0\n",
+        extra={"app/retry.py": retry},
+    )
+    apply_fixes(check(root, SELECT), lambda: check(root, SELECT), unsafe=True)
+    assert "@dataclass(slots=True)" in (root / "app/records.py").read_text()
+    [finding] = violations(root, SELECT)
+    assert finding.fix is None
+    assert finding.expected is not None
+    assert finding.expected["missing"] == ["frozen"]
+    assert finding.hint is not None
+    assert f"app/retry.py:{len(retry.splitlines())}" in finding.hint
+    assert "c.failures" in finding.hint
+
+
+def test_namesake_and_read_only_usage_allow_freezing(tmp_path: Path) -> None:
+    root = _project(
+        tmp_path,
+        "@dataclass\nclass Circuit:\n    failures: int = 0\n",
+        extra={
+            "app/other.py": "class Circuit: ...\n",
+            "app/retry.py": (
+                "from .other import Circuit\n"
+                "from .records import Circuit as State\n"
+                "def fail(c: Circuit): c.failures += 1\n"
+                "def read(c: State): return c.failures\n"
+            ),
+        },
+    )
+    [finding] = violations(root, SELECT)
+    assert finding.fix is not None
+    assert finding.fix.description == "Set frozen=True, slots=True on Circuit"
+
+
+def test_external_write_and_instance_dictionary_block_both_options(
+    tmp_path: Path,
+) -> None:
+    root = _project(
+        tmp_path,
+        "@dataclass\nclass Circuit:\n    failures: int = 0\n",
+        extra={
+            "app/retry.py": (
+                "from .records import Circuit\n"
+                "def fail(c: Circuit):\n"
+                "    c.failures += 1\n"
+                "    return vars(c)\n"
+            )
+        },
+    )
+    [finding] = violations(root, SELECT)
+    assert finding.fix is None
+    assert finding.hint is not None
+    assert "c.failures" in finding.hint
+    assert "vars(c)" in finding.hint
+
+
+def test_undeclared_attribute_needs_an_instance_dictionary(tmp_path: Path) -> None:
+    root = _project(
+        tmp_path,
+        "@dataclass\nclass Circuit:\n    failures: int = 0\n",
+        extra={
+            "app/retry.py": (
+                "from .records import Circuit\n"
+                "def fail(c: Circuit): c.last_error = 'timeout'\n"
+            )
+        },
+    )
+    [finding] = violations(root, SELECT)
+    assert finding.fix is None
+    assert finding.hint is not None
+    assert "slots=True" in finding.hint
+    assert "c.last_error" in finding.hint
