@@ -3,14 +3,13 @@
 //! A misspelled name switches its policy off without a finding. A policy may also
 //! name a dependency nobody imports yet, to keep it out, so a name the project
 //! metadata or the environment knows stays silent.
-use crate::checker::analysis::imports::{ImportIndex, explicit_import_names};
+use crate::checker::analysis::imports::ImportIndex;
 use crate::checker::analysis::installed::Environment;
 use crate::checker::analysis::similarity::close_matches;
 use crate::checker::analysis::workspace::{canonicalize_name, declared_distributions};
 use crate::checker::config::Request;
-use crate::checker::files::{FileIndex, SourceFile};
+use crate::checker::files::FileIndex;
 use crate::checker::patterns::is_within;
-use crate::checker::source::ParsedSource;
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 
@@ -31,11 +30,11 @@ pub fn unmatched(
     request: &Request,
     files: &FileIndex,
     imports: &ImportIndex,
-    tests: &[(&SourceFile, &ParsedSource)],
-    active: impl Fn(&str) -> bool,
+    importers: bool,
+    optional: bool,
 ) -> Vec<Value> {
     let mut names = Vec::new();
-    if active("architecture/forbidden-importer") {
+    if importers {
         for policy in &request.architecture.importers {
             let key = format!("architecture.importers.{}", policy.name);
             if policy.dependencies == [policy.name.as_str()] {
@@ -55,22 +54,17 @@ pub fn unmatched(
             }
         }
     }
-    let local = active("architecture/forbidden-local-import");
-    let mut extras = Vec::new();
-    if local || active("architecture/eager-optional-import") {
+    if optional {
         for policy in &request.architecture.optional_imports {
             let key = format!("architecture.optional_imports.{}.imports", policy.extra);
             for (index, dependency) in policy.imports.iter().enumerate() {
-                extras.push(PolicyName {
+                names.push(PolicyName {
                     key: format!("{key}[{index}]"),
                     source_key: key.clone(),
                     dependency,
                 });
             }
         }
-    }
-    if names.is_empty() && extras.is_empty() {
-        return Vec::new();
     }
     let details: Vec<_> = imports
         .all_imports()
@@ -86,26 +80,10 @@ pub fn unmatched(
                 .chain([detail.imported.as_str()])
         })
         .collect();
-    let unknown = |name: &PolicyName<'_>| {
+    names.retain(|name| {
         !imported.iter().any(|item| is_within(item, name.dependency))
             && !first_party(files, name.dependency)
-    };
-    names.retain(unknown);
-    extras.retain(unknown);
-    // Test edges only name project modules. A deferred SDK import in a
-    // test helper still substantiates its extra, even in a minimal install.
-    // Keep that evidence separate from production importer restrictions.
-    if local {
-        for (_, parsed) in tests {
-            if extras.is_empty() {
-                break;
-            }
-            for target in explicit_import_names(parsed) {
-                extras.retain(|name| !is_within(&target, name.dependency));
-            }
-        }
-    }
-    names.extend(extras);
+    });
     if names.is_empty() {
         return Vec::new();
     }

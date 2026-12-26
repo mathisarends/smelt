@@ -20,7 +20,6 @@ See [library integrations](../integrations/README.md) and [project rules](../pro
 | [architecture/eager-optional-import](architecture/eager-optional-import.md) | architecture | policy |
 | [architecture/forbidden-importer](architecture/forbidden-importer.md) | architecture | policy |
 | [architecture/forbidden-layer-dependency](architecture/forbidden-layer-dependency.md) | architecture | policy |
-| [architecture/forbidden-local-import](architecture/forbidden-local-import.md) | architecture | explicit |
 | [architecture/import-cycle](architecture/import-cycle.md) | architecture | explicit |
 | [architecture/member-boundary](architecture/member-boundary.md) | architecture | policy |
 | [architecture/shared-imports-feature](architecture/shared-imports-feature.md) | architecture | policy |
@@ -42,7 +41,10 @@ See [library integrations](../integrations/README.md) and [project rules](../pro
 | [complexity/excess-private-definitions](complexity/excess-private-definitions.md) | complexity | explicit |
 | [complexity/forbidden-generator-unpacking](complexity/forbidden-generator-unpacking.md) | complexity | explicit |
 | [complexity/forbidden-nested-conditional](complexity/forbidden-nested-conditional.md) | complexity | explicit |
-| [complexity/inline-call-argument](complexity/inline-call-argument.md) | complexity | explicit |
+| [complexity/inline-aggregate-argument](complexity/inline-aggregate-argument.md) | complexity | explicit |
+| [complexity/inline-await-argument](complexity/inline-await-argument.md) | complexity | explicit |
+| [complexity/inline-comprehension-argument](complexity/inline-comprehension-argument.md) | complexity | explicit |
+| [complexity/inline-conditional-argument](complexity/inline-conditional-argument.md) | complexity | explicit |
 | [complexity/inline-constructor-receiver](complexity/inline-constructor-receiver.md) | complexity | explicit |
 | [complexity/repeated-numeric-factor](complexity/repeated-numeric-factor.md) | complexity | explicit |
 | [complexity/unused-definition](complexity/unused-definition.md) | complexity | explicit |

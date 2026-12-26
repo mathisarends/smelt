@@ -12,19 +12,32 @@ use std::collections::HashSet;
 const AGGREGATES: [&str; 6] = ["all", "any", "max", "min", "sorted", "sum"];
 const CALLEE_PREVIEW: usize = 60;
 
-pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Kind {
+    Await,
+    Comprehension,
+    Aggregate,
+    Conditional,
+}
+
+pub fn check(input: &RuleInput<'_>, kind: Kind) -> Vec<Violation> {
     let module = input.parsed.module();
     let source = input.parsed.text.text.as_str();
-    let mut found = Vec::new();
-    let mut awaited = AwaitedArguments::default();
-    if source.contains("await") {
-        awaited.visit_body(&module.body);
+    let required = match kind {
+        Kind::Await => "await",
+        Kind::Comprehension | Kind::Aggregate => "for",
+        Kind::Conditional => "else",
+    };
+    if !source.contains(required) {
+        return Vec::new();
     }
     let mut arguments = NamedValueArguments {
+        kind,
         source,
         found: Vec::new(),
     };
     arguments.visit_body(&module.body);
+    let mut found = Vec::with_capacity(arguments.found.len());
     // Only a keyword finding needs a safe local name.
     let reads = LazyCell::new(|| {
         let mut names = UsedNames::default();
@@ -35,13 +48,6 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
         keyword.is_some_and(|name| input.bindings.counts().get(name) == 0 && !reads.contains(name))
     };
     let bindings = LazyCell::new(|| input.bindings.unshadowed(&AGGREGATES));
-    for argument in awaited.found {
-        found.push(awaited_finding(
-            input,
-            &argument,
-            suggestion(argument.keyword),
-        ));
-    }
     for argument in arguments.found {
         if let Some(name) = aggregate_name(argument.expression)
             && bindings
@@ -51,10 +57,13 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
         {
             continue;
         }
-        found.push(if argument.expression.is_if_expr() {
-            conditional_finding(input, &argument, suggestion(argument.keyword))
-        } else {
-            transformation_finding(input, &argument, suggestion(argument.keyword))
+        let suggest = suggestion(argument.keyword);
+        found.push(match kind {
+            Kind::Await => awaited_finding(input, &argument, suggest),
+            Kind::Conditional => conditional_finding(input, &argument, suggest),
+            Kind::Aggregate | Kind::Comprehension => {
+                transformation_finding(input, &argument, suggest)
+            }
         });
     }
     found
@@ -289,71 +298,23 @@ impl<'a> Visitor<'a> for UsedNames<'a> {
     }
 }
 
-#[derive(Default)]
-struct AwaitedArguments<'a> {
-    conditional: bool,
-    found: Vec<Argument<'a>>,
-}
-
-impl<'a> Visitor<'a> for AwaitedArguments<'a> {
-    fn visit_stmt(&mut self, statement: &'a Stmt) {
-        let outer = std::mem::replace(&mut self.conditional, false);
-        if let Stmt::While(node) = statement {
-            self.conditional = true;
-            self.visit_expr(&node.test);
-            self.conditional = false;
-            self.visit_body(&node.body);
-            self.visit_body(&node.orelse);
-        } else {
-            visitor::walk_stmt(self, statement);
-        }
-        self.conditional = outer;
-    }
-
-    fn visit_expr(&mut self, expression: &'a Expr) {
-        if let Expr::Call(call) = expression
-            && !self.conditional
-        {
-            for argument in &call.arguments.args {
-                if argument.is_await_expr() {
-                    self.found.push(Argument {
-                        call,
-                        expression: argument,
-                        keyword: None,
-                    });
-                }
-            }
-            for keyword in &call.arguments.keywords {
-                if let Some(name) = &keyword.arg
-                    && keyword.value.is_await_expr()
-                {
-                    self.found.push(Argument {
-                        call,
-                        expression: &keyword.value,
-                        keyword: Some(name.as_str()),
-                    });
-                }
-            }
-        }
-        let outer = self.conditional;
-        self.conditional |= is_conditional_scope(expression);
-        visitor::walk_expr(self, expression);
-        self.conditional = outer;
-    }
-}
-
 struct NamedValueArguments<'a, 'b> {
+    kind: Kind,
     source: &'b str,
     found: Vec<Argument<'a>>,
 }
 
 impl NamedValueArguments<'_, '_> {
     fn is_extractable(&self, node: &Expr) -> bool {
-        matches!(
-            node,
-            Expr::ListComp(_) | Expr::SetComp(_) | Expr::DictComp(_)
-        ) || self.is_aggregate_reduction(node)
-            || self.is_multiline_conditional(node)
+        match self.kind {
+            Kind::Await => node.is_await_expr(),
+            Kind::Comprehension => matches!(
+                node,
+                Expr::ListComp(_) | Expr::SetComp(_) | Expr::DictComp(_)
+            ),
+            Kind::Aggregate => self.is_aggregate_reduction(node),
+            Kind::Conditional => self.is_multiline_conditional(node),
+        }
     }
 
     /// The formatter keeps a conditional expression on one line when it fits.
@@ -391,7 +352,7 @@ impl<'a> Visitor<'a> for NamedValueArguments<'a, '_> {
                 self.visit_body(&node.body);
                 self.visit_body(&node.orelse);
             }
-            Stmt::Assert(node) => self.visit_expr(&node.test),
+            Stmt::Assert(node) if self.kind != Kind::Await => self.visit_expr(&node.test),
             other => visitor::walk_stmt(self, other),
         }
     }
@@ -401,6 +362,7 @@ impl<'a> Visitor<'a> for NamedValueArguments<'a, '_> {
             return;
         }
         if let Expr::Compare(node) = expression
+            && self.kind != Kind::Await
             && node.ops.len() > 1
         {
             return;
