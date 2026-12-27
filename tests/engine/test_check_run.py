@@ -325,6 +325,7 @@ class TestIgnoreEntries:
                 "paths": ["app/application/service.py"],
                 "reason": "legacy",
                 "ignored": 2,
+                "ignored_by_path": {"app/application/service.py": 2},
             }
         ]
 
@@ -342,6 +343,10 @@ class TestIgnoreEntries:
 
         assert report.ignored == 2
         assert [entry["ignored"] for entry in coverage_of(report)["ignores"]] == [2, 0]
+        assert report.coverage is not None
+        first, second = report.coverage.ignores
+        assert first.ignored_by_path == {"app/application/service.py": 2}
+        assert second.ignored_by_path == {}
 
     def test_an_entry_that_hides_nothing_is_unused(self, tmp_path: Path) -> None:
         config = _UNUSED_AUDITED + _IGNORE_SERVICE.replace("service.py", "missing.py")

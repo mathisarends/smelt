@@ -8,9 +8,10 @@ use super::rules::reads_one_file;
 use super::settings::{CatalogRule, Settings};
 use super::violation::Violation;
 use serde_json::{Value, json};
-use std::collections::{BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::iter::once;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 /// What a run checked, which decides the entries it may call unused.
 pub struct CheckedScope<'a> {
@@ -118,7 +119,7 @@ pub struct IgnoreRule<'a> {
     modules: Vec<Tracked<ModulePattern>>,
     paths: Vec<Tracked<PathPattern>>,
     /// The findings this entry hid; one an earlier entry hides is not counted again.
-    hidden: AtomicUsize,
+    hidden_by_path: Mutex<BTreeMap<String, usize>>,
 }
 
 impl<'a> IgnoreRule<'a> {
@@ -169,7 +170,7 @@ impl<'a> Ignores<'a> {
         for entry in &request.ignore_entries {
             entries.push(IgnoreRule {
                 entry,
-                hidden: AtomicUsize::new(0),
+                hidden_by_path: Mutex::default(),
                 codes: settings.matching_codes(&entry.rule),
                 modules: entry
                     .modules
@@ -219,7 +220,8 @@ impl<'a> Ignores<'a> {
     pub fn hides(&self, violation: &Violation) -> bool {
         self.matching(violation)
             .inspect(|entry| {
-                entry.hidden.fetch_add(1, Ordering::Relaxed);
+                let mut counts = entry.hidden_by_path.lock().expect("ignore counts");
+                *counts.entry(violation.path.clone()).or_default() += 1;
                 entry.mark(violation);
             })
             .is_some()
@@ -238,13 +240,14 @@ impl<'a> Ignores<'a> {
         let mut usage = IgnoreUsage::default();
         for rule in &self.entries {
             let entry = rule.entry;
-            let hidden = rule.hidden.load(Ordering::Relaxed);
+            let counts = rule.hidden_by_path.lock().expect("ignore counts");
+            let hidden: usize = counts.values().sum();
             usage.ignored += hidden;
             let source = request.policy_source(&entry.key);
             usage.entries.push(json!({
                 "key": entry.key, "source": source, "rule": entry.rule,
                 "modules": entry.modules, "paths": entry.paths, "reason": entry.reason,
-                "ignored": hidden,
+                "ignored": hidden, "ignored_by_path": &*counts,
             }));
             let idle = rule.unused_patterns();
             let Some(meta) = unused.filter(|_| !idle.is_empty() && scope.ran_rules_of(rule)) else {

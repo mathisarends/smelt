@@ -7,6 +7,10 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- `smelt check --format json --show-coverage` reports the actual files and
+  finding counts in each YAML ignore entry's `ignored_by_path`. The single-rule
+  view for `meta/unused-suppression` explains how to check YAML entries as well.
+
 - Recognize direct imports listed in a static `__all__` alongside a module
   `__getattr__`. Skip names supplied only by the handler and packages that
   look themselves up in `sys.modules`, where exports can be replaced.

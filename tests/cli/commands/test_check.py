@@ -1466,3 +1466,45 @@ def test_repeated_numeric_factor_has_native_parity(tmp_path: Path) -> None:
     [item] = json.loads(report)["violations"]
     assert item["rule"] == "complexity/repeated-numeric-factor"
     assert item["expected"]["expression_count"] == 3
+
+
+def test_ignore_usage_counts_actual_files_for_globs(tmp_path: Path) -> None:
+    if not NATIVE.is_file():
+        pytest.skip("install the native client")
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": (
+                "version: 5\nproject: {root_packages: [app]}\n"
+                "rules: {complexity/excess-positional-parameters: on}\n"
+                "ignore:\n  - {rule: complexity/excess-positional-parameters, "
+                "paths: ['app/*.py'], reason: External signatures.}\n"
+            ),
+            "app/__init__.py": "",
+            "app/a.py": "def f(a, b, c, d, e, g): pass\ndef g(a, b, c, d, e, g): pass\n",
+            "app/b.py": "def f(a, b, c, d, e, g): pass\n",
+        },
+    )
+    args = ("--show-coverage", "--format", "json")
+    code, report, fell_back = _check(tmp_path, args, native=True)
+    assert not fell_back
+    assert (code, report) == _check(tmp_path, args, native=False)[:2]
+    [entry] = json.loads(report)["coverage"]["ignores"]
+    assert entry["ignored_by_path"] == {"app/a.py": 2, "app/b.py": 1}
+    assert entry["ignored"] == 3
+
+
+def test_selecting_the_unused_rule_explains_the_inline_scope(tmp_path: Path) -> None:
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
+            "app/__init__.py": "",
+        },
+    )
+    _, report, _ = _check(
+        tmp_path, ("--select", "meta/unused-suppression"), native=False
+    )
+    text = " ".join(report.decode().split())
+    assert "inline comments only" in text
+    assert "smelt check --show-coverage" in text

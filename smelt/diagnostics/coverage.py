@@ -1,5 +1,6 @@
 from collections.abc import Mapping
 from dataclasses import dataclass
+from types import MappingProxyType
 from typing import Any, Self
 
 _SUMMARY = frozenset(
@@ -31,6 +32,7 @@ class IgnoreUsage:
     scope: tuple[str, ...]
     reason: str | None
     ignored: int
+    ignored_by_path: Mapping[str, int]
 
 
 @dataclass(frozen=True, slots=True)
@@ -107,6 +109,7 @@ class CoverageReport:
                 (*entry["paths"], *entry["modules"]),
                 entry["reason"],
                 entry["ignored"],
+                MappingProxyType(entry.get("ignored_by_path", {})),
             )
             for entry in self._document.get("ignores", ())
         )
