@@ -93,8 +93,106 @@ rules:
   initializer lists the missing files. A subpackage called `mapper` cannot
   satisfy a required `mapper.py`. Namespace packages have no initializer and
   are skipped.
-- `.in_layer(...)` also scopes a comment or class selector. Omitting it
-  checks all production sources. Test files are outside this first version.
+
+## Limit a rule to part of a project
+
+The same layer name can appear in several workspace members. For example,
+to check only the agent's core, add this declaration to a listed file.
+
+```python
+from smelt.rules import classes, forbid
+
+forbid(
+    "project/agent-helper",
+    classes.named("Helper")
+    .in_member("runtimes/agent")
+    .in_layer("core")
+    .in_package("agent_runtime.core")
+    .excluding_package("agent_runtime.core.legacy"),
+    hint="Name the agent capability this class provides.",
+)
+```
+
+Each condition must hold, even with `--select`. The same limits apply to
+`smelt context` for existing and planned modules. Without a scope, selectors
+check all production sources. Test files are outside project rules.
+
+- `in_member` takes the exact root-relative path of a discovered uv workspace
+  member. Use forward slashes. The member need not have its own config.
+- `in_package` includes the named module or package and its descendants.
+  `agent_runtime.core` includes `agent_runtime.core.tools` and leaves
+  `agent_runtime.core_api` alone.
+- `excluding_package` removes one or more dotted subtrees by the same rule.
+- `in_layer` uses the architecture layer assigned to the source.
+
+Apply these methods directly after the selector, before `.method(...)`.
+For a package requirement, start with `packages.in_member(...)`,
+`packages.in_package(...)` or `packages.in_layer(...)`, then add any other
+conditions before `.files(...)`. Use each positive condition at most once.
+
+## Keep domain vocabulary in its owning package
+
+A shared runtime can pick up business terms in a field, route or prompt
+without importing the domain. Choose the words and repair hints locally.
+For example, a workspace with a member at `runtimes/agent` can declare
+the following rules in `.smelt/rules/domain.py`.
+
+```python
+from smelt.rules import forbid, identifiers, modules, strings
+
+forbid(
+    "project/runtime-domain-names",
+    identifiers.containing_words("portfolio", "held_symbols", "etf")
+    .in_member("runtimes/agent"),
+    hint="Move the business model into the owning domain package.",
+)
+forbid(
+    "project/runtime-domain-text",
+    strings.containing_words("watchlist", "etfs").in_package("agent_runtime"),
+    hint="Supply instructions and routes from the domain package.",
+)
+forbid(
+    "project/shared-domain-modules",
+    modules.containing_words("portfolio", "watchlist").in_package("shared_sdk"),
+    hint="Move the module into the owning domain package.",
+)
+```
+
+List the file in `extensions` and try each rule with `smelt check --select`
+before enabling it. Check ambiguous words against the project's own code.
+
+| Selector | What Smelt checks | Example match |
+| --- | --- | --- |
+| `identifiers` | Python identifier tokens, including definitions, parameters, fields, aliases, attributes and uses | `hasPortfolioAccess`, `heldSymbols`, `ETFQuery` |
+| `strings` | Each string literal and each static part of an interpolated string | `"/research/etfs/{symbol}"`, `f"Review the watchlist for {user}"` |
+| `modules` | Each segment of a source file's dotted module name, including parent packages | `shared_sdk.portfolio_tools.reports` |
+
+These three selectors split on punctuation, spaces, underscores, lower-to-upper
+case transitions and the boundary between an acronym and a capitalized word.
+Comparison uses lowercase whole words. `stock` leaves `stockholm` alone.
+Spell out plurals separately. Terms can contain letters, digits, underscores,
+spaces and hyphens. A compound such as `held_symbols` requires adjacent words
+in the same name, segment or literal. It skips `held_new_symbols` and
+`f"held {name} symbols"`. The comment selector keeps its own word boundaries.
+
+Smelt skips bytes, comments and module, class and function docstrings.
+It checks each quoted part of adjacent literals separately and never
+evaluates substitutions. A string literal inside a substitution is a separate
+literal. The first matching term per selector and source item supplies the
+finding. For decoded escapes the location can point to the start of the
+literal. Module findings point to the start of each affected source file.
+Reports give the configured term, location and repair without printing the
+source line of a vocabulary finding.
+
+The [scope checks](#catch-stale-scopes) still pass when the last forbidden
+word disappears. If `agent_runtime` is renamed, the next full check flags
+the outdated `in_package("agent_runtime")` declaration even if no string
+contains `watchlist` or `etfs`.
+
+If the runtime moves to another member and only empty `__init__.py` files
+remain in `runtimes/agent`, the member rule reports an empty scope. Code
+under `excluding_package("agent_runtime.adapters")` cannot satisfy that
+rule. Update the member path when you move the implementation.
 
 ## Loading and compatibility
 
@@ -116,6 +214,49 @@ the declarations with Python.
 - Staged checks read the rule files from the Git index. As with other policy
   changes, a comparison applies the current rules to both revisions. Run
   a full check to see pre-existing violations of a new rule.
+
+## Catch stale scopes
+
+Run a full `smelt check` in CI after moving or renaming packages. Listing
+rule files in `extensions` activates four checks on enabled project rules.
+They point to the declaration in the rule file. A rule can cover a file
+without finding a single violation.
+
+- [Unknown package](rules/meta/unknown-project-rule-package.md) reports
+  an `in_package` name missing from Smelt's production inventory. Check the
+  package spelling and `project.exclude`. Smelt skips follow-up findings
+  about that missing subtree.
+- [Unused exclusion](rules/meta/unused-project-rule-exclusion.md) reports
+  each `excluding_package` argument that removes no eligible file. This
+  includes old names, exclusions outside the selected member or layer and
+  subtrees already covered by a broader exclusion.
+- [Empty scope](rules/meta/empty-project-rule-scope.md) reports a rule
+  that reaches no file after combining its scopes, exclusions and local
+  rule settings. For code checks with `in_member`, files containing only a
+  docstring, `pass` or `...` and empty package markers cannot keep the
+  scope alive. A comment rule can still check comments in those files.
+  A package layout requirement checks the directory of each initializer,
+  even an empty one.
+- [Empty target](rules/meta/empty-project-rule-target.md) reports a class
+  requirement when no class in scope matches any of its names or suffixes.
+  For example, after renaming `AgentHandler` to `AgentWorker`, update
+  `classes.named("AgentHandler")` in the requirement. A matching class
+  with a missing method gets the usual method finding instead. Forbidden
+  classes, calls and words can be absent.
+
+An unknown `in_member` path or layer fails when Smelt loads the declaration.
+After moving code between members, check both the path and the package.
+Smelt cannot infer the intended destination if unrelated code remains
+in the old member. Combine `in_member` and `in_package` to constrain both.
+
+For example, after moving `app.core.adapters` to `app.adapters`, a rule
+on `app.core` can drop `.excluding_package("app.core.adapters")`. The new
+location is already outside the rule's scope.
+
+Changed, staged and path-limited checks skip this audit. Selecting a
+project rule alone runs that rule. To inspect one scope check across
+the enabled declarations, use its own name, for example
+`smelt check --select meta/empty-project-rule-scope`.
 
 ## Extending the checker
 

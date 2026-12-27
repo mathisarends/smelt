@@ -24,7 +24,11 @@ def project_rules(loaded: LoadedConfig) -> list[RuleContract]:
             layers.update(member.architecture.layers)
     result: dict[str, Any] = request(
         "--internal-project-rules",
-        {"files": loaded.extensions, "layers": sorted(layers)},
+        {
+            "files": loaded.extensions,
+            "layers": sorted(layers),
+            "members": sorted(loaded.config.workspace_packages),
+        },
     )
     if error := result.get("error"):
         raise ConfigError([ConfigIssue("extensions", error)], loaded.path.name)

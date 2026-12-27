@@ -82,6 +82,8 @@ def _chain(violation: Violation) -> list[str]:
 def _snippet(
     violation: Violation, read_line: LineReader, style: TextStyle
 ) -> list[str]:
+    if violation.expected and "vocabulary_term" in violation.expected:
+        return []
     if not violation.path or not violation.line:
         return []
     raw = read_line(violation.path, violation.line)

@@ -10,7 +10,8 @@ const TOP_EDGES: usize = 5;
 /// Longer listings end with a per-rule breakdown.
 const STATISTICS_THRESHOLD: usize = 10;
 /// Keys of `expected` that only machine readers need.
-const MACHINE_ONLY: [&str; 7] = [
+const MACHINE_ONLY: [&str; 8] = [
+    "vocabulary_term",
     "cycle",
     "members",
     "subject",
@@ -630,6 +631,14 @@ fn snippet(
     read_line: &mut LineReader,
     style: &Style,
 ) -> Result<Vec<String>, ()> {
+    // A matched word can occur anywhere on a line containing a private prompt.
+    if violation
+        .expected
+        .as_ref()
+        .is_some_and(|e| e.contains_key("vocabulary_term"))
+    {
+        return Ok(Vec::new());
+    }
     let (Some(path), Some(line)) = (
         violation.path.as_deref().filter(|path| !path.is_empty()),
         violation.line.filter(|line| *line != 0),

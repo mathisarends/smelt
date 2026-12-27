@@ -510,6 +510,37 @@ def test_test_support_conventions_have_native_parity(tmp_path: Path) -> None:
     }
 
 
+@pytest.mark.parametrize("output", ["text", "json"])
+def test_project_word_reports_keep_prompts_private(tmp_path: Path, output: str) -> None:
+    if not NATIVE.is_file():
+        pytest.skip("install the native client")
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": """
+                version: 5
+                project: {root_packages: [app]}
+                extensions: [.smelt/words.py]
+                rules: {project/domain-text: on}
+            """,
+            ".smelt/words.py": """
+                from smelt.rules import forbid, strings
+                forbid("project/domain-text", strings.containing_words("watchlist"),
+                       hint="Inject the prompt.")
+            """,
+            "app/__init__.py": 'PROMPT = "Private instructions for the watchlist"',
+        },
+    )
+    args = ("--format", output)
+    code, report, fell_back = _check(tmp_path, args, native=True)
+    assert code == 1
+    assert not fell_back
+    assert (code, report) == _check(tmp_path, args, native=False)[:2]
+    assert b"watchlist" in report
+    assert b"Inject the prompt." in report
+    assert b"Private instructions" not in report
+
+
 def test_opaque_assertion_has_the_same_native_and_python_report(tmp_path: Path) -> None:
     if not NATIVE.is_file():
         pytest.skip("install the native client")
@@ -755,6 +786,42 @@ overrides:
     assert not fell_back
     assert (code, report) == _check(tmp_path, changed, native=False)[:2]
     assert len(json.loads(report)["violations"]) == 2
+
+
+def test_native_project_scope_diagnostics_match_python(tmp_path: Path) -> None:
+    if not NATIVE.is_file():
+        pytest.skip("install the native client")
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": """
+                version: 5
+                project: {root_packages: [app]}
+                architecture: {shared: [app]}
+                extensions: [.smelt/rules.py]
+                rules: {project/names: on, project/text: on, project/all: on, project/handler: on}
+            """,
+            "app/__init__.py": "",
+            ".smelt/rules.py": """
+                from smelt.rules import classes, comments, forbid, require
+                forbid("project/names", classes.named("Bad").in_package("old"), hint="Rename.")
+                forbid("project/text", comments.containing_words("just").excluding_package("old"), hint="Explain.")
+                forbid("project/all", classes.named("Bad").excluding_package("app"), hint="Rename.")
+                require("project/handler", classes.named("Handler").method("run").is_async(), hint="Define async run.")
+            """,
+        },
+    )
+    args = ("--strict-coverage", "--format", "json")
+    code, report, fell_back = _check(tmp_path, args, native=True)
+    assert code == 1
+    assert not fell_back
+    assert (code, report) == _check(tmp_path, args, native=False)[:2]
+    assert {(v["rule"], v["line"]) for v in json.loads(report)["violations"]} == {
+        ("meta/unknown-project-rule-package", 2),
+        ("meta/unused-project-rule-exclusion", 3),
+        ("meta/empty-project-rule-scope", 4),
+        ("meta/empty-project-rule-target", 5),
+    }
 
 
 def test_native_check_lists_ignore_entries_like_python(tmp_path: Path) -> None:

@@ -88,6 +88,91 @@ def test_package_requirement_uses_direct_source_files(project: Path) -> None:
     assert violations(project, options) == []
 
 
+@pytest.mark.parametrize(
+    "selector",
+    [
+        pytest.param('classes.named("Bad")', id="class"),
+        pytest.param('identifiers.containing_words("bad")', id="identifier"),
+    ],
+)
+def test_member_scope_survives_selection_and_guides_planned_files(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    *,
+    selector: str,
+) -> None:
+    code = "project/member-name"
+    hint = "Use an agent name."
+    files = {
+        "pyproject.toml": '[tool.uv.workspace]\nmembers = ["runtimes/*"]\n',
+        "smelt.yml": """
+            version: 5
+            project: {workspace: uv}
+            extensions: [.smelt/rules.py]
+            rules: {project/member-name: on}
+        """,
+        ".smelt/rules.py": f"""
+            from smelt.rules import classes, forbid, identifiers
+            forbid("project/member-name",
+                   {selector}.in_member("runtimes/agent").in_layer("core"),
+                   hint="Use an agent name.")
+        """,
+    }
+    for package in ("agent", "agent_sdk"):
+        member = f"runtimes/{package}"
+        files[f"{member}/smelt.yml"] = (
+            f"architecture:\n  layer_root: {package}\n  layers:\n"
+            "    core: {may_depend_on: []}\n"
+        )
+        files[f"{member}/src/{package}/__init__.py"] = "class Bad: pass"
+        files[f"{member}/src/{package}/core/__init__.py"] = "class Bad: pass"
+    root = write_project(tmp_path, files)
+    expected = [(code, "runtimes/agent/src/agent/core/__init__.py", 1)]
+    assert codes_at(violations(root)) == expected
+    assert codes_at(violations(root, CheckOptions(select=(code,)))) == expected
+    monkeypatch.chdir(root)
+    assert main(["context", "runtimes/agent/src/agent/core/new.py", "--guide"]) == 0
+    assert hint in capsys.readouterr().out
+    assert (
+        main(["context", "runtimes/agent_sdk/src/agent_sdk/core/new.py", "--guide"])
+        == 0
+    )
+    assert hint not in capsys.readouterr().out
+    assert main(["explain", code]) == 0
+    assert "runtimes/agent" in capsys.readouterr().out
+
+
+def test_package_scopes_use_whole_segments(project: Path) -> None:
+    write_project(
+        project,
+        {
+            ".smelt/rules/local.py": _DECLARATIONS.replace(
+                'comments.containing_words("just", "obviously")',
+                'comments.containing_words("just").in_package("app.application")'
+                '.excluding_package("app.application.legacy", "app.application.old")',
+            ).replace(
+                'packages.in_layer("presentation")',
+                'packages.in_package("app.presentation")',
+            ),
+            "app/application/__init__.py": "# Just",
+            "app/application/legacy/__init__.py": "# Just",
+            "app/application/legacy/sub.py": "# Just",
+            "app/application/old.py": "# Just",
+            "app/application/legacy_api.py": "# Just",
+            "app/application_api.py": "# Just",
+        },
+    )
+    code = "project/comment-language"
+    options = CheckOptions(select=(code, "project/presentation"))
+    assert sorted(codes_at(violations(project, options))) == [
+        (code, "app/application/__init__.py", 1),
+        (code, "app/application/legacy_api.py", 1),
+        (code, "app/application/service.py", 2),
+        ("project/presentation", "app/presentation/__init__.py", 1),
+    ]
+
+
 def test_project_rule_selection_and_hash(project: Path) -> None:
     options = CheckOptions(select=("project/commit",))
     before = check(project, options)
@@ -102,6 +187,251 @@ def test_project_rule_selection_and_hash(project: Path) -> None:
         coverage_of(before.report)["policy_hash"]
         != coverage_of(after.report)["policy_hash"]
     )
+
+
+_WORDS = """
+from smelt.rules import forbid, identifiers, modules, strings
+
+forbid("project/domain-names",
+       identifiers.containing_words("portfolio", "held_symbols", "etf", "stock")
+       .in_package("app.shared").excluding_package("app.shared.legacy"),
+       hint="Move the field to its domain.")
+forbid("project/domain-text",
+       strings.containing_words("watchlist", "etfs", "held_symbols").in_package("app.shared"),
+       hint="Inject the prompt.")
+forbid("project/domain-modules",
+       modules.containing_words("portfolio", "watchlist", "held_symbols").in_package("app.shared"),
+       hint="Move the module.")
+"""
+
+
+@pytest.fixture
+def vocabulary(tmp_path: Path) -> Path:
+    return write_project(
+        tmp_path,
+        {
+            "smelt.yml": """
+                version: 5
+                project: {root_packages: [app]}
+                extensions: [.smelt/words.py]
+                rules:
+                  project/domain-names: on
+                  project/domain-text: on
+                  project/domain-modules: on
+            """,
+            ".smelt/words.py": _WORDS,
+            "app/__init__.py": "",
+            "app/shared/__init__.py": "",
+            "app/shared/legacy/__init__.py": "",
+        },
+    )
+
+
+def test_identifier_words_use_python_names_and_whole_tokens(vocabulary: Path) -> None:
+    path = "app/shared/model.py"
+    write_project(
+        vocabulary,
+        {
+            path: """
+                from lib import query as ETFQuery
+                class PortfolioSnapshot:
+                    held_symbols: list[str]
+                    def hasPortfolioAccess(self, heldSymbols):
+                        return self.currentStock
+                stockholm = held_other_symbols = "stock"
+                held, symbols = (1, 2)
+                # portfolio
+            """,
+            "app/shared/legacy/models.py": "class Portfolio: pass",
+            "app/shared_api/__init__.py": "class Portfolio: pass",
+            "app/shared/legacy_api.py": "STOCK = 1",
+        },
+    )
+    code = "project/domain-names"
+    found = violations(vocabulary, CheckOptions(select=(code,)))
+    assert sorted((v.path, v.line, v.column) for v in found) == [
+        ("app/shared/legacy_api.py", 1, 1),
+        (path, 1, 26),
+        (path, 2, 7),
+        (path, 3, 5),
+        (path, 4, 9),
+        (path, 4, 34),
+        (path, 5, 21),
+    ]
+    assert all(v.hint == "Move the field to its domain." for v in found)
+
+
+def test_explain_vocabulary_describes_terms_and_exclusions(
+    vocabulary: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.chdir(vocabulary)
+    assert main(["explain", "project/domain-names"]) == 0
+    explanation = capsys.readouterr().out
+    assert "identifiers" in explanation
+    assert "held_symbols" in explanation
+    assert "app.shared.legacy" in explanation
+    assert "Move the field to its domain." in explanation
+
+
+_DOMAIN_RULES = """
+from smelt.rules import forbid, identifiers, strings
+
+forbid(
+    "project/runtime-domain-names",
+    identifiers.containing_words("portfolio", "held_symbols", "etf")
+    .in_member("runtimes/agent")
+    .excluding_package("agent_runtime.adapters"),
+    hint="Move the business model into the owning domain package.",
+)
+
+forbid(
+    "project/runtime-domain-text",
+    strings.containing_words("watchlist", "etfs").in_package("agent_runtime"),
+    hint="Inject domain-specific prompts from the domain package.",
+)
+"""
+
+_DOMAIN_WORKSPACE = {
+    "pyproject.toml": '[tool.uv.workspace]\nmembers = ["runtimes/*"]\n',
+    "smelt.yml": """
+        version: 5
+        project: {workspace: uv}
+        extensions: [.smelt/rules/domain.py]
+        rules:
+          project/runtime-domain-names: on
+          project/runtime-domain-text: on
+    """,
+    ".smelt/rules/domain.py": _DOMAIN_RULES,
+}
+
+
+@pytest.mark.parametrize(
+    ("package", "adapter", "expected"),
+    [
+        pytest.param("agent_runtime", "adapters", [], id="no-forbidden-words"),
+        pytest.param(
+            "agent_runtime",
+            "adapters_v2",
+            [("meta/unused-project-rule-exclusion", 3)],
+            id="renamed-exclusion",
+        ),
+        pytest.param(
+            "agent_runtime_v2",
+            "adapters",
+            [
+                ("meta/unused-project-rule-exclusion", 3),
+                ("meta/unknown-project-rule-package", 11),
+            ],
+            id="renamed-runtime",
+        ),
+    ],
+)
+def test_vocabulary_scope_audit_tracks_packages_independently_of_words(
+    tmp_path: Path, package: str, adapter: str, *, expected: list[tuple[str, int]]
+) -> None:
+    directory = f"runtimes/agent/src/{package}"
+    root = write_project(
+        tmp_path,
+        _DOMAIN_WORKSPACE
+        | {
+            f"{directory}/__init__.py": 'PROMPT = "Review the request"',
+            f"{directory}/{adapter}/__init__.py": "class Adapter: pass",
+        },
+    )
+    assert codes_at(violations(root)) == [
+        (code, ".smelt/rules/domain.py", line) for code, line in expected
+    ]
+
+
+@pytest.mark.parametrize(
+    "adapter",
+    [
+        pytest.param("", id="only-markers"),
+        pytest.param("class Adapter: pass", id="only-excluded-code"),
+    ],
+)
+def test_vocabulary_detects_code_moved_to_another_member(
+    tmp_path: Path, adapter: str
+) -> None:
+    directory = "runtimes/agent/src/agent_runtime"
+    root = write_project(
+        tmp_path,
+        _DOMAIN_WORKSPACE
+        | {
+            "runtimes/agent/smelt.yml": "architecture: {shared: [agent_runtime]}",
+            "runtimes/next/smelt.yml": "architecture: {shared: [next_runtime]}",
+            f"{directory}/__init__.py": "",
+            f"{directory}/adapters/__init__.py": adapter,
+            "runtimes/next/src/next_runtime/__init__.py": "",
+            "runtimes/next/src/next_runtime/service.py": 'portfolio = "watchlist"',
+        },
+    )
+    options = CheckOptions(strict_coverage=True)
+    [item] = violations(root, options)
+    assert (item.code, item.path, item.line) == (
+        "meta/empty-project-rule-scope",
+        ".smelt/rules/domain.py",
+        3,
+    )
+    assert "runtimes/agent" in item.message
+    write_project(root, {f"{directory}/service.py": 'prompt = "Review the request"'})
+    assert violations(root, options) == []
+
+
+def test_string_words_respect_literal_and_interpolation_boundaries(
+    vocabulary: Path,
+) -> None:
+    path = "app/shared/prompts.py"
+    write_project(
+        vocabulary,
+        {
+            path: '''
+                """watchlist"""
+                class Example:
+                    "watchlist"
+                    def render(self):
+                        "watchlist"
+                        return f"Review {user} watchlist"
+                ROUTE = "/research/etfs/{symbol}"
+                PROMPT = """private instructions
+                Held Symbols here"""
+                OTHER = f"held {name} symbols"
+                SPLIT = "held" "symbols"
+                BINARY = b"watchlist"
+                NAME = f"{watchlist}"
+                # watchlist
+            ''',
+        },
+    )
+    found = violations(vocabulary)
+    assert [(v.line, v.column) for v in found] == [(6, 32), (7, 20), (9, 1)]
+    assert all(v.code == "project/domain-text" for v in found)
+    assert all(v.hint == "Inject the prompt." for v in found)
+    assert "private instructions" not in repr(found)
+
+
+def test_module_words_match_each_path_segment_independently(vocabulary: Path) -> None:
+    write_project(
+        vocabulary,
+        {
+            "app/shared/portfolio_tools.py": "",
+            "app/shared/watchlist/__init__.py": "",
+            "app/shared/watchlist/view.py": "",
+            "app/shared/watchlist/portfolio.py": "",
+            "app/shared/held/__init__.py": "",
+            "app/shared/held/symbols.py": "",
+            "app/shared_api/portfolio.py": "",
+        },
+    )
+    code = "project/domain-modules"
+    assert sorted(codes_at(violations(vocabulary))) == [
+        (code, "app/shared/portfolio_tools.py", 1),
+        (code, "app/shared/watchlist/__init__.py", 1),
+        (code, "app/shared/watchlist/portfolio.py", 1),
+        (code, "app/shared/watchlist/view.py", 1),
+    ]
 
 
 def test_explain_and_context_use_the_project_catalog(
@@ -144,6 +474,38 @@ def test_explain_and_context_use_the_project_catalog(
             "forbid('project/x', classes.named('Bad').in_layer('missing'), hint='Name it.')",
             "unknown architecture layer",
             id="layer-typo",
+        ),
+        pytest.param(
+            "forbid('project/x', classes.named('Bad').in_member('missing'), hint='Fix.')",
+            "unknown workspace member",
+            id="unknown-member",
+        ),
+        pytest.param(
+            "forbid('project/x', classes.named('Bad').in_package('a..b'), hint='Fix.')",
+            "dotted package",
+            id="invalid-package",
+        ),
+        pytest.param(
+            "forbid('project/x', classes.named('Bad').in_package('a').in_package('b'), hint='Fix.')",
+            "duplicate in_package",
+            id="duplicate-package",
+        ),
+        pytest.param(
+            "forbid('project/x', calls.to('db.commit').excluding_package(), hint='Fix.')",
+            "excluding_package",
+            id="empty-exclusion",
+        ),
+        pytest.param(
+            "from smelt.rules import identifiers\n"
+            "forbid('project/x', identifiers.containing_words('___'), hint='Fix.')",
+            "expected.*word",
+            id="no-tokens",
+        ),
+        pytest.param(
+            "from smelt.rules import modules\n"
+            "forbid('project/x', modules.containing_words('stock.*'), hint='Fix.')",
+            "expected.*word",
+            id="no-patterns",
         ),
     ],
 )
@@ -209,3 +571,251 @@ def test_invalid_extension_path(project: Path, pattern: str, expected: str) -> N
     write_project(project, {"smelt.yml": _POLICY.replace(".smelt/rules/*.py", pattern)})
     with pytest.raises(ConfigError, match=expected):
         check(project)
+
+
+_SCOPE_RULES = ".smelt/rules/scopes.py"
+
+
+def _scoped_project(tmp_path: Path, selector: str) -> Path:
+    return write_project(
+        tmp_path,
+        {
+            "smelt.yml": """
+                version: 5
+                project: {root_packages: [app]}
+                extensions: [.smelt/rules/*.py]
+                architecture:
+                  layer_root: app
+                  layers:
+                    core: {may_depend_on: []}
+                    ui: {may_depend_on: [core]}
+                rules: {project/names: on}
+            """,
+            _SCOPE_RULES: f"""
+                from smelt.rules import classes, forbid, packages, require
+                # The finding belongs to the declaration below.
+                {selector}
+            """,
+            "app/__init__.py": "",
+            "app/core/__init__.py": "",
+            "app/core/legacy/__init__.py": "",
+            "app/core/legacy/tool.py": "",
+            "app/core_api.py": "",
+            "app/ui/__init__.py": "",
+        },
+    )
+
+
+@pytest.mark.parametrize(
+    ("scope", "expected"),
+    [
+        pytest.param(
+            '.in_package("app.cor")',
+            "meta/unknown-project-rule-package",
+            id="missing-package",
+        ),
+        pytest.param(
+            '.in_package("app.core").excluding_package("app.core.old")',
+            "meta/unused-project-rule-exclusion",
+            id="missing-exclusion",
+        ),
+        pytest.param(
+            '.in_package("app.core").excluding_package("app.core_api")',
+            "meta/unused-project-rule-exclusion",
+            id="sibling-exclusion",
+        ),
+        pytest.param(
+            '.in_layer("ui").in_package("app.core")',
+            "meta/empty-project-rule-scope",
+            id="disjoint-layer",
+        ),
+        pytest.param(
+            '.in_package("app.core").excluding_package("app.core")',
+            "meta/empty-project-rule-scope",
+            id="everything-excluded",
+        ),
+    ],
+)
+def test_scope_diagnostics_point_to_the_declaration(
+    tmp_path: Path, scope: str, expected: str
+) -> None:
+    root = _scoped_project(
+        tmp_path,
+        f'forbid("project/names", classes.named("Bad"){scope}, hint="Rename.")',
+    )
+    [item] = violations(root)
+    assert (item.code, item.path, item.line) == (expected, _SCOPE_RULES, 3)
+    assert "project/names" in item.message
+    assert item.hint
+    assert codes_at(violations(root, CheckOptions(select=(expected,)))) == [
+        (expected, _SCOPE_RULES, 3)
+    ]
+
+
+def test_scope_coverage_counts_eligible_sources_without_violations(
+    tmp_path: Path,
+) -> None:
+    root = _scoped_project(
+        tmp_path,
+        'forbid("project/names", classes.named("Bad").in_layer("core")'
+        '.in_package("app.core").excluding_package("app.core.legacy"), hint="Rename.")',
+    )
+    assert violations(root) == []
+
+
+def test_only_the_redundant_exclusion_is_reported(tmp_path: Path) -> None:
+    root = _scoped_project(
+        tmp_path,
+        'forbid("project/names", classes.named("Bad").in_package("app.core")'
+        '.excluding_package("app.core.legacy.tool", "app.core.legacy"), hint="Rename.")',
+    )
+    [item] = violations(root)
+    assert item.code == "meta/unused-project-rule-exclusion"
+    assert "app.core.legacy.tool" in item.message
+
+
+def test_package_requirement_needs_an_initializer_in_scope(tmp_path: Path) -> None:
+    root = _scoped_project(
+        tmp_path,
+        'require("project/names", packages.in_package("app.core_api").files("api.py"), hint="Add api.py.")',
+    )
+    assert codes_at(violations(root)) == [
+        ("meta/empty-project-rule-scope", _SCOPE_RULES, 3)
+    ]
+
+
+@pytest.mark.parametrize(
+    "selector",
+    [
+        pytest.param('named("AgentHandler")', id="exact"),
+        pytest.param('name_ends_with("Handler")', id="suffix"),
+    ],
+)
+def test_required_classes_must_still_exist_in_scope(
+    tmp_path: Path, selector: str
+) -> None:
+    root = _scoped_project(
+        tmp_path,
+        f'require("project/names", classes.{selector}.in_package("app.core")'
+        '.excluding_package("app.core.legacy").method("handle").is_async(), hint="Handle.")',
+    )
+    valid = "class AgentHandler:\n    async def handle(self): pass"
+    path = "app/core/service.py"
+    write_project(
+        root, {path: valid, "app/core/legacy/tool.py": valid, "app/ui/copy.py": valid}
+    )
+    assert violations(root) == []
+    write_project(root, {path: "class AgentHandler: pass"})
+    assert codes_at(violations(root)) == [("project/names", path, 1)]
+    write_project(root, {path: "class AgentWorker: pass"})
+    [item] = violations(root)
+    code = "meta/empty-project-rule-target"
+    assert (item.code, item.path, item.line) == (code, _SCOPE_RULES, 3)
+    assert "Handler" in item.message
+    assert "app.core" in item.message
+    assert codes_at(violations(root, CheckOptions(select=(code,)))) == [
+        (code, _SCOPE_RULES, 3)
+    ]
+    assert violations(root, CheckOptions(paths=(path,))) == []
+    assert violations(root, CheckOptions(ignore=("project/names",))) == []
+
+
+def test_one_nested_class_can_satisfy_alternative_names(tmp_path: Path) -> None:
+    root = _scoped_project(
+        tmp_path,
+        'require("project/names", classes.named("Handler", "Worker").in_package("app.core")'
+        '.method("handle").is_async(), hint="Handle.")',
+    )
+    write_project(
+        root,
+        {
+            "app/core/tasks.py": "class Group:\n    class Worker:\n        async def handle(self): pass"
+        },
+    )
+    assert violations(root) == []
+
+
+@pytest.mark.parametrize(
+    ("body", "expected"),
+    [
+        pytest.param("", ["meta/empty-project-rule-scope"], id="empty-initializer"),
+        pytest.param(
+            '"""Old location."""\npass',
+            ["meta/empty-project-rule-scope"],
+            id="placeholder",
+        ),
+        pytest.param(
+            "class Worker: pass", ["meta/empty-project-rule-target"], id="renamed"
+        ),
+        pytest.param(
+            "class AgentHandler:\n    async def handle(self): pass", [], id="valid"
+        ),
+    ],
+)
+def test_member_requirement_cannot_follow_code_to_another_member(
+    tmp_path: Path, body: str, *, expected: list[str]
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "pyproject.toml": '[tool.uv.workspace]\nmembers = ["runtimes/*"]\n',
+            "smelt.yml": """
+                version: 5
+                project: {workspace: uv}
+                extensions: [.smelt/rules/*.py]
+                rules: {project/handler: on}
+            """,
+            _SCOPE_RULES: """
+                from smelt.rules import classes, require
+                require("project/handler", classes.named("AgentHandler")
+                        .in_member("runtimes/agent").method("handle").is_async(), hint="Handle.")
+            """,
+            "runtimes/agent/src/agent_runtime/__init__.py": body,
+            "runtimes/agent/src/agent_runtime/adapters/__init__.py": "",
+            "runtimes/next/src/next_runtime/handler.py": "class AgentHandler: pass",
+            "runtimes/next/src/next_runtime/__init__.py": "",
+        },
+    )
+    found = violations(root)
+    assert codes_at(found) == [(code, _SCOPE_RULES, 2) for code in expected]
+    for item in found:
+        assert "runtimes/agent" in item.message
+
+
+def test_member_layout_and_comments_can_check_marker_files(tmp_path: Path) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "pyproject.toml": '[tool.uv.workspace]\nmembers = ["runtimes/*"]\n',
+            "smelt.yml": """
+                version: 5
+                project: {workspace: uv}
+                extensions: [.smelt/rules/*.py]
+                rules: {project/layout: on, project/text: on}
+            """,
+            _SCOPE_RULES: """
+                from smelt.rules import comments, forbid, packages, require
+                require("project/layout", packages.in_member("runtimes/agent").files("api.py"), hint="Add api.")
+                forbid("project/text", comments.containing_words("just").in_member("runtimes/agent"), hint="Explain.")
+            """,
+            "runtimes/agent/src/agent_runtime/__init__.py": "# Just a comment.",
+        },
+    )
+    assert sorted(item.code for item in violations(root)) == [
+        "project/layout",
+        "project/text",
+    ]
+
+
+def test_scope_audit_respects_activation_and_limited_checks(tmp_path: Path) -> None:
+    root = _scoped_project(
+        tmp_path,
+        'forbid("project/names", classes.named("Bad").in_package("app.old"), hint="Rename.")',
+    )
+    assert violations(root, CheckOptions(paths=("app/core/__init__.py",))) == []
+    assert violations(root, CheckOptions(ignore=("project/names",))) == []
+    policy = (root / "smelt.yml").read_text(encoding="utf-8")
+    write_project(
+        root, {"smelt.yml": policy.replace("project/names: on", "project/names: off")}
+    )
+    assert violations(root) == []

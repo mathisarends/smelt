@@ -1972,6 +1972,62 @@
     }
   },
   {
+    "target": "smelt.rules.meta:EmptyProjectRuleScope",
+    "code": "meta/empty-project-rule-scope",
+    "name": "meta/empty-project-rule-scope",
+    "category": "meta",
+    "requires": [
+      "files",
+      "model",
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "project",
+    "fix_availability": "none",
+    "summary": "An enabled project rule reaches no production source.",
+    "config": [
+      "extensions",
+      "rules",
+      "project.exclude"
+    ],
+    "before_edit": false,
+    "instruction": "Give each enabled project rule at least one production source to check",
+    "activation": {
+      "description": "extensions lists project rule files.",
+      "option": null,
+      "required": true
+    }
+  },
+  {
+    "target": "smelt.rules.meta:EmptyProjectRuleTarget",
+    "code": "meta/empty-project-rule-target",
+    "name": "meta/empty-project-rule-target",
+    "category": "meta",
+    "requires": [
+      "files",
+      "model",
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "project",
+    "fix_availability": "none",
+    "summary": "A project requirement matches no class in its scope.",
+    "config": [
+      "extensions",
+      "rules",
+      "project.exclude"
+    ],
+    "before_edit": false,
+    "instruction": "Keep each class requirement attached to at least one class in its scope",
+    "activation": {
+      "description": "extensions lists project rule files.",
+      "option": null,
+      "required": true
+    }
+  },
+  {
     "target": "smelt.rules.meta:MissingRulePolicy",
     "code": "meta/missing-rule-policy",
     "name": "meta/missing-rule-policy",
@@ -2071,6 +2127,33 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.meta:UnknownProjectRulePackage",
+    "code": "meta/unknown-project-rule-package",
+    "name": "meta/unknown-project-rule-package",
+    "category": "meta",
+    "requires": [
+      "files",
+      "model"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "project",
+    "fix_availability": "none",
+    "summary": "An enabled project rule names a missing package or module.",
+    "config": [
+      "extensions",
+      "rules",
+      "project.exclude"
+    ],
+    "before_edit": false,
+    "instruction": "Point project rules at existing production packages or modules",
+    "activation": {
+      "description": "extensions lists project rule files.",
+      "option": null,
+      "required": true
+    }
+  },
+  {
     "target": "smelt.rules.meta:UnusedAllowance",
     "code": "meta/unused-allowance",
     "name": "meta/unused-allowance",
@@ -2091,6 +2174,33 @@
     "before_edit": false,
     "instruction": "Keep cross-feature allowances tied to observed or documented planned dependencies",
     "activation": null
+  },
+  {
+    "target": "smelt.rules.meta:UnusedProjectRuleExclusion",
+    "code": "meta/unused-project-rule-exclusion",
+    "name": "meta/unused-project-rule-exclusion",
+    "category": "meta",
+    "requires": [
+      "files",
+      "model"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "project",
+    "fix_availability": "none",
+    "summary": "An exclusion removes no eligible source from an enabled project rule.",
+    "config": [
+      "extensions",
+      "rules",
+      "project.exclude"
+    ],
+    "before_edit": false,
+    "instruction": "Exclude only subtrees that the project rule would otherwise check",
+    "activation": {
+      "description": "extensions lists project rule files.",
+      "option": null,
+      "required": true
+    }
   },
   {
     "target": "smelt.rules.meta:UnusedSuppression",

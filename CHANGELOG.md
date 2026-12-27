@@ -13,6 +13,19 @@ current configuration and complete rule contracts, see the [README](README.md),
   callbacks for extraction to module scope. A helper that uses only the
   enclosing method's `self` can become a private method.
 
+- Check [project vocabulary](docs/project-rules.md#keep-domain-vocabulary-in-its-owning-package)
+  with `identifiers.containing_words`, `strings.containing_words` and
+  `modules.containing_words`. Findings omit the source line so prompts
+  stay out of reports.
+
+- Limit [project rules](docs/project-rules.md) to a uv workspace member
+  or a dotted package subtree and exclude individual subtrees. These
+  conditions combine with layers in both `smelt check` and `smelt context`.
+  Full checks [report stale scopes](docs/project-rules.md#catch-stale-scopes)
+  at the declaration when a package disappears, an exclusion has no effect,
+  a member has only placeholders left, a rule reaches no production file
+  or a class requirement loses its last matching class.
+
 ## [0.38.0] - 2026-12-27
 
 [Upgrade from 0.37 to 0.38](docs/upgrading.md#upgrade-from-037-to-038)

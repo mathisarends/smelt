@@ -1,8 +1,11 @@
 //! Match plans against borrowed facts. No parser, paths or SDK concepts here.
 use super::plan::Query;
+use super::words::{Subject, Words};
+use std::ops::Range;
 
 pub enum Fact<'a> {
     Comment(&'a str),
+    Words(&'a Words),
     Class {
         name: &'a str,
         async_methods: &'a [&'a str],
@@ -17,6 +20,8 @@ pub struct Hit {
     pub message: String,
     pub evidence: &'static str,
     pub value: String,
+    /// Byte offsets within a literal, before mapping it back to source.
+    pub span: Option<Range<usize>>,
 }
 
 impl Hit {
@@ -25,6 +30,7 @@ impl Hit {
             message,
             evidence,
             value: value.to_owned(),
+            span: None,
         }
     }
 }
@@ -32,6 +38,18 @@ impl Hit {
 impl Query {
     pub fn evaluate(&self, fact: &Fact<'_>) -> Option<Hit> {
         match (self, fact) {
+            (Self::Words(subject, words), Fact::Words(parts)) => {
+                let (term, span) = words.find(parts)?;
+                let mut hit = Hit::new(
+                    format!("Forbidden word '{term}' in {}", subject.label()),
+                    "vocabulary_term",
+                    term,
+                );
+                if *subject == Subject::String {
+                    hit.span = Some(span);
+                }
+                Some(hit)
+            }
             (Self::CommentWords(words), Fact::Comment(text)) => {
                 let word = text
                     .split(|c: char| !c.is_alphanumeric() && c != '_')

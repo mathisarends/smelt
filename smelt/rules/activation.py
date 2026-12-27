@@ -46,7 +46,18 @@ def _policies(config: SmeltConfig) -> tuple[PackagePolicy, ...]:
     return (config.structure, *config.structure.contracts.values())
 
 
+_PROJECT_RULES = PolicyActivation(
+    "extensions lists project rule files.",
+    lambda config: bool(config.extensions),
+    keys=("extensions",),
+)
+
+
 POLICIES = {
+    "meta/unknown-project-rule-package": _PROJECT_RULES,
+    "meta/unused-project-rule-exclusion": _PROJECT_RULES,
+    "meta/empty-project-rule-scope": _PROJECT_RULES,
+    "meta/empty-project-rule-target": _PROJECT_RULES,
     "layout/file-name-convention": PolicyActivation(
         "style.file_naming selects a canonical YAML extension or Compose basename.",
         lambda config: (
