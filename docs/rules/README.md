@@ -71,6 +71,7 @@ See [library integrations](../integrations/README.md) and [project rules](../pro
 | [layout/forbidden-comment](layout/forbidden-comment.md) | layout | policy |
 | [layout/forbidden-docstring](layout/forbidden-docstring.md) | layout | policy |
 | [layout/import-style-convention](layout/import-style-convention.md) | layout | policy |
+| [layout/misplaced-local-helper](layout/misplaced-local-helper.md) | layout | explicit |
 | [layout/misplaced-module-logger](layout/misplaced-module-logger.md) | layout | explicit |
 | [layout/misplaced-private-constant](layout/misplaced-private-constant.md) | layout | explicit |
 | [layout/misplaced-static-helper](layout/misplaced-static-helper.md) | layout | explicit |

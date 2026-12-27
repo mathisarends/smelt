@@ -4,7 +4,8 @@ use super::nodes::{parse_eval, walk_statements};
 use crate::checker::source::ParsedSource;
 use ruff_python_ast::visitor::{self, Visitor};
 use ruff_python_ast::{
-    ExceptHandler, Expr, ExprContext, ModModule, Parameter, Pattern, Stmt, StmtClassDef, TypeParam,
+    Comprehension, ExceptHandler, Expr, ExprContext, ModModule, Parameter, Pattern, Stmt,
+    StmtClassDef, StmtFunctionDef, TypeParam,
 };
 use std::borrow::Borrow;
 use std::cell::OnceCell;
@@ -52,6 +53,28 @@ impl<'a> BindingCounts<'a> {
         Self::counted(statements, Coverage::Direct)
     }
 
+    /// Bindings of one function, including arguments and type parameters. A nested
+    /// definition binds its name here, but owns its parameters and body.
+    pub fn of_function(function: &'a StmtFunctionDef) -> Self {
+        let mut counter = Counter {
+            counts: HashMap::new(),
+            scope: Scope::Local,
+            coverage: Coverage::Direct,
+        };
+        for parameter in function.parameters.iter() {
+            counter.add(parameter.as_parameter().name.as_str());
+        }
+        if let Some(params) = &function.type_params {
+            for param in &params.type_params {
+                counter.add(param.name().as_str());
+            }
+        }
+        counter.visit_body(&function.body);
+        Self {
+            counts: counter.counts,
+        }
+    }
+
     /// The methods, nested classes and assigned names in the body of `class`.
     ///
     /// Only code directly in that body reads them without a receiver. Each one also
@@ -93,6 +116,7 @@ impl<'a> BindingCounts<'a> {
 #[derive(Clone, Copy, PartialEq)]
 enum Scope {
     All,
+    Local,
     Module,
     Function,
 }
@@ -118,6 +142,24 @@ impl<'a> Counter<'a> {
 impl<'a> Visitor<'a> for Counter<'a> {
     fn visit_stmt(&mut self, statement: &'a Stmt) {
         match statement {
+            Stmt::FunctionDef(node) if self.scope == Scope::Local => {
+                self.add(node.name.as_str());
+                for decorator in &node.decorator_list {
+                    self.visit_decorator(decorator);
+                }
+                self.visit_parameters(&node.parameters);
+                return;
+            }
+            Stmt::ClassDef(node) if self.scope == Scope::Local => {
+                self.add(node.name.as_str());
+                for decorator in &node.decorator_list {
+                    self.visit_decorator(decorator);
+                }
+                if let Some(arguments) = &node.arguments {
+                    self.visit_arguments(arguments);
+                }
+                return;
+            }
             Stmt::FunctionDef(node) if self.scope == Scope::Module => {
                 self.add(node.name.as_str());
                 for decorator in &node.decorator_list {
@@ -171,6 +213,12 @@ impl<'a> Visitor<'a> for Counter<'a> {
 
     fn visit_expr(&mut self, expression: &'a Expr) {
         match expression {
+            Expr::Lambda(node) if self.scope == Scope::Local => {
+                if let Some(parameters) = &node.parameters {
+                    self.visit_parameters(parameters);
+                }
+                return;
+            }
             Expr::Name(node) if node.ctx != ExprContext::Load => self.add(node.id.as_str()),
             Expr::Attribute(node)
                 if self.coverage == Coverage::Full && node.ctx != ExprContext::Load =>
@@ -191,8 +239,19 @@ impl<'a> Visitor<'a> for Counter<'a> {
         visitor::walk_expr(self, expression);
     }
 
+    fn visit_comprehension(&mut self, comprehension: &'a Comprehension) {
+        if self.scope != Scope::Local {
+            return visitor::walk_comprehension(self, comprehension);
+        }
+        // A loop target belongs to the comprehension, a walrus to the function.
+        self.visit_expr(&comprehension.iter);
+        for condition in &comprehension.ifs {
+            self.visit_expr(condition);
+        }
+    }
+
     fn visit_parameter(&mut self, parameter: &'a Parameter) {
-        if self.scope != Scope::Module {
+        if self.scope != Scope::Module && self.scope != Scope::Local {
             self.add(parameter.name.as_str());
         }
         visitor::walk_parameter(self, parameter);
@@ -217,7 +276,9 @@ impl<'a> Visitor<'a> for Counter<'a> {
                     self.add(name.as_str());
                 }
             }
-            Pattern::MatchMapping(node) if self.coverage == Coverage::Full => {
+            Pattern::MatchMapping(node)
+                if self.coverage == Coverage::Full || self.scope == Scope::Local =>
+            {
                 if let Some(rest) = &node.rest {
                     self.add(rest.as_str());
                 }

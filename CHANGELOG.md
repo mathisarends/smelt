@@ -7,6 +7,12 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+### Added
+
+- `layout/misplaced-local-helper` reviews independent local functions and
+  callbacks for extraction to module scope. A helper that uses only the
+  enclosing method's `self` can become a private method.
+
 ## [0.38.0] - 2026-12-27
 
 [Upgrade from 0.37 to 0.38](docs/upgrading.md#upgrade-from-037-to-038)
