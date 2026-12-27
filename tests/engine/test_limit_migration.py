@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from smelt.config.errors import ConfigError
+from smelt.config import ConfigError
 from smelt.engine.limit_migration import (
     configured_rules,
     migrate_limits,

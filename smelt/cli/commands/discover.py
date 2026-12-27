@@ -3,10 +3,10 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING
 
-from smelt.analysis.errors import AnalysisError
+from smelt.analysis import AnalysisError
 from smelt.cli.support import EXIT_OK, Console, load_project_config
 from smelt.cli.targets import raise_explained_refusal, resolve_targets
-from smelt.config.errors import ConfigError
+from smelt.config import ConfigError
 from smelt.engine.briefing import build_briefing
 from smelt.engine.briefing_text import render_briefing
 from smelt.engine.check import CheckOptions

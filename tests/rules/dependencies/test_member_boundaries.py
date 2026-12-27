@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from smelt.analysis.errors import AnalysisError
+from smelt.analysis import AnalysisError
 from smelt.engine.check import CheckOptions
 from tests.helpers import MEMBER_BOUNDARIES, violations, write_project
 

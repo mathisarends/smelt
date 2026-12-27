@@ -4,8 +4,8 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
+from smelt.config import ConfigError
 from smelt.config.documents import JsonObject
-from smelt.config.errors import ConfigError
 from smelt.config.loaded import LoadedConfig
 from smelt.config.loader import load_config
 from smelt.config.models import MemberStructureConfig, RuleOverride, StructureConfig

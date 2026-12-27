@@ -4,9 +4,8 @@ from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
-from smelt.analysis.errors import AnalysisError
-from smelt.config import discover_config, load_config
-from smelt.config.errors import ConfigError, ConfigIssue
+from smelt.analysis import AnalysisError
+from smelt.config import ConfigError, ConfigIssue, discover_config, load_config
 from smelt.config.workspace import debt_scopes, member_directories
 
 from .changes import (

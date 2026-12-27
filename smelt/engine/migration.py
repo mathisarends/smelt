@@ -6,8 +6,8 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 
 from ruamel.yaml.comments import CommentedMap
 
+from smelt.config import ConfigError, ConfigIssue
 from smelt.config.architecture import PackageBoundary
-from smelt.config.errors import ConfigError, ConfigIssue
 from smelt.config.models import (
     DICT_KEYS_PARAMETER,
     LIMIT_RULES,

@@ -11,7 +11,7 @@ from typing import Any
 
 import pytest
 
-from smelt.analysis.errors import AnalysisError
+from smelt.analysis import AnalysisError
 from smelt.cli import main
 from smelt.config import ConfigError
 from smelt.diagnostics.render.machine import render_json

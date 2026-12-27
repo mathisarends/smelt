@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from types import MappingProxyType
 
-from smelt.analysis.errors import AnalysisError
+from smelt.analysis import AnalysisError
 from smelt.diagnostics.report import Comparison
 
 from . import native_git

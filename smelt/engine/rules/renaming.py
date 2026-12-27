@@ -6,7 +6,7 @@ from ruamel.yaml import YAML
 from ruamel.yaml.error import YAMLError
 from ruamel.yaml.nodes import MappingNode, Node, ScalarNode, SequenceNode
 
-from smelt.config.errors import ConfigError, ConfigIssue
+from smelt.config import ConfigError, ConfigIssue
 from smelt.diagnostics.legacy_codes import RENAMED_RULES
 from smelt.engine.policy_document import Migration
 

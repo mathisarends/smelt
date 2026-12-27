@@ -2,8 +2,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from smelt.analysis import native
-from smelt.analysis.errors import AnalysisError
+from smelt.analysis import AnalysisError, native
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

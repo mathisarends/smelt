@@ -165,7 +165,6 @@ pub const SINGLE_FILE_RULES: [&str; 10] = [
 
 /// The project-wide facts the structure rules read.
 pub struct StructureContext<'a> {
-    pub canonical_owners: &'a std::collections::HashSet<String>,
     pub files: &'a FileIndex,
     pub model: &'a ArchitectureModel<'a>,
     pub contracts: &'a Contracts<'a>,

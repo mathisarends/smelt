@@ -127,27 +127,3 @@ def test_leaves_namespace_packages_and_siblings_alone(tmp_path: Path) -> None:
     )
 
     assert violations(tmp_path) == []
-
-
-def test_verified_canonical_export_covers_only_its_public_name(tmp_path: Path) -> None:
-    write_project(
-        tmp_path,
-        {
-            "smelt.yml": _ENABLED + "architecture:\n"
-            "  canonical_exports: {app.runtime.hooks.Next: app.Proceed}\n",
-            "app/__init__.py": "from .runtime.hooks import ExecuteTool, Next as Proceed, Next as Other\n"
-            "__all__ = ['Proceed', 'ExecuteTool', 'Other']\n",
-            **_RUNTIME,
-            "app/runtime/hooks.py": _RUNTIME["app/runtime/hooks.py"]
-            + "def present(cls): return 'tag' in vars(cls)\n",
-        },
-    )
-    [finding] = violations(tmp_path)
-    assert finding.expected == {
-        "package": "app.runtime",
-        "names": ["ExecuteTool", "Next"],
-        "reexport_edges": [
-            "app.runtime.hooks.ExecuteTool as ExecuteTool",
-            "app.runtime.hooks.Next as Other",
-        ],
-    }

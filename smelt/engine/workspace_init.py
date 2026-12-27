@@ -6,8 +6,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 
 import yaml
 
-from smelt.analysis import native
-from smelt.analysis.errors import AnalysisError
+from smelt.analysis import AnalysisError, native
 from smelt.analysis.workspace import workspace_members
 from smelt.config import CONFIG_FILENAMES, ConfigError, parse_config
 from smelt.config.patterns import path_matches
