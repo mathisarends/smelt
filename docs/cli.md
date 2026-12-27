@@ -4,6 +4,14 @@ See the [changelog](../CHANGELOG.md) for new capabilities, fixes and migration n
 by release, including changes to agent workflows and rule defaults.
 See the [upgrade guide](upgrading.md#upgrade-to-yaml-version-5) for JSON report changes.
 
+Use `smelt version --format json` to compare installations that report the same
+release with `smelt --version`. It needs no project. The report includes
+`version`, the SHA-256 of the native executable (`native_sha256`), and hashes
+of the bundled base and rule catalog (`policy_sha256` and `catalog_sha256`).
+Text resources use UTF-8 with LF line endings. Native hashes can differ across
+platforms or builds of the same revision. The check report's `policy_hash`
+describes the resolved project configuration separately.
+
 Smelt runs default checks and checks the constraints you declare. For example,
 `tests.layout: mirror` activates `tests/misplaced-test`. Use `rules` to add
 checks or turn a check off. Use `--select` for one run.

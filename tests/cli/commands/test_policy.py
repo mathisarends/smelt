@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from typing import TYPE_CHECKING
 
 import pytest
@@ -569,3 +570,49 @@ def test_managed_root_copy_keeps_working_until_moved(project: Path) -> None:
     base.rename(project / ".smelt/base.yml")
     config.write_text(original, encoding="utf-8")
     assert main(["policy", "check", "--active"]) == 0
+
+
+@pytest.mark.parametrize("managed", [True, False], ids=["managed", "handwritten"])
+def test_retired_selector_points_to_the_owner_of_the_base(
+    project: Path, capsys: pytest.CaptureFixture[str], managed: bool
+) -> None:
+    header = (
+        "# Smelt Policy 0.37.0. `smelt policy sync` writes this file.\n"
+        if managed
+        else ""
+    )
+    write_project(
+        project,
+        {
+            ".smelt/base.yml": header
+            + "version: 5\nrules: {complexity/inline-call-argument: on}\n"
+        },
+    )
+    code, out, _ = run_cli(capsys, "check", "--format", "json")
+    assert code == 2
+    error = json.loads(out)["error"]["config"]
+    assert error["file"] == ".smelt/base.yml"
+    [issue] = error["issues"]
+    assert ("smelt policy sync" in issue["message"]) is managed
+    assert ("smelt config migrate" in issue["message"]) is not managed
+
+
+def test_managed_base_does_not_redirect_a_project_ignore_to_sync(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write_project(
+        project,
+        {
+            ".smelt/base.yml": "# Smelt Policy 0.37.0. `smelt policy sync` writes this file.\n"
+            "version: 5\nrules: {complexity/inline-call-argument: on}\n",
+            "smelt.yml": "version: 5\nextends: [.smelt/base.yml]\n"
+            "project: {root_packages: [app]}\nignore:\n"
+            "  - {rule: idioms/prefer-callable-instance, paths: [app/api.py], reason: legacy}\n",
+        },
+    )
+    code, _, error = run_cli(capsys, "check")
+    assert code == 2
+    assert error.index("smelt policy sync") < error.index(
+        "smelt config migrate --write"
+    )
+    assert "ignore[0].rule" in error
