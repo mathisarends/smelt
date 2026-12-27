@@ -130,6 +130,60 @@ For a package requirement, start with `packages.in_member(...)`,
 `packages.in_package(...)` or `packages.in_layer(...)`, then add any other
 conditions before `.files(...)`. Use each positive condition at most once.
 
+## Keep domain vocabulary in its owning package
+
+A shared runtime can pick up business terms in a field, route or prompt
+without importing the domain. Choose the words and repair hints locally.
+For example, a workspace with a member at `runtimes/agent` can declare
+the following rules in `.smelt/rules/domain.py`.
+
+```python
+from smelt.rules import forbid, identifiers, modules, strings
+
+forbid(
+    "project/runtime-domain-names",
+    identifiers.containing_words("portfolio", "held_symbols", "etf")
+    .in_member("runtimes/agent"),
+    hint="Move the business model into the owning domain package.",
+)
+forbid(
+    "project/runtime-domain-text",
+    strings.containing_words("watchlist", "etfs").in_package("agent_runtime"),
+    hint="Supply instructions and routes from the domain package.",
+)
+forbid(
+    "project/shared-domain-modules",
+    modules.containing_words("portfolio", "watchlist").in_package("shared_sdk"),
+    hint="Move the module into the owning domain package.",
+)
+```
+
+List the file in `extensions` and try each rule with `smelt check --select`
+before enabling it. Check ambiguous words against the project's own code.
+
+| Selector | What Smelt checks | Example match |
+| --- | --- | --- |
+| `identifiers` | Python identifier tokens, including definitions, parameters, fields, aliases, attributes and uses | `hasPortfolioAccess`, `heldSymbols`, `ETFQuery` |
+| `strings` | Each string literal and each static part of an interpolated string | `"/research/etfs/{symbol}"`, `f"Review the watchlist for {user}"` |
+| `modules` | Each segment of a source file's dotted module name, including parent packages | `shared_sdk.portfolio_tools.reports` |
+
+These three selectors split on punctuation, spaces, underscores, lower-to-upper
+case transitions and the boundary between an acronym and a capitalized word.
+Comparison uses lowercase whole words. `stock` leaves `stockholm` alone.
+Spell out plurals separately. Terms can contain letters, digits, underscores,
+spaces and hyphens. A compound such as `held_symbols` requires adjacent words
+in the same name, segment or literal. It skips `held_new_symbols` and
+`f"held {name} symbols"`. The comment selector keeps its own word boundaries.
+
+Smelt skips bytes, comments and module, class and function docstrings.
+It checks each quoted part of adjacent literals separately and never
+evaluates substitutions. A string literal inside a substitution is a separate
+literal. The first matching term per selector and source item supplies the
+finding. For decoded escapes the location can point to the start of the
+literal. Module findings point to the start of each affected source file.
+Reports give the configured term, location and repair without printing the
+source line of a vocabulary finding.
+
 ## Loading and compatibility
 
 The SDK syntax is experimental and may change between releases. Editor

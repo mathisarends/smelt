@@ -68,6 +68,22 @@ for a different set of revisions. A directory passed as `--wheels` holds one
 wheel per commit, so later comparisons skip builds. Clear it after changing the
 compiler or its settings.
 
+## Project vocabulary
+
+Run `uv run python -m scripts.benchmarks.vocabulary` to measure the cost of
+scanning identifiers, strings and module paths on 1,000 generated modules.
+Use `--modules` and `--repeats` to change the sample size. Both selections
+load the same project rules and run a syntax check. The second selection
+adds the three vocabulary checks. A temporary example must produce exactly
+one finding from each selector before timing begins.
+
+The script removes the example, warms both selections, alternates their
+order for 15 pairs of full CLI runs and reports each median and the
+difference in milliseconds. Both selections run with `SMELT_PROFILE=1`.
+The `project_rules` median measures just the native project rules phase
+in the second selection. Use a quiet machine to compare small deltas.
+This optional benchmark runs separately from the required latency job.
+
 ## History
 
 Completed `main` measurements, including regressions, go to the

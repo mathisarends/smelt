@@ -510,6 +510,37 @@ def test_test_support_conventions_have_native_parity(tmp_path: Path) -> None:
     }
 
 
+@pytest.mark.parametrize("output", ["text", "json"])
+def test_project_word_reports_keep_prompts_private(tmp_path: Path, output: str) -> None:
+    if not NATIVE.is_file():
+        pytest.skip("install the native client")
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": """
+                version: 5
+                project: {root_packages: [app]}
+                extensions: [.smelt/words.py]
+                rules: {project/domain-text: on}
+            """,
+            ".smelt/words.py": """
+                from smelt.rules import forbid, strings
+                forbid("project/domain-text", strings.containing_words("watchlist"),
+                       hint="Inject the prompt.")
+            """,
+            "app/__init__.py": 'PROMPT = "Private instructions for the watchlist"',
+        },
+    )
+    args = ("--format", output)
+    code, report, fell_back = _check(tmp_path, args, native=True)
+    assert code == 1
+    assert not fell_back
+    assert (code, report) == _check(tmp_path, args, native=False)[:2]
+    assert b"watchlist" in report
+    assert b"Inject the prompt." in report
+    assert b"Private instructions" not in report
+
+
 def test_opaque_assertion_has_the_same_native_and_python_report(tmp_path: Path) -> None:
     if not NATIVE.is_file():
         pytest.skip("install the native client")

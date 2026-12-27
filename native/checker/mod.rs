@@ -956,6 +956,7 @@ fn check_files(
         let model = architecture_model(request, &files);
         drop(model_span);
         if !plans.is_empty() {
+            let _span = profile::span("project rules");
             outcomes.par_extend(source_pairs.par_iter().map(|(source, parsed)| {
                 let info = model.info(&source.module);
                 let layer = info.as_ref().and_then(|info| info.layer.as_deref());

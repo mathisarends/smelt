@@ -3,6 +3,7 @@ mod engine;
 mod plan;
 mod python;
 mod source;
+mod words;
 
 pub use plan::Plan;
 pub(super) use source::check;
