@@ -8,11 +8,14 @@ pub(in crate::checker::rules) use callees::keyed_types;
 use super::{StructureContext, StructureFinding};
 use crate::checker::analysis::bindings::{annotation_name, qualified_name, unshadowed_bindings};
 use crate::checker::analysis::nodes::{is_constant, walk_statements};
+use crate::checker::analysis::walk::{TreeNode, nodes_below};
 use crate::checker::files::SourceFile;
 use crate::checker::source::ParsedSource;
 use rayon::prelude::*;
 use ruff_python_ast::visitor::{self, Visitor};
-use ruff_python_ast::{CmpOp, Expr, ExprContext, Keyword, Pattern, Stmt};
+use ruff_python_ast::{
+    CmpOp, Comprehension, Expr, ExprContext, Keyword, Parameters, Pattern, Stmt,
+};
 use ruff_text_size::{Ranged, TextSize};
 use serde_json::{Value, json};
 use std::collections::HashSet;
@@ -169,6 +172,37 @@ impl<'a> Usage<'a> {
             if self.parameter(&item.value) && item.slice.is_string_literal_expr())
     }
 
+    fn enter_scope(&mut self, parameters: &'a Parameters) -> HashSet<&'a str> {
+        // Defaults are evaluated before the parameters shadow the outer names.
+        self.visit_parameters(parameters);
+        let outer = self.names.clone();
+        for parameter in parameters {
+            self.names.remove(parameter.name().as_str());
+        }
+        outer
+    }
+
+    fn comprehension(&mut self, generators: &'a [Comprehension], elements: &[&'a Expr]) {
+        let outer = self.names.clone();
+        for generator in generators {
+            self.visit_expr(&generator.iter);
+            for node in nodes_below(TreeNode::Expression(&generator.target)) {
+                if let TreeNode::Expression(Expr::Name(name)) = node
+                    && name.ctx == ExprContext::Store
+                {
+                    self.names.remove(name.id.as_str());
+                }
+            }
+            for condition in &generator.ifs {
+                self.visit_expr(condition);
+            }
+        }
+        for element in elements {
+            self.visit_expr(element);
+        }
+        self.names = outer;
+    }
+
     /// Follow a plain alias. A conditional assignment may leave the parameter in place.
     fn bind(&mut self, target: &'a Expr, alias: bool) {
         let Expr::Name(name) = target else {
@@ -183,6 +217,7 @@ impl<'a> Usage<'a> {
 }
 
 impl<'a> Visitor<'a> for Usage<'a> {
+    // A dictionary display copies data. Only a ** call argument forwards it.
     fn visit_keyword(&mut self, keyword: &'a Keyword) {
         if keyword.arg.is_none() && self.parameter(&keyword.value) {
             self.forwarded = true;
@@ -223,13 +258,19 @@ impl<'a> Visitor<'a> for Usage<'a> {
                 }
             }
             Expr::BinOp(node) => self.fixed |= self.compares_names(&node.left, &node.right),
-            Expr::Dict(dict)
-                if dict
-                    .items
-                    .iter()
-                    .any(|item| item.key.is_none() && self.parameter(&item.value)) =>
-            {
-                self.forwarded = true;
+            Expr::Lambda(node) if let Some(parameters) = &node.parameters => {
+                let outer = self.enter_scope(parameters);
+                self.visit_expr(&node.body);
+                self.names = outer;
+                return;
+            }
+            Expr::ListComp(node) => return self.comprehension(&node.generators, &[&node.elt]),
+            Expr::SetComp(node) => return self.comprehension(&node.generators, &[&node.elt]),
+            Expr::Generator(node) => return self.comprehension(&node.generators, &[&node.elt]),
+            Expr::DictComp(node) => {
+                let mut elements: Vec<&Expr> = node.key.as_deref().into_iter().collect();
+                elements.push(&node.value);
+                return self.comprehension(&node.generators, &elements);
             }
             _ => {}
         }
@@ -241,11 +282,7 @@ impl<'a> Visitor<'a> for Usage<'a> {
             Stmt::ClassDef(_) => return,
             Stmt::FunctionDef(function) => {
                 // A closure reads the same mapping unless it binds the name itself.
-                self.visit_parameters(&function.parameters);
-                let outer = self.names.clone();
-                for parameter in &*function.parameters {
-                    self.names.remove(parameter.name().as_str());
-                }
+                let outer = self.enter_scope(&function.parameters);
                 let depth = std::mem::take(&mut self.depth);
                 self.visit_body(&function.body);
                 self.depth = depth;

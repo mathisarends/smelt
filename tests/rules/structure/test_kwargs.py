@@ -98,7 +98,7 @@ def test_whole_mapping_data_does_not_hide_fixed_keywords(tmp_path: Path) -> None
 
     found = violations(root, _SELECTED)
 
-    assert [v.line for v in found] == [4, 5, 6, 7, 8]
+    assert [v.line for v in found] == [4, 5, 6, 8]
 
 
 @pytest.mark.parametrize(
@@ -114,6 +114,12 @@ def test_whole_mapping_data_does_not_hide_fixed_keywords(tmp_path: Path) -> None
         "options['count'] += 1\n    return options",
         "return options.keys() - {'host', 'port'}",
         "return set(options) <= {'host', 'port'}",
+        "return lambda x=options['name']: x",
+        "return lambda other: options['name']",
+        "return [options for options in options['rows']]",
+        "return {**options, 'name': options['name']}",
+        "return {key: options['name'] for key in rows}",
+        "result = [options for options in rows]\n    return options['name']",
     ],
     ids=[
         "closure",
@@ -126,6 +132,12 @@ def test_whole_mapping_data_does_not_hide_fixed_keywords(tmp_path: Path) -> None
         "augmented",
         "key-difference",
         "key-subset",
+        "lambda-default",
+        "lambda-closure",
+        "comprehension-iterable",
+        "copy-with-lookup",
+        "dict-comprehension-closure",
+        "after-comprehension",
     ],
 )
 def test_a_literal_key_reveals_the_contract(tmp_path: Path, body: str) -> None:
@@ -148,6 +160,12 @@ def test_a_literal_key_reveals_the_contract(tmp_path: Path, body: str) -> None:
         "labels['version'] = 1\n    return emit(labels)",
         "labels = parse(labels)\n    return labels['name']",
         "return labels.keys() - reserved",
+        "return {**labels}",
+        "return lambda labels: labels['name']",
+        "return [labels['name'] for labels in rows]",
+        "return {labels['name'] for _, labels in rows}",
+        "return (labels['name'] for labels in rows if labels['enabled'])",
+        "return {labels['key']: labels['value'] for labels in rows}",
         "match labels:\n        case {**rest}: return rest",
     ],
     ids=[
@@ -156,6 +174,12 @@ def test_a_literal_key_reveals_the_contract(tmp_path: Path, body: str) -> None:
         "added-key",
         "rebinding",
         "computed-keys",
+        "mapping-copy",
+        "lambda-shadow",
+        "list-shadow",
+        "set-unpacked-shadow",
+        "generator-shadow",
+        "dict-shadow",
         "match-all",
     ],
 )

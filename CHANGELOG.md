@@ -54,10 +54,10 @@ current configuration and complete rule contracts, see the [README](README.md),
 ### Record, signature and import checks
 
 - Remove signature exceptions for whole keyword mappings used as data,
-  plain constructor values and public tuple inputs. Matching implementations
-  now share the positional-parameter and untyped-return findings of a
-  method-only project Protocol. Extra parameters and partial matches still
-  receive their own findings.
+  including dictionary copies, plain constructor values and public tuple
+  inputs. Matching implementations now share the positional-parameter and
+  untyped-return findings of a method-only project Protocol. Extra parameters
+  and partial matches still receive their own findings.
 - `pydantic/prefer-model` points to an observed field read. Remove exceptions
   for output-only records, optional keys, protocol results and records used
   as mappings. Review the external representation before converting a type.
