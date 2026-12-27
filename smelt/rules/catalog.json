@@ -14,7 +14,8 @@
     "fix_availability": "none",
     "summary": "A package initializer re-exports a name through a deeper import path.",
     "config": [
-      "rules"
+      "rules",
+      "architecture.canonical_exports"
     ],
     "before_edit": false,
     "instruction": "Re-export through the immediate subpackage's initializer",

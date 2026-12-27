@@ -219,6 +219,41 @@ def test_valid_or_unresolved_imports_are_preserved(tmp_path: Path, client: str) 
         "from .models import Snapshot\n__all__ = []\n",
         "from .models import Snapshot\n__all__ = build_exports()\n",
         "from .models import Snapshot\ndef __getattr__(name): ...\n",
+        pytest.param(
+            "from .models import Snapshot\n__all__ = ['Snapshot']\n"
+            "def __getattr__(name): return lookup(name)\n",
+            id="unbounded-handler",
+        ),
+        pytest.param(
+            "from .models import Snapshot\n__all__ = ['Snapshot']\n"
+            "def __getattr__(name):\n"
+            "    if name == 'Snapshot': return alternate\n"
+            "    raise AttributeError(name)\n",
+            id="same-lazy-name",
+        ),
+        pytest.param(
+            "from .models import Snapshot\n__all__ = ['Snapshot']\n"
+            "def __getattr__(name):\n"
+            "    if name == 'Other': return alternate\n"
+            "    return lookup(name)\n",
+            id="open-ended-fallback",
+        ),
+        pytest.param(
+            "from .models import Snapshot\n__all__ = ['Snapshot']\n"
+            "def __getattr__(name):\n"
+            "    if name == 'Other':\n"
+            "        globals()['Snapshot'] = other\n"
+            "        return other\n"
+            "    raise AttributeError(name)\n",
+            id="writes-a-different-name",
+        ),
+        pytest.param(
+            "from .models import Snapshot\n"
+            "def __getattr__(name):\n"
+            "    if name == 'Other': return alternate\n"
+            "    raise AttributeError(name)\n",
+            id="missing-explicit-exports",
+        ),
     ],
 )
 def test_missing_private_or_uncertain_exports_are_preserved(
@@ -231,6 +266,14 @@ def test_missing_private_or_uncertain_exports_are_preserved(
     "exports",
     [
         "from .models import Snapshot as Snapshot\n__all__ = ['Snapshot']\n",
+        "from .models import Snapshot\n__all__ = ['Snapshot', 'Other']\n"
+        "def __getattr__(name: str):\n"
+        "    if name == 'Other':\n"
+        "        from .models import make_other\n"
+        "        result = make_other()\n"
+        "        globals()[name] = result\n"
+        "        return result\n"
+        "    raise AttributeError(name)\n",
         "from app.observation.models import Snapshot\n__all__ = []\n__all__ += ['Snapshot']\n",
     ],
 )

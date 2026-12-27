@@ -21,7 +21,9 @@ class DeepPackageReexport(Rule):
             "Static __all__ identifies exports when present. Otherwise, imported "
             "bindings without a leading underscore count as public, including "
             "same-name aliases. Guarded or rebound bindings, star imports and "
-            "dynamic export lists are outside its inference."
+            "dynamic export lists are outside its inference. A verified "
+            "architecture.canonical_exports target identifies an intentional "
+            "public entry point. Only that exact public name is exempt."
         ),
         bad=(
             "# app/__init__.py\n"
@@ -43,7 +45,7 @@ class DeepPackageReexport(Rule):
             "review name collisions and import cycles before editing."
         ),
         canonical="Re-export through the immediate subpackage's initializer",
-        config=("rules",),
+        config=("rules", "architecture.canonical_exports"),
         smell="A package initializer re-exports a name from a module inside a subpackage, bypassing that subpackage's initializer.",
         no_smell="Guarded or rebound imports, star imports and dynamic export lists are not reported.",
         repair="Export the names from the immediate subpackage's initializer and import them from that package; repeat at each deeper boundary.",
