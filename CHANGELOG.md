@@ -7,6 +7,10 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- Compare installations with `smelt version --format json`, including the native
+  executable, bundled policy and rule catalog fingerprints. A retired rule in
+  a managed base points to `smelt policy sync` before project migration.
+
 - `smelt check --format json --show-coverage` reports the actual files and
   finding counts in each YAML ignore entry's `ignored_by_path`. The single-rule
   view for `meta/unused-suppression` explains how to check YAML entries as well.

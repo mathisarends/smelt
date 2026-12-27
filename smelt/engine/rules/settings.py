@@ -14,9 +14,10 @@ from smelt.config.models import (
     RuleOverride,
 )
 from smelt.config.patterns import module_matches, module_prefixes
+from smelt.config.source import SourceStore, policy_version
 from smelt.config.workspace import architecture_scopes
 from smelt.diagnostics.violation import Category
-from smelt.rules.renames import selector_hint
+from smelt.rules.renames import retired_hint, selector_hint
 
 from .dormant import DormantRule, missing_policies
 
@@ -422,10 +423,7 @@ class RuleSettings:
 
     def _unknown_ignore_issues(self) -> list[ConfigIssue]:
         return [
-            ConfigIssue(
-                f"ignore[{index}].rule",
-                f'unknown rule "{entry.rule}"{self._suggestion(entry.rule)}',
-            )
+            self._unknown_rule(entry.rule, f"ignore[{index}].rule")
             for index, entry in enumerate(self.config.ignore)
             if not self.rules.matching_codes(entry.rule)
         ]
@@ -841,10 +839,7 @@ class RuleSettings:
             named = self.codes.get(key)
             if named is None:
                 issues.append(
-                    ConfigIssue(
-                        f"{location}.{key}",
-                        f'unknown rule "{key}"{self._suggestion(key)}',
-                    )
+                    self._unknown_rule(key, f"{location}.{key}", source=source)
                 )
             elif named in individual:
                 issues.append(
@@ -921,12 +916,7 @@ class RuleSettings:
             elif (code := self.codes.get(key)) is not None:
                 issues.extend(_limit_issues(code, value.max, where))
             elif value.state is None:
-                issues.append(
-                    ConfigIssue(
-                        f"{location}.{key}",
-                        f'unknown rule "{key}"{self._suggestion(key)}',
-                    )
-                )
+                issues.append(self._unknown_rule(key, f"{location}.{key}"))
         return issues
 
     def _parameter_issues(
@@ -959,8 +949,21 @@ class RuleSettings:
             return 1, family
         return None
 
-    def _suggestion(self, key: str) -> str:
-        return _suggestion(key, self.codes)
+    def _unknown_rule(
+        self, key: str, location: str, *, source: str | None = None
+    ) -> ConfigIssue:
+        source = source or self.loaded.source_for(location)
+        hint = _suggestion(key, self.codes)
+        if source and retired_hint(key, self.codes):
+            name = self.loaded.display_source(source)
+            if name in {".smelt/base.yml", "smelt.base.yml"}:
+                store = self.loaded.source or SourceStore()
+                if policy_version(store.read_text(self.loaded.root / name)):
+                    hint = (
+                        ". Save local changes to the managed base, then run "
+                        "`smelt policy sync` before migrating project settings"
+                    )
+        return ConfigIssue(location, f'unknown rule "{key}"{hint}')
 
 
 _ROOT_SCOPE = "this limit applies to the whole project; set it in the root rules"

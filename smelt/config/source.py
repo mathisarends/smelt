@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from typing import TYPE_CHECKING
 
 from .strict_yaml import load_yaml
@@ -7,6 +8,14 @@ from .strict_yaml import load_yaml
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
     from pathlib import Path
+
+
+_HEADER = re.compile(r"^# Smelt Policy (\S+)\. `smelt policy sync` writes this file\.")
+
+
+def policy_version(text: str) -> str | None:
+    header = _HEADER.match(text)
+    return header[1] if header else None
 
 
 class SourceStore:

@@ -169,6 +169,12 @@ def _add_check(sub: _Subparsers) -> None:
 
 
 def _add_discovery(sub: _Subparsers) -> None:
+    version = sub.add_parser(
+        "version", help="identify the installed checker and bundled policy"
+    )
+    version.add_argument("--format", choices=["text", "json"], default="text")
+    version.set_defaults(handler=commands.handler("version"))
+
     rules = sub.add_parser("rules", help="browse rule families and project status")
     rules.add_argument("--format", choices=["text", "json"], default="text")
     listing = rules.add_mutually_exclusive_group()

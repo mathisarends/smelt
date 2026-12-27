@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import re
 import tempfile
 from dataclasses import dataclass
 from importlib.resources import files
@@ -10,14 +9,12 @@ from smelt import __version__
 from smelt.config import CONFIG_FILENAME, discover_config
 from smelt.config.locations import declares_workspace, raw_config, workspace_of
 from smelt.config.schema import schema_version
-from smelt.config.source import SourceStore
+from smelt.config.source import SourceStore, policy_version
 from smelt.config.workspace import member_config_files
 from smelt.engine.migrated_files import MigratedFile, shown_path
 
 from .file_replacement import replace_file
 from .support import CliError
-
-_HEADER = re.compile(r"^# Smelt Policy (\S+)\. `smelt policy sync` writes this file\.")
 
 
 @dataclass(frozen=True, slots=True)
@@ -33,9 +30,7 @@ class PolicyCopy:
 
     @property
     def version(self) -> str | None:
-        if self.installed is not None and (header := _HEADER.match(self.installed)):
-            return header[1]
-        return None
+        return policy_version(self.installed or "")
 
     @property
     def managed(self) -> bool:

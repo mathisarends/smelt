@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import hashlib
+import json
+from importlib.resources import files
 from typing import TYPE_CHECKING
 
 import pytest
@@ -48,6 +51,7 @@ class TestCommands:
         "argv",
         [
             pytest.param(["check"], id="check"),
+            pytest.param(["version"], id="version"),
             pytest.param(["policy", "sync"], id="policy-sync"),
             pytest.param(["policy", "show"], id="policy-show"),
             pytest.param(["policy", "check"], id="policy-check"),
@@ -117,3 +121,26 @@ class TestParseError:
             build_parser().parse_args(["check", "--bogus"])
 
         assert (caught.value.option, caught.value.value) == (None, None)
+
+
+def test_version_identifies_the_selected_binary_and_bundled_resources(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    binary = tmp_path / "checker"
+    binary.write_bytes(b"first build")
+    monkeypatch.setenv("SMELT_NATIVE_CLIENT", str(binary))
+    code, out, _ = run_cli(capsys, "version", "--format", "json")
+    assert code == 0
+    info = json.loads(out)
+    assert info["version"] == smelt.__version__
+    assert info["native_sha256"] == hashlib.sha256(b"first build").hexdigest()
+    bundled = files("smelt")
+    for key, path in (("policy", "policy/base.yml"), ("catalog", "rules/catalog.json")):
+        text = bundled.joinpath(path).read_text(encoding="utf-8")
+        assert info[f"{key}_sha256"] == hashlib.sha256(text.encode()).hexdigest()
+    binary.write_bytes(b"second build")
+    code, out, _ = run_cli(capsys, "version")
+    assert code == 0
+    assert hashlib.sha256(b"second build").hexdigest() in out
+    assert info["policy_sha256"] in out
