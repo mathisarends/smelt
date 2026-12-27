@@ -51,7 +51,7 @@ def test_sync_and_check_only_manage_the_smelt_base(
         assert path.read_bytes() == original
     smelt = project / ".smelt/base.yml"
     assert f"# Smelt Policy {__version__}" in smelt.read_text(encoding="utf-8")
-    assert "typing/prefer-type-statement: on" in smelt.read_text(encoding="utf-8")
+    assert "api/prefer-facade-import: on" in smelt.read_text(encoding="utf-8")
     assert not (project / ".smelt/ruff.toml").exists()
     smelt.write_text(
         smelt.read_text(encoding="utf-8"), encoding="utf-8", newline="\r\n"
@@ -61,6 +61,45 @@ def test_sync_and_check_only_manage_the_smelt_base(
     assert main(["policy", "sync"]) == 0
     assert smelt.stat().st_mtime_ns == before
     assert b"\r\n" in smelt.read_bytes()
+
+
+def test_projects_choose_export_layout_and_alias_syntax(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(["policy", "sync"]) == 0
+    capsys.readouterr()
+    choices = (
+        "api/deep-reexport",
+        "api/misplaced-dunder-all",
+        "meta/uncovered-package-facade",
+        "typing/prefer-type-statement",
+    )
+    code, out, err = run_cli(capsys, "rules", "--all", "--format", "json")
+    assert code == 0, err
+    states = {item["name"]: item["status"] for item in json.loads(out)}
+    assert {states[name] for name in choices} == {"off"}
+    assert states["api/prefer-facade-import"] == "on"
+    assert states["tests/missing-outcome-check"] == "on"
+    assert states["typing/untyped-dict-field"] == "on"
+    assert states["typing/untyped-dict-return"] == "on"
+
+    code, out, err = run_cli(
+        capsys, "rules", "--unconfigured", "--counts", "--format", "json"
+    )
+    assert code == 0, err
+    unconfigured = {item["name"] for item in json.loads(out)}
+    assert unconfigured.intersection(choices) == set(choices) - {
+        "meta/uncovered-package-facade"
+    }
+
+    with (project / "smelt.yml").open("a", encoding="utf-8") as policy:
+        policy.write("\nrules:\n")
+        for rule in choices:
+            policy.write(f"  {rule}: on\n")
+    code, out, err = run_cli(capsys, "rules", "--format", "json")
+    assert code == 0, err
+    states = {item["name"]: item["status"] for item in json.loads(out)}
+    assert {states[name] for name in choices} == {"on"}
 
 
 def test_managed_skill_version_must_match(
@@ -166,7 +205,7 @@ def test_show_lists_sources_and_only_project_settings(
     assert "extends .smelt/base.yml" in out
     assert "ruff" not in out.lower()
     assert 'style.imports = "absolute"' in out
-    assert "typing/prefer-type-statement" not in out
+    assert "api/prefer-facade-import" not in out
     assert "example" not in out
 
 
