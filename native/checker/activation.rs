@@ -231,10 +231,11 @@ const fn optional(name: &'static str, accept: fn(&Value) -> bool) -> Activation 
 
 const PROJECT_RULES: Activation = config(|config| truthy(&config["extensions"]));
 
-static POLICIES: [(&str, Activation); 52] = [
+static POLICIES: [(&str, Activation); 53] = [
     ("meta/unknown-project-rule-package", PROJECT_RULES),
     ("meta/unused-project-rule-exclusion", PROJECT_RULES),
     ("meta/empty-project-rule-scope", PROJECT_RULES),
+    ("meta/empty-project-rule-target", PROJECT_RULES),
     (
         "docs/excess-document-words",
         config(|config| truthy(&config["docs"]["budgets"])),

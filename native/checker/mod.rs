@@ -65,10 +65,11 @@ const CATALOG: &str = include_str!("../../smelt/rules/catalog.json");
 const ANALYSIS_STACK_BYTES: usize = 256 * 1024 * 1024;
 /// The strict-coverage guard, which ignores and suppressions cannot hide.
 /// Meta findings about the configuration rather than a file's findings.
-const CONFIGURATION_FINDINGS: [&str; 6] = [
+const CONFIGURATION_FINDINGS: [&str; 7] = [
     "meta/unknown-project-rule-package",
     "meta/unused-project-rule-exclusion",
     "meta/empty-project-rule-scope",
+    "meta/empty-project-rule-target",
     "meta/missing-rule-policy",
     "meta/uncovered-package-facade",
     "meta/unused-allowance",
@@ -881,6 +882,12 @@ fn check_files(
     };
     // A source that does not parse stops the check only when a rule reads syntax.
     let needs_syntax = meta_rule("meta/unused-allowance").is_some()
+        || (configuration_findings
+            && !request.plans.is_empty()
+            && meta_rules.iter().any(|rule| {
+                rule.requires.iter().any(|index| index == "syntax")
+                    && CONFIGURATION_FINDINGS.contains(&rule.code.as_str())
+            }))
         || active.iter().any(|rule| {
             rule.requires
                 .iter()
@@ -1277,7 +1284,12 @@ fn check_files(
                 configuration.extend(missing_rule_policies(&inputs, rule));
             }
             if !request.plans.is_empty() {
-                configuration.extend(project_rules::scope_findings(&inputs, &model, &meta_rules));
+                configuration.extend(project_rules::scope_findings(
+                    &inputs,
+                    &model,
+                    &meta_rules,
+                    &source_pairs,
+                ));
             }
         }
         if let Some(rule) =

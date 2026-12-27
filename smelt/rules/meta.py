@@ -269,19 +269,43 @@ class UnusedProjectRuleExclusion(_ProjectScopeRule):
 class EmptyProjectRuleScope(_ProjectScopeRule):
     name = "meta/empty-project-rule-scope"
     code = name
+    requires = _ProjectScopeRule.requires | {Index.SYNTAX}
     activation = POLICIES[name]
     doc = RuleDoc(
         summary="An enabled project rule reaches no production source.",
         rationale=(
             "Valid member, layer and package names can still have an empty intersection. "
             "A full check considers rule settings and exclusions. A package files "
-            "requirement needs a package initializer. A matching source with no "
-            "violations is enough."
+            "requirement needs a package initializer. For code checks scoped to a "
+            "workspace member, empty files, docstrings, pass and ellipses alone "
+            "cannot stand in for the moved code. No violation is required."
         ),
         bad='classes.named("Helper").in_package("app.core").excluding_package("app.core")',
         good='classes.named("Helper").in_package("app.core")',
         fix="Review the combined scopes, exclusions and local rule settings or retire the rule.",
         canonical="Give each enabled project rule at least one production source to check",
+        config=("extensions", "rules", "project.exclude"),
+    )
+
+
+class EmptyProjectRuleTarget(_ProjectScopeRule):
+    name = "meta/empty-project-rule-target"
+    code = name
+    requires = _ProjectScopeRule.requires | {Index.SYNTAX}
+    activation = POLICIES[name]
+    doc = RuleDoc(
+        summary="A project requirement matches no class in its scope.",
+        rationale=(
+            "After a rename, a method requirement can stop checking any class. "
+            "A full check looks for at least one class matching the selected names "
+            "or suffixes after scopes, exclusions and local settings apply. "
+            "A class counts even when it already provides the required method. "
+            "Forbidden names and words may be absent."
+        ),
+        bad='classes.named("OldHandler").method("handle").is_async()',
+        good='classes.named("AgentHandler").method("handle").is_async()',
+        fix="Update the class selector or its scope, or retire the obsolete requirement.",
+        canonical="Keep each class requirement attached to at least one class in its scope",
         config=("extensions", "rules", "project.exclude"),
     )
 

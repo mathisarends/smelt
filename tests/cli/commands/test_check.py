@@ -799,14 +799,15 @@ def test_native_project_scope_diagnostics_match_python(tmp_path: Path) -> None:
                 project: {root_packages: [app]}
                 architecture: {shared: [app]}
                 extensions: [.smelt/rules.py]
-                rules: {project/names: on, project/text: on, project/all: on}
+                rules: {project/names: on, project/text: on, project/all: on, project/handler: on}
             """,
             "app/__init__.py": "",
             ".smelt/rules.py": """
-                from smelt.rules import classes, comments, forbid
+                from smelt.rules import classes, comments, forbid, require
                 forbid("project/names", classes.named("Bad").in_package("old"), hint="Rename.")
                 forbid("project/text", comments.containing_words("just").excluding_package("old"), hint="Explain.")
                 forbid("project/all", classes.named("Bad").excluding_package("app"), hint="Rename.")
+                require("project/handler", classes.named("Handler").method("run").is_async(), hint="Define async run.")
             """,
         },
     )
@@ -819,6 +820,7 @@ def test_native_project_scope_diagnostics_match_python(tmp_path: Path) -> None:
         ("meta/unknown-project-rule-package", 2),
         ("meta/unused-project-rule-exclusion", 3),
         ("meta/empty-project-rule-scope", 4),
+        ("meta/empty-project-rule-target", 5),
     }
 
 

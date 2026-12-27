@@ -157,6 +157,7 @@ settings. `smelt config show` lists the rules and what each one needs.
 | `api/missing-facade-export` | `min_importers_to_export` in a package API |
 | `docs/excess-paragraph-words` | A paragraph limit, for example `rules: {docs/excess-paragraph-words: {max: 75}}` |
 | `meta/empty-project-rule-scope` | [Project rule files](project-rules.md#catch-stale-scopes) in `extensions` |
+| `meta/empty-project-rule-target` | Project rule files in `extensions` |
 | `meta/unknown-project-rule-package` | Project rule files in `extensions` |
 | `meta/unused-project-rule-exclusion` | Project rule files in `extensions` |
 | `modeling/prefer-domain-exception` | `style.errors`, or `errors` in a package override |

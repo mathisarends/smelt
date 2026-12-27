@@ -213,6 +213,7 @@ _IMPLEMENTATIONS = (
     "smelt.rules.meta:UnknownProjectRulePackage",
     "smelt.rules.meta:UnusedProjectRuleExclusion",
     "smelt.rules.meta:EmptyProjectRuleScope",
+    "smelt.rules.meta:EmptyProjectRuleTarget",
     "smelt.rules.meta:UncoveredPackageFacade",
 )
 
