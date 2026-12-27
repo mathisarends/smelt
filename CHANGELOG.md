@@ -7,6 +7,12 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+### Added
+
+- `layout/misplaced-local-helper` reviews independent local functions and
+  callbacks for extraction to module scope. A helper that uses only the
+  enclosing method's `self` can become a private method.
+
 - Check [project vocabulary](docs/project-rules.md#keep-domain-vocabulary-in-its-owning-package)
   with `identifiers.containing_words`, `strings.containing_words` and
   `modules.containing_words`. Findings omit the source line so prompts

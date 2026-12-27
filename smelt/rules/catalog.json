@@ -1740,6 +1740,28 @@
     }
   },
   {
+    "target": "smelt.rules.structure.local_helpers:MisplacedLocalHelper",
+    "code": "layout/misplaced-local-helper",
+    "name": "layout/misplaced-local-helper",
+    "category": "layout",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A local helper can live at module scope or on the enclosing class.",
+    "config": [
+      "rules",
+      "overrides",
+      "project.test_roots"
+    ],
+    "before_edit": false,
+    "instruction": "Use private module functions for independent local helpers and private methods for helpers that only capture self",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.structure.headers:MisplacedModuleLogger",
     "code": "layout/misplaced-module-logger",
     "name": "layout/misplaced-module-logger",

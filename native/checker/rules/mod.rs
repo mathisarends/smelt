@@ -34,6 +34,7 @@ pub mod guidance;
 mod headers;
 mod inline_dict_lookup;
 pub(in crate::checker) mod integrations;
+mod local_helpers;
 mod loop_collections;
 mod narrowing_asserts;
 mod none_defaults;
@@ -71,7 +72,7 @@ use integrations::{
 use ruff_text_size::TextSize;
 use serde_json::Value;
 
-pub const PORTED: [&str; 167] = [
+pub const PORTED: [&str; 168] = [
     "docs/excess-document-words",
     "docs/excess-instruction-words",
     "docs/excess-paragraph-words",
@@ -153,6 +154,7 @@ pub const PORTED: [&str; 167] = [
     "layout/module-docstring-convention",
     "layout/definition-order",
     "layout/misplaced-static-helper",
+    "layout/misplaced-local-helper",
     "layout/callee-before-caller",
     "layout/file-name-convention",
     "layout/misplaced-private-constant",
@@ -408,6 +410,7 @@ pub fn check<'a>(
         "layout/definition-order" => definition_order::check(&input),
         "layout/callee-before-caller" => call_order::check(&input),
         "layout/misplaced-private-constant" => constants::check(&input),
+        "layout/misplaced-local-helper" => local_helpers::check(&input),
         "api/reexport-only-module" => exports::check_reexports(&input),
         "layout/misplaced-module-logger" => headers::check_logger(&input),
         "layout/module-logger-name-convention" => headers::check_logger_name(&input),

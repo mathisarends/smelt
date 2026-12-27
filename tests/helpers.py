@@ -46,6 +46,7 @@ RULES_SINCE_V3 = frozenset(
         "layout/excess-module-name-parts",
         "layout/forbidden-comment",
         "layout/forbidden-docstring",
+        "layout/misplaced-local-helper",
         "layout/module-logger-name-convention",
         "meta/empty-project-rule-scope",
         "meta/empty-project-rule-target",

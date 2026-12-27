@@ -34,24 +34,8 @@ class GitRepository:
 
 
 def capture_repository(cwd: Path, requested: Path | None = None) -> GitRepository:
-
-    def inspect(anchor: Path) -> GitRepository:
-        native = native_git.capture(anchor)
-        if native is not None:
-            return GitRepository(*native)
-        result = _git(
-            anchor, "rev-parse", "--show-toplevel", "--verify", "--quiet", "HEAD"
-        )
-        if result.returncode not in {0, 1} or not result.stdout:
-            raise AnalysisError(result.stderr.decode("utf-8", errors="replace").strip())
-        output = result.stdout.rstrip(b"\n")
-        if result.returncode == 1:
-            return GitRepository(Path(os.fsdecode(output)).resolve(), None)
-        root, head = output.rsplit(b"\n", 1)
-        return GitRepository(Path(os.fsdecode(root)).resolve(), head.decode("ascii"))
-
     try:
-        captured = inspect(cwd)
+        captured = _inspect_repository(cwd)
     except AnalysisError:
         if requested is None:
             raise
@@ -63,7 +47,21 @@ def capture_repository(cwd: Path, requested: Path | None = None) -> GitRepositor
     anchor = next(
         (path for path in (requested.parent, *requested.parents) if path.is_dir()), cwd
     )
-    return inspect(anchor)
+    return _inspect_repository(anchor)
+
+
+def _inspect_repository(anchor: Path) -> GitRepository:
+    native = native_git.capture(anchor)
+    if native is not None:
+        return GitRepository(*native)
+    result = _git(anchor, "rev-parse", "--show-toplevel", "--verify", "--quiet", "HEAD")
+    if result.returncode not in {0, 1} or not result.stdout:
+        raise AnalysisError(result.stderr.decode("utf-8", errors="replace").strip())
+    output = result.stdout.rstrip(b"\n")
+    if result.returncode == 1:
+        return GitRepository(Path(os.fsdecode(output)).resolve(), None)
+    root, head = output.rsplit(b"\n", 1)
+    return GitRepository(Path(os.fsdecode(root)).resolve(), head.decode("ascii"))
 
 
 @dataclass(frozen=True, slots=True)
