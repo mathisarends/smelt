@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
-from smelt.analysis.errors import AnalysisError
+from smelt.analysis import AnalysisError
 from smelt.config import load_config
 from smelt.engine.guide import write_guide
 from tests.helpers import add_rules, guide, write_project

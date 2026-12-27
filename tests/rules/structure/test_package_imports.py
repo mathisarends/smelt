@@ -221,38 +221,30 @@ def test_valid_or_unresolved_imports_are_preserved(tmp_path: Path, client: str) 
         "from .models import Snapshot\ndef __getattr__(name): ...\n",
         pytest.param(
             "from .models import Snapshot\n__all__ = ['Snapshot']\n"
-            "def __getattr__(name): return lookup(name)\n",
-            id="unbounded-handler",
-        ),
-        pytest.param(
-            "from .models import Snapshot\n__all__ = ['Snapshot']\n"
             "def __getattr__(name):\n"
-            "    if name == 'Snapshot': return alternate\n"
-            "    raise AttributeError(name)\n",
-            id="same-lazy-name",
-        ),
-        pytest.param(
-            "from .models import Snapshot\n__all__ = ['Snapshot']\n"
-            "def __getattr__(name):\n"
-            "    if name == 'Other': return alternate\n"
-            "    return lookup(name)\n",
-            id="open-ended-fallback",
-        ),
-        pytest.param(
-            "from .models import Snapshot\n__all__ = ['Snapshot']\n"
-            "def __getattr__(name):\n"
-            "    if name == 'Other':\n"
-            "        globals()['Snapshot'] = other\n"
-            "        return other\n"
-            "    raise AttributeError(name)\n",
+            "    globals()['Snapshot'] = other\n"
+            "    return other\n",
             id="writes-a-different-name",
         ),
         pytest.param(
-            "from .models import Snapshot\n"
+            "from .models import Snapshot\n__all__ = ['Snapshot']\n"
             "def __getattr__(name):\n"
-            "    if name == 'Other': return alternate\n"
-            "    raise AttributeError(name)\n",
-            id="missing-explicit-exports",
+            "    name = 'Snapshot'\n"
+            "    globals()[name] = other\n"
+            "    return other\n",
+            id="redirected-cache",
+        ),
+        pytest.param(
+            "from .models import Snapshot\n__all__ = ['Snapshot']\n"
+            "def __getattr__(name): globals().update(load())\n",
+            id="dynamic-namespace",
+        ),
+        pytest.param(
+            "__all__ = ['Snapshot']\n"
+            "def __getattr__(name):\n"
+            "    from .models import Snapshot\n"
+            "    return Snapshot\n",
+            id="only-imported-by-the-handler",
         ),
     ],
 )
@@ -266,14 +258,22 @@ def test_missing_private_or_uncertain_exports_are_preserved(
     "exports",
     [
         "from .models import Snapshot as Snapshot\n__all__ = ['Snapshot']\n",
-        "from .models import Snapshot\n__all__ = ['Snapshot', 'Other']\n"
-        "def __getattr__(name: str):\n"
-        "    if name == 'Other':\n"
-        "        from .models import make_other\n"
-        "        result = make_other()\n"
-        "        globals()[name] = result\n"
-        "        return result\n"
-        "    raise AttributeError(name)\n",
+        pytest.param(
+            "from .models import Snapshot\n__all__ = ['Snapshot']\n"
+            "def __getattr__(name): return deprecated_name(name)\n",
+            id="compatibility-fallback",
+        ),
+        pytest.param(
+            "from .models import Snapshot\n__all__ = ['Snapshot', 'Other']\n"
+            "def __getattr__(name: str):\n"
+            "    if name == 'Other':\n"
+            "        from .models import make_other\n"
+            "        result = make_other()\n"
+            "        globals()[name] = result\n"
+            "        return result\n"
+            "    raise AttributeError(name)\n",
+            id="lazy-cache",
+        ),
         "from app.observation.models import Snapshot\n__all__ = []\n__all__ += ['Snapshot']\n",
     ],
 )

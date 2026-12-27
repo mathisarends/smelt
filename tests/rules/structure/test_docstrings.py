@@ -4,9 +4,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from smelt.analysis.errors import AnalysisError
-from smelt.config import load_config
-from smelt.config.errors import ConfigError
+from smelt.analysis import AnalysisError
+from smelt.config import ConfigError, load_config
 from smelt.engine.check import CheckOptions
 from tests.helpers import check, instructions, violations, write_project
 

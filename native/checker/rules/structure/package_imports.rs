@@ -2,7 +2,7 @@
 use super::{StructureContext, StructureFinding};
 use crate::checker::analysis::bindings::{BindingCounts, Coverage};
 use crate::checker::analysis::edits::{fix, rewrite_from_module};
-use crate::checker::analysis::imports::{handler_names, type_checking_lines};
+use crate::checker::analysis::imports::type_checking_lines;
 use crate::checker::analysis::installed::{
     Exports, InstalledPackages, declares_all, definition_names,
 };
@@ -13,7 +13,7 @@ use crate::checker::files::SourceFile;
 use crate::checker::patterns::is_within;
 use crate::checker::rules::exports::explicit_exports;
 use crate::checker::source::{ParsedSource, SourceText};
-use ruff_python_ast::{Alias, ExceptHandler, ModModule, Stmt, StmtImportFrom};
+use ruff_python_ast::{Alias, ExceptHandler, Expr, ExprContext, ModModule, Stmt, StmtImportFrom};
 use ruff_text_size::Ranged;
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
@@ -223,17 +223,9 @@ fn direct_exports(source: &SourceFile, tree: &ModModule) -> Exports {
     };
     let declares_all = declares_all(tree);
     let definitions = definition_names(tree);
-    let dynamic = if definitions.contains("__getattr__") {
-        let Some(names) = handler_names(tree) else {
-            return result;
-        };
-        if !declares_all || BindingCounts::new(tree, Coverage::Full).get("__getattr__") != 1 {
-            return result;
-        }
-        names
-    } else {
-        HashSet::new()
-    };
+    if definitions.contains("__getattr__") && (!declares_all || !stable_exports(tree)) {
+        return result;
+    }
     let mut imports: HashMap<&str, usize> = HashMap::new();
     for node in tree_nodes(tree) {
         let (aliases, plain) = match node {
@@ -267,7 +259,6 @@ fn direct_exports(source: &SourceFile, tree: &ModModule) -> Exports {
             let name = alias.asname.as_ref().unwrap_or(&alias.name).as_str();
             if name.starts_with('_')
                 || definitions.contains(name)
-                || dynamic.contains(name)
                 || imports.get(name) != Some(&1)
                 || (declares_all && !exports.contains(name))
             {
@@ -277,6 +268,57 @@ fn direct_exports(source: &SourceFile, tree: &ModModule) -> Exports {
         }
     }
     result
+}
+
+/// Module __getattr__ only runs for missing attributes. A cache write through
+/// the original argument cannot replace a name already bound by a direct import.
+/// Do not infer the result of the handler or follow dynamic namespace changes.
+fn stable_exports(tree: &ModModule) -> bool {
+    let Some(stmt @ Stmt::FunctionDef(handler)) = tree
+        .body
+        .iter()
+        .find(|stmt| matches!(stmt, Stmt::FunctionDef(f) if f.name.as_str() == "__getattr__"))
+    else {
+        return false;
+    };
+    let Some(arg) = handler.parameters.iter_non_variadic_params().next() else {
+        return false;
+    };
+    let requested = arg.parameter.name.as_str();
+    let counts = BindingCounts::new(tree, Coverage::Full);
+    if handler.is_async
+        || !handler.decorator_list.is_empty()
+        || handler.parameters.len() != 1
+        || counts.get("__getattr__") != 1
+        || counts.get("globals") != 0
+        || BindingCounts::of_statements([stmt]).get(requested) != 1
+    {
+        return false;
+    }
+    let nodes = tree_nodes(tree);
+    let caches: HashSet<_> = nodes
+        .iter()
+        .filter_map(|node| {
+            let TreeNode::Expression(Expr::Subscript(item)) = node else {
+                return None;
+            };
+            let call = item.value.as_call_expr()?;
+            (item.ctx == ExprContext::Store
+                && handler.range().contains_range(item.range())
+                && matches!(&*item.slice, Expr::Name(key) if key.id.as_str() == requested)
+                && matches!(&*call.func, Expr::Name(name) if name.id.as_str() == "globals")
+                && call.arguments.is_empty())
+            .then_some(call.func.start())
+        })
+        .collect();
+    nodes.iter().all(|node| match node {
+        TreeNode::Expression(Expr::Name(name)) => match name.id.as_str() {
+            "globals" => caches.contains(&name.start()),
+            "exec" | "eval" | "vars" | "locals" => false,
+            _ => true,
+        },
+        _ => true,
+    })
 }
 
 /// Import from the package, joining an import of it in the same block.
