@@ -196,7 +196,7 @@ def _lazy_project(root: Path, *, cli: str, api: str = _DRAW_BRANCH) -> Path:
             "app/api.py": api,
             "app/chart.py": "from matplotlib import pyplot\n",
             "app/cli.py": cli,
-            "app/ordinary.py": "import os\n",
+            "app/ordinary.py": "def fallback(name): return 7\n",
         },
     )
 
@@ -205,6 +205,9 @@ def _lazy_project(root: Path, *, cli: str, api: str = _DRAW_BRANCH) -> Path:
     "api",
     [
         _DRAW_BRANCH,
+        "from .ordinary import fallback as __getattr__\n" + _DRAW_BRANCH,
+        _DRAW_BRANCH + "__getattr__: object\n",
+        _DRAW_BRANCH + "def unrelated():\n    draw = None\n",
         _DRAW_BRANCH.replace("import draw", "import draw as plot").replace(
             "return draw", "return plot"
         ),
@@ -232,7 +235,16 @@ def _lazy_project(root: Path, *, cli: str, api: str = _DRAW_BRANCH) -> Path:
             raise AttributeError(name)
         """,
     ],
-    ids=["if", "alias", "type-checking-import", "second-branch", "match"],
+    ids=[
+        "if",
+        "earlier-handler",
+        "annotation-only",
+        "local-binding",
+        "alias",
+        "type-checking-import",
+        "second-branch",
+        "match",
+    ],
 )
 def test_named_import_runs_the_lazy_export_at_startup(tmp_path: Path, api: str) -> None:
     root = _lazy_project(
@@ -282,6 +294,10 @@ def test_other_imports_do_not_run_the_lazy_export(tmp_path: Path, cli: str) -> N
         + _DRAW_BRANCH,
         "with guard():\n    from .ordinary import draw\n" + _DRAW_BRANCH,
         _DRAW_BRANCH + "__getattr__ = wrap(__getattr__)\n",
+        _DRAW_BRANCH + "from .ordinary import fallback as __getattr__\n",
+        _DRAW_BRANCH + "__getattr__: object = lambda name: 7\n",
+        _DRAW_BRANCH + "__getattr__, other = handlers\n",
+        _DRAW_BRANCH + "del __getattr__\n",
         _DRAW_BRANCH.replace("return draw", "return other"),
         _DRAW_BRANCH.replace("return draw", "return draw()"),
         _DRAW_BRANCH.replace('name == "draw"', 'name == "draw" and enabled'),
@@ -307,6 +323,10 @@ def test_other_imports_do_not_run_the_lazy_export(tmp_path: Path, cli: str) -> N
         "fallback-import",
         "import-in-block",
         "replaced-handler",
+        "imported-handler",
+        "annotated-handler",
+        "unpacked-handler",
+        "deleted-handler",
         "different-value",
         "called-value",
         "compound-condition",

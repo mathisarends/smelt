@@ -1,7 +1,8 @@
 //! Names that a literal branch of a module `__getattr__` imports and returns.
 //! Only a from-import of that name runs the branch, not importing the module.
 use super::{ImportDetail, ParsedSource, SourceFile, is_type_checking};
-use crate::checker::analysis::installed::{definition_names, static_all};
+use crate::checker::analysis::installed::static_all;
+use crate::checker::analysis::ordering::bound_names;
 use ruff_python_ast::{CmpOp, Expr, Pattern, Stmt};
 use ruff_text_size::Ranged;
 use std::collections::HashMap;
@@ -32,16 +33,14 @@ pub(super) fn exports(
     };
     // A module binding takes precedence over `__getattr__`. An import that is only
     // there for type checkers does not bind the name at runtime.
-    let bound = definition_names(tree);
-    public.retain(|name| !bound.contains(name.as_str()));
     for stmt in &tree.body {
-        let aliases = match stmt {
-            Stmt::Import(node) => &node.names,
-            Stmt::ImportFrom(node) => &node.names,
+        match stmt {
             Stmt::If(node) if is_type_checking(&node.test) && node.elif_else_clauses.is_empty() => {
                 continue;
             }
-            Stmt::Assign(node) if node.targets.iter().any(replaces_handler) => return exports,
+            Stmt::ImportFrom(node) if node.names.iter().any(|a| a.name.as_str() == "*") => {
+                return exports;
+            }
             // Any other block may bind a name on some path.
             Stmt::If(_)
             | Stmt::Try(_)
@@ -49,13 +48,13 @@ pub(super) fn exports(
             | Stmt::For(_)
             | Stmt::While(_)
             | Stmt::Match(_) => return exports,
-            _ => continue,
-        };
-        for alias in aliases {
-            if alias.name.as_str() == "*" {
+            _ => {}
+        }
+        for name in bound_names(stmt) {
+            if name == "__getattr__" && stmt.start() > handler.start() {
                 return exports;
             }
-            public.remove(alias.asname.as_ref().unwrap_or(&alias.name).as_str());
+            public.remove(name);
         }
     }
     for (name, body) in branches(&handler.body, argument.parameter.name.as_str()) {
@@ -74,10 +73,6 @@ pub(super) fn exports(
         }
     }
     exports
-}
-
-fn replaces_handler(target: &Expr) -> bool {
-    matches!(target, Expr::Name(name) if name.id.as_str() == "__getattr__")
 }
 
 fn branches<'a>(body: &'a [Stmt], argument: &str) -> Vec<(&'a str, &'a [Stmt])> {
