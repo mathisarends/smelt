@@ -197,3 +197,25 @@ def test_field_rule_alone_checks_declarations_in_its_scope(tmp_path: Path) -> No
     )
     assert violations(root) == []
     assert codes_at(violations(root, _SELECTED)) == [(_RULE, "app/records.py", 1)]
+
+
+def test_only_untyped_values_inside_annotations_and_unions_count(
+    tmp_path: Path,
+) -> None:
+    root = _project(
+        tmp_path,
+        """\
+        from typing import Annotated, Any, Literal, Optional, TypedDict, Union
+
+        class Event(TypedDict):
+            raw: dict[str, Optional[Any]]
+            other: dict[str, Union[object, None]]
+            quoted: dict[str, "Any"]
+            metadata: dict[str, Annotated[Any, "tag"]]
+            named: dict[str, Annotated[int, "Any"]]
+            literal: dict[str, Literal["Any"]]
+            nested: dict[str, list[Any]]
+            scalar: dict[str, Optional[int]]
+        """,
+    )
+    assert [v.line for v in violations(root, _SELECTED)] == [4, 5, 6, 7]

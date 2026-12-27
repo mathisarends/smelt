@@ -33,6 +33,7 @@ impl<'a> BindingCounts<'a> {
         let mut counter = Counter {
             counts: HashMap::new(),
             coverage,
+            scope: Scope::All,
         };
         counter.visit_body(&module.body);
         Self {
@@ -69,6 +70,7 @@ impl<'a> BindingCounts<'a> {
         let mut counter = Counter {
             counts: HashMap::new(),
             coverage,
+            scope: Scope::All,
         };
         for statement in statements {
             counter.visit_stmt(statement);
@@ -88,13 +90,27 @@ impl<'a> BindingCounts<'a> {
     }
 }
 
+#[derive(Clone, Copy, PartialEq)]
+enum Scope {
+    All,
+    Module,
+    Function,
+}
+
 struct Counter<'a> {
+    scope: Scope,
     counts: HashMap<&'a str, usize>,
     coverage: Coverage,
 }
 
 impl<'a> Counter<'a> {
     fn add(&mut self, name: &'a str) {
+        if self.scope != Scope::Function {
+            self.shared(name);
+        }
+    }
+
+    fn shared(&mut self, name: &'a str) {
         *self.counts.entry(name).or_insert(0) += 1;
     }
 }
@@ -102,6 +118,20 @@ impl<'a> Counter<'a> {
 impl<'a> Visitor<'a> for Counter<'a> {
     fn visit_stmt(&mut self, statement: &'a Stmt) {
         match statement {
+            Stmt::FunctionDef(node) if self.scope == Scope::Module => {
+                self.add(node.name.as_str());
+                for decorator in &node.decorator_list {
+                    self.visit_expr(&decorator.expression);
+                }
+                self.visit_parameters(&node.parameters);
+                if let Some(returns) = &node.returns {
+                    self.visit_expr(returns);
+                }
+                self.scope = Scope::Function;
+                self.visit_body(&node.body);
+                self.scope = Scope::Module;
+                return;
+            }
             Stmt::FunctionDef(node) => self.add(node.name.as_str()),
             Stmt::ClassDef(node) => self.add(node.name.as_str()),
             Stmt::Import(node) => {
@@ -118,7 +148,7 @@ impl<'a> Visitor<'a> for Counter<'a> {
             }
             Stmt::Global(node) => {
                 for name in &node.names {
-                    self.add(name.as_str());
+                    self.shared(name.as_str());
                 }
             }
             Stmt::Nonlocal(node) => {
@@ -146,14 +176,14 @@ impl<'a> Visitor<'a> for Counter<'a> {
                 if self.coverage == Coverage::Full && node.ctx != ExprContext::Load =>
             {
                 if let Some(root) = root_name(&node.value) {
-                    self.add(root);
+                    self.shared(root);
                 }
             }
             Expr::Subscript(node)
                 if self.coverage == Coverage::Full && node.ctx != ExprContext::Load =>
             {
                 if let Some(root) = root_name(&node.value) {
-                    self.add(root);
+                    self.shared(root);
                 }
             }
             _ => {}
@@ -162,7 +192,9 @@ impl<'a> Visitor<'a> for Counter<'a> {
     }
 
     fn visit_parameter(&mut self, parameter: &'a Parameter) {
-        self.add(parameter.name.as_str());
+        if self.scope != Scope::Module {
+            self.add(parameter.name.as_str());
+        }
         visitor::walk_parameter(self, parameter);
     }
 
@@ -315,6 +347,22 @@ impl<'a> FileBindings<'a> {
         self.imports.get_or_init(|| {
             unshadowed_imports(&self.parsed.text.text, self.parsed.module(), self.counts())
         })
+    }
+
+    /// Ignore function locals, but keep global declarations and writes through
+    /// imported objects. Callers must also check bindings in the calling scope.
+    pub fn module_imports(&self) -> HashMap<String, String> {
+        let mut counter = Counter {
+            counts: HashMap::new(),
+            coverage: Coverage::Full,
+            scope: Scope::Module,
+        };
+        let tree = self.parsed.module();
+        counter.visit_body(&tree.body);
+        let counts = BindingCounts {
+            counts: counter.counts,
+        };
+        unshadowed_imports(&self.parsed.text.text, tree, &counts)
     }
 
     pub fn unshadowed(&self, builtins: &[&str]) -> HashMap<String, String> {

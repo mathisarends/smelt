@@ -39,18 +39,18 @@ class PreferTypeStatement(Rule):
         ),
         bad=(
             "from typing import Annotated, Literal\n\n"
-            "from pydantic import Field\n\n"
-            "Pixel = Annotated[int, Field(ge=0, le=100_000)]\n"
+            'Pixel = Annotated[int, "px"]\n'
             'State = Literal["checked", "unchecked"]'
         ),
         good=(
             "from typing import Annotated, Literal\n\n"
-            "from pydantic import Field\n\n"
-            "type Pixel = Annotated[int, Field(ge=0, le=100_000)]\n"
+            'type Pixel = Annotated[int, "px"]\n'
             'type State = Literal["checked", "unchecked"]'
         ),
         fix=(
-            "Write type before the name; check --fix --unsafe-fixes does that. The "
+            "Write type before the name. For Annotated aliases with pydantic.Field "
+            "metadata the edit is a suggestion only, even with --unsafe-fixes. "
+            "For other findings, check --fix --unsafe-fixes applies the edit. The "
             "rewrite is unsafe because the name becomes a TypeAliasType. In other "
             "modules, get_args(Alias) then returns an empty tuple and needs "
             "Alias.__value__, and isinstance(value, Alias) raises TypeError. "

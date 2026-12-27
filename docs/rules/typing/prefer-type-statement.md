@@ -16,9 +16,7 @@ Pixel = Annotated[int, ...] looks like any other module variable. type Pixel = A
 ```python
 from typing import Annotated, Literal
 
-from pydantic import Field
-
-Pixel = Annotated[int, Field(ge=0, le=100_000)]
+Pixel = Annotated[int, "px"]
 State = Literal["checked", "unchecked"]
 ```
 
@@ -27,15 +25,13 @@ State = Literal["checked", "unchecked"]
 ```python
 from typing import Annotated, Literal
 
-from pydantic import Field
-
-type Pixel = Annotated[int, Field(ge=0, le=100_000)]
+type Pixel = Annotated[int, "px"]
 type State = Literal["checked", "unchecked"]
 ```
 
 ## How to fix
 
-Write type before the name; check --fix --unsafe-fixes does that. The rewrite is unsafe because the name becomes a TypeAliasType. In other modules, get_args(Alias) then returns an empty tuple and needs Alias.__value__, and isinstance(value, Alias) raises TypeError. Check runtime consumers such as discriminator factories, which can silently select a fallback model when they see no variants. Test the concrete models and compare generated OpenAPI and tool schemas, where Pydantic can publish even a private alias name under $defs. A $ref can also move a field description away from a tool parameter. If a published schema would change, keep the assignment with a reasoned suppression. Enable rules: {typing/prefer-type-statement: on}, or select typing/prefer-type-statement.
+Write type before the name. For Annotated aliases with pydantic.Field metadata the edit is a suggestion only, even with --unsafe-fixes. For other findings, check --fix --unsafe-fixes applies the edit. The rewrite is unsafe because the name becomes a TypeAliasType. In other modules, get_args(Alias) then returns an empty tuple and needs Alias.__value__, and isinstance(value, Alias) raises TypeError. Check runtime consumers such as discriminator factories, which can silently select a fallback model when they see no variants. Test the concrete models and compare generated OpenAPI and tool schemas, where Pydantic can publish even a private alias name under $defs. A $ref can also move a field description away from a tool parameter. If a published schema would change, keep the assignment with a reasoned suppression. Enable rules: {typing/prefer-type-statement: on}, or select typing/prefer-type-statement.
 
 ## Config
 

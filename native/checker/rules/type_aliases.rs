@@ -37,7 +37,7 @@ const FIELD_ONLY: [&str; 13] = [
     "validate_default",
     "validation_alias",
 ];
-const HINT: &str = "Declare the alias with a type statement. Check code that reads the alias at run time and generated JSON schemas, where Pydantic may publish the alias name under $defs. If a published schema would change, keep the assignment with a reasoned suppression.";
+const HINT: &str = "Declare the alias with a type statement. Check code that reads the alias at run time and generated JSON schemas, where Pydantic may publish the alias name under $defs and replace field constraints with a $ref. If a published schema would change, keep the assignment with a reasoned suppression.";
 
 type Bindings = HashMap<String, String>;
 
@@ -102,7 +102,11 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
                 }),
                 hint: HINT.to_owned(),
                 fix: Some(fix(
-                    "unsafe",
+                    if pydantic_metadata(alias.value, &bindings) {
+                        "display"
+                    } else {
+                        "unsafe"
+                    },
                     &format!("Declare {} with a type statement", alias.name),
                     vec![input.parsed.text.insert(start, "type ")],
                 )),
@@ -160,15 +164,30 @@ fn needs_assignment(value: &Expr, bindings: &Bindings) -> bool {
             .any(|call| is_field_only(call, bindings) || is_typer(call, bindings))
 }
 
+fn pydantic_metadata(value: &Expr, bindings: &Bindings) -> bool {
+    let Expr::Subscript(node) = value else {
+        return false;
+    };
+    typing_form(node, bindings) == Some("Annotated")
+        && subscript_parts(&node.slice)
+            .iter()
+            .skip(1)
+            .filter_map(Expr::as_call_expr)
+            .any(|call| is_field(call, bindings))
+}
+
+fn is_field(call: &ExprCall, bindings: &Bindings) -> bool {
+    qualified_name(&call.func, bindings)
+        .is_some_and(|name| name == "pydantic.Field" || name == "pydantic.fields.Field")
+}
+
 fn is_field_only(call: &ExprCall, bindings: &Bindings) -> bool {
-    let is_field = qualified_name(&call.func, bindings)
-        .is_some_and(|name| name == "pydantic.Field" || name == "pydantic.fields.Field");
     let has_default = call
         .arguments
         .args
         .iter()
         .any(|argument| !argument.is_ellipsis_literal_expr());
-    is_field
+    is_field(call, bindings)
         && (has_default
             || call.arguments.keywords.iter().any(|keyword| {
                 keyword

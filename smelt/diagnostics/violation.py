@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import hashlib
-from collections.abc import Mapping  # noqa: TC003 - persistent JSON validation
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Any, NamedTuple
@@ -10,6 +10,10 @@ from .fixes import Fix  # noqa: TC001 - persistent JSON validation
 
 DOCS_BASE_URL = "https://github.com/mathisarends/smelt/blob/main/docs/rules"
 IMPORT_CYCLE = "architecture/import-cycle"
+
+
+# smelt: open-mapping -- Each rule owns the shape of its evidence.
+type RuleEvidence = Mapping[str, Any]
 
 
 class SortKey(NamedTuple):
@@ -64,9 +68,7 @@ class Violation:
     import_chain: tuple[ImportLink, ...] = ()
     feature: str | None = None
     layer: str | None = None
-    expected: Mapping[str, Any] | None = (
-        None  # smelt: ignore[typing/untyped-dict-field] -- Each rule owns the shape of its evidence, and the JSON report passes it through.
-    )
+    expected: RuleEvidence | None = None
     hint: str | None = None
     edge: str | None = None
     docs_url: str | None = None

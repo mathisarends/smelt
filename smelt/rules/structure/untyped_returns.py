@@ -20,6 +20,8 @@ class UntypedDictReturn(Rule):
             "followed to its definition. A standalone # smelt: open-mapping -- "
             "<reason> immediately above a module-level type or TypeAlias declaration "
             "marks just that mapping, including through re-exports and derived types. "
+            "Value types include quoted annotations, unions, Optional and the "
+            "first argument of Annotated. A list[Any] value is still a list. "
             "Smelt reports a missing reason, misplaced directive or redundant marker. "
             "Typed values such as dict[str, int], keys of another type, TypedDict "
             "and types from libraries stay quiet, and so do Callable signatures. "
