@@ -16,6 +16,40 @@ current configuration and complete rule contracts, see the [README](README.md),
   or a dotted package subtree and exclude individual subtrees. These
   conditions combine with layers in both `smelt check` and `smelt context`.
 
+## [0.38.0] - 2026-12-27
+
+[Upgrade from 0.37 to 0.38](docs/upgrading.md#upgrade-from-037-to-038)
+before switching CI. Run Ruff separately, sync any managed Smelt base and
+migrate the two removed rules and the split inline argument rule.
+
+### Breaking changes
+
+- Smelt Policy now manages only the Smelt base.
+  Install Ruff directly and [replace `smelt verify`](docs/upgrading.md#run-ruff-separately)
+  in CI and hooks. The `smelt-cli[policy]` extra is gone. Existing Ruff files
+  stay in place, including during `smelt policy sync --force`. Use
+  `smelt policy check --active` to check that the project still extends its
+  managed Smelt base.
+- [Split the inline call argument rule](docs/upgrading.md#split-the-inline-call-argument-rule)
+  into independent checks for awaited results, comprehensions, builtin
+  reductions over generators and multiline conditionals. Smelt Policy keeps
+  all four enabled. Run `smelt config migrate` to preview updated settings
+  and replace the old selector in inline suppressions.
+- `idioms/prefer-callable-instance` (formerly IDM003) was removed,
+  also from Smelt Policy. A single public method rarely showed that a class reads
+  better with `__call__`. A configuration that names the rule is rejected, even
+  with `off`. Run `smelt policy sync` if you use Smelt Policy, then
+  `smelt config migrate --write`, and delete the exceptions you kept for this rule.
+  [Upgrade notes](docs/upgrading.md#remove-idiomsprefer-callable-instance).
+- `pydantic/forbidden-settings-default` (formerly FWK005) was removed,
+  also from Smelt Policy. Defaults in settings classes are fine. A configuration
+  that names the rule is rejected, even with `off`. Run `smelt policy sync` if you
+  use Smelt Policy, then `smelt config migrate --write`, and delete the exceptions
+  you kept for this rule.
+  [Upgrade notes](docs/upgrading.md#remove-pydanticforbidden-settings-default).
+
+### Policy, migration and diagnostics
+
 - After `smelt policy sync`, projects choose whether to enable
   `api/deep-reexport`, `api/misplaced-dunder-all`, `meta/uncovered-package-facade`
   and `typing/prefer-type-statement`. The base still prefers existing public
@@ -23,28 +57,57 @@ current configuration and complete rule contracts, see the [README](README.md),
   to retain the previous checks and review existing exceptions.
   The bundled skill now guides agents through unconfigured and disabled
   rules when adopting or reviewing conventions.
-
+- Smelt Policy now allows four terms per condition, up from three. The
+  standalone rule still defaults to five. To keep the previous limit after
+  `smelt policy sync`, set `rules: {complexity/excess-boolean-terms: {max: 3}}`
+  in your project. The nesting limit is unchanged.
+- `smelt policy check` now detects a missing or modified `SKILL.md` even
+  when the installed version matches. It ignores LF versus CRLF differences.
+  [Refresh the project skill](docs/policy.md#ci-and-hooks) after upgrading.
+- `smelt config migrate` no longer inserts trailing spaces when rewriting
+  long lists and explanations in YAML.
+- `smelt config migrate` no longer fails when an override only set a removed rule,
+  or when a comment stands above the only entry it deletes from a section.
+- The error for a removed rule names the commands that delete the selector.
 - Compare installations with `smelt version --format json`, including the native
   executable, bundled policy and rule catalog fingerprints. A retired rule in
   a managed base points to `smelt policy sync` before project migration.
-
 - `smelt check --format json --show-coverage` reports the actual files and
   finding counts in each YAML ignore entry's `ignored_by_path`. The single-rule
   view for `meta/unused-suppression` explains how to check YAML entries as well.
+- Keep the full Ruff selection when reviewing obsolete suppressions with
+  `ruff check --fixable RUF100 --diff`. For Pylint, separate the reason with
+  a second `#`. `meta/missing-tool-suppression-reason` now reports `--` in
+  a Pylint directive because Pylint reads it as another message name.
+
+### Imports and package boundaries
 
 - Recognize direct imports listed in a static `__all__` alongside a module
   `__getattr__`. Skip names supplied only by the handler and packages that
   look themselves up in `sys.modules`, where exports can be replaced.
+- `architecture/eager-optional-import` follows a named import into a module
+  `__getattr__`. `from app.api import draw` at startup now reports the optional
+  SDK that a literal `draw` branch loads, if a static `__all__` lists the name.
+  Importing the package alone stays silent, as does replacing the handler
+  with another binding. Ruff's `PLC0415` is unaffected.
+  Move the named import into the operation that needs the extra.
+- Explicit `architecture.packages[].public` entries can keep forwarding modules
+  and their `__all__` lists. Wildcard entries alone do not grant this exception.
+  Packages named in a layer's `modules` can keep their names while the layer
+  still enforces its dependencies. `meta/uncovered-package-facade` skips imports
+  of declared wiring modules.
+- Remove exceptions for composition-root names that the root package only
+  re-exports in a literal `__all__`. Smelt checks named imports and qualified
+  reads at the caller. Callers of other exports stay quiet, also when the
+  composition root is a package or imports wiring modules. Wiring can reach
+  a framework imported and allowed by another layer, but not one that a helper
+  in its own layer imports. Literal `public` paths no longer count toward
+  `min_imports_to_bundle`.
+- `complexity/excess-module-imports` counts modules outside the caller's
+  immediate package. Remove exceptions for modules that only exceeded the
+  limit by importing siblings. Subpackages still count.
 
-- Detect untyped mapping values inside quoted annotations, unions, Optional
-  and Annotated. Local names in unrelated functions no longer hide a
-  direct library return. For Annotated aliases with Pydantic Field metadata,
-  show the type statement edit for review even with `--unsafe-fixes`.
-
-- Test outcome checks follow local helpers through cleanup-only try/finally
-  and recognize assertions on counters updated by nested callbacks.
-  Checked Python snippets may take arguments after the code. An unknown
-  environment can disable assertions unless the interpreter ignores it.
+### Mappings, records and signatures
 
 - [Declare an open mapping](docs/structure.md#open-mappings) once with
   `# smelt: open-mapping -- <reason>` above a `type` or `TypeAlias` declaration.
@@ -53,78 +116,13 @@ current configuration and complete rule contracts, see the [README](README.md),
   `typing.get_type_hints`, `tomllib.load` and `tomllib.loads`. Remove obsolete
   inline ignores. `modeling/anonymous-dict-return` now checks fixed literals
   behind untyped mapping aliases, including declared open mappings.
-- `smelt config migrate` no longer inserts trailing spaces when rewriting
-  long lists and explanations in YAML.
-- `smelt policy check` now detects a missing or modified `SKILL.md` even
-  when the installed version matches. It ignores LF versus CRLF differences.
-  [Refresh the project skill](docs/policy.md#ci-and-hooks) after upgrading.
-- `architecture/eager-optional-import` follows a named import into a module
-  `__getattr__`. `from app.api import draw` at startup now reports the optional
-  SDK that a literal `draw` branch loads, if a static `__all__` lists the name.
-  Importing the package alone stays silent, as does replacing the handler
-  with another binding. Ruff's `PLC0415` is unaffected.
-  Move the named import into the operation that needs the extra.
-- **Breaking change.** [Split the inline call argument rule](docs/upgrading.md#split-the-inline-call-argument-rule)
-  into independent checks for awaited results, comprehensions, builtin
-  reductions over generators and multiline conditionals. Smelt Policy keeps
-  all four enabled. Run `smelt config migrate` to preview updated settings
-  and replace the old selector in inline suppressions.
-- Smelt Policy now allows four terms per condition, up from three. The
-  standalone rule still defaults to five. To keep the previous limit after
-  `smelt policy sync`, set `rules: {complexity/excess-boolean-terms: {max: 3}}`
-  in your project. The nesting limit is unchanged.
-- **Breaking change.** Smelt Policy now manages only the Smelt base.
-  Install Ruff directly and [replace `smelt verify`](docs/upgrading.md#run-ruff-separately)
-  in CI and hooks. The `smelt-cli[policy]` extra is gone. Existing Ruff files
-  stay in place, including during `smelt policy sync --force`. Use
-  `smelt policy check --active` to check that the project still extends its
-  managed Smelt base.
-- Keep the full Ruff selection when reviewing obsolete suppressions with
-  `ruff check --fixable RUF100 --diff`. For Pylint, separate the reason with
-  a second `#`. `meta/missing-tool-suppression-reason` now reports `--` in
-  a Pylint directive because Pylint reads it as another message name.
-- **Breaking:** `idioms/prefer-callable-instance` (formerly IDM003) was removed,
-  also from Smelt Policy. A single public method rarely showed that a class reads
-  better with `__call__`. A configuration that names the rule is rejected, even
-  with `off`. Run `smelt policy sync` if you use Smelt Policy, then
-  `smelt config migrate --write`, and delete the exceptions you kept for this rule.
-  [Upgrade notes](docs/upgrading.md#remove-idiomsprefer-callable-instance).
-- The error for a removed rule names the commands that delete the selector.
-- Explicit `architecture.packages[].public` entries can keep forwarding modules
-  and their `__all__` lists. Wildcard entries alone do not grant this exception.
-  Packages named in a layer's `modules` can keep their names while the layer
-  still enforces its dependencies. `meta/uncovered-package-facade` skips imports
-  of declared wiring modules.
-- **Breaking:** `pydantic/forbidden-settings-default` (formerly FWK005) was removed,
-  also from Smelt Policy. Defaults in settings classes are fine. A configuration
-  that names the rule is rejected, even with `off`. Run `smelt policy sync` if you
-  use Smelt Policy, then `smelt config migrate --write`, and delete the exceptions
-  you kept for this rule.
-  [Upgrade notes](docs/upgrading.md#remove-pydanticforbidden-settings-default).
-- `smelt config migrate` no longer fails when an override only set a removed rule,
-  or when a comment stands above the only entry it deletes from a section.
-- `modeling/missing-dataclass-option` checks for field assignments across
-  production modules before offering `frozen=True`. A conflicting write is
-  shown with its location. The unsafe fix can still add `slots=True` where
-  compatible, and the check still reports an omitted frozen option.
-
-### Record, signature and import checks
-
-- Remove signature exceptions for whole keyword mappings used as data,
-  including dictionary copies, plain constructor values and public tuple
-  inputs. Matching implementations now share the positional-parameter and
-  untyped-return findings of a method-only project Protocol. Extra parameters
-  and partial matches still receive their own findings.
+- Detect untyped mapping values inside quoted annotations, unions, Optional
+  and Annotated. Local names in unrelated functions no longer hide a
+  direct library return. For Annotated aliases with Pydantic Field metadata,
+  show the type statement edit for review even with `--unsafe-fixes`.
 - `pydantic/prefer-model` points to an observed field read. Remove exceptions
   for output-only records, optional keys, protocol results and records used
   as mappings. Review the external representation before converting a type.
-- Remove exceptions for composition-root names that the root package only
-  re-exports in a literal `__all__`. Smelt checks named imports and qualified
-  reads at the caller. Callers of other exports stay quiet, also when the
-  composition root is a package or imports wiring modules. Wiring can reach
-  a framework imported and allowed by another layer, but not one that a helper
-  in its own layer imports. Literal `public` paths no longer count toward
-  `min_imports_to_bundle`.
 - `modeling/missing-dataclass-option` now gives manual guidance only.
   Even `--fix --unsafe-fixes` leaves `frozen`, `slots` and `kw_only` unchanged.
   Check the reported writes, instance dictionary uses and constructor calls
@@ -132,9 +130,18 @@ current configuration and complete rule contracts, see the [README](README.md),
   closures and typed containers across production modules. Pair deliberate
   writes with `@dataclass(frozen=False)` to remove a suppression while keeping
   checks for the other options.
-- `complexity/excess-module-imports` counts modules outside the caller's
-  immediate package. Remove exceptions for modules that only exceeded the
-  limit by importing siblings. Subpackages still count.
+- Remove signature exceptions for whole keyword mappings used as data,
+  including dictionary copies, plain constructor values and public tuple
+  inputs. Matching implementations now share the positional-parameter and
+  untyped-return findings of a method-only project Protocol. Extra parameters
+  and partial matches still receive their own findings.
+
+### Test outcomes
+
+- Test outcome checks follow local helpers through cleanup-only try/finally
+  and recognize assertions on counters updated by nested callbacks.
+  Checked Python snippets may take arguments after the code. An unknown
+  environment can disable assertions unless the interpreter ignores it.
 
 ## [0.37.0] - 2026-12-26
 
@@ -3645,7 +3652,8 @@ smelt explain SMT313 --format json
 - Import fanout, match suggestions and missing-assertion checks are review aids;
   their default severities differ. Configure policy and severity deliberately.
 
-[Unreleased]: https://github.com/mathisarends/smelt/compare/v0.37.0...HEAD
+[Unreleased]: https://github.com/mathisarends/smelt/compare/v0.38.0...HEAD
+[0.38.0]: https://github.com/mathisarends/smelt/compare/v0.37.0...v0.38.0
 [0.37.0]: https://github.com/mathisarends/smelt/compare/v0.36.0...v0.37.0
 [0.36.0]: https://github.com/mathisarends/smelt/compare/v0.35.0...v0.36.0
 [0.35.0]: https://github.com/mathisarends/smelt/compare/v0.34.0...v0.35.0
