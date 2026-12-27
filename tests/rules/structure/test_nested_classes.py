@@ -43,9 +43,7 @@ def test_reports_class_members_in_source_and_tests(tmp_path: Path, path: str) ->
     assert found.fix is None
 
 
-def test_preserves_function_local_test_doubles_in_custom_test_roots(
-    tmp_path: Path,
-) -> None:
+def test_reviews_local_classes_in_custom_test_roots(tmp_path: Path) -> None:
     root = write_project(
         tmp_path,
         {
@@ -60,14 +58,143 @@ def test_preserves_function_local_test_doubles_in_custom_test_roots(
                 class TestOrders:
                     class Response: pass
                     def test_order(self):
-                        class FakeRepository: pass
-                        assert FakeRepository()
+                        class FakeRepository(Repository):
+                            def list(self): return []
+                        assert FakeRepository().list() == []
             """,
         },
     )
+    assert [v.line for v in violations(root, SELECT)] == [2, 7]
+
+
+def test_allows_single_use_doubles_in_async_tests(tmp_path: Path) -> None:
+    root = _project(
+        tmp_path,
+        """
+        import pytest
+
+        async def test_unavailable():
+            class Broken(FakeZ2M):
+                def connect(self):
+                    raise OSError("tls handshake")
+
+            class NoRetries(ReconnectPolicy):
+                def __bool__(self):
+                    return False
+
+            with pytest.raises(ConnectionFailed):
+                await Broken().client().connect(policy=NoRetries())
+
+        async def test_read():
+            class Adapter(Transport):
+                async def request(self):
+                    return {"values": [-1, None]}
+            adapter = Adapter()
+            assert await adapter.request() == {"values": [-1, None]}
+        """,
+        path="tests/test_client.py",
+    )
+    assert violations(root, SELECT) == []
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        pytest.param("class Fake(BaseModel):\n        name: str", id="model"),
+        pytest.param(
+            "class Fake(Base):\n        flag = False\n        def read(self): return 1",
+            id="attribute",
+        ),
+        pytest.param(
+            "class Fake(Base):\n        def read(self): return 1\n"
+            "        def write(self): return 2",
+            id="two-methods",
+        ),
+        pytest.param(
+            "@register\n    class Fake(Base):\n        def read(self): return 1",
+            id="class-decorator",
+        ),
+        pytest.param(
+            "class Fake(Plugin):\n        @tool\n        async def read(self): return 1",
+            id="method-decorator",
+        ),
+        pytest.param(
+            "class Fake(Base):\n        def read(self):\n"
+            "            audit()\n            return 1",
+            id="two-statements",
+        ),
+        pytest.param(
+            "class Fake(Base):\n        def read(self): return 'x' * 10000",
+            id="computed-result",
+        ),
+    ],
+)
+def test_reports_classes_beyond_minimal_doubles(tmp_path: Path, source: str) -> None:
+    root = _project(
+        tmp_path,
+        f"def test_read():\n    {source}\n    check(Fake())",
+        path="tests/test_read.py",
+    )
     [found] = violations(root, SELECT)
-    assert found.expected is not None
-    assert found.expected["class"] == "Response"
+    assert found.path == "tests/test_read.py"
+
+
+@pytest.mark.parametrize(
+    "use",
+    [
+        "first, second = Fake(), Fake()",
+        "register(Fake)",
+        "check(Fake, Fake())",
+        "Fake = Other\n    check(Fake())",
+        "pass",
+    ],
+)
+def test_requires_one_direct_constructor_call(tmp_path: Path, use: str) -> None:
+    root = _project(
+        tmp_path,
+        "def test_read():\n    class Fake(Base):\n"
+        f"        def read(self): return 1\n    {use}",
+        path="tests/test_read.py",
+    )
+    assert [v.line for v in violations(root, SELECT)] == [2]
+
+
+@pytest.mark.parametrize(
+    ("path", "owner"),
+    [("app/client.py", "test_read"), ("tests/support.py", "make_client")],
+)
+def test_limits_the_double_exception_to_tests(
+    tmp_path: Path, path: str, owner: str
+) -> None:
+    root = _project(
+        tmp_path,
+        f"def {owner}():\n    class Fake(Base):\n"
+        "        def read(self): return 1\n    return Fake()",
+        path=path,
+    )
+    assert [v.line for v in violations(root, SELECT)] == [2]
+
+
+def test_only_exempts_definitions_inside_pytest_raises(tmp_path: Path) -> None:
+    root = _project(
+        tmp_path,
+        """
+        import pytest as pt
+        from pytest import raises as rejected
+
+        def test_definition():
+            class Before: pass
+            with pt.raises(TypeError):
+                class Invalid(Plugin): pass
+            with lock, rejected(ValueError, match="bad"):
+                class Bad(Plugin): pass
+            with other.raises(TypeError):
+                class Unrelated: pass
+            class After: pass
+        """,
+        path="tests/test_definition.py",
+    )
+    assert [v.line for v in violations(root, SELECT)] == [5, 11, 12]
 
 
 def test_reports_local_class_but_not_its_methods(tmp_path: Path) -> None:

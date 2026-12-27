@@ -5,14 +5,14 @@ An independent class is nested inside a class or function.
 - **Category:** layout
 - **Activation:** explicit — Enable by rule setting or --select.
 - **Automatic fix:** none; repair by hand
-- **Guide:** Define independent classes at module scope. Tests may keep function-local classes
+- **Guide:** Define independent classes at module scope. Tests may keep single-use minimal doubles and definitions inside pytest.raises
 - **Smell:** A nested class uses no bindings from its enclosing function or class.
 - **No smell:** A handler method reads the enclosing factory's route table.
 - **Fix:** Move the class to module scope and update its references.
 
 ## Why
 
-A module-level class gives a type its own name and keeps the containing operation or test class focused. This opt-in convention covers production code. Tests and test support report classes nested in classes, leaving function-local test doubles alone. A class inside a conditional at module scope stays at module scope. Smelt checks enclosing bindings in bases, decorators, annotations, the class body and method bodies. A handler that closes over a route table or subclasses a locally imported base stays quiet. Matching names can hide a candidate. Smelt cannot infer framework contracts, dynamic lookup or whether each call needs a fresh type.
+A module-level class gives a type its own name and keeps the containing operation or test class focused. This opt-in convention covers production code, tests and test support. In test files, a test_ function or method may keep a subclass whose only member is a method with a single raise or a return of a literal. Neither definition may have decorators. The class name must have one direct constructor call and no other uses. Smelt counts call sites without predicting runtime executions. Definitions inside a recognized pytest.raises block stay local because creating the class itself may raise. A class inside a conditional at module scope stays at module scope. Smelt checks enclosing bindings in bases, decorators, annotations, the class body and method bodies. A handler that closes over a route table or subclasses a locally imported base stays quiet. Matching names can hide a candidate. Smelt cannot infer framework contracts, dynamic lookup or whether each call needs a fresh type.
 
 ## Bad
 

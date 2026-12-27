@@ -1,10 +1,9 @@
 //! Placement of helpers declared directly inside production functions and methods.
 use super::{Finding, RuleInput};
 use crate::checker::analysis::bindings::BindingCounts;
-use crate::checker::analysis::captures::{Capture, captures};
+use crate::checker::analysis::captures::{CallUses, Capture, captures};
 use crate::checker::violation::Violation;
-use ruff_python_ast::visitor::{self, Visitor};
-use ruff_python_ast::{Expr, Stmt, StmtFunctionDef};
+use ruff_python_ast::{Stmt, StmtFunctionDef};
 use ruff_text_size::Ranged;
 use serde_json::json;
 
@@ -101,34 +100,6 @@ fn instance_method(owner: &StmtFunctionDef, outer: &BindingCounts<'_>) -> bool {
 /// Require every read to be a call or a direct argument. A returned callable,
 /// an assignment or a read through an attribute can depend on its identity.
 fn used_as_helper(owner: &StmtFunctionDef, name: &str) -> bool {
-    let mut uses = Uses {
-        name,
-        reads: 0,
-        calls: 0,
-    };
-    uses.visit_body(&owner.body);
-    uses.reads > 0 && uses.reads == uses.calls
-}
-
-struct Uses<'a> {
-    name: &'a str,
-    reads: usize,
-    calls: usize,
-}
-
-impl<'a> Visitor<'a> for Uses<'_> {
-    fn visit_expr(&mut self, expr: &'a Expr) {
-        match expr {
-            Expr::Name(node) if node.id.as_str() == self.name => self.reads += 1,
-            Expr::Call(call) => {
-                self.calls += std::iter::once(call.func.as_ref())
-                    .chain(&call.arguments.args)
-                    .chain(call.arguments.keywords.iter().map(|kw| &kw.value))
-                    .filter(|value| matches!(value, Expr::Name(n) if n.id.as_str() == self.name))
-                    .count();
-            }
-            _ => {}
-        }
-        visitor::walk_expr(self, expr);
-    }
+    let uses = CallUses::of(owner, name);
+    uses.references > 0 && uses.references == uses.calls + uses.arguments
 }

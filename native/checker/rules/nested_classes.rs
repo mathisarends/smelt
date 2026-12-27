@@ -1,10 +1,11 @@
 //! layout/forbidden-nested-class: independent types inside functions and classes.
 use super::{FileKind, Finding, RuleInput};
-use crate::checker::analysis::bindings::BindingCounts;
-use crate::checker::analysis::captures::{Capture, captures};
+use crate::checker::analysis::bindings::{BindingCounts, qualified_name};
+use crate::checker::analysis::captures::{CallUses, Capture, captures};
+use crate::checker::analysis::nodes::is_literal;
 use crate::checker::violation::Violation;
 use ruff_python_ast::visitor::{self, Visitor};
-use ruff_python_ast::{Expr, Stmt, StmtClassDef};
+use ruff_python_ast::{Expr, Stmt, StmtClassDef, StmtFunctionDef, StmtWith};
 use ruff_text_size::Ranged;
 use serde_json::json;
 use std::cell::OnceCell;
@@ -51,6 +52,7 @@ impl<'a> Visitor<'a> for Classes<'a, '_> {
                 &class.body
             }
             Stmt::FunctionDef(function) => &function.body,
+            Stmt::With(block) if self.expects_error(block) => return,
             _ => return visitor::walk_stmt(self, stmt),
         };
         self.parents.push(Parent {
@@ -65,11 +67,29 @@ impl<'a> Visitor<'a> for Classes<'a, '_> {
 }
 
 impl<'a> Classes<'a, '_> {
+    /// Defining the class can itself be the operation expected to fail.
+    fn expects_error(&self, block: &StmtWith) -> bool {
+        self.kind == FileKind::Test
+            && block.items.iter().any(|item| {
+                let Expr::Call(call) = &item.context_expr else {
+                    return false;
+                };
+                qualified_name(&call.func, self.input.bindings.imports()).as_deref()
+                    == Some("pytest.raises")
+            })
+    }
+
     fn review(&mut self, stmt: &'a Stmt, class: &StmtClassDef) {
         let Some(parent) = self.parents.last() else {
             return;
         };
-        if self.kind == FileKind::Test && matches!(parent.definition, Stmt::FunctionDef(_)) {
+        if self.kind == FileKind::Test
+            && let Stmt::FunctionDef(test) = parent.definition
+            && test.name.starts_with("test_")
+            && minimal_double(class)
+            && parent.bindings().get(class.name.as_str()) == 1
+            && constructed_once(test, class.name.as_str())
+        {
             return;
         }
         if self
@@ -101,4 +121,27 @@ impl<'a> Classes<'a, '_> {
             fix: None,
         }));
     }
+}
+
+fn minimal_double(class: &StmtClassDef) -> bool {
+    let [Stmt::FunctionDef(method)] = class.body.as_slice() else {
+        return false;
+    };
+    if class.bases().is_empty()
+        || !class.decorator_list.is_empty()
+        || !method.decorator_list.is_empty()
+    {
+        return false;
+    }
+    match method.body.as_slice() {
+        [Stmt::Raise(_)] => true,
+        [Stmt::Return(result)] => result.value.as_deref().is_some_and(is_literal),
+        _ => false,
+    }
+}
+
+/// One call site and no other references, including passing the type as a value.
+fn constructed_once(test: &StmtFunctionDef, name: &str) -> bool {
+    let uses = CallUses::of(test, name);
+    uses.references == 1 && uses.calls == 1
 }
