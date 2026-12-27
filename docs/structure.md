@@ -416,17 +416,54 @@ change the threshold for a project or package. Keep dynamic lookups such as
 `dict[UserId, User]` and preserve external representations.
 
 [typing/untyped-dict-return](rules/typing/untyped-dict-return.md) reads the
-declared result instead of the literal: `dict[str, Any]`, `dict[str, object]` or
-a bare `dict`, also inside a list or union and behind a project alias. JSON and
-schema code returns such dictionaries by nature, so enable the rule in the
-`overrides` of packages that should work with named records. Parameters are not
-reported.
+declared result. It checks `dict[str, Any]`, `dict[str, object]` and a bare
+`dict`, also inside a list or union and behind a project alias. Values of type
+`object` require narrowing, while `Any` permits unchecked operations. Neither
+declares the keys. Parameters stay quiet.
+
+A function can pass through the result of `typing.get_type_hints`,
+`tomllib.load` or `tomllib.loads`. Smelt follows import aliases and skips this
+exemption if the same name is bound again anywhere in the file. The mapping
+must describe the result itself. At least one explicit return is required,
+and every return in that function must directly call one of these APIs.
+Returning a local variable, copying the result or yielding values still
+requires a declared contract.
 
 [typing/untyped-dict-field](rules/typing/untyped-dict-field.md) reports the same
 types in the fields of dataclasses, Pydantic models and other records, so that a
 dictionary does not move from a result into a field. Declare JSON whose keys
 someone else decides, such as the arguments of a tool call, as
 `dict[str, JsonValue]`.
+
+### Open mappings
+
+When another party determines the keys and values can be arbitrary Python
+objects, explain the contract once at the alias that defines it.
+
+```python
+from collections.abc import Mapping
+
+# smelt: open-mapping -- Registered handlers declare their own parameters
+type HandlerArguments = Mapping[str, object]
+type Calls = list[HandlerArguments]
+
+def arguments() -> HandlerArguments:
+    ...
+```
+
+Place the directive on its own line immediately above a module-level `type`
+statement or an explicit `TypeAlias` declaration. Mark the original mapping
+with `Any` or `object` values. Both typing rules follow the alias through
+imports, re-exports, containers and derived aliases. A plain assignment is
+insufficient. Remove the directive if the alias gains a precise value type.
+
+In `tuple[HandlerArguments, dict[str, object]]` the second dictionary still
+gets checked. The declaration leaves Python's type checking and runtime
+behavior unchanged.
+
+`modeling/anonymous-dict-return` still checks a literal with fixed keys
+returned under an open alias. Use a named record when your code chooses the
+fields.
 
 [typing/prefer-named-mapping-key](rules/typing/prefer-named-mapping-key.md)
 reviews the keys instead of the values. `dict[str, RunSummary]` in three or more
@@ -1273,7 +1310,8 @@ reported:
 
 - a comment that starts with a tool directive in that tool's syntax, such as
   `noqa: E501`, `type: ignore[attr-defined]`, `pylint: disable=...`,
-  `fmt: off` or `smelt: ignore[...]`. Text after a suppression is its reason;
+  `fmt: off` or `smelt: ignore[...]`. The [open mapping](#open-mappings)
+  directive also accepts a reason after `--`. Text after a suppression is its reason;
   text before a directive, after one that suppresses nothing (`fmt: skip`) or
   after a prefix without the directive's syntax (`# type: str`) is reported;
 - a shebang or encoding declaration on the first two lines;

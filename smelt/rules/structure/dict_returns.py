@@ -9,7 +9,7 @@ class AnonymousDictType(Rule):
     name = "modeling/anonymous-dict-return"
     code = name
     category = Category.MODELING
-    requires = frozenset({Index.SYNTAX})
+    requires = frozenset({Index.FILES, Index.SYNTAX})
     doc = RuleDoc(
         summary="A function returns an anonymous dictionary with fixed fields.",
         rationale=(
@@ -22,7 +22,10 @@ class AnonymousDictType(Rule):
             "such as save_user(user). A call on the dictionary itself stops the "
             "lookup. Called code may still mutate it. The rule checks unannotated functions "
             "and conventional dictionary or mapping return annotations with "
-            "string keys. It skips named or quoted return and local types, dict "
+            "string keys. It also checks project aliases of untyped mappings, "
+            "including imported aliases marked with # smelt: open-mapping. "
+            "The declaration describes the type and does not excuse a fixed "
+            "literal. Named records such as TypedDict stay quiet, as do dict "
             "comprehensions, dunder methods, common serializers including to_json and to_dict, "
             "and recognized override and overload decorators. A broad dict[str, Any] "
             "annotation alone is insufficient evidence of a fixed record. "

@@ -1,6 +1,6 @@
 //! typing/untyped-dict-field: record fields declared as a dictionary of `Any`.
 use super::{StructureContext, StructureFinding};
-use crate::checker::analysis::definitions::{Definitions, Spelling};
+use crate::checker::analysis::definitions::{Definitions, UntypedMapping};
 use crate::checker::analysis::nodes::walk_statements;
 use crate::checker::analysis::records::{RecordKind, record_kind};
 use crate::checker::analysis::unparse::unparse;
@@ -15,9 +15,6 @@ const NO_FIELDS: [&str; 3] = [
     "typing_extensions.ClassVar",
     "dataclasses.InitVar",
 ];
-const HINT: &str = "Name the content in a dataclass, a Pydantic model or a TypedDict. Where \
-    someone else decides the keys, such as the arguments of a tool call, declare \
-    dict[str, JsonValue] so that readers have to check each value.";
 
 pub(super) fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
     let definitions = context.definitions();
@@ -31,13 +28,10 @@ pub(super) fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
                 let Stmt::ClassDef(class) = statement else {
                     continue;
                 };
-                for (field, declared, spelling) in untyped_fields(definitions, module, class) {
+                for (field, declared, mapping) in untyped_fields(definitions, module, class) {
                     let owner = class.name.as_str();
                     let annotation = unparse(&parsed.text.text, declared);
-                    let reason = match spelling {
-                        Spelling::Direct => "which names no fields",
-                        Spelling::Alias => "an alias of a dictionary that names no fields",
-                    };
+                    let reason = mapping.reason();
                     let (line, column) = parsed.text.position(usize::from(declared.start()));
                     found.push(StructureFinding {
                         message: format!("{owner}.{field} holds {annotation}, {reason}"),
@@ -48,10 +42,10 @@ pub(super) fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
                             "class": owner,
                             "field": field,
                             "annotation": annotation,
-                            "alias": spelling == Spelling::Alias,
+                            "alias": mapping.alias,
                             "automatic_rewrite": false,
                         }),
-                        hint: HINT.to_owned(),
+                        hint: mapping.hint(),
                         ..StructureFinding::default()
                     });
                 }
@@ -67,7 +61,7 @@ fn untyped_fields<'a>(
     definitions: &Definitions<'_>,
     module: usize,
     class: &'a StmtClassDef,
-) -> Vec<(&'a str, &'a Expr, Spelling)> {
+) -> Vec<(&'a str, &'a Expr, UntypedMapping)> {
     let mut kind = None;
     let mut found = Vec::new();
     for statement in &class.body {
@@ -83,7 +77,7 @@ fn untyped_fields<'a>(
         {
             continue;
         }
-        let Some(spelling) = definitions.untyped_mapping(module, &node.annotation) else {
+        let Some(mapping) = definitions.untyped_mapping(module, &node.annotation) else {
             continue;
         };
         // Resolving the bases costs more than reading an annotation, so it comes last.
@@ -94,7 +88,7 @@ fn untyped_fields<'a>(
         if record == RecordKind::Model && name.starts_with('_') {
             continue;
         }
-        found.push((name, node.annotation.as_ref(), spelling));
+        found.push((name, node.annotation.as_ref(), mapping));
     }
     found
 }

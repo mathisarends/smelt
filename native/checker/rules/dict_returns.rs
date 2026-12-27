@@ -1,8 +1,10 @@
 //! modeling/anonymous-dict-return reviews return literals whose string keys spell out a record.
-use super::{Finding, RuleInput, tuples};
-use crate::checker::analysis::bindings::{qualified_name, root_name};
+use super::structure::{StructureContext, StructureFinding};
+use super::tuples;
+use crate::checker::analysis::bindings::{qualified_name, root_name, unshadowed_bindings};
+use crate::checker::analysis::definitions::Definitions;
 use crate::checker::analysis::dictionaries::{assignment, plain_mapping, string_keys};
-use crate::checker::violation::Violation;
+use rayon::prelude::*;
 use ruff_python_ast::visitor::{self, Visitor};
 use ruff_python_ast::{Expr, ExprDict, Stmt, StmtFunctionDef};
 use ruff_text_size::Ranged;
@@ -10,6 +12,8 @@ use serde_json::json;
 use std::collections::HashMap;
 
 pub const DEFAULT_MIN_KEYS: usize = 3;
+const HINT: &str = "Use a dataclass for an internal record or a Pydantic model for validation. \
+    For dictionary output from a validated model, use model_dump(include=...) and check the serialized fields.";
 pub(super) const WIRE_METHODS: [&str; 6] = [
     "as_dict",
     "asdict",
@@ -19,43 +23,65 @@ pub(super) const WIRE_METHODS: [&str; 6] = [
     "to_json",
 ];
 
-pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
-    let minimum = input.contracts.threshold(
-        &input.source.module,
-        "anonymous_dict_min_keys",
-        DEFAULT_MIN_KEYS,
-    );
-    let tree = input.parsed.module();
-    let bindings = input.bindings.unshadowed(&["dict", "str"]);
-    let mut returns = Returns {
-        bindings: &bindings,
-        eligible: false,
-        found: Vec::new(),
-    };
-    returns.visit_body(&tree.body);
-    returns.found.into_iter().filter_map(|dict| {
-        let keys = string_keys(dict)?;
-        if keys.len() < minimum {
-            return None;
-        }
-        let (line, column) = input.place(dict.start());
-        Some(input.violation(Finding {
-            message: format!("returned dictionary has {} fixed string keys", keys.len()),
-            line, column, end_line: None, end_column: None,
-            expected: json!({"keys": keys, "count": keys.len(), "min_keys": minimum}),
-            hint: "Use a dataclass for an internal record or a Pydantic model for validation. For dictionary output from a validated model, use model_dump(include=...) and check the serialized fields.".to_owned(),
-            fix: None,
-        }))
-    }).collect()
+pub(super) fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
+    let definitions = context.definitions();
+    context
+        .sources
+        .par_iter()
+        .enumerate()
+        .flat_map_iter(|(module, (file, parsed))| {
+            let minimum = context.contracts.threshold(
+                &file.module,
+                "anonymous_dict_min_keys",
+                DEFAULT_MIN_KEYS,
+            );
+            let tree = parsed.module();
+            let bindings = unshadowed_bindings(&parsed.text.text, tree, &["dict", "str"]);
+            let mut returns = Returns {
+                module,
+                definitions,
+                bindings: &bindings,
+                eligible: false,
+                found: Vec::new(),
+            };
+            returns.visit_body(&tree.body);
+            returns.found.into_iter().filter_map(move |dict| {
+                let keys = string_keys(dict)?;
+                if keys.len() < minimum {
+                    return None;
+                }
+                let (line, column) = parsed.text.position(usize::from(dict.start()));
+                Some(StructureFinding {
+                    message: format!("returned dictionary has {} fixed string keys", keys.len()),
+                    path: file.path.clone(),
+                    position: Some((line, column + 1)),
+                    source_module: Some(file.module.clone()),
+                    expected: json!({"keys": keys, "count": keys.len(), "min_keys": minimum}),
+                    hint: HINT.to_owned(),
+                    ..StructureFinding::default()
+                })
+            })
+        })
+        .collect()
 }
 
 struct Returns<'a, 'b> {
+    module: usize,
+    definitions: &'b Definitions<'a>,
     bindings: &'b HashMap<String, String>,
     eligible: bool,
     found: Vec<&'a ExprDict>,
 }
 
 impl Returns<'_, '_> {
+    fn mapping(&self, annotation: &Expr) -> bool {
+        plain_mapping(annotation, self.bindings)
+            || self
+                .definitions
+                .outer_mapping(self.module, annotation)
+                .is_some_and(|mapping| mapping.alias)
+    }
+
     fn eligible(&self, function: &StmtFunctionDef) -> bool {
         if tuples::dictated(function) || WIRE_METHODS.contains(&function.name.as_str()) {
             return false;
@@ -76,7 +102,7 @@ impl Returns<'_, '_> {
         function
             .returns
             .as_deref()
-            .is_none_or(|annotation| plain_mapping(annotation, self.bindings))
+            .is_none_or(|annotation| self.mapping(annotation))
     }
 }
 
@@ -97,7 +123,7 @@ impl<'a> Visitor<'a> for Returns<'a, '_> {
                             .rev()
                             .find(|stmt| !simple_call(stmt, name));
                         if let Some((bound, dict)) =
-                            previous.and_then(|stmt| assignment(stmt, self.bindings))
+                            previous.and_then(|stmt| assignment(stmt, |ty| self.mapping(ty)))
                             && bound == name
                         {
                             self.found.push(dict);

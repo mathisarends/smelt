@@ -65,6 +65,34 @@ def test_staged_constructor_change_exposes_an_unchanged_provider(
     assert main(["check", "--changed", "--select", rule]) == 0
 
 
+def test_staged_removal_of_open_mapping_exposes_unchanged_consumer(
+    repo: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    alias = "type Arguments = dict[str, object]\n"
+    declared = "# smelt: open-mapping -- Handler parameters vary\n" + alias
+    write_project(
+        repo,
+        {
+            "app/types.py": declared,
+            "app/handler.py": "from .types import Arguments\ndef read() -> Arguments: ...\n",
+        },
+    )
+    _git(repo, "add", ".")
+    _git(repo, "commit", "-qm", "declare handler arguments")
+    path = repo / "app/types.py"
+    path.write_text(alias, encoding="utf-8")
+    _git(repo, "add", "app/types.py")
+    path.write_text(declared, encoding="utf-8")
+    monkeypatch.chdir(repo)
+
+    rule = "typing/untyped-dict-return"
+    status, data = _check(repo, capsys, "--select", rule)
+    assert status == 1
+    [finding] = data["violations"]
+    assert (finding["path"], finding["line"]) == ("app/handler.py", 2)
+    assert main(["check", "--changed", "--select", rule]) == 0
+
+
 def test_staged_member_dependencies_use_index_metadata(
     repo: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:

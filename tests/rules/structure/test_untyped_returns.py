@@ -147,3 +147,183 @@ def test_typed_values_records_and_dictated_signatures_stay_quiet(
     )
 
     assert violations(root, _SELECTED) == []
+
+
+def test_open_alias_follows_reexports_without_excusing_other_mappings(
+    tmp_path: Path,
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": _CONFIG + "style: {comments: forbid}\n",
+            "app/__init__.py": "from .types import Document as Schema\n",
+            "app/types.py": """\
+                from typing import Any
+                # smelt: open-mapping -- OpenAPI extensions belong to the caller
+                type Document = dict[str, Any]
+                type Other = dict[str, Any]
+                """,
+            "app/read.py": """\
+                from app import Schema as Node
+                from app.types import Other
+                type Index = dict[str, list[Node | None]]
+
+                def nodes() -> "Index": ...
+                def plain() -> Other: ...
+                def mixed() -> tuple[Node, dict[str, object]]: ...
+                def raw() -> dict[str, object]: ...
+                """,
+        },
+    )
+    options = CheckOptions(select=(_RULE, "layout/forbidden-comment"))
+    found = violations(root, options)
+    assert codes_at(found) == [(_RULE, "app/read.py", line) for line in (6, 7, 8)]
+    assert "object" in str(found[-1].hint)
+
+
+def test_open_mapping_requires_a_reason_and_an_explicit_open_alias(
+    tmp_path: Path,
+) -> None:
+    root = _project(
+        tmp_path,
+        '''\
+        from typing import Any
+        # smelt: open-mapping --
+        type Unexplained = dict[str, Any]
+        # smelt: open-mapping -- no longer needed
+        type Counts = dict[str, int]
+        # smelt: open-mapping -- plain assignment
+        Implicit = dict[str, Any]
+        # smelt: open-mapping -- misplaced
+        def raw() -> Unexplained: ...
+        text = """
+        # smelt: open-mapping -- only a string
+        """
+        def implicit() -> Implicit: ...
+        ''',
+    )
+    options = CheckOptions(select=(_RULE, "typing/untyped-dict-field"))
+    found = violations(root, options)
+    assert [v.line for v in found] == [2, 4, 6, 8, 9, 13]
+    assert "reason" in found[0].message
+    assert "redundant" in found[1].message
+
+
+def test_local_import_does_not_open_a_module_alias_of_the_same_name(
+    tmp_path: Path,
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": _CONFIG,
+            "app/__init__.py": "",
+            "app/wire.py": """\
+                # smelt: open-mapping -- Plugin parameters
+                type Data = dict[str, object]
+                """,
+            "app/records.py": """\
+                type Data = dict[str, object]
+                def plugin():
+                    from .wire import Data
+                    return Data
+                def read() -> Data: ...
+                """,
+            "app/api.py": """\
+                from .records import Data
+                def plugin():
+                    from .wire import Data
+                    return Data
+                def read() -> Data: ...
+                """,
+        },
+    )
+    assert codes_at(violations(root, _SELECTED)) == [
+        (_RULE, "app/api.py", 5),
+        (_RULE, "app/records.py", 5),
+    ]
+
+
+def test_only_direct_returns_of_open_library_results_are_exempt(tmp_path: Path) -> None:
+    root = _project(
+        tmp_path,
+        """\
+        import tomllib as toml
+        from typing import Any, get_type_hints as hints
+        from other import loads
+
+        def read(fp) -> dict[str, Any]:
+            if fp:
+                return toml.load(fp)
+            return toml.loads("")
+
+        def annotations(target) -> dict[str, Any]:
+            def holder(): return {}
+            return hints(target, include_extras=True)
+
+        def unrelated() -> dict[str, Any]: return loads("")
+        def copy() -> dict[str, Any]: return dict(toml.loads(""))
+        def mixed(flag) -> dict[str, Any]:
+            if flag:
+                return hints(mixed)
+            return {"flag": flag}
+        def empty() -> dict[str, Any]: ...
+        def changed() -> dict[str, Any]:
+            result = toml.loads("")
+            result["key"] = 1
+            return result
+        """,
+    )
+    found = violations(root, _SELECTED)
+    assert [v.line for v in found] == [14, 15, 16, 20, 21]
+
+
+def test_shadowed_library_calls_cannot_excuse_a_result(tmp_path: Path) -> None:
+    root = _project(
+        tmp_path,
+        """\
+        import typing
+        from tomllib import loads
+        loads = custom
+        def read() -> dict: return loads("")
+        def hints(typing) -> dict: return typing.get_type_hints(hints)
+        """,
+    )
+    assert [v.line for v in violations(root, _SELECTED)] == [4, 5]
+
+
+def test_library_return_does_not_cover_nested_or_yielded_values(tmp_path: Path) -> None:
+    root = _project(
+        tmp_path,
+        """\
+        from typing import Any, Iterator
+        from tomllib import loads
+        def nested() -> dict[str, dict[str, Any]]:
+            return loads("")
+        def items() -> Iterator[dict[str, Any]]:
+            yield {}
+            return loads("")
+        def sometimes(flag) -> dict:
+            if flag:
+                return
+            return loads("")
+        """,
+    )
+    assert [v.line for v in violations(root, _SELECTED)] == [3, 5, 8]
+
+
+def test_marker_cannot_cover_a_whole_container_or_a_second_alias(
+    tmp_path: Path,
+) -> None:
+    root = _project(
+        tmp_path,
+        """\
+        from typing import Any, TypeAlias
+        # smelt: open-mapping -- Plugin parameters
+        Args: TypeAlias = dict[str, Any]
+        # smelt: open-mapping -- Contains an unrelated untyped dictionary too
+        type Pair = tuple[Args, dict[str, Any]]
+        def pair() -> Pair: ...
+        def args() -> Args: ...
+        """,
+    )
+    assert [v.line for v in violations(root, _SELECTED)] == [4, 6]

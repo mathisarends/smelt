@@ -426,7 +426,6 @@ pub fn check<'a>(
         "typing/deprecated-async-contextmanager-return" => context_managers::check(&input),
         "typing/prefer-unquoted-annotations" => annotation_quotes::check(&input),
         "modeling/anonymous-tuple-record" => tuples::check(&input),
-        "modeling/anonymous-dict-return" => dict_returns::check(&input),
         "typing/prefer-inline-type-parameters" => generic_syntax::check(&input),
         "typing/prefer-type-statement" => type_aliases::check(&input),
         "pydantic/prefer-copy-replace" => integrations::pydantic::copies::check(&input),

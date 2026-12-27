@@ -14,13 +14,13 @@ pub fn string_keys(dict: &ExprDict) -> Option<BTreeSet<&str>> {
 }
 
 /// A single name bound directly to a dictionary, without a named record type.
-pub fn assignment<'a>(
-    statement: &'a Stmt,
-    bindings: &HashMap<String, String>,
-) -> Option<(&'a str, &'a ExprDict)> {
+pub fn assignment(
+    statement: &Stmt,
+    is_mapping: impl FnOnce(&Expr) -> bool,
+) -> Option<(&str, &ExprDict)> {
     let (target, value) = match statement {
         Stmt::Assign(node) if node.targets.len() == 1 => (&node.targets[0], node.value.as_ref()),
-        Stmt::AnnAssign(node) if plain_mapping(&node.annotation, bindings) => {
+        Stmt::AnnAssign(node) if is_mapping(&node.annotation) => {
             (node.target.as_ref(), node.value.as_deref()?)
         }
         _ => return None,

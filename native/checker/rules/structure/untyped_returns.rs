@@ -1,17 +1,15 @@
 //! typing/untyped-dict-return: functions whose declared result is a dictionary of `Any`.
 use super::{StructureContext, StructureFinding};
-use crate::checker::analysis::definitions::Spelling;
+use crate::checker::analysis::bindings::{FileBindings, qualified_name};
 use crate::checker::analysis::nodes::walk_statements;
 use crate::checker::analysis::unparse::unparse;
 use crate::checker::rules::dict_returns::WIRE_METHODS;
 use crate::checker::rules::tuples::dictated;
 use rayon::prelude::*;
-use ruff_python_ast::Stmt;
+use ruff_python_ast::visitor::{self, Visitor};
+use ruff_python_ast::{Expr, Stmt};
 use ruff_text_size::Ranged;
 use serde_json::json;
-
-const HINT: &str = "Return a dataclass, a Pydantic model or a TypedDict that names the fields. \
-    Where a package owns a wire format, turn the rule off in its override.";
 
 pub(super) fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
     let definitions = context.definitions();
@@ -21,6 +19,7 @@ pub(super) fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
         .enumerate()
         .map(|(module, (file, parsed))| {
             let mut found = Vec::new();
+            let bindings = FileBindings::new(parsed);
             for statement in walk_statements(parsed.module()) {
                 let Stmt::FunctionDef(function) = statement else {
                     continue;
@@ -32,14 +31,16 @@ pub(super) fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
                 if dictated(function) || WIRE_METHODS.contains(&name) {
                     continue;
                 }
-                let Some(spelling) = definitions.untyped_mapping(module, returns) else {
+                let Some(mapping) = definitions.untyped_mapping(module, returns) else {
                     continue;
                 };
+                if forwards_open_mapping(&function.body, &bindings)
+                    && definitions.outer_mapping(module, returns).is_some()
+                {
+                    continue;
+                }
                 let annotation = unparse(&parsed.text.text, returns);
-                let reason = match spelling {
-                    Spelling::Direct => "which names no fields",
-                    Spelling::Alias => "an alias of a dictionary that names no fields",
-                };
+                let reason = mapping.reason();
                 let (line, column) = parsed.text.position(usize::from(returns.start()));
                 found.push(StructureFinding {
                     message: format!("{name} returns {annotation}, {reason}"),
@@ -49,10 +50,10 @@ pub(super) fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
                     expected: json!({
                         "function": name,
                         "returns": annotation,
-                        "alias": spelling == Spelling::Alias,
+                        "alias": mapping.alias,
                         "automatic_rewrite": false,
                     }),
-                    hint: HINT.to_owned(),
+                    hint: mapping.hint(),
                     ..StructureFinding::default()
                 });
             }
@@ -60,4 +61,52 @@ pub(super) fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
         })
         .collect();
     per_file.into_iter().flatten().collect()
+}
+
+/// Require at least one return, and direct calls on every explicit return path.
+fn forwards_open_mapping(body: &[Stmt], bindings: &FileBindings<'_>) -> bool {
+    let mut returns = LibraryReturns {
+        bindings,
+        seen: false,
+        other: false,
+    };
+    returns.visit_body(body);
+    returns.seen && !returns.other
+}
+
+struct LibraryReturns<'a, 'b> {
+    bindings: &'a FileBindings<'b>,
+    seen: bool,
+    other: bool,
+}
+
+impl<'a> Visitor<'a> for LibraryReturns<'_, '_> {
+    fn visit_stmt(&mut self, statement: &'a Stmt) {
+        match statement {
+            Stmt::FunctionDef(_) | Stmt::ClassDef(_) => return,
+            Stmt::Return(node) => {
+                self.seen = true;
+                let callee = node
+                    .value
+                    .as_deref()
+                    .and_then(Expr::as_call_expr)
+                    .and_then(|call| qualified_name(&call.func, self.bindings.imports()));
+                self.other |= !matches!(
+                    callee.as_deref(),
+                    Some("typing.get_type_hints" | "tomllib.load" | "tomllib.loads")
+                );
+            }
+            _ => {}
+        }
+        visitor::walk_stmt(self, statement);
+    }
+
+    fn visit_expr(&mut self, expression: &'a Expr) {
+        match expression {
+            Expr::Lambda(_) => return,
+            Expr::Yield(_) | Expr::YieldFrom(_) => self.other = true,
+            _ => {}
+        }
+        visitor::walk_expr(self, expression);
+    }
 }
