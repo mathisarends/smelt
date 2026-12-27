@@ -56,20 +56,37 @@ impl<'a> BindingCounts<'a> {
     /// Bindings of one function, including arguments and type parameters. A nested
     /// definition binds its name here, but owns its parameters and body.
     pub fn of_function(function: &'a StmtFunctionDef) -> Self {
+        let parameters = function
+            .parameters
+            .iter()
+            .map(|param| param.as_parameter().name.as_str());
+        Self::local(&function.body, parameters, function.type_params.as_deref())
+    }
+
+    /// Include imports, exception aliases and loop targets from the class suite.
+    pub fn class_namespace(class: &'a StmtClassDef) -> Self {
+        Self::local(&class.body, [], class.type_params.as_deref())
+    }
+
+    fn local(
+        body: &'a [Stmt],
+        parameters: impl IntoIterator<Item = &'a str>,
+        type_params: Option<&'a ruff_python_ast::TypeParams>,
+    ) -> Self {
         let mut counter = Counter {
             counts: HashMap::new(),
             scope: Scope::Local,
             coverage: Coverage::Direct,
         };
-        for parameter in function.parameters.iter() {
-            counter.add(parameter.as_parameter().name.as_str());
+        for name in parameters {
+            counter.add(name);
         }
-        if let Some(params) = &function.type_params {
+        if let Some(params) = type_params {
             for param in &params.type_params {
                 counter.add(param.name().as_str());
             }
         }
-        counter.visit_body(&function.body);
+        counter.visit_body(body);
         Self {
             counts: counter.counts,
         }

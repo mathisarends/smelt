@@ -70,6 +70,7 @@ See [library integrations](../integrations/README.md) and [project rules](../pro
 | [layout/file-name-convention](layout/file-name-convention.md) | layout | policy |
 | [layout/forbidden-comment](layout/forbidden-comment.md) | layout | policy |
 | [layout/forbidden-docstring](layout/forbidden-docstring.md) | layout | policy |
+| [layout/forbidden-nested-class](layout/forbidden-nested-class.md) | layout | explicit |
 | [layout/import-style-convention](layout/import-style-convention.md) | layout | policy |
 | [layout/misplaced-local-helper](layout/misplaced-local-helper.md) | layout | explicit |
 | [layout/misplaced-module-logger](layout/misplaced-module-logger.md) | layout | explicit |

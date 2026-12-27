@@ -1713,6 +1713,28 @@
     }
   },
   {
+    "target": "smelt.rules.structure.nested_classes:ForbiddenNestedClass",
+    "code": "layout/forbidden-nested-class",
+    "name": "layout/forbidden-nested-class",
+    "category": "layout",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "An independent class is nested inside a class or function.",
+    "config": [
+      "rules",
+      "overrides",
+      "project.test_roots"
+    ],
+    "before_edit": true,
+    "instruction": "Define independent classes at module scope. Tests may keep single-use minimal doubles and definitions inside pytest.raises",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.structure.import_style:ImportStyle",
     "code": "layout/import-style-convention",
     "name": "layout/import-style-convention",

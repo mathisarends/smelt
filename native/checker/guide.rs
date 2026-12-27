@@ -21,12 +21,13 @@ use std::path::Path;
 use target::{Project, Target, TargetKind};
 
 /// The rules a check runs on test files although they read any source.
-const RULES_FOR_TEST_FILES: [&str; 7] = [
+const RULES_FOR_TEST_FILES: [&str; 8] = [
     "api/excess-package-import-paths",
     "api/forbidden-module-import",
     "api/prefer-facade-import",
     "layout/forbidden-comment",
     "layout/forbidden-docstring",
+    "layout/forbidden-nested-class",
     "layout/import-style-convention",
     "meta/missing-tool-suppression-reason",
 ];

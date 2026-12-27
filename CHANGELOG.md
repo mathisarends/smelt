@@ -9,6 +9,10 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ### Added
 
+- `layout/forbidden-nested-class` flags independent classes defined inside a
+  class or function, including tests. Tests may keep minimal single-use
+  subclasses that raise or return a literal, and classes defined inside
+  `pytest.raises`. Classes that depend on enclosing state stay quiet.
 - `layout/misplaced-local-helper` reviews independent local functions and
   callbacks for extraction to module scope. A helper that uses only the
   enclosing method's `self` can become a private method.

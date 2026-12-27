@@ -1504,7 +1504,13 @@ impl Analysis<'_> {
                 &source.path,
                 self.selected,
             ) {
-                found.extend(rules::check(rule, source, &bindings, self.project));
+                found.extend(rules::check(
+                    rule,
+                    source,
+                    &bindings,
+                    self.project,
+                    rules::FileKind::Production,
+                ));
             }
         }
         found
@@ -1526,7 +1532,9 @@ impl Analysis<'_> {
             {
                 continue;
             }
-            for mut violation in rules::check(rule, test, &bindings, self.project) {
+            for mut violation in
+                rules::check(rule, test, &bindings, self.project, rules::FileKind::Test)
+            {
                 violation.source_module = None;
                 found.push(violation);
             }

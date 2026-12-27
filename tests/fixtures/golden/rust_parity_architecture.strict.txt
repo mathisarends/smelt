@@ -337,6 +337,10 @@ layout/file-name-convention deploy/docker-compose.override.yaml:None:None filena
 layout/file-name-convention deploy/docker-compose.yml:None:None filename must use .yaml and compose: deploy/docker-compose.yml
 layout/file-name-convention settings.yml:None:None filename must use .yaml: settings.yml
 layout/file-name-convention smelt.yml:None:None filename must use .yaml: smelt.yml
+layout/forbidden-nested-class shop/tools/bases.py:29:11 Class LocalBase is nested in function outer without using enclosing state
+layout/forbidden-nested-class shop/tools/bases.py:34:11 Class InnerBase is nested in class Outer without using enclosing state
+layout/forbidden-nested-class shop/tools/dupes/two.py:12:11 Class Only is nested in function nested without using enclosing state
+layout/forbidden-nested-class shop/tools/literals/first.py:113:11 Class Inner is nested in class Model without using enclosing state
 layout/import-style-convention shop/features/billing/providers.py:1:1 fix style expects a relative import of shop.features.billing.infra.gateway
 layout/import-style-convention shop/features/orders/providers.py:2:1 fix style expects a relative import of shop.features.orders.infra.sql
 layout/import-style-convention shop/main.py:1:1 fix style expects a relative import of shop.features.billing.providers
