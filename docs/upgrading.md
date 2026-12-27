@@ -1,5 +1,23 @@
 # Upgrading Smelt
 
+## Upgrade from 0.38 to 0.39
+
+Keep YAML version 5. Pin `smelt-cli==0.39.0` in your project,
+[hooks and CI](integrations.md) and update the lockfile.
+
+1. If you use Smelt Policy, run `smelt policy sync`. If you keep a project
+   skill, save local edits and refresh it with `smelt skill install --force`.
+   Verify the managed base with `smelt policy check --active`.
+2. Run `smelt check` from the project root. With or without Smelt Policy,
+   listing files in `extensions` activates four [scope checks](project-rules.md#catch-stale-scopes).
+   A class requirement can now fail after the last matching class is renamed.
+   Update the selector or retire the obsolete requirement. Changed, staged
+   and path-limited checks skip this audit.
+
+The shared base leaves both new layout rules off. Try them individually
+with `smelt check --select layout/forbidden-nested-class` and
+`smelt check --select layout/misplaced-local-helper` before enabling them.
+
 ## Upgrade from 0.37 to 0.38
 
 Keep YAML version 5. Update the CLI, hooks and CI together. A 0.37 policy
@@ -151,14 +169,14 @@ findings before switching the check in CI.
 2. On YAML version 3 or 4, preview the change without updating your project pin.
 
    ```console
-   uvx --from smelt-cli==0.38.0 smelt config migrate --review-v5
+   uvx --from smelt-cli==0.39.0 smelt config migrate --review-v5
    ```
 
    The preview lists findings that would newly fail the old default check,
    grouped by rule and path. It returns `1` if there are any, `0` if
    there are none and `2` for invalid input. If you already enforced warnings
    in CI, some of these findings were already blocking there.
-3. Use Smelt 0.38.0 for the remaining commands. Run `smelt config migrate`
+3. Use Smelt 0.39.0 for the remaining commands. Run `smelt config migrate`
    to inspect the diff. For version 2 first
    resolve the decisions reported by `smelt config migrate --review-v3`.
    Use `smelt config migrate --write` to update all the files together.
@@ -400,7 +418,7 @@ Since 0.25.0, Smelt no longer reads version 2 of `smelt.yml`. Convert it in
 the same change that raises the version. You can come directly from any release
 that uses version 2; the migration also knows the rule names they had.
 
-1. Install 0.38.0 locally, for example with `uv tool install smelt-cli==0.38.0`.
+1. Install 0.39.0 locally, for example with `uv tool install smelt-cli==0.39.0`.
    The converter now continues through [version 5](#upgrade-to-yaml-version-5)
    in the same run.
 2. Run `smelt config migrate --review-v3` on the v2 project. If it stops at
@@ -421,7 +439,7 @@ that uses version 2; the migration also knows the rule names they had.
    remaining inline exceptions. The [catalog mapping](proposals/rule-catalog.md)
    lists every former name. Then run `smelt config show --sources` and a full
    `smelt check`.
-5. Update your [hook and CI pins](integrations.md) to 0.38.0 and refresh the
+5. Update your [hook and CI pins](integrations.md) to 0.39.0 and refresh the
    bundled agent reference with `smelt skill install --force`. Scripts that
    read JSON reports need the [new field names](#use-full-rule-names).
 
