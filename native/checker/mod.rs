@@ -959,7 +959,15 @@ fn check_files(
             outcomes.par_extend(source_pairs.par_iter().map(|(source, parsed)| {
                 let info = model.info(&source.module);
                 let layer = info.as_ref().and_then(|info| info.layer.as_deref());
-                project_rules::check(&plans, source, parsed, layer, &files, &analysis)
+                project_rules::check(
+                    &plans,
+                    source,
+                    parsed,
+                    layer,
+                    &files,
+                    &request.workspace_packages,
+                    &analysis,
+                )
             }));
         }
         let features = feature_names(request, &model);

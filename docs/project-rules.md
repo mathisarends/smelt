@@ -93,8 +93,42 @@ rules:
   initializer lists the missing files. A subpackage called `mapper` cannot
   satisfy a required `mapper.py`. Namespace packages have no initializer and
   are skipped.
-- `.in_layer(...)` also scopes a comment or class selector. Omitting it
-  checks all production sources. Test files are outside this first version.
+
+## Limit a rule to part of a project
+
+The same layer name can appear in several workspace members. For example,
+to check only the agent's core, add this declaration to a listed file.
+
+```python
+from smelt.rules import classes, forbid
+
+forbid(
+    "project/agent-helper",
+    classes.named("Helper")
+    .in_member("runtimes/agent")
+    .in_layer("core")
+    .in_package("agent_runtime.core")
+    .excluding_package("agent_runtime.core.legacy"),
+    hint="Name the agent capability this class provides.",
+)
+```
+
+Each condition must hold, even with `--select`. The same limits apply to
+`smelt context` for existing and planned modules. Without a scope, selectors
+check all production sources. Test files are outside project rules.
+
+- `in_member` takes the exact root-relative path of a discovered uv workspace
+  member. Use forward slashes. The member need not have its own config.
+- `in_package` includes the named module or package and its descendants.
+  `agent_runtime.core` includes `agent_runtime.core.tools` and leaves
+  `agent_runtime.core_api` alone.
+- `excluding_package` removes one or more dotted subtrees by the same rule.
+- `in_layer` uses the architecture layer assigned to the source.
+
+Apply these methods directly after the selector, before `.method(...)`.
+For a package requirement, start with `packages.in_member(...)`,
+`packages.in_package(...)` or `packages.in_layer(...)`, then add any other
+conditions before `.files(...)`. Use each positive condition at most once.
 
 ## Loading and compatibility
 

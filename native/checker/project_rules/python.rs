@@ -1,5 +1,6 @@
 //! Lower the static subset documented by smelt/rules/__init__.pyi.
-use super::plan::{Names, Plan, Query};
+use super::plan::{Names, Plan, Query, Scope};
+use crate::checker::files::is_identifier;
 use ruff_python_ast::{Expr, Stmt};
 use ruff_python_parser::parse_module;
 use ruff_text_size::Ranged;
@@ -96,15 +97,11 @@ fn declaration(expr: &Expr, imports: &HashSet<&str>) -> Result<Plan, String> {
     }
     let hint = literal(&keyword.value)?.to_owned();
     let code = literal(code)?;
-    let (query, layer) = lower(verb, selector, imports)?;
-    Plan::new(code, hint, layer, query)
+    let (query, scope) = lower(verb, selector, imports)?;
+    Plan::new(code, hint, scope, query)
 }
 
-fn lower(
-    verb: &str,
-    selector: &Expr,
-    imports: &HashSet<&str>,
-) -> Result<(Query, Option<String>), String> {
+fn lower(verb: &str, selector: &Expr, imports: &HashSet<&str>) -> Result<(Query, Scope), String> {
     let mut steps = Vec::new();
     let mut root = selector;
     while let Expr::Call(call) = root {
@@ -129,26 +126,56 @@ fn lower(
         .iter()
         .map(|(name, args)| (*name, args.as_slice()))
         .collect();
-    let layer = if let Some(position) = chain.iter().position(|(name, _)| *name == "in_layer") {
-        if position != usize::from(subject != "packages") {
-            return Err("put in_layer on a package or directly after a selector".into());
-        }
-        let (_, [layer]) = chain.remove(position) else {
-            return Err("in_layer takes one layer name".into());
+    let mut scope = Scope::default();
+    let position = usize::from(subject != "packages");
+    while let Some(&(name, args)) = chain.get(position) {
+        let slot = match name {
+            "in_layer" => &mut scope.layer,
+            "in_member" => &mut scope.member,
+            "in_package" => &mut scope.package,
+            "excluding_package" => {
+                if args.is_empty() || (subject == "packages" && scope == Scope::default()) {
+                    return Err(
+                        "use excluding_package with one or more names after a selector".into(),
+                    );
+                }
+                for arg in args {
+                    validate_package(arg)?;
+                    scope.excluded.push((*arg).to_owned());
+                }
+                chain.remove(position);
+                continue;
+            }
+            _ => break,
         };
-        Some((*layer).to_owned())
+        let [value] = args else {
+            return Err(format!("{name} takes one string"));
+        };
+        if name == "in_package" {
+            validate_package(value)?;
+        }
+        if slot.replace((*value).to_owned()).is_some() {
+            return Err(format!("duplicate {name}"));
+        }
+        chain.remove(position);
+    }
+    let query = selector_query(verb, subject, &chain, &scope)?;
+    Ok((query, scope))
+}
+
+fn validate_package(name: &str) -> Result<(), String> {
+    if name.split('.').all(is_identifier) {
+        Ok(())
     } else {
-        None
-    };
-    let query = selector_query(verb, subject, &chain, layer.as_deref())?;
-    Ok((query, layer))
+        Err(format!("expected a dotted package name, got {name}"))
+    }
 }
 
 fn selector_query(
     verb: &str,
     subject: &str,
     chain: &[(&str, &[&str])],
-    layer: Option<&str>,
+    scope: &Scope,
 ) -> Result<Query, String> {
     let strings = |values: &[&str]| values.iter().map(|s| (*s).to_owned()).collect();
     let query = match (verb, subject, chain) {
@@ -184,7 +211,9 @@ fn selector_query(
                 required_async_method,
             }
         }
-        ("require", "packages", [("files", files)]) if layer.is_some() && !files.is_empty() => {
+        ("require", "packages", [("files", files)])
+            if *scope != Scope::default() && !files.is_empty() =>
+        {
             if files
                 .iter()
                 .any(|file| !file.strip_suffix(".py").is_some_and(identifier))
@@ -219,7 +248,10 @@ mod tests {
             vec![Plan {
                 code: "project/handler".into(),
                 hint: "Use async def.".into(),
-                layer: Some("app".into()),
+                scope: Scope {
+                    layer: Some("app".into()),
+                    ..Scope::default()
+                },
                 query: Query::Class {
                     names: Names::Suffix(vec!["Handler".into()]),
                     required_async_method: Some("handle".into())

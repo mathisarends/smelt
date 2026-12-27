@@ -31,12 +31,22 @@ impl From<&Plan> for CatalogRule {
 struct Request {
     files: Vec<(String, String)>,
     layers: Vec<String>,
+    members: Vec<String>,
 }
 
-pub fn compile(files: &[(String, String)], layers: &[String]) -> Result<Vec<Plan>, String> {
+pub fn compile(
+    files: &[(String, String)],
+    layers: &[String],
+    members: &[String],
+) -> Result<Vec<Plan>, String> {
     let plans = python::compile(files)?;
     for plan in &plans {
-        if let Some(layer) = &plan.layer
+        if let Some(member) = &plan.scope.member
+            && !members.contains(member)
+        {
+            return Err(format!("{}: unknown workspace member {member}", plan.code));
+        }
+        if let Some(layer) = &plan.scope.layer
             && !layers.contains(layer)
         {
             return Err(format!("{}: unknown architecture layer {layer}", plan.code));
@@ -49,9 +59,9 @@ pub fn compile(files: &[(String, String)], layers: &[String]) -> Result<Vec<Plan
 pub fn metadata() -> Result<Value, String> {
     let request: Request =
         serde_json::from_reader(std::io::stdin().lock()).map_err(|error| error.to_string())?;
-    let plans = compile(&request.files, &request.layers)?;
+    let plans = compile(&request.files, &request.layers, &request.members)?;
     let rules: Vec<_> = plans.iter().map(|plan| json!({
-        "code": plan.code, "summary": plan.summary(), "hint": plan.hint, "layer": plan.layer,
+        "code": plan.code, "summary": plan.summary(), "hint": plan.hint, "layer": plan.scope.layer,
     })).collect();
     Ok(json!({"rules": rules}))
 }

@@ -61,7 +61,12 @@ pub fn load(
         .filter_map(|scope| scope["architecture"]["layers"].as_object())
         .flat_map(|layers| layers.keys().cloned())
         .collect::<Vec<_>>();
-    let plans = project_rules::compile(&files, &layers)?;
+    let members = config["__workspace_packages__"]
+        .as_object()
+        .into_iter()
+        .flat_map(|packages| packages.keys().cloned())
+        .collect::<Vec<_>>();
+    let plans = project_rules::compile(&files, &layers, &members)?;
     config["__extension_sources__"] = json!(files);
     Ok(plans)
 }

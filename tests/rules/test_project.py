@@ -88,6 +88,80 @@ def test_package_requirement_uses_direct_source_files(project: Path) -> None:
     assert violations(project, options) == []
 
 
+def test_member_scope_survives_selection_and_guides_planned_files(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code = "project/member-name"
+    hint = "Use an agent name."
+    files = {
+        "pyproject.toml": '[tool.uv.workspace]\nmembers = ["runtimes/*"]\n',
+        "smelt.yml": """
+            version: 5
+            project: {workspace: uv}
+            extensions: [.smelt/rules.py]
+            rules: {project/member-name: on}
+        """,
+        ".smelt/rules.py": """
+            from smelt.rules import classes, forbid
+            forbid("project/member-name",
+                   classes.named("Bad").in_member("runtimes/agent").in_layer("core"),
+                   hint="Use an agent name.")
+        """,
+    }
+    for package in ("agent", "agent_sdk"):
+        member = f"runtimes/{package}"
+        files[f"{member}/smelt.yml"] = (
+            f"architecture:\n  layer_root: {package}\n  layers:\n"
+            "    core: {may_depend_on: []}\n"
+        )
+        files[f"{member}/src/{package}/__init__.py"] = "class Bad: pass"
+        files[f"{member}/src/{package}/core/__init__.py"] = "class Bad: pass"
+    root = write_project(tmp_path, files)
+    expected = [(code, "runtimes/agent/src/agent/core/__init__.py", 1)]
+    assert codes_at(violations(root)) == expected
+    assert codes_at(violations(root, CheckOptions(select=(code,)))) == expected
+    monkeypatch.chdir(root)
+    assert main(["context", "runtimes/agent/src/agent/core/new.py", "--guide"]) == 0
+    assert hint in capsys.readouterr().out
+    assert (
+        main(["context", "runtimes/agent_sdk/src/agent_sdk/core/new.py", "--guide"])
+        == 0
+    )
+    assert hint not in capsys.readouterr().out
+    assert main(["explain", code]) == 0
+    assert "runtimes/agent" in capsys.readouterr().out
+
+
+def test_package_scopes_use_whole_segments(project: Path) -> None:
+    write_project(
+        project,
+        {
+            ".smelt/rules/local.py": _DECLARATIONS.replace(
+                'comments.containing_words("just", "obviously")',
+                'comments.containing_words("just").in_package("app.application")'
+                '.excluding_package("app.application.legacy", "app.application.old")',
+            ).replace(
+                'packages.in_layer("presentation")',
+                'packages.in_package("app.presentation")',
+            ),
+            "app/application/__init__.py": "# Just",
+            "app/application/legacy/__init__.py": "# Just",
+            "app/application/legacy/sub.py": "# Just",
+            "app/application/old.py": "# Just",
+            "app/application/legacy_api.py": "# Just",
+            "app/application_api.py": "# Just",
+        },
+    )
+    code = "project/comment-language"
+    options = CheckOptions(select=(code, "project/presentation"))
+    assert sorted(codes_at(violations(project, options))) == [
+        (code, "app/application/__init__.py", 1),
+        (code, "app/application/legacy_api.py", 1),
+        (code, "app/application/service.py", 2),
+        ("project/presentation", "app/presentation/__init__.py", 1),
+    ]
+
+
 def test_project_rule_selection_and_hash(project: Path) -> None:
     options = CheckOptions(select=("project/commit",))
     before = check(project, options)
@@ -144,6 +218,26 @@ def test_explain_and_context_use_the_project_catalog(
             "forbid('project/x', classes.named('Bad').in_layer('missing'), hint='Name it.')",
             "unknown architecture layer",
             id="layer-typo",
+        ),
+        pytest.param(
+            "forbid('project/x', classes.named('Bad').in_member('missing'), hint='Fix.')",
+            "unknown workspace member",
+            id="unknown-member",
+        ),
+        pytest.param(
+            "forbid('project/x', classes.named('Bad').in_package('a..b'), hint='Fix.')",
+            "dotted package",
+            id="invalid-package",
+        ),
+        pytest.param(
+            "forbid('project/x', classes.named('Bad').in_package('a').in_package('b'), hint='Fix.')",
+            "duplicate in_package",
+            id="duplicate-package",
+        ),
+        pytest.param(
+            "forbid('project/x', calls.to('db.commit').excluding_package(), hint='Fix.')",
+            "excluding_package",
+            id="empty-exclusion",
         ),
     ],
 )

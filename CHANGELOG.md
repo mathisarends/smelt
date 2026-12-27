@@ -7,6 +7,10 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- Limit [project rules](docs/project-rules.md) to a uv workspace member
+  or a dotted package subtree and exclude individual subtrees. These
+  conditions combine with layers in both `smelt check` and `smelt context`.
+
 - After `smelt policy sync`, projects choose whether to enable
   `api/deep-reexport`, `api/misplaced-dunder-all`, `meta/uncovered-package-facade`
   and `typing/prefer-type-statement`. The base still prefers existing public

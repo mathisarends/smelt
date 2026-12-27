@@ -128,7 +128,7 @@ pub fn instruction(rule: &CatalogRule, site: &Site<'_>) -> Option<String> {
     }
 }
 
-/// A project rule bound to a layer applies to the modules of that layer.
+/// Apply the same selector scope as the source check.
 fn project_rule(rule: &CatalogRule, site: &Site<'_>) -> Option<String> {
     let plan = site
         .request
@@ -136,7 +136,9 @@ fn project_rule(rule: &CatalogRule, site: &Site<'_>) -> Option<String> {
         .iter()
         .find(|plan| plan.code == rule.code)?;
     let layer = site.info.and_then(|info| info.layer.as_deref());
-    (plan.layer.is_none() || plan.layer.as_deref() == layer).then(|| plan.hint.clone())
+    plan.scope
+        .matches(site.module, layer, &site.request.workspace_packages)
+        .then(|| plan.hint.clone())
 }
 
 fn layer_imports(rule: &CatalogRule, site: &Site<'_>) -> Option<String> {

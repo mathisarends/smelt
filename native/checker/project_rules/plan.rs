@@ -1,11 +1,62 @@
 //! The contract between declaration frontends and the checker.
 //! No Python syntax, file access or checker state crosses this boundary.
+use crate::checker::patterns::is_within;
+use std::collections::BTreeMap;
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Scope {
+    pub layer: Option<String>,
+    pub member: Option<String>,
+    pub package: Option<String>,
+    pub excluded: Vec<String>,
+}
+
+impl Scope {
+    /// Resolve members by their discovered roots, including for planned modules.
+    pub fn matches(
+        &self,
+        module: &str,
+        layer: Option<&str>,
+        members: &BTreeMap<String, Vec<String>>,
+    ) -> bool {
+        self.layer.as_deref().is_none_or(|name| Some(name) == layer)
+            && self.member.as_ref().is_none_or(|member| {
+                members
+                    .get(member)
+                    .is_some_and(|roots| roots.iter().any(|root| is_within(module, root)))
+            })
+            && self
+                .package
+                .as_deref()
+                .is_none_or(|package| is_within(module, package))
+            && !self
+                .excluded
+                .iter()
+                .any(|package| is_within(module, package))
+    }
+
+    fn describe(&self, mut subject: String) -> String {
+        if let Some(layer) = &self.layer {
+            subject.push_str(&format!(" in layer {layer}"));
+        }
+        if let Some(member) = &self.member {
+            subject.push_str(&format!(" in workspace member {member}"));
+        }
+        if let Some(package) = &self.package {
+            subject.push_str(&format!(" in package {package}"));
+        }
+        if !self.excluded.is_empty() {
+            subject.push_str(&format!(" excluding {}", self.excluded.join(", ")));
+        }
+        subject
+    }
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Plan {
     pub code: String,
     pub hint: String,
-    pub layer: Option<String>,
+    pub scope: Scope,
     pub query: Query,
 }
 
@@ -50,12 +101,7 @@ impl Query {
 }
 
 impl Plan {
-    pub fn new(
-        code: &str,
-        hint: String,
-        layer: Option<String>,
-        query: Query,
-    ) -> Result<Self, String> {
+    pub fn new(code: &str, hint: String, scope: Scope, query: Query) -> Result<Self, String> {
         if !code.strip_prefix("project/").is_some_and(|id| {
             id.starts_with(|c: char| c.is_ascii_lowercase())
                 && id.split('-').all(|part| {
@@ -72,7 +118,7 @@ impl Plan {
         Ok(Self {
             code: code.to_owned(),
             hint,
-            layer,
+            scope,
             query,
         })
     }
@@ -98,9 +144,6 @@ impl Plan {
             Query::ImportedCall(name) => format!("Avoid calls to {name}"),
             Query::PackageFiles(files) => format!("Provide package files {}", files.join(", ")),
         };
-        match &self.layer {
-            Some(layer) => format!("{subject} in layer {layer}"),
-            None => subject,
-        }
+        self.scope.describe(subject)
     }
 }
