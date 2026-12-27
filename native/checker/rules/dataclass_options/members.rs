@@ -57,11 +57,17 @@ impl<'a> Target<'a> {
         found
     }
 
-    /// Whether the class body itself declares a field or an accessor of this name.
+    /// Whether the class body itself declares a field or a property setter of this name.
     pub fn declares(self, name: &str) -> bool {
         self.class.body.iter().any(|stmt| match stmt {
             Stmt::AnnAssign(field) => is_name(&field.target, name),
-            Stmt::FunctionDef(method) => method.name.as_str() == name,
+            Stmt::FunctionDef(method) => {
+                method.name.as_str() == name
+                    && method.decorator_list.iter().any(|decorator| {
+                        matches!(&decorator.expression, Expr::Attribute(attr)
+                        if attr.attr.as_str() == "setter" && is_name(&attr.value, name))
+                    })
+            }
             _ => false,
         })
     }

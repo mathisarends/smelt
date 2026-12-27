@@ -78,7 +78,7 @@ def test_reports_missing_options_from_the_issue(tmp_path: Path) -> None:
         "class": "Hooks",
         "dataclass_options": ["frozen", "slots"],
         "missing": ["slots"],
-        "automatic_rewrite": True,
+        "automatic_rewrite": False,
     }
     assert second.expected is not None
     assert second.expected["missing"] == ["frozen", "slots"]
@@ -261,8 +261,8 @@ def test_local_writes_block_only_freezing(
 ) -> None:
     source = "@dataclass\nclass RunState:\n    stopped: bool = False\n" + usage + "\n"
     [finding] = violations(_project(tmp_path, source), SELECT)
-    assert finding.fix is not None
-    assert finding.fix.description == "Set slots=True on RunState"
+    assert finding.fix is None
+    assert "slots=True" in (finding.hint or "")
     assert finding.hint is not None
     assert evidence in finding.hint
     assert "suppression" in finding.hint
@@ -293,14 +293,15 @@ def test_incompatible_dataclass_repair_is_withheld(
     assert "suppression" in finding.hint
 
 
-def test_write_to_unrelated_parameter_does_not_prevent_repair(tmp_path: Path) -> None:
+def test_write_to_unrelated_parameter_is_not_evidence(tmp_path: Path) -> None:
     source = (
         "@dataclass\nclass RunState:\n    stopped: bool = False\n"
         "def read(state: RunState): return state.stopped\n"
         "def stop(state: Other): state.stopped = True\n"
     )
     [finding] = violations(_project(tmp_path, source), SELECT)
-    assert finding.fix is not None
+    assert finding.fix is None
+    assert "Check for writes" in (finding.hint or "")
 
 
 @pytest.mark.parametrize(
@@ -313,7 +314,7 @@ def test_write_to_unrelated_parameter_does_not_prevent_repair(tmp_path: Path) ->
         "from .records import Circuit\ndef fail():\n    c: Circuit = fetch()",
     ],
 )
-def test_external_write_keeps_the_frozen_finding_after_slotting(
+def test_external_write_identifies_the_caller_and_preserves_both_options(
     tmp_path: Path, binding: str
 ) -> None:
     retry = binding + "\n    c.failures += 1\n"
@@ -323,11 +324,11 @@ def test_external_write_keeps_the_frozen_finding_after_slotting(
         extra={"app/retry.py": retry},
     )
     apply_fixes(check(root, SELECT), lambda: check(root, SELECT), unsafe=True)
-    assert "@dataclass(slots=True)" in (root / "app/records.py").read_text()
+    assert "@dataclass\n" in (root / "app/records.py").read_text()
     [finding] = violations(root, SELECT)
     assert finding.fix is None
     assert finding.expected is not None
-    assert finding.expected["missing"] == ["frozen"]
+    assert finding.expected["missing"] == ["frozen", "slots"]
     assert finding.hint is not None
     assert f"app/retry.py:{len(retry.splitlines())}" in finding.hint
     assert "c.failures" in finding.hint
@@ -347,9 +348,7 @@ def test_external_write_keeps_the_frozen_finding_after_slotting(
     ],
     ids=["registry", "annotated-registry", "method", "field", "descriptor"],
 )
-def test_registry_and_attribute_writes_block_the_freeze_fix(
-    tmp_path: Path, holder: str
-) -> None:
+def test_registry_and_attribute_writes_are_located(tmp_path: Path, holder: str) -> None:
     root = _project(
         tmp_path,
         "@dataclass(slots=True)\nclass Room:\n    found: bool = False\n",
@@ -416,7 +415,8 @@ def test_a_descriptor_factory_alone_is_not_write_evidence(tmp_path: Path) -> Non
 
     [finding] = violations(root, SELECT)
 
-    assert finding.fix is not None
+    assert finding.fix is None
+    assert "Check for writes" in (finding.hint or "")
 
 
 def test_namesake_and_read_only_usage_allow_freezing(tmp_path: Path) -> None:
@@ -434,8 +434,9 @@ def test_namesake_and_read_only_usage_allow_freezing(tmp_path: Path) -> None:
         },
     )
     [finding] = violations(root, SELECT)
-    assert finding.fix is not None
-    assert finding.fix.description == "Set frozen=True, slots=True on Circuit"
+    assert finding.fix is None
+    assert "Check for writes" in (finding.hint or "")
+    assert "slots=True" in (finding.hint or "")
 
 
 def test_external_write_and_instance_dictionary_block_both_options(
@@ -519,7 +520,8 @@ def test_mapping_keys_and_rebound_names_are_not_values(tmp_path: Path) -> None:
         "    target = rooms[key]\n    target = another()\n    target.found = True\n",
     )
     [finding] = violations(root, SELECT)
-    assert finding.fix is not None
+    assert finding.fix is None
+    assert "Check for writes" in (finding.hint or "")
 
 
 def test_mutability_needs_both_explicit_intent_and_a_write(tmp_path: Path) -> None:
@@ -530,7 +532,7 @@ def test_mutability_needs_both_explicit_intent_and_a_write(tmp_path: Path) -> No
     )
     assert _missing(root) == [("Counter", ["slots"])]
     apply_fixes(check(root, SELECT), lambda: check(root, SELECT), unsafe=True)
-    assert violations(root, SELECT) == []
+    assert _missing(root) == [("Counter", ["slots"])]
     assert "frozen=False" in (root / "app/records.py").read_text()
 
 
@@ -655,17 +657,19 @@ def _run(root: Path) -> str:
         ),
     ],
 )
-def test_program_runs_after_the_unsafe_fix(tmp_path: Path, use: str) -> None:
+def test_unsafe_fixes_leave_writes_and_decorators_intact(
+    tmp_path: Path, use: str
+) -> None:
     root = _program(tmp_path, use)
     assert _run(root) == ""
 
     apply_fixes(check(root, SELECT), lambda: check(root, SELECT), unsafe=True)
 
     assert _run(root) == ""
-    assert "@dataclass(slots=True)" in (root / "app/records.py").read_text()
+    assert "@dataclass\n" in (root / "app/records.py").read_text()
     [finding] = violations(root, SELECT)
     assert finding.expected is not None
-    assert finding.expected["missing"] == ["frozen"]
+    assert finding.expected["missing"] == ["frozen", "slots"]
     assert "app/use.py:" in (finding.hint or "")
 
 
@@ -688,11 +692,11 @@ def test_write_to_an_instance_of_another_module_documents_mutation(
     write_project(root, {"app/records.py": MUTABLE_ROOM + instance})
     apply_fixes(check(root, SELECT), lambda: check(root, SELECT), unsafe=True)
 
-    assert violations(root, SELECT) == []
+    assert _missing(root) == [("Room", ["slots"])]
     assert _run(root) == ""
 
 
-def test_an_unclear_type_blocks_the_fix_without_documenting_mutation(
+def test_an_unclear_type_warns_without_documenting_mutation(
     tmp_path: Path,
 ) -> None:
     use = (
@@ -706,7 +710,8 @@ def test_an_unclear_type_blocks_the_fix_without_documenting_mutation(
 
     [finding] = violations(root, SELECT)
     assert finding.expected is not None
-    assert finding.expected["missing"] == ["frozen"]
+    assert finding.expected["missing"] == ["frozen", "slots"]
+    assert "may reach the write" in (finding.hint or "")
     assert _run(root) == ""
 
 
@@ -723,6 +728,7 @@ def test_related_dataclasses_stay_mutable_together(tmp_path: Path, write: str) -
 
     apply_fixes(check(root, SELECT), lambda: check(root, SELECT), unsafe=True)
 
+    assert all("app/use.py:" in (v.hint or "") for v in violations(root, SELECT))
     assert _run(root) == ""
     assert "frozen=True" not in (root / "app/records.py").read_text()
 
@@ -737,7 +743,9 @@ def test_related_dataclasses_stay_mutable_together(tmp_path: Path, write: str) -
     ],
     ids=["parameter", "local", "namesake"],
 )
-def test_writes_to_other_values_keep_the_freeze_fix(tmp_path: Path, use: str) -> None:
+def test_writes_to_other_values_do_not_implicate_the_record(
+    tmp_path: Path, use: str
+) -> None:
     root = _program(
         tmp_path,
         f"from .records import ROOM\n{use}",
@@ -746,7 +754,8 @@ def test_writes_to_other_values_keep_the_freeze_fix(tmp_path: Path, use: str) ->
 
     [finding] = violations(root, SELECT)
 
-    assert "frozen=True, slots=True" in str(finding.fix)
+    assert finding.fix is None
+    assert "Check for writes" in (finding.hint or "")
 
 
 def test_inherited_fields_and_setters_do_not_need_an_instance_dictionary(
@@ -765,5 +774,67 @@ def test_inherited_fields_and_setters_do_not_need_an_instance_dictionary(
 
     apply_fixes(check(root, SELECT), lambda: check(root, SELECT), unsafe=True)
 
-    assert violations(root, SELECT) == []
+    assert _missing(root) == [("Room", ["slots"]), ("Hall", ["slots"])]
+    assert all("may break" not in (v.hint or "") for v in violations(root, SELECT))
     assert _run(root) == ""
+
+
+def test_method_override_needs_an_instance_dictionary(tmp_path: Path) -> None:
+    records = HEADER + "@dataclass\nclass Job:\n    def run(self): return 1\n"
+    use = (
+        "from .records import Job\n"
+        "def main():\n    job = Job()\n    job.run = lambda: 2\n    assert job.run() == 2\n"
+    )
+    root = _program(tmp_path, use, records)
+
+    apply_fixes(check(root, SELECT), lambda: check(root, SELECT), unsafe=True)
+
+    [finding] = violations(root, SELECT)
+    assert finding.fix is None
+    assert "slots=True may break job.run at app/use.py:" in (finding.hint or "")
+    assert (root / "app/records.py").read_text() == records
+    assert _run(root) == ""
+
+
+def test_frozen_base_and_child_require_one_manual_decision(tmp_path: Path) -> None:
+    records = (
+        HEADER + "@dataclass\nclass Base:\n    names: list[str]\n"
+        "@dataclass\nclass Child(Base):\n    value: int\n"
+    )
+    root = _program(
+        tmp_path, "from .records import Child\ndef main(): Child([], 1)\n", records
+    )
+
+    apply_fixes(check(root, SELECT), lambda: check(root, SELECT), unsafe=True)
+
+    parent, child = violations(root, SELECT)
+    assert "Base.names" in (parent.hint or "")
+    assert "bases and subclasses" in (child.hint or "")
+    assert (root / "app/records.py").read_text() == records
+    assert _run(root) == ""
+
+
+def test_plain_decorator_is_manual_even_without_conflict_evidence(
+    tmp_path: Path,
+) -> None:
+    source = HEADER + "@dataclass\nclass Point:\n    x: int\n\npoint = Point(1)\n"
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": POLICY.replace("[frozen, slots]", "[frozen, slots, kw_only]"),
+            "app/__init__.py": source,
+        },
+    )
+
+    apply_fixes(check(root, SELECT), lambda: check(root, SELECT), unsafe=True)
+
+    [finding] = violations(root, SELECT)
+    assert finding.fix is None
+    assert "positional constructor calls" in (finding.hint or "")
+    assert (root / "app/__init__.py").read_text() == source
+
+
+def test_unpacked_options_stay_unchanged(tmp_path: Path) -> None:
+    source = "OPTIONS = {}\n@dataclass(**OPTIONS)\nclass Point:\n    x: int\n"
+    [finding] = violations(_project(tmp_path, source), SELECT)
+    assert finding.fix is None
