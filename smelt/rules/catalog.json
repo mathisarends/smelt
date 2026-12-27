@@ -2329,7 +2329,7 @@
     "enabled_by_default": false,
     "architecture_scoped": false,
     "scope": "source",
-    "fix_availability": "sometimes",
+    "fix_availability": "none",
     "summary": "A dataclass does not set an option its package requires.",
     "config": [
       "style.dataclass_options",

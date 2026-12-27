@@ -4,10 +4,8 @@ mod uses;
 use super::frozen_collections::mutable_collection;
 use super::structure::{StructureContext, StructureFinding};
 use crate::checker::analysis::bindings::{FileBindings, dotted_tail};
-use crate::checker::analysis::edits::fix;
 use crate::checker::analysis::instances::Value as Bound;
 use crate::checker::analysis::nodes::walk_statements;
-use crate::checker::source::ParsedSource;
 use members::Target;
 use ruff_python_ast::{Expr, ModModule, Stmt, StmtClassDef};
 use ruff_text_size::Ranged;
@@ -238,7 +236,7 @@ pub(super) fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
             if missing.is_empty() {
                 continue;
             }
-            // Only a proposed repair needs evidence from other files.
+            // Only freezing and slots need evidence from other files.
             let evidence = if missing.contains(&"frozen") || missing.contains(&"slots") {
                 conflicts
                     .get_or_insert_with(|| uses::conflicts(context))
@@ -253,7 +251,7 @@ pub(super) fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
                     continue;
                 }
             }
-            let (repair, hint) = repair_options(&bindings, owner, &missing, evidence);
+            let hint = review_options(&bindings, owner, &missing, evidence);
             let (line, column) = parsed.text.position(usize::from(parsed.class_start(owner)));
             found.push(StructureFinding {
                 message: format!(
@@ -271,10 +269,9 @@ pub(super) fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
                     "class": owner.name.as_str(),
                     "dataclass_options": required,
                     "missing": missing,
-                    "automatic_rewrite": repair.is_some(),
+                    "automatic_rewrite": false,
                 }),
                 hint,
-                fix: repair,
                 ..StructureFinding::default()
             });
         }
@@ -282,61 +279,53 @@ pub(super) fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
     found
 }
 
-fn repair_options(
+fn review_options(
     bindings: &FileBindings<'_>,
     owner: &StmtClassDef,
     missing: &[&str],
     evidence: Option<&Conflicts>,
-) -> (Option<Value>, String) {
-    let mut allowed = missing.to_vec();
-    let mut reasons = Vec::new();
+) -> String {
+    let mut hints = Vec::new();
     if missing.contains(&"frozen") {
         if let Some(write) = evidence.and_then(|uses| uses.write.as_ref()) {
-            allowed.retain(|option| *option != "frozen");
-            reasons.push(format!(
+            hints.push(format!(
                 "frozen=True would prevent the write to {write}. Replace the instance or declare intentional mutation with frozen=False instead of a suppression."
             ));
         } else if let Some(write) = evidence.and_then(|uses| uses.possible_write.as_ref()) {
-            allowed.retain(|option| *option != "frozen");
-            reasons.push(format!(
-                "An instance may reach the write to {write}. Check it before freezing."
+            hints.push(format!(
+                "An instance may reach the write to {write}. Check the receiver before freezing."
             ));
         } else {
             let names = bindings.unshadowed(&["dict", "list", "set"]);
-            for statement in &owner.body {
-                if let Stmt::AnnAssign(field) = statement
-                    && let Expr::Name(name) = field.target.as_ref()
-                    && let Some((_, replacement)) =
-                        mutable_collection(&field.annotation, &names, false, &|_| None)
-                {
-                    return (
-                        None,
-                        format!(
-                            "{}.{} would stay mutable under frozen=True. Consider {replacement}, or keep the class mutable with a reasoned suppression.",
-                            owner.name, name.id
-                        ),
-                    );
-                }
-            }
+            let mutable = owner.body.iter().find_map(|statement| {
+                let field = statement.as_ann_assign_stmt()?;
+                let name = field.target.as_name_expr()?;
+                let (_, replacement) = mutable_collection(&field.annotation, &names, false, &|_| None)?;
+                Some(format!(
+                    "{}.{} would stay mutable under frozen=True. Consider {replacement}, or keep the class mutable with a reasoned suppression.",
+                    owner.name, name.id
+                ))
+            });
+            hints.push(mutable.unwrap_or_else(|| {
+                "Check for writes before setting frozen=True. Keep dataclass bases and subclasses consistently frozen or mutable.".to_owned()
+            }));
         }
     }
-    if missing.contains(&"slots")
-        && let Some(access) = evidence.and_then(|uses| uses.dictionary.as_ref())
-    {
-        reasons.push(format!(
-            "slots=True may break {access}. Use declared fields or keep the instance dictionary with a reasoned suppression."
-        ));
-        return (None, reasons.join(" "));
+    if missing.contains(&"slots") {
+        hints.push(match evidence.and_then(|uses| uses.dictionary.as_ref()) {
+            Some(access) => format!(
+                "slots=True may break {access}. Use declared fields or keep the instance dictionary with a reasoned suppression."
+            ),
+            None => "Check for dynamic attributes, method overrides on instances and uses of __dict__ before setting slots=True.".to_owned(),
+        });
     }
-    if allowed.is_empty() {
-        return (None, reasons.join(" "));
+    if missing.contains(&"kw_only") {
+        hints.push(
+            "Update positional constructor calls to use field names before setting kw_only=True."
+                .to_owned(),
+        );
     }
-    reasons.push(format!(
-        "Add {} to the @dataclass decorator of {}.",
-        spelled(&allowed),
-        owner.name
-    ));
-    (rewrite(bindings.parsed, owner, &allowed), reasons.join(" "))
+    hints.join(" ")
 }
 
 /// The first use of each kind that an option would break.
@@ -441,60 +430,6 @@ fn dataclass_decorator(owner: &StmtClassDef) -> Option<&Expr> {
             };
             dotted_tail(target) == "dataclass"
         })
-}
-
-/// Set each missing option to True on the dataclass decorator.
-///
-/// Unsafe: freezing, slotting or keyword-only construction breaks callers that
-/// mutate instances, add attributes or pass fields positionally.
-fn rewrite(parsed: &ParsedSource, owner: &StmtClassDef, missing: &[&str]) -> Option<Value> {
-    let text = &parsed.text;
-    let decorator = dataclass_decorator(owner)?;
-    let options = spelled(missing);
-    let mut edits = Vec::new();
-    if let Expr::Call(call) = decorator {
-        let arguments = &call.arguments;
-        if arguments
-            .keywords
-            .iter()
-            .any(|keyword| keyword.arg.is_none())
-        {
-            return None;
-        }
-        let present = decorator_keywords(decorator);
-        let mut added = Vec::new();
-        for option in missing {
-            match present.get(option) {
-                Some(value) => edits.push(text.replace(parsed.comprehension_range(value), "True")),
-                None => added.push(*option),
-            }
-        }
-        let last = arguments
-            .args
-            .iter()
-            .map(|argument| parsed.comprehension_range(argument).end())
-            .chain(arguments.keywords.iter().map(Ranged::end))
-            .max();
-        if !added.is_empty() {
-            let listed = spelled(&added);
-            if let Some(end) = last {
-                edits.push(text.insert(usize::from(end), &format!(", {listed}")));
-            } else {
-                let end = usize::from(decorator.end());
-                if !text.text[..end].ends_with(')') {
-                    return None;
-                }
-                edits.push(text.insert(end - 1, &listed));
-            }
-        }
-    } else {
-        edits.push(text.insert(usize::from(decorator.end()), &format!("({options})")));
-    }
-    Some(fix(
-        "unsafe",
-        &format!("Set {options} on {}", owner.name),
-        edits,
-    ))
 }
 
 fn external_names<'a>(module: &'a ModModule, roots: &[String]) -> ExternalNames<'a> {

@@ -1,5 +1,4 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.fixes import FixAvailability
 from smelt.diagnostics.violation import Category
 from smelt.rules.activation import POLICIES
 from smelt.rules.base import Rule, RuleDoc
@@ -11,7 +10,6 @@ class MissingDataclassOption(Rule):
     code = name
     category = Category.MODELING
     requires = frozenset({Index.FILES, Index.SYNTAX})
-    fix_availability = FixAvailability.SOMETIMES
     doc = RuleDoc(
         before_edit=True,
         summary="A dataclass does not set an option its package requires.",
@@ -42,23 +40,22 @@ class MissingDataclassOption(Rule):
             "    timeout_seconds: float"
         ),
         fix=(
-            "Add the missing options to the decorator. For deliberate mutation, "
-            "declare frozen=False if Smelt can see the write. Otherwise document "
-            "why the record must stay mutable or unslotted. "
-            "check --fix --unsafe-fixes skips decorators with **options. "
+            "Review each option before editing the decorator. Even with "
+            "--unsafe-fixes, Smelt leaves dataclass options unchanged. "
+            "Check positional callers before enabling kw_only. "
+            "Check for dynamic attributes, instance-level method overrides "
+            "and uses of vars(instance) or instance.__dict__ before enabling slots. "
+            "Keep dataclass bases and subclasses consistently frozen or mutable. "
+            "For deliberate mutation, declare frozen=False if Smelt can see "
+            "the write. Otherwise document why the record must stay mutable. "
             "Smelt looks for writes in all analyzed production modules. A write "
             "counts as visible if the receiver has a known class: self, an "
             "annotated parameter, variable, attribute or result, a constructor "
             "call, a module-level instance, or a value taken from a typed "
-            "container. A visible write blocks the frozen=True fix and the "
-            "finding names its location. It also covers every dataclass above or "
-            "below the class, because Python rejects a mix of frozen and mutable "
-            "dataclasses. An instance that may reach a write through a union, a "
-            "nested container, an unannotated call or a class check blocks the "
-            "fix too, but does not document a mutation. "
-            "The fix can still add slots=True "
-            "for declared fields. For slots=True, "
-            "replace vars(instance) and instance.__dict__ with explicit fields. "
+            "container. The hint names the location of a visible write, "
+            "including one affecting a related dataclass. Possible writes "
+            "through uncertain types warrant review but do not establish "
+            "intentional mutation. "
             "Smelt does not see setattr, writes in tests or outside the project, "
             "and values that lose their type, such as the result of an "
             "unannotated function or an unannotated parameter. Review those and "

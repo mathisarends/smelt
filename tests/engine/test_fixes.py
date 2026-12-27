@@ -641,10 +641,6 @@ _EXAMPLES = {
         source="from app.observation import Observe\nfrom app.observation.models import Snapshot\n",
         expected="from app.observation import Observe, Snapshot\n",
     ),
-    "modeling/missing-dataclass-option": _Example(
-        _rules("modeling/missing-dataclass-option: on")
-        + "style: {dataclass_options: [frozen, slots]}\n"
-    ),
     "layout/misplaced-private-constant": _Example(
         _rules("layout/misplaced-private-constant: on")
     ),
@@ -864,10 +860,6 @@ def test_assignment_fix_requires_opt_in_to_partial_writes(tmp_path: Path) -> Non
             "class Client:\n    _LIMIT = 3\n\n    def run(self):\n        return self._LIMIT\n\n\nprint(Client()._LIMIT)\n",
         ),
         (
-            "modeling/missing-dataclass-option",
-            "from dataclasses import dataclass\n\nOPTIONS = {}\n\n\n@dataclass(**OPTIONS)\nclass Point:\n    x: int\n",
-        ),
-        (
             "modeling/str-enum-value-convention",
             "from enum import StrEnum, auto\n\n\nclass Kind(StrEnum):\n    @staticmethod\n    def _generate_next_value_(name, start, count, last_values):\n        return name\n\n    FIRST = auto()\n    SECOND = 'second'\n",
         ),
@@ -884,7 +876,6 @@ def test_assignment_fix_requires_opt_in_to_partial_writes(tmp_path: Path) -> Non
         "star-args",
         "positional-only",
         "outside-access",
-        "unpacked-options",
         "custom-values",
         "call-values",
         "bound-default",

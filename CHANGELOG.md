@@ -68,12 +68,13 @@ current configuration and complete rule contracts, see the [README](README.md),
   a framework imported and allowed by another layer, but not one that a helper
   in its own layer imports. Literal `public` paths no longer count toward
   `min_imports_to_bundle`.
-- Dataclass repairs follow aliases, module-level instances, closures and values
-  extracted from typed containers. A visible write blocks the unsafe freeze,
-  also for related dataclasses. An instance that may reach a write only
-  blocks the fix. Pair deliberate writes with `@dataclass(frozen=False)` to
-  remove the suppression while keeping checks for `slots` and other required
-  options.
+- `modeling/missing-dataclass-option` now gives manual guidance only.
+  Even `--fix --unsafe-fixes` leaves `frozen`, `slots` and `kw_only` unchanged.
+  Check the reported writes, instance dictionary uses and constructor calls
+  before editing the decorator. Smelt follows aliases, module-level instances,
+  closures and typed containers across production modules. Pair deliberate
+  writes with `@dataclass(frozen=False)` to remove a suppression while keeping
+  checks for the other options.
 - `complexity/excess-module-imports` counts modules outside the caller's
   immediate package. Remove exceptions for modules that only exceeded the
   limit by importing siblings. Subpackages still count.
