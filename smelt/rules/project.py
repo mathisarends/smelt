@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING, Any
 
 from smelt.analysis.context import Index
 from smelt.analysis.native import request
-from smelt.config.errors import ConfigError, ConfigIssue
+from smelt.config import ConfigError, ConfigIssue
 from smelt.diagnostics.violation import Category
 
 from .base import Integration, RuleDoc

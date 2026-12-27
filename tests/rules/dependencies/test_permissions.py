@@ -2,8 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from smelt.config import load_config
-from smelt.config.errors import ConfigError
+from smelt.config import ConfigError, load_config
 from smelt.diagnostics.report import ConfigurationDiagnostic
 from smelt.engine.briefing import build_briefing
 from smelt.engine.briefing_text import render_briefing

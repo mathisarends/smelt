@@ -3,8 +3,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from smelt.analysis import AnalysisError
 from smelt.analysis.context import AnalysisContext
-from smelt.analysis.errors import AnalysisError
 from smelt.analysis.python_version import PythonVersion
 
 if TYPE_CHECKING:

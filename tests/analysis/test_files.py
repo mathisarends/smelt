@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from smelt.analysis.errors import AnalysisError
+from smelt.analysis import AnalysisError
 from smelt.analysis.files import FileIndex
 from smelt.config.models import SmeltConfig
 from tests.helpers import write_project

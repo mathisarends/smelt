@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Self
 
-from smelt.analysis.errors import AnalysisError
+from smelt.analysis import AnalysisError
 
 if TYPE_CHECKING:
     from collections.abc import Callable

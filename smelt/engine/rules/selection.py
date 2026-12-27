@@ -4,7 +4,7 @@ from itertools import chain
 from typing import TYPE_CHECKING
 
 from smelt.analysis.errors import InvalidOptionError
-from smelt.config.errors import ConfigError, ConfigIssue
+from smelt.config import ConfigError, ConfigIssue
 from smelt.diagnostics.fixes import FixAvailability
 from smelt.diagnostics.report import RuleActivation, RuleMeta, SkippedRule
 from smelt.diagnostics.violation import docs_url

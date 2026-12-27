@@ -14,14 +14,14 @@ pub(super) fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
         .sources
         .iter()
         .filter(|(source, _)| source.is_package)
-        .flat_map(|(source, parsed)| check_initializer(source, parsed, context))
+        .flat_map(|(source, parsed)| check_initializer(source, parsed, context.files))
         .collect()
 }
 
 fn check_initializer(
     source: &SourceFile,
     parsed: &ParsedSource,
-    context: &StructureContext<'_>,
+    files: &FileIndex,
 ) -> Vec<StructureFinding> {
     let tree = parsed.module();
     let Some((exports, declarations)) = static_export_declarations(tree) else {
@@ -36,7 +36,7 @@ fn check_initializer(
         let Stmt::ImportFrom(node) = statement else {
             continue;
         };
-        let Some((base, child)) = bypassed_child(node, &source.module, context.files) else {
+        let Some((base, child)) = bypassed_child(node, &source.module, files) else {
             continue;
         };
         let bindings: Vec<_> = node
@@ -46,12 +46,7 @@ fn check_initializer(
                 let local = alias.asname.as_ref().unwrap_or(&alias.name).as_str();
                 let public =
                     exports.contains(local) || (declarations == 0 && !local.starts_with('_'));
-                (public
-                    && counts.get(local) == 1
-                    && !context
-                        .canonical_owners
-                        .contains(&format!("{}.{local}", source.module)))
-                .then_some((alias.name.as_str(), local))
+                (public && counts.get(local) == 1).then_some((alias.name.as_str(), local))
             })
             .collect();
         if bindings.is_empty() {

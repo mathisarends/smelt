@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 import pytest
 from ruamel.yaml.comments import CommentedMap
 
-from smelt.config.errors import ConfigError
+from smelt.config import ConfigError
 from smelt.engine.policy_document import (
     OriginalPolicy,
     append_entry,

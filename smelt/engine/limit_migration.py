@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 
 from ruamel.yaml.comments import CommentedMap
 
-from smelt.config.errors import ConfigError, ConfigIssue
+from smelt.config import ConfigError, ConfigIssue
 from smelt.config.models import ALL_RULES, LIMIT_RULES
 
 from .policy_document import append_entry, child_mapping

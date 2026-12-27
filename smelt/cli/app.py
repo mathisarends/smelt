@@ -6,7 +6,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from smelt.analysis.errors import AnalysisError, InvalidOptionError
-from smelt.config.errors import ConfigError
+from smelt.config import ConfigError
 from smelt.engine.native_git import check_scope
 
 from .parser import ParseError, build_parser

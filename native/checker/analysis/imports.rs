@@ -1,7 +1,6 @@
 //! The project's import graph, with the module resolution the Python engine uses.
 mod dynamic;
 mod lazy;
-pub(crate) use lazy::handler_names;
 
 use super::edits::python_lines;
 use super::namespace::resolve_relative;

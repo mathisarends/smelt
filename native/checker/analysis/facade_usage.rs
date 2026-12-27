@@ -10,7 +10,7 @@ use crate::checker::rules::explicit_exports;
 use crate::checker::source::ParsedSource;
 use rayon::prelude::*;
 use ruff_python_ast::visitor::{self, Visitor};
-use ruff_python_ast::{CmpOp, Expr, Stmt};
+use ruff_python_ast::{Expr, Stmt};
 use ruff_text_size::Ranged;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 
@@ -546,19 +546,6 @@ impl<'a> Visitor<'a> for Scan<'a> {
 
     fn visit_expr(&mut self, expression: &'a Expr) {
         match expression {
-            // Membership in vars(obj) only reads the mapping. A bare vars(),
-            // writes and escaping references still make the module opaque.
-            Expr::Compare(test) if matches!(&*test.ops, [CmpOp::In | CmpOp::NotIn]) => {
-                if let [left, Expr::Call(call)] = &*test.operands
-                    && matches!(&*call.func, Expr::Name(name) if name.id.as_str() == "vars")
-                    && let [Expr::Name(object)] = call.arguments.args.as_ref()
-                    && call.arguments.keywords.is_empty()
-                {
-                    self.visit_expr(left);
-                    self.declares_all |= object.id.as_str() == "__all__";
-                    return;
-                }
-            }
             Expr::Call(call) => {
                 if let Expr::Name(name) = call.func.as_ref() {
                     self.dynamic |= DYNAMIC_CALLS.contains(&name.id.as_str());

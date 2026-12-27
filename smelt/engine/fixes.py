@@ -8,7 +8,7 @@ from functools import partial
 from itertools import chain, product
 from typing import TYPE_CHECKING, NamedTuple
 
-from smelt.analysis.errors import AnalysisError
+from smelt.analysis import AnalysisError
 from smelt.diagnostics.fixes import Applicability, FixReport, SkippedFix
 
 from .source_fixes import SourceEdit

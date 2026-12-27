@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 import yaml
 
-from smelt.config.errors import ConfigError
+from smelt.config import ConfigError
 from smelt.engine.layer_migration import MigrateLayerModules
 
 LEGACY = """\
