@@ -171,7 +171,7 @@ def test_listed_bases_apply_in_order_before_the_file_itself(tmp_path: Path) -> N
         ),
     ],
 )
-def test_smelt_policy_activates_every_rule_with_a_policy(
+def test_smelt_policy_activates_enabled_rules_with_a_policy(
     tmp_path: Path, project_policy: str, dormant: set[str]
 ) -> None:
     write_project(
@@ -184,15 +184,17 @@ def test_smelt_policy_activates_every_rule_with_a_policy(
         },
     )
 
-    named = set(load_config(tmp_path / "smelt.yml").config.rules)
+    named = load_config(tmp_path / "smelt.yml").config.rules
     outcome = check(tmp_path)
 
-    assert named - {rule.name for rule in outcome.active} == dormant
+    disabled = {name for name, value in named.items() if value == "off"}
+    assert disabled == {"meta/uncovered-package-facade"}
+    assert set(named) - {rule.name for rule in outcome.active} == dormant | disabled
     assert len(outcome.active) == len({rule.name for rule in outcome.active})
     assert outcome.report.configuration_diagnostics == ()
 
 
-def test_smelt_policy_keeps_defaults_and_style_checks_without_duplicate_switches(
+def test_smelt_policy_inherits_remaining_defaults_and_style_checks(
     tmp_path: Path,
 ) -> None:
     root = write_project(
@@ -208,7 +210,6 @@ def test_smelt_policy_keeps_defaults_and_style_checks_without_duplicate_switches
         "idioms/prefer-match-type-dispatch",
         "meta/missing-rule-policy",
         "meta/resolved-debt",
-        "meta/uncovered-package-facade",
         "meta/unused-suppression",
         "modeling/forbidden-class-affix",
         "modeling/missing-dataclass-option",

@@ -74,7 +74,7 @@ def test_projects_choose_export_layout_and_alias_syntax(
         "meta/uncovered-package-facade",
         "typing/prefer-type-statement",
     )
-    code, out, err = run_cli(capsys, "rules", "--format", "json")
+    code, out, err = run_cli(capsys, "rules", "--all", "--format", "json")
     assert code == 0, err
     states = {item["name"]: item["status"] for item in json.loads(out)}
     assert {states[name] for name in choices} == {"off"}
@@ -82,6 +82,15 @@ def test_projects_choose_export_layout_and_alias_syntax(
     assert states["tests/missing-outcome-check"] == "on"
     assert states["typing/untyped-dict-field"] == "on"
     assert states["typing/untyped-dict-return"] == "on"
+
+    code, out, err = run_cli(
+        capsys, "rules", "--unconfigured", "--counts", "--format", "json"
+    )
+    assert code == 0, err
+    unconfigured = {item["name"] for item in json.loads(out)}
+    assert unconfigured.intersection(choices) == set(choices) - {
+        "meta/uncovered-package-facade"
+    }
 
     with (project / "smelt.yml").open("a", encoding="utf-8") as policy:
         policy.write("\nrules:\n")

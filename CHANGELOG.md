@@ -12,6 +12,8 @@ current configuration and complete rule contracts, see the [README](README.md),
   and `typing/prefer-type-statement`. The base still prefers existing public
   imports. See [policy settings](docs/policy.md#package-apis-and-type-aliases)
   to retain the previous checks and review existing exceptions.
+  The bundled skill now guides agents through unconfigured and disabled
+  rules when adopting or reviewing conventions.
 
 - Compare installations with `smelt version --format json`, including the native
   executable, bundled policy and rule catalog fingerprints. A retired rule in
@@ -22,7 +24,8 @@ current configuration and complete rule contracts, see the [README](README.md),
   view for `meta/unused-suppression` explains how to check YAML entries as well.
 
 - Recognize direct imports listed in a static `__all__` alongside a module
-  `__getattr__`. Names supplied only by the handler stay out of import advice.
+  `__getattr__`. Skip names supplied only by the handler and packages that
+  look themselves up in `sys.modules`, where exports can be replaced.
 
 - Detect untyped mapping values inside quoted annotations, unions, Optional
   and Annotated. Local names in unrelated functions no longer hide a
