@@ -7,6 +7,12 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- After `smelt policy sync`, projects choose whether to enable
+  `api/deep-reexport`, `api/misplaced-dunder-all`, `meta/uncovered-package-facade`
+  and `typing/prefer-type-statement`. The base still prefers existing public
+  imports. See [policy settings](docs/policy.md#package-apis-and-type-aliases)
+  to retain the previous checks and review existing exceptions.
+
 - Compare installations with `smelt version --format json`, including the native
   executable, bundled policy and rule catalog fingerprints. A retired rule in
   a managed base points to `smelt policy sync` before project migration.

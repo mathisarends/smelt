@@ -39,6 +39,28 @@ trigger a finding from the other tool.
    uv run smelt check
    ```
 
+## Package APIs and type aliases
+
+The base prefers imports from an existing package API. Each project decides
+whether to expand that API, route every re-export through intermediate
+packages, reserve `__all__` for initializers or adopt `type` statements.
+Re-exports can introduce import cycles. Named aliases can change published
+schemas. Enable the conventions you want in your own `smelt.yml`.
+
+```yaml
+rules:
+  api/deep-reexport: on
+  api/misplaced-dunder-all: on
+  meta/uncovered-package-facade: on
+  typing/prefer-type-statement: on
+```
+
+The base explicitly switches off `meta/uncovered-package-facade` because the
+CLI enables it by default. To set a threshold as well, use
+`{state: on, max: 3}`. After syncing, run a full `smelt check` and review
+old exceptions for these rules. Remove an exception only if the underlying
+convention no longer applies or the code now satisfies it.
+
 ## CI and hooks
 
 Use the project's lockfile to run the same checks locally and in CI.

@@ -33,10 +33,8 @@ architecture:
     cycles: [modules]
 
 rules:
-  api/deep-reexport: on
   api/excess-package-import-paths: on
   api/foreign-reexport: on
-  api/misplaced-dunder-all: on
   api/missing-facade-export: on
   api/prefer-facade-import: on
   api/reexport-only-module: on
@@ -85,6 +83,8 @@ rules:
   layout/redundant-comment: on
   layout/redundant-module-name: on
   meta/missing-tool-suppression-reason: on
+  # Import existing public names without requiring new package APIs.
+  meta/uncovered-package-facade: off
   meta/unused-allowance: on
   modeling/anonymous-dict-return: on
   modeling/anonymous-tuple-record: on
@@ -137,7 +137,6 @@ rules:
   typing/prefer-named-mapping-key: on
   typing/prefer-narrow-string-parameter: on
   typing/prefer-self-return: on
-  typing/prefer-type-statement: on
   typing/prefer-unquoted-annotations: on
   typing/redundant-optional-collection: on
   typing/untyped-dict-field: on
