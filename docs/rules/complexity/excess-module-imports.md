@@ -1,15 +1,15 @@
 # complexity/excess-module-imports
 
-A module imports more project modules than its policy allows.
+A module imports too many project modules outside its own package.
 
 - **Category:** complexity
 - **Activation:** policy — Enabled when style or a package override sets module_import_exemptions. Enable by rule setting or --select to check the built-in default.
 - **Automatic fix:** none; repair by hand
-- **Guide:** Keep project imports per module within the limit; split modules by responsibility
+- **Guide:** Keep project imports outside the current package within the limit; split modules by responsibility
 
 ## Why
 
-Many independent project dependencies can signal that a module coordinates too many responsibilities. Unlike api/excess-package-import-paths, this review counts distinct direct target modules across every project root package, without requiring a contract on each target package. Repeated imports and multiple symbols from one module count once. Facade re-exports count at the facade path used by the caller, not at their defining modules. Standard-library and third-party imports never count; TYPE_CHECKING imports follow the existing architecture.import_graph.type_checking policy. Initializers and declared composition roots are exempt by default. Review the responsibilities of the caller before combining dependencies.
+Many independent project dependencies can signal that a module coordinates too many responsibilities. Unlike api/excess-package-import-paths, this review counts distinct direct target modules across every project root package, without requiring a contract on each target package. Direct siblings and the caller's own package facade do not count. A subpackage has its own boundary, so imports of it or its modules still count. This check cannot spot a module doing too much with siblings alone. Repeated imports and multiple symbols from one module count once. Facade re-exports count at the facade path used by the caller, not at their defining modules. Standard-library and third-party imports never count; TYPE_CHECKING imports follow the existing architecture.import_graph.type_checking policy. Initializers and declared composition roots are exempt by default. Review the responsibilities of the caller before combining dependencies.
 
 ## Bad
 

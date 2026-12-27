@@ -138,7 +138,14 @@ pub fn check_bundles(
         }
         let imported = context.bound_module(detail);
         for index in contracts_holding(&by_package, imported) {
-            if context.inside_contract(path, &detail.importer, contracts[index].0) {
+            let contract = contracts[index].0;
+            if context.inside_contract(path, &detail.importer, contract)
+                || contract.spec.public.as_ref().is_some_and(|paths| {
+                    paths
+                        .iter()
+                        .any(|entry| contract.qualify(entry) == imported)
+                })
+            {
                 continue;
             }
             let targets = callers[index].entry(path).or_default();

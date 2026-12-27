@@ -236,7 +236,8 @@ def test_changed_module_fanout_detects_replaced_dependency_at_the_same_count(
         {
             "smelt.yml": "version: 5\nproject: {root_packages: [app]}\nrules: {complexity/excess-module-imports: {state: on, max: 1}}\n",
             "app/__init__.py": "",
-            "app/client.py": source,
+            "app/ui/__init__.py": "",
+            "app/ui/client.py": source,
             "app/first.py": "First = 1\n",
             "app/second.py": "Second = 1\n",
             "app/third.py": "Third = 1\n",
@@ -249,12 +250,16 @@ def test_changed_module_fanout_detects_replaced_dependency_at_the_same_count(
     assert violations(root, options) == []
     write_project(
         root,
-        {"app/client.py": source.replace("second import Second", "third import Third")},
+        {
+            "app/ui/client.py": source.replace(
+                "second import Second", "third import Third"
+            )
+        },
     )
     [finding] = violations(root, options)
     assert (finding.code, finding.path) == (
         "complexity/excess-module-imports",
-        "app/client.py",
+        "app/ui/client.py",
     )
     assert finding.expected is not None
     assert finding.expected["modules"] == ["app.first", "app.third"]

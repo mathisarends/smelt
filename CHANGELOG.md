@@ -28,6 +28,16 @@ current configuration and complete rule contracts, see the [README](README.md),
   stay in place, including during `smelt policy sync --force`. Use
   `smelt policy check --active` to check that the project still extends its
   managed Smelt base.
+- Remove exceptions for composition-root names that the root package only
+  re-exports in a literal `__all__`. Smelt checks named imports and qualified
+  reads at the caller. Callers of other exports stay quiet, also when the
+  composition root is a package or imports wiring modules. Wiring can reach
+  a framework imported and allowed by another layer, but not one that a helper
+  in its own layer imports. Literal `public` paths no longer count toward
+  `min_imports_to_bundle`.
+- `complexity/excess-module-imports` counts modules outside the caller's
+  immediate package. Remove exceptions for modules that only exceeded the
+  limit by importing siblings. Subpackages still count.
 - Keep the full Ruff selection when reviewing obsolete suppressions with
   `ruff check --fixable RUF100 --diff`. For Pylint, separate the reason with
   a second `#`. `meta/missing-tool-suppression-reason` now reports `--` in

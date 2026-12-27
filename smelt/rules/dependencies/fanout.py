@@ -15,9 +15,10 @@ class PackageImportFanout(Rule):
         rationale=(
             "Repeated imports of neighboring implementation modules can indicate a "
             "missing package API. The threshold counts distinct target modules "
-            "per source file and contracted "
-            "package, including its facade when mixed with implementation imports, "
-            "not statements, symbols, or imports across the whole repository. "
+            "per source file and contracted package, including its facade when mixed "
+            "with implementation imports. A path named literally in public, including "
+            "'.' for the facade, already has a deliberate API and does not count. "
+            "Wildcard grants still count. "
             "Findings include missing static exports and a cycle witness for the "
             "proposed caller/facade edges. Known cycles block bundling advice. "
             "No-cycle-found covers only explicit runtime imports; dynamic imports "
@@ -33,8 +34,9 @@ class PackageImportFanout(Rule):
             "Consider exporting the caller's supported API from the package facade. "
             "Use proposed_exports to review missing re-exports. A cycle_check of "
             "cycle blocks bundling: keep the imports or resolve dependency direction "
-            "first. No automatic rewrite is performed. Document an exception "
-            "when the caller needs independent dependencies. Declare public: ['.'] "
+            "first. No automatic rewrite is performed. List independent entry points "
+            "in public. If api/forbidden-module-import enforces all supported paths, "
+            "you can omit min_imports_to_bundle. Declare public: ['.'] "
             "to enforce facade-only imports."
         ),
         canonical=(

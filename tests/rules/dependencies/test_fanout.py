@@ -113,6 +113,25 @@ def _project(tmp_path: Path, caller: str, *, config: str = CONFIG) -> None:
     )
 
 
+@pytest.mark.parametrize(("public", "count"), [("['.', get_user]", 0), ("['*']", 3)])
+def test_only_literal_public_paths_are_already_bundled(
+    tmp_path: Path, public: str, count: int
+) -> None:
+    _project(
+        tmp_path,
+        "import app.user.application\n"
+        "from app.user.application.get_user import GetUser\n"
+        "from app.user.application.update_user import UpdateUser\n",
+        config=CONFIG + f"      public: {public}\n",
+    )
+
+    found = violations(tmp_path, OPTIONS)
+
+    assert [v.expected["count"] for v in found if v.expected] == (
+        [count] if count else []
+    )
+
+
 def test_three_distinct_modules_suggest_the_common_application_facade(
     tmp_path: Path,
 ) -> None:

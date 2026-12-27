@@ -11,12 +11,15 @@ class ModuleImportFanout(Rule):
     category = Category.COMPLEXITY
     requires = frozenset({Index.IMPORTS})
     doc = RuleDoc(
-        summary="A module imports more project modules than its policy allows.",
+        summary="A module imports too many project modules outside its own package.",
         rationale=(
             "Many independent project dependencies can signal that a module coordinates "
             "too many responsibilities. Unlike api/excess-package-import-paths, this review counts distinct "
             "direct target modules across every project root package, without requiring "
-            "a contract on each target package. Repeated imports and multiple symbols "
+            "a contract on each target package. Direct siblings and the caller's own "
+            "package facade do not count. A subpackage has its own boundary, so "
+            "imports of it or its modules still count. This check cannot spot a "
+            "module doing too much with siblings alone. Repeated imports and multiple symbols "
             "from one module count once. Facade re-exports count at the facade path "
             "used by the caller, not at their defining modules. Standard-library and "
             "third-party imports never count; TYPE_CHECKING imports follow the existing "
@@ -38,7 +41,7 @@ class ModuleImportFanout(Rule):
             "architecture.wiring, as the shared policy does. An empty list checks all modules."
         ),
         canonical=(
-            "Keep project imports per module within the limit; split modules "
+            "Keep project imports outside the current package within the limit; split modules "
             "by responsibility"
         ),
         config=(

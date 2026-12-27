@@ -176,7 +176,8 @@ def test_module_fanout_baseline_does_not_hide_a_replaced_dependency(
         {
             "smelt.yml": "version: 5\nproject: {root_packages: [app]}\ndebt: debt.json\nrules: {complexity/excess-module-imports: {state: on, max: 1}}\n",
             "app/__init__.py": "",
-            "app/client.py": source,
+            "app/ui/__init__.py": "",
+            "app/ui/client.py": source,
             "app/first.py": "First = 1\n",
             "app/second.py": "Second = 1\n",
             "app/third.py": "Third = 1\n",
@@ -190,7 +191,11 @@ def test_module_fanout_baseline_does_not_hide_a_replaced_dependency(
     assert check(root, options).report.violations == ()
     write_project(
         root,
-        {"app/client.py": source.replace("second import Second", "third import Third")},
+        {
+            "app/ui/client.py": source.replace(
+                "second import Second", "third import Third"
+            )
+        },
     )
     current = check(root, options)
     [finding] = current.report.violations

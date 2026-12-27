@@ -140,7 +140,7 @@ pub(super) fn permits_dependency(
     if !part.owns(module)
         || forbidden_layer(part, &source, Some(&target)).is_some()
         || shared_feature(part, &source, &target).is_some()
-        || composition_leak(part, &source, &target)
+        || super::composition::composition_leak(part, &source, &target)
     {
         return false;
     }
@@ -240,6 +240,7 @@ pub fn check_third_party(
     let mut reported: HashSet<(&str, &str)> = HashSet::new();
     // A module reaches many names of one owner, and all of them share its chain.
     let mut chains: HashMap<(&str, &str), Option<Vec<&ImportDetail>>> = HashMap::new();
+    let mut own_paths: HashMap<&str, Vec<Vec<&ImportDetail>>> = HashMap::new();
     let mut found = Vec::new();
     for item in imports {
         if !item.target.external
@@ -265,6 +266,24 @@ pub fn check_third_party(
             continue;
         }
         let mut chain = Cow::Borrowed(&item.chain);
+        let mut first = item.first;
+        // Wiring joins layers. Leave a framework imported by another layer
+        // to that layer's own policy, keeping direct and same-layer checks.
+        if source.wiring && !item.chain.is_empty() && owned_elsewhere(context, layer, item.target) {
+            // The shortest path may hide one through a helper of this layer.
+            let paths = own_paths
+                .entry(&item.first.importer)
+                .or_insert_with(|| paths_in_layer(context, &item.first.importer, layer));
+            let Some(path) = paths.iter().find(|path| {
+                path.last().is_some_and(|last| {
+                    last.imported == item.target.imported && last.names == item.target.names
+                })
+            }) else {
+                continue;
+            };
+            first = path[0];
+            chain = Cow::Owned(path.clone());
+        }
         if !item.chain.is_empty()
             && let Some(owner) = indirect_owner(context, &names)
         {
@@ -283,7 +302,12 @@ pub fn check_third_party(
             continue;
         }
         reported.insert(key);
-        let detail = item.detail();
+        let detail = BoundaryImport {
+            first,
+            target: item.target,
+            chain: chain.to_vec(),
+        }
+        .detail();
         let (mut message, expected, hint) = if item.target.leaves_top_level_package() {
             outside_package(layer, &detail, &chain)
         } else if let Some(source) = &policy.default_source {
@@ -323,6 +347,40 @@ pub fn check_third_party(
         ));
     }
     found
+}
+
+/// Whether a layer other than `layer` makes this third-party import and allows it.
+fn owned_elsewhere(context: &GraphContext<'_>, layer: &str, detail: &ImportDetail) -> bool {
+    let Some(owner) = context.model.info(&detail.importer) else {
+        return false;
+    };
+    owner
+        .layer
+        .as_deref()
+        .filter(|other| *other != layer)
+        .and_then(|other| context.model.config.layer(other))
+        .is_some_and(|other| !other.third_party.denies(&imported_names(detail)))
+}
+
+/// The indirect paths from `module` to third-party imports no other layer owns.
+fn paths_in_layer<'a>(
+    context: &GraphContext<'a>,
+    module: &str,
+    layer: &str,
+) -> Vec<Vec<&'a ImportDetail>> {
+    let model = context.model;
+    let mut paths = context.imports.shortest_chains_from(
+        module,
+        model.config.import_graph.include_type_checking,
+        model.scope_roots(),
+    );
+    paths.retain(|path| {
+        path.len() > 1
+            && path
+                .last()
+                .is_some_and(|last| last.external && !owned_elsewhere(context, layer, last))
+    });
+    paths
 }
 
 /// The importer policy with `indirect: allow` that governs every one of `names`.
@@ -484,66 +542,6 @@ pub fn check_shared(
                     "Move what {importer} needs out of {feature} into {kind} code, or move \
                      {importer} into the {feature} feature."
                 )),
-                chain: item.links(),
-                edge: None,
-            },
-        ));
-    }
-    found
-}
-
-fn composition_leak(
-    model: &ArchitectureModel<'_>,
-    source: &ModuleInfo,
-    target: &ModuleInfo,
-) -> bool {
-    source.kind != ModuleKind::CompositionRoot
-        && !source.wiring
-        && (target.kind == ModuleKind::CompositionRoot || target.wiring)
-        && !super::wiring_facade(model, source, target)
-}
-
-pub fn check_composition_root(
-    rule: &CatalogRule,
-    context: &GraphContext<'_>,
-    imports: &[BoundaryImport<'_>],
-) -> Vec<Violation> {
-    let model = context.model;
-    let mut found = Vec::new();
-    for item in imports {
-        if item.target.external || skip_import(context, item.first) {
-            continue;
-        }
-        let Some(source) = model.info(&item.first.importer) else {
-            continue;
-        };
-        let Some(target) = model.info(&item.target.imported) else {
-            continue;
-        };
-        if !composition_leak(model, &source, &target) {
-            continue;
-        }
-        let label = if target.wiring {
-            "wiring module"
-        } else {
-            "composition root"
-        };
-        let detail = item.detail();
-        found.push(import_violation(
-            rule,
-            context,
-            &detail,
-            ImportFinding {
-                message: format!(
-                    "{} must not import the {label} {}",
-                    detail.importer, detail.imported
-                ),
-                expected: json!({"composition_root": model.config.composition_root}),
-                hint: Some(
-                    "The composition root depends on everything; nothing depends on it. Pass \
-                     what you need in from the root instead."
-                        .to_owned(),
-                ),
                 chain: item.links(),
                 edge: None,
             },
