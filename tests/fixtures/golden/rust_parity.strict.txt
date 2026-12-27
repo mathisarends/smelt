@@ -1548,6 +1548,39 @@ layout/excess-module-name-parts parity/ordering/local_namespace_shadowed.py:None
 layout/excess-module-name-parts parity/ordering/single_line_class.py:None:None module name "single_line_class" has 3 parts (limit 2)
 layout/excess-module-name-parts parity/quoted_annotations/decorated_class_first.py:None:None module name "decorated_class_first" has 3 parts (limit 2)
 layout/excess-module-name-parts parity/quoted_annotations/docstring_only_code.py:None:None module name "docstring_only_code" has 3 parts (limit 2)
+layout/forbidden-nested-class parity/broad_handlers.py:303:15 Class Scoped is nested in function propagating without using enclosing state
+layout/forbidden-nested-class parity/broad_handlers.py:338:15 Class Third is nested in function decorated_body without using enclosing state
+layout/forbidden-nested-class parity/call_order.py:150:11 Class helper is nested in function shadowed_class without using enclosing state
+layout/forbidden-nested-class parity/call_order.py:176:11 Class Inner is nested in function in_class without using enclosing state
+layout/forbidden-nested-class parity/callables.py:162:11 Class Nested is nested in function factory without using enclosing state
+layout/forbidden-nested-class parity/class_constants.py:62:11 Class Nested is nested in class Controller without using enclosing state
+layout/forbidden-nested-class parity/class_constants.py:88:11 Class Local is nested in function scope without using enclosing state
+layout/forbidden-nested-class parity/constructors.py:116:11 Class Nested is nested in function outer without using enclosing state
+layout/forbidden-nested-class parity/dataclass_policy/__init__.py:276:11 Class Inner is nested in class NestedCachedProperty without using enclosing state
+layout/forbidden-nested-class parity/dataclass_policy/__init__.py:284:11 Class Local is nested in function scope without using enclosing state
+layout/forbidden-nested-class parity/discriminators.py:42:11 Class Local is nested in function factory without using enclosing state
+layout/forbidden-nested-class parity/discriminators.py:53:19 Class Inner is nested in function method without using enclosing state
+layout/forbidden-nested-class parity/domain_errors/raising.py:86:11 Class Scoped is nested in function nested without using enclosing state
+layout/forbidden-nested-class parity/enum_styles/__init__.py:98:11 Class Local is nested in function scope without using enclosing state
+layout/forbidden-nested-class parity/frozen.py:67:11 Class Local is nested in function factory without using enclosing state
+layout/forbidden-nested-class parity/frozen.py:70:11 Class Outer is nested in function factory without using enclosing state
+layout/forbidden-nested-class parity/frozen.py:72:15 Class Inner is nested in class Outer without using enclosing state
+layout/forbidden-nested-class parity/generics/bases.py:107:11 Class Nested is nested in function scope without using enclosing state
+layout/forbidden-nested-class parity/instance_assignments.py:183:11 Class Nested is nested in class Inbox without using enclosing state
+layout/forbidden-nested-class parity/instance_assignments.py:193:11 Class Local is nested in function scope without using enclosing state
+layout/forbidden-nested-class parity/interfaces.py:141:11 Class Inner is nested in class Outer without using enclosing state
+layout/forbidden-nested-class parity/interfaces.py:145:15 Class Local is nested in function method without using enclosing state
+layout/forbidden-nested-class parity/loop_collections.py:210:11 Class Nested is nested in class Plain without using enclosing state
+layout/forbidden-nested-class parity/loop_collections.py:616:15 Class Local is nested in function statements_in_loop without using enclosing state
+layout/forbidden-nested-class parity/none_defaults.py:205:11 Class other is nested in function rebound_function without using enclosing state
+layout/forbidden-nested-class parity/none_defaults.py:241:11 Class Inner is nested in function nested_definitions without using enclosing state
+layout/forbidden-nested-class parity/none_defaults.py:254:11 Class Nested is nested in class Owner without using enclosing state
+layout/forbidden-nested-class parity/ordering/classes.py:68:11 Class Inner is nested in class Outer without using enclosing state
+layout/forbidden-nested-class parity/parallel_records.py:185:11 Class Local is nested in function scope without using enclosing state
+layout/forbidden-nested-class parity/private_delegates.py:420:11 Class Duplicate is nested in class Shadowed without using enclosing state
+layout/forbidden-nested-class parity/signatures.py:121:11 Class Inner is nested in class Methods without using enclosing state
+layout/forbidden-nested-class parity/stateful.py:182:11 Class Local is nested in function scope without using enclosing state
+layout/forbidden-nested-class parity/unit_durations.py:73:11 Class Nested is nested in class Settings without using enclosing state
 layout/misplaced-local-helper parity/call_order.py:143:9 Local helper helper in shadowed_definition uses no enclosing function state
 layout/misplaced-module-logger parity/module_loggers/after_logger.py:5:1 fix place module logger other immediately after imports
 layout/misplaced-module-logger parity/module_loggers/aliased.py:4:1 fix place module logger _logger immediately after imports

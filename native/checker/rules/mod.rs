@@ -37,6 +37,7 @@ pub(in crate::checker) mod integrations;
 mod local_helpers;
 mod loop_collections;
 mod narrowing_asserts;
+mod nested_classes;
 mod none_defaults;
 mod numeric_factors;
 mod optional_collections;
@@ -72,7 +73,7 @@ use integrations::{
 use ruff_text_size::TextSize;
 use serde_json::Value;
 
-pub const PORTED: [&str; 168] = [
+pub const PORTED: [&str; 169] = [
     "docs/excess-document-words",
     "docs/excess-instruction-words",
     "docs/excess-paragraph-words",
@@ -166,6 +167,7 @@ pub const PORTED: [&str; 168] = [
     "layout/module-logger-name-convention",
     "layout/redundant-comment",
     "layout/forbidden-comment",
+    "layout/forbidden-nested-class",
     "layout/forbidden-docstring",
     "layout/workspace-layout-convention",
     "meta/unused-suppression",
@@ -248,9 +250,10 @@ pub const PORTED: [&str; 168] = [
 pub const CONFIG_ONLY_RULES: [&str; 1] = ["layout/forbidden-comment"];
 
 /// Source rules that also read test modules, because their finding is not about test quality.
-pub const TEST_SOURCE_RULES: [&str; 2] = [
+pub const TEST_SOURCE_RULES: [&str; 3] = [
     "meta/missing-tool-suppression-reason",
     "layout/forbidden-comment",
+    "layout/forbidden-nested-class",
 ];
 
 /// The fact in `cell`, built by `build` for the first rule that asks.
@@ -349,11 +352,19 @@ impl RuleInput<'_> {
     }
 }
 
+/// The role assigned by project discovery, including custom test roots.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum FileKind {
+    Production,
+    Test,
+}
+
 pub fn check<'a>(
     rule: &'a CatalogRule,
     source: &'a SourceFile,
     bindings: &'a FileBindings<'a>,
     project: Project<'a>,
+    kind: FileKind,
 ) -> Vec<Violation> {
     let input = RuleInput {
         rule,
@@ -416,6 +427,7 @@ pub fn check<'a>(
         "layout/module-logger-name-convention" => headers::check_logger_name(&input),
         "layout/redundant-comment" => redundant_comments::check(&input),
         "layout/forbidden-comment" => forbidden_comments::check(&input),
+        "layout/forbidden-nested-class" => nested_classes::check(&input, kind),
         "meta/missing-tool-suppression-reason" => tool_suppressions::check(&input),
         "modeling/prefer-str-enum-discriminator" => discriminators::check(&input),
         "modeling/str-enum-value-convention" => enum_styles::check(&input),

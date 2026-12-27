@@ -643,6 +643,15 @@ layout/excess-module-name-parts parity/quoted_annotations/needs_future_copy.py:N
 layout/excess-module-name-parts parity/reexports/dir_name_copy.py:None:None module name "dir_name_copy" has 3 parts (limit 2)
 layout/excess-module-name-parts parity/reexports/not_docstring_copy.py:None:None module name "not_docstring_copy" has 3 parts (limit 2)
 layout/excess-module-name-parts parity/shadowed_settings_copy.py:None:None module name "shadowed_settings_copy" has 3 parts (limit 2)
+layout/forbidden-nested-class parity/class_constants_copy.py:62:11 Class Nested is nested in class Controller without using enclosing state
+layout/forbidden-nested-class parity/class_constants_copy.py:88:11 Class Local is nested in function scope without using enclosing state
+layout/forbidden-nested-class parity/discriminators_copy.py:42:11 Class Local is nested in function factory without using enclosing state
+layout/forbidden-nested-class parity/discriminators_copy.py:53:19 Class Inner is nested in function method without using enclosing state
+layout/forbidden-nested-class parity/enum_styles/__init___copy.py:98:11 Class Local is nested in function scope without using enclosing state
+layout/forbidden-nested-class parity/loop_collections_copy.py:210:11 Class Nested is nested in class Plain without using enclosing state
+layout/forbidden-nested-class parity/loop_collections_copy.py:616:15 Class Local is nested in function statements_in_loop without using enclosing state
+layout/forbidden-nested-class parity/parallel_records_copy.py:185:11 Class Local is nested in function scope without using enclosing state
+layout/forbidden-nested-class parity/private_delegates_copy.py:420:11 Class Duplicate is nested in class Shadowed without using enclosing state
 layout/misplaced-module-logger parity/module_loggers/aliased_copy.py:4:1 fix place module logger _logger immediately after imports
 layout/misplaced-module-logger parity/module_loggers/before_imports_copy.py:2:1 place module logger _logger immediately after imports
 layout/misplaced-module-logger parity/module_loggers/docstring_only_copy.py:5:1 fix place module logger _logger immediately after imports

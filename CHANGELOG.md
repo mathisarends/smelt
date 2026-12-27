@@ -9,6 +9,9 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ### Added
 
+- `layout/forbidden-nested-class` flags independent classes defined inside a
+  class or production function. Tests may keep function-local classes.
+  Classes that depend on a local import or a handler's route table stay quiet.
 - `layout/misplaced-local-helper` reviews independent local functions and
   callbacks for extraction to module scope. A helper that uses only the
   enclosing method's `self` can become a private method.

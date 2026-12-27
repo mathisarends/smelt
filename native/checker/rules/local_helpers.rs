@@ -1,9 +1,10 @@
 //! Placement of helpers declared directly inside production functions and methods.
 use super::{Finding, RuleInput};
 use crate::checker::analysis::bindings::BindingCounts;
+use crate::checker::analysis::captures::{Capture, captures};
 use crate::checker::violation::Violation;
 use ruff_python_ast::visitor::{self, Visitor};
-use ruff_python_ast::{Expr, ExprContext, Stmt, StmtFunctionDef};
+use ruff_python_ast::{Expr, Stmt, StmtFunctionDef};
 use ruff_text_size::Ranged;
 use serde_json::json;
 
@@ -46,24 +47,13 @@ fn review(
         if outer.get(name) != 1 || all.get(name) != 1 || !used_as_helper(owner, name) {
             continue;
         }
-        let mut reads = Dependencies::new(outer);
-        if let Some(params) = &helper.type_params {
-            reads.visit_type_params(params);
-        }
-        reads.visit_parameters(&helper.parameters);
-        if let Some(result) = &helper.returns {
-            reads.visit_annotation(result);
-        }
-        // Even self is unavailable in the signature of a new method.
-        if reads.captured || reads.receiver {
+        let capture = captures(statement, outer);
+        if capture == Capture::Other
+            || (capture == Capture::Receiver && !(method && instance_method(owner, outer)))
+        {
             continue;
         }
-        reads.locals = Some(BindingCounts::of_function(helper));
-        reads.visit_body(&helper.body);
-        if reads.captured || (reads.receiver && !(method && instance_method(owner, outer))) {
-            continue;
-        }
-        let (destination, reason, hint) = if reads.receiver {
+        let (destination, reason, hint) = if capture == Capture::Receiver {
             (
                 "method",
                 "uses only self from its enclosing method",
@@ -138,64 +128,6 @@ impl<'a> Visitor<'a> for Uses<'_> {
                     .count();
             }
             _ => {}
-        }
-        visitor::walk_expr(self, expr);
-    }
-}
-
-/// A definition's header is evaluated outside its own local scope.
-struct Dependencies<'a, 'b> {
-    outer: &'b BindingCounts<'a>,
-    locals: Option<BindingCounts<'a>>,
-    captured: bool,
-    receiver: bool,
-}
-
-impl<'a, 'b> Dependencies<'a, 'b> {
-    fn new(outer: &'b BindingCounts<'a>) -> Self {
-        Self {
-            outer,
-            locals: None,
-            captured: false,
-            receiver: false,
-        }
-    }
-}
-
-impl<'a> Visitor<'a> for Dependencies<'a, '_> {
-    fn visit_stmt(&mut self, stmt: &'a Stmt) {
-        if matches!(stmt, Stmt::Nonlocal(_) | Stmt::Global(_)) {
-            self.captured = true;
-        }
-        visitor::walk_stmt(self, stmt);
-    }
-
-    fn visit_annotation(&mut self, expr: &'a Expr) {
-        if matches!(expr, Expr::StringLiteral(_)) {
-            self.captured = true;
-        }
-        visitor::walk_annotation(self, expr);
-    }
-
-    fn visit_expr(&mut self, expr: &'a Expr) {
-        if let Expr::Name(node) = expr
-            && node.ctx == ExprContext::Load
-        {
-            let name = node.id.as_str();
-            if matches!(name, "super" | "__class__" | "locals" | "eval" | "exec") {
-                self.captured = true;
-            } else if self.outer.get(name) != 0
-                && self
-                    .locals
-                    .as_ref()
-                    .is_none_or(|locals| locals.get(name) == 0)
-            {
-                if name == "self" {
-                    self.receiver = true;
-                } else {
-                    self.captured = true;
-                }
-            }
         }
         visitor::walk_expr(self, expr);
     }

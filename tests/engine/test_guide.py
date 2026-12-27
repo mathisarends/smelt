@@ -314,7 +314,7 @@ def test_test_guides_respect_exclusions_and_scoped_ignores(tmp_path: Path) -> No
                   test_roots: [specs]
                   exclude: {specs/generated/**: Generated code.}
                 style: {docstrings: interfaces, comments: forbid}
-                rules: {tests/private-access: on}
+                rules: {tests/private-access: on, layout/forbidden-nested-class: on}
                 ignore:
                   - rule: layout/forbidden-comment
                     paths: [specs/fakes.py]
@@ -328,10 +328,12 @@ def test_test_guides_respect_exclusions_and_scoped_ignores(tmp_path: Path) -> No
     assert guide(root, "specs/generated/fakes.py")["rules"] == []
     assert set(_instructions(guide(root, "specs/fakes.py"), tests=True)) == {
         "layout/forbidden-docstring",
+        "layout/forbidden-nested-class",
     }
     assert set(_instructions(guide(root, "specs/conftest.py"), tests=True)) == {
         "layout/forbidden-comment",
         "layout/forbidden-docstring",
+        "layout/forbidden-nested-class",
         "tests/private-access",
     }
 

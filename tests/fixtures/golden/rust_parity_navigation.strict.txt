@@ -41,6 +41,7 @@ complexity/unused-definition app/client.py:17:1 class Controller has no observed
 complexity/unused-definition app/client.py:187:1 class Annotated has no observed use
 idioms/redundant-name-alias app/models.py:95:1 Loop is a second name for class L10
 layout/definition-order app/client.py:52:None fix definitions in module.Controller#0 have 7 avoidable ordering inversion(s)
+layout/forbidden-nested-class app/client.py:171:11 Class Local is nested in function factory without using enclosing state
 modeling/mutable-field-in-frozen-dataclass app/models.py:38:5 Frozen dataclass Other.values contains mutable dict contents
 typing/prefer-unquoted-annotations app/client.py:26:70 fix 1 quoted annotation(s); an annotations future import defers them
 typing/prefer-unquoted-annotations app/models.py:26:13 fix 3 quoted annotation(s); the annotations future import already defers them
