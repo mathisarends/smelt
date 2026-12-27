@@ -80,6 +80,57 @@ def test_managed_skill_version_must_match(
     assert marker.read_text(encoding="utf-8") == "0.34.0\n"
 
 
+def test_check_detects_stale_skill_text_with_a_current_version(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(["policy", "sync"]) == 0
+    assert main(["skill", "install"]) == 0
+    skill = project / ".agents/skills/smelt/SKILL.md"
+    skill.write_text("Run smelt verify.\n", encoding="utf-8")
+    capsys.readouterr()
+
+    code, out, err = run_cli(capsys, "policy", "check", "--active")
+
+    assert code == 1, (out, err)
+    assert ".agents/skills/smelt/SKILL.md" in out
+    assert "smelt skill install --force" in out
+    assert "smelt policy sync" not in out
+    assert "Move your own to smelt.yml" not in out
+    assert skill.read_text(encoding="utf-8") == "Run smelt verify.\n"
+    assert main(["skill", "install", "--force"]) == 0
+    assert main(["policy", "check", "--active"]) == 0
+
+
+def test_check_accepts_the_bundled_skill_with_windows_line_endings(
+    project: Path,
+) -> None:
+    assert main(["policy", "sync"]) == 0
+    assert main(["skill", "install"]) == 0
+    skill = project / ".agents/skills/smelt/SKILL.md"
+    skill.write_text(
+        skill.read_text(encoding="utf-8"), encoding="utf-8", newline="\r\n"
+    )
+
+    assert main(["policy", "check"]) == 0
+    assert b"\r\n" in skill.read_bytes()
+
+
+def test_check_reports_a_version_marker_without_its_skill(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(["policy", "sync"]) == 0
+    assert main(["skill", "install"]) == 0
+    (project / ".agents/skills/smelt/SKILL.md").unlink()
+    capsys.readouterr()
+
+    code, out, err = run_cli(capsys, "policy", "check")
+
+    assert code == 1, (out, err)
+    assert ".agents/skills/smelt/SKILL.md  missing" in out
+    assert "smelt skill install" in out
+    assert "--force" not in out
+
+
 def test_sync_works_while_the_project_still_extends_a_package_base(
     project: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

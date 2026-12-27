@@ -82,14 +82,14 @@ class SchemaLine:
 
 
 @dataclass(frozen=True, slots=True)
-class SkillVersion:
+class SkillDrift:
     name: str
     status: str
 
 
 def policy_drift(
     config: Path, copy: PolicyCopy
-) -> tuple[PolicyCopy | SchemaLine | SkillVersion, ...]:
+) -> tuple[PolicyCopy | SchemaLine | SkillDrift, ...]:
     outdated = () if copy.current else (copy,)
     return (*outdated, *outdated_schemas(config), *_outdated_skill(config.parent))
 
@@ -143,13 +143,22 @@ def project_config(cwd: Path, custom: str | None) -> Path:
     return found
 
 
-def _outdated_skill(root: Path) -> tuple[SkillVersion, ...]:
-    name = ".agents/skills/smelt/VERSION"
-    marker = root / name
-    if marker.is_file():
-        version = marker.read_text(encoding="utf-8").strip()
-        if version != __version__:
-            return (SkillVersion(name, f"out of date ({version})"),)
+def _outdated_skill(root: Path) -> tuple[SkillDrift, ...]:
+    marker_name = ".agents/skills/smelt/VERSION"
+    marker = root / marker_name
+    if not marker.is_file():
+        return ()
+    skill = marker.with_name("SKILL.md")
+    name = skill.relative_to(root).as_posix()
+    if not skill.is_file():
+        return (SkillDrift(name, "missing"),)
+    version = marker.read_text(encoding="utf-8").strip()
+    if version != __version__:
+        return (SkillDrift(marker_name, f"out of date ({version})"),)
+    bundled = files("smelt").joinpath("skills", "smelt", "SKILL.md")
+    expected = bundled.read_bytes().replace(b"\r\n", b"\n")
+    if skill.read_bytes().replace(b"\r\n", b"\n") != expected:
+        return (SkillDrift(name, "modified"),)
     return ()
 
 

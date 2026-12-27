@@ -7,6 +7,11 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- `smelt config migrate` no longer inserts trailing spaces when rewriting
+  long lists and explanations in YAML.
+- `smelt policy check` now detects a missing or modified `SKILL.md` even
+  when the installed version matches. It ignores LF versus CRLF differences.
+  [Refresh the project skill](docs/policy.md#ci-and-hooks) after upgrading.
 - `architecture/eager-optional-import` follows a named import into a module
   `__getattr__`. `from app.api import draw` at startup now reports the optional
   SDK that a literal `draw` branch loads, if a static `__all__` lists the name.

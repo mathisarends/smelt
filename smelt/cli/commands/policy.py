@@ -7,7 +7,7 @@ from smelt import __version__
 from smelt.cli.policy_files import (
     PolicyCopy,
     SchemaLine,
-    SkillVersion,
+    SkillDrift,
     outdated_schemas,
     policy_copy,
     policy_drift,
@@ -60,19 +60,25 @@ def _check(config: Path, console: Console, copy: PolicyCopy, *, active: bool) ->
         console.print("  Smelt settings are up to date.")
         return EXIT_OK
     _show_files(drift, console)
-    if any(file.status == "modified" for file in drift):
+    if copy.status == "modified":
         console.print("Sync overwrites edits. Move your own to smelt.yml.")
-    if any(isinstance(file, SkillVersion) for file in drift):
+    skill = next((file for file in drift if isinstance(file, SkillDrift)), None)
+    if skill and skill.status == "missing":
+        console.print(
+            "Move the incomplete .agents/skills/smelt directory aside "
+            "and run `smelt skill install`."
+        )
+    elif skill:
         console.print(
             "Back up local skill edits before running `smelt skill install --force`."
         )
-    if any(not isinstance(file, SkillVersion) for file in drift):
+    if any(not isinstance(file, SkillDrift) for file in drift):
         console.print("Run `smelt policy sync` and commit the updated files.")
     return EXIT_VIOLATIONS
 
 
 def _show_files(
-    files: Iterable[PolicyCopy | SchemaLine | SkillVersion], console: Console
+    files: Iterable[PolicyCopy | SchemaLine | SkillDrift], console: Console
 ) -> None:
     for file in files:
         console.print(f"  {file.name}  {file.status}")

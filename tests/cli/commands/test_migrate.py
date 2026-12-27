@@ -875,6 +875,33 @@ def test_migrate_updates_the_editor_schema_with_the_version(tmp_path: Path) -> N
     assert path.read_text(encoding="utf-8").startswith(expected)
 
 
+def test_removing_a_rule_preserves_whitespace_in_unrelated_ignores(
+    tmp_path: Path,
+) -> None:
+    policy = (
+        "version: 5\n"
+        "project: {root_packages: [app]}\n"
+        "ignore:\n"
+        "  - rule: api/misplaced-dunder-all\n"
+        "    paths: [app/models/albums.py, app/models/audiobooks.py, "
+        "app/models/episodes.py, app/models/shows.py]\n"
+        "    reason: These modules expose a compatibility layer for the old "
+        "public API until the next major release.\n"
+        "  - rule: api/reexport-only-module\n"
+        "    paths: [app/api.py]\n"
+        "    reason: |-\n"
+        "      This import path is public.  \n"
+        "      See the API guide.\n"
+    )
+    removed = "rules:\n  pydantic/forbidden-settings-default: off\n"
+    write_project(tmp_path, {"smelt.yml": policy + removed, "app/__init__.py": ""})
+    path = tmp_path / "smelt.yml"
+
+    assert main(["--config", str(path), "config", "migrate", "--write"]) == 0
+
+    assert path.read_text(encoding="utf-8") == policy + "rules: {}\n"
+
+
 def test_migrate_keeps_blank_lines_of_a_crlf_file(tmp_path: Path) -> None:
     source = (
         "version: 2\n\nproject:\n  root_packages: [app]\n\nrules:\n  IMP004: warning\n"

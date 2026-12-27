@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import io
+import sys
 from copy import deepcopy
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, NamedTuple
@@ -31,7 +32,7 @@ class Migration:
 def load_policy(text: str) -> tuple[YAML, CommentedMap]:
     yaml = YAML(typ="rt")
     yaml.preserve_quotes = True
-    yaml.width = 100
+    yaml.width = sys.maxsize
     yaml.indent(mapping=2, sequence=4, offset=2)
     try:
         root = yaml.load(text)
