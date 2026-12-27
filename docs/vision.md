@@ -1,31 +1,26 @@
 # Smelt
 
-## What it is
+Smelt enforces each project’s Python conventions in `smelt.yml` after edits,
+at commit and in CI. Only `extends` activates bundled [policies](policy.md).
 
-Smelt enforces the Python style guide in `smelt.yml` after edits, at commit
-time and in CI.
+Agents need executable checks. Use few, precise rules based on observable
+facts. Explain each violation and its repair. Fix every violation of enabled
+rules.
 
-## What it stands for
+Smelt complements Ruff, type checkers and tests. It excludes plugins, project
+code execution, judgments of code quality, guesses about intent or relevance,
+test-existence checks and rules without measured findings in real projects.
 
-- Agents write the code, so conventions must be checks, not prose.
-- If a project enables a rule, every violation must be fixed.
-- Facts over judgment: imports, positions, fixed forms, configured limits.
-- Every finding says what broke and how to repair it.
-- Few, precise rules. A rule that provokes worse code goes.
+## When a finding is disputed
 
-## What it is not
-
-- A replacement for Ruff, a type checker or tests.
-- An AI reviewer that judges whether code is good.
-- An opinion. Each project decides its own conventions.
-
-## What we do not implement
-
-- Conventions enabled by upgrades. Only `extends` activates bundled
-  [policies](policy.md).
-- Plugins, or anything that runs project code.
-- Rules that only check whether a test exists.
-- Guesses about meaning or relevance, by heuristic or LLM.
-- Rules without measured hits on real projects.
+- Fix a checker bug when a reproducible example contradicts the rule’s
+  contract. Test a nearby case that should still be reported.
+- Keep project-specific decisions in project policy or a reasoned local
+  exception.
+- Before adding a heuristic, show that it works across independent projects
+  and describe where it stops. Multiple findings from one pattern count as
+  one example.
+- If a rule routinely pushes projects toward worse code, narrow its scope,
+  make it opt-in or remove it.
 
 If a request conflicts with this page, say so before you build.
