@@ -96,6 +96,13 @@ pub enum Names {
 }
 
 impl Names {
+    pub fn describe(&self) -> String {
+        match self {
+            Self::Exact(values) => format!("named {}", values.join(", ")),
+            Self::Suffix(values) => format!("with a name ending in {}", values.join(", ")),
+        }
+    }
+
     pub fn matches(&self, name: &str) -> bool {
         match self {
             Self::Exact(names) => names.iter().any(|value| name == value),
@@ -157,10 +164,7 @@ impl Plan {
                 names,
                 required_async_method,
             } => {
-                let pattern = match names {
-                    Names::Exact(values) => format!("named {}", values.join(", ")),
-                    Names::Suffix(values) => format!("with a name ending in {}", values.join(", ")),
-                };
+                let pattern = names.describe();
                 match required_async_method {
                     Some(method) => format!("Define async {method} on classes {pattern}"),
                     None => format!("Avoid classes {pattern}"),

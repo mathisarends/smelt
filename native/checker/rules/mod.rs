@@ -71,7 +71,7 @@ use integrations::{
 use ruff_text_size::TextSize;
 use serde_json::Value;
 
-pub const PORTED: [&str; 166] = [
+pub const PORTED: [&str; 167] = [
     "docs/excess-document-words",
     "docs/excess-instruction-words",
     "docs/excess-paragraph-words",
@@ -172,6 +172,7 @@ pub const PORTED: [&str; 166] = [
     "meta/unknown-project-rule-package",
     "meta/unused-project-rule-exclusion",
     "meta/empty-project-rule-scope",
+    "meta/empty-project-rule-target",
     "meta/uncovered-package-facade",
     "meta/missing-tool-suppression-reason",
     "meta/unused-allowance",

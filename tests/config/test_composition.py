@@ -156,6 +156,10 @@ def test_listed_bases_apply_in_order_before_the_file_itself(tmp_path: Path) -> N
                 "api/excess-package-import-paths",
                 "api/missing-facade-export",
                 "docs/excess-paragraph-words",
+                "meta/empty-project-rule-scope",
+                "meta/empty-project-rule-target",
+                "meta/unknown-project-rule-package",
+                "meta/unused-project-rule-exclusion",
                 "modeling/prefer-domain-exception",
                 "modeling/prefer-project-base-class",
             },
@@ -163,6 +167,7 @@ def test_listed_bases_apply_in_order_before_the_file_itself(tmp_path: Path) -> N
         ),
         pytest.param(
             "style: {errors: {base: app.AppError}, bases: {pydantic.BaseModel: app.Model}}\n"
+            "extensions: [.smelt/rules.py]\n"
             "rules: {docs/excess-paragraph-words: {max: 75}}\n"
             "architecture: {packages: [{match: app, min_imports_to_bundle: 3, "
             "min_importers_to_export: 2}]}\n",
@@ -180,6 +185,10 @@ def test_smelt_policy_activates_enabled_rules_with_a_policy(
             ".smelt/base.yml": _SMELT_POLICY,
             "smelt.yml": "version: 5\nextends: [.smelt/base.yml]\n"
             f"project: {{root_packages: [app]}}\n{project_policy}",
+            ".smelt/rules.py": """
+                from smelt.rules import classes, forbid
+                forbid("project/no-helper", classes.named("Helper"), hint="Rename.")
+            """,
             "app/__init__.py": "class AppError(Exception): ...\n",
         },
     )

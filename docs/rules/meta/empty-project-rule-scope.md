@@ -9,7 +9,7 @@ An enabled project rule reaches no production source.
 
 ## Why
 
-Valid member, layer and package names can still have an empty intersection. A full check considers rule settings and exclusions. A package files requirement needs a package initializer. A matching source with no violations is enough.
+Valid member, layer and package names can still have an empty intersection. A full check considers rule settings and exclusions. A package files requirement needs a package initializer. For code checks scoped to a workspace member, empty files, docstrings, pass and ellipses alone cannot stand in for the moved code. No violation is required.
 
 ## Bad
 

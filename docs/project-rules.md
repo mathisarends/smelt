@@ -154,7 +154,7 @@ the declarations with Python.
 ## Catch stale scopes
 
 Run a full `smelt check` in CI after moving or renaming packages. Listing
-rule files in `extensions` activates three checks on enabled project rules.
+rule files in `extensions` activates four checks on enabled project rules.
 They point to the declaration in the rule file. A rule can cover a file
 without finding a single violation.
 
@@ -168,7 +168,22 @@ without finding a single violation.
   subtrees already covered by a broader exclusion.
 - [Empty scope](rules/meta/empty-project-rule-scope.md) reports a rule
   that reaches no file after combining its scopes, exclusions and local
-  rule settings. For `packages...files(...)` only an initializer counts.
+  rule settings. For code checks with `in_member`, files containing only a
+  docstring, `pass` or `...` and empty package markers cannot keep the
+  scope alive. A comment rule can still check comments in those files.
+  A package layout requirement checks the directory of each initializer,
+  even an empty one.
+- [Empty target](rules/meta/empty-project-rule-target.md) reports a class
+  requirement when no class in scope matches any of its names or suffixes.
+  For example, after renaming `AgentHandler` to `AgentWorker`, update
+  `classes.named("AgentHandler")` in the requirement. A matching class
+  with a missing method gets the usual method finding instead. Forbidden
+  classes, calls and words can be absent.
+
+An unknown `in_member` path or layer fails when Smelt loads the declaration.
+After moving code between members, check both the path and the package.
+Smelt cannot infer the intended destination if unrelated code remains
+in the old member. Combine `in_member` and `in_package` to constrain both.
 
 For example, after moving `app.core.adapters` to `app.adapters`, a rule
 on `app.core` can drop `.excluding_package("app.core.adapters")`. The new

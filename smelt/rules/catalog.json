@@ -1956,7 +1956,8 @@
     "category": "meta",
     "requires": [
       "files",
-      "model"
+      "model",
+      "syntax"
     ],
     "enabled_by_default": false,
     "architecture_scoped": false,
@@ -1970,6 +1971,34 @@
     ],
     "before_edit": false,
     "instruction": "Give each enabled project rule at least one production source to check",
+    "activation": {
+      "description": "extensions lists project rule files.",
+      "option": null,
+      "required": true
+    }
+  },
+  {
+    "target": "smelt.rules.meta:EmptyProjectRuleTarget",
+    "code": "meta/empty-project-rule-target",
+    "name": "meta/empty-project-rule-target",
+    "category": "meta",
+    "requires": [
+      "files",
+      "model",
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "project",
+    "fix_availability": "none",
+    "summary": "A project requirement matches no class in its scope.",
+    "config": [
+      "extensions",
+      "rules",
+      "project.exclude"
+    ],
+    "before_edit": false,
+    "instruction": "Keep each class requirement attached to at least one class in its scope",
     "activation": {
       "description": "extensions lists project rule files.",
       "option": null,

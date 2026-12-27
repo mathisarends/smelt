@@ -416,6 +416,129 @@ def test_package_requirement_needs_an_initializer_in_scope(tmp_path: Path) -> No
     ]
 
 
+@pytest.mark.parametrize(
+    "selector",
+    [
+        pytest.param('named("AgentHandler")', id="exact"),
+        pytest.param('name_ends_with("Handler")', id="suffix"),
+    ],
+)
+def test_required_classes_must_still_exist_in_scope(
+    tmp_path: Path, selector: str
+) -> None:
+    root = _scoped_project(
+        tmp_path,
+        f'require("project/names", classes.{selector}.in_package("app.core")'
+        '.excluding_package("app.core.legacy").method("handle").is_async(), hint="Handle.")',
+    )
+    valid = "class AgentHandler:\n    async def handle(self): pass"
+    path = "app/core/service.py"
+    write_project(
+        root, {path: valid, "app/core/legacy/tool.py": valid, "app/ui/copy.py": valid}
+    )
+    assert violations(root) == []
+    write_project(root, {path: "class AgentHandler: pass"})
+    assert codes_at(violations(root)) == [("project/names", path, 1)]
+    write_project(root, {path: "class AgentWorker: pass"})
+    [item] = violations(root)
+    code = "meta/empty-project-rule-target"
+    assert (item.code, item.path, item.line) == (code, _SCOPE_RULES, 3)
+    assert "Handler" in item.message
+    assert "app.core" in item.message
+    assert codes_at(violations(root, CheckOptions(select=(code,)))) == [
+        (code, _SCOPE_RULES, 3)
+    ]
+    assert violations(root, CheckOptions(paths=(path,))) == []
+    assert violations(root, CheckOptions(ignore=("project/names",))) == []
+
+
+def test_one_nested_class_can_satisfy_alternative_names(tmp_path: Path) -> None:
+    root = _scoped_project(
+        tmp_path,
+        'require("project/names", classes.named("Handler", "Worker").in_package("app.core")'
+        '.method("handle").is_async(), hint="Handle.")',
+    )
+    write_project(
+        root,
+        {
+            "app/core/tasks.py": "class Group:\n    class Worker:\n        async def handle(self): pass"
+        },
+    )
+    assert violations(root) == []
+
+
+@pytest.mark.parametrize(
+    ("body", "expected"),
+    [
+        pytest.param("", ["meta/empty-project-rule-scope"], id="empty-initializer"),
+        pytest.param(
+            '"""Old location."""\npass',
+            ["meta/empty-project-rule-scope"],
+            id="placeholder",
+        ),
+        pytest.param(
+            "class Worker: pass", ["meta/empty-project-rule-target"], id="renamed"
+        ),
+        pytest.param(
+            "class AgentHandler:\n    async def handle(self): pass", [], id="valid"
+        ),
+    ],
+)
+def test_member_requirement_cannot_follow_code_to_another_member(
+    tmp_path: Path, body: str, *, expected: list[str]
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "pyproject.toml": '[tool.uv.workspace]\nmembers = ["runtimes/*"]\n',
+            "smelt.yml": """
+                version: 5
+                project: {workspace: uv}
+                extensions: [.smelt/rules/*.py]
+                rules: {project/handler: on}
+            """,
+            _SCOPE_RULES: """
+                from smelt.rules import classes, require
+                require("project/handler", classes.named("AgentHandler")
+                        .in_member("runtimes/agent").method("handle").is_async(), hint="Handle.")
+            """,
+            "runtimes/agent/src/agent_runtime/__init__.py": body,
+            "runtimes/agent/src/agent_runtime/adapters/__init__.py": "",
+            "runtimes/next/src/next_runtime/handler.py": "class AgentHandler: pass",
+            "runtimes/next/src/next_runtime/__init__.py": "",
+        },
+    )
+    found = violations(root)
+    assert codes_at(found) == [(code, _SCOPE_RULES, 2) for code in expected]
+    for item in found:
+        assert "runtimes/agent" in item.message
+
+
+def test_member_layout_and_comments_can_check_marker_files(tmp_path: Path) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "pyproject.toml": '[tool.uv.workspace]\nmembers = ["runtimes/*"]\n',
+            "smelt.yml": """
+                version: 5
+                project: {workspace: uv}
+                extensions: [.smelt/rules/*.py]
+                rules: {project/layout: on, project/text: on}
+            """,
+            _SCOPE_RULES: """
+                from smelt.rules import comments, forbid, packages, require
+                require("project/layout", packages.in_member("runtimes/agent").files("api.py"), hint="Add api.")
+                forbid("project/text", comments.containing_words("just").in_member("runtimes/agent"), hint="Explain.")
+            """,
+            "runtimes/agent/src/agent_runtime/__init__.py": "# Just a comment.",
+        },
+    )
+    assert sorted(item.code for item in violations(root)) == [
+        "project/layout",
+        "project/text",
+    ]
+
+
 def test_scope_audit_respects_activation_and_limited_checks(tmp_path: Path) -> None:
     root = _scoped_project(
         tmp_path,

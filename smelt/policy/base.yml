@@ -83,6 +83,7 @@ rules:
   layout/redundant-comment: on
   layout/redundant-module-name: on
   meta/empty-project-rule-scope: on
+  meta/empty-project-rule-target: on
   meta/missing-tool-suppression-reason: on
   # Import existing public names without requiring new package APIs.
   meta/uncovered-package-facade: off
