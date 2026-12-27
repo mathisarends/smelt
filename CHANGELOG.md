@@ -28,6 +28,9 @@ current configuration and complete rule contracts, see the [README](README.md),
   stay in place, including during `smelt policy sync --force`. Use
   `smelt policy check --active` to check that the project still extends its
   managed Smelt base.
+- `pydantic/prefer-model` points to an observed field read. Remove exceptions
+  for output-only records, optional keys, protocol results and records used
+  as mappings. Review the external representation before converting a type.
 - Remove exceptions for composition-root names that the root package only
   re-exports in a literal `__all__`. Smelt checks named imports and qualified
   reads at the caller. Callers of other exports stay quiet, also when the
@@ -35,6 +38,13 @@ current configuration and complete rule contracts, see the [README](README.md),
   a framework imported and allowed by another layer, but not one that a helper
   in its own layer imports. Literal `public` paths no longer count toward
   `min_imports_to_bundle`.
+- `modeling/missing-dataclass-option` now gives manual guidance only.
+  Even `--fix --unsafe-fixes` leaves `frozen`, `slots` and `kw_only` unchanged.
+  Check the reported writes, instance dictionary uses and constructor calls
+  before editing the decorator. Smelt follows aliases, module-level instances,
+  closures and typed containers across production modules. Pair deliberate
+  writes with `@dataclass(frozen=False)` to remove a suppression while keeping
+  checks for the other options.
 - `complexity/excess-module-imports` counts modules outside the caller's
   immediate package. Remove exceptions for modules that only exceeded the
   limit by importing siblings. Subpackages still count.
@@ -62,10 +72,6 @@ current configuration and complete rule contracts, see the [README](README.md),
   [Upgrade notes](docs/upgrading.md#remove-pydanticforbidden-settings-default).
 - `smelt config migrate` no longer fails when an override only set a removed rule,
   or when a comment stands above the only entry it deletes from a section.
-- `modeling/missing-dataclass-option` checks for field assignments across
-  production modules before offering `frozen=True`. A conflicting write is
-  shown with its location. The unsafe fix can still add `slots=True` where
-  compatible, and the check keeps reporting the missing frozen option.
 
 ## [0.37.0] - 2026-12-26
 

@@ -1053,8 +1053,10 @@ def test_last_unpack_use_changes_unchanged_declarations(
             "app/validation.py": "import pydantic\n",
             "app/options.py": """\
                 from typing import TypedDict
-                class Before(TypedDict): ...
-                class After(TypedDict): ...  # smelt: ignore[pydantic/prefer-model] -- mapping required
+                class Before(TypedDict): name: str
+                class After(TypedDict): name: str  # smelt: ignore[pydantic/prefer-model] -- mapping required
+                def read(before: Before, after: After):
+                    return before["name"], after["name"]
                 """,
             "app/consumer.py": """\
                 from typing import Unpack
