@@ -4,8 +4,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from smelt.analysis import AnalysisError
 from smelt.analysis.context import AnalysisContext
-from smelt.analysis.errors import AnalysisError
 from smelt.config import load_config
 from smelt.engine.exception_sites import ExceptionSite, exception_sites
 from tests.helpers import write_project

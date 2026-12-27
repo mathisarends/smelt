@@ -219,6 +219,53 @@ def test_valid_or_unresolved_imports_are_preserved(tmp_path: Path, client: str) 
         "from .models import Snapshot\n__all__ = []\n",
         "from .models import Snapshot\n__all__ = build_exports()\n",
         "from .models import Snapshot\ndef __getattr__(name): ...\n",
+        pytest.param(
+            "from .models import Snapshot\n__all__ = ['Snapshot']\n"
+            "def __getattr__(name):\n"
+            "    globals()['Snapshot'] = other\n"
+            "    return other\n",
+            id="writes-a-different-name",
+        ),
+        pytest.param(
+            "from .models import Snapshot\n__all__ = ['Snapshot']\n"
+            "def __getattr__(name):\n"
+            "    name = 'Snapshot'\n"
+            "    globals()[name] = other\n"
+            "    return other\n",
+            id="redirected-cache",
+        ),
+        pytest.param(
+            "from .models import Snapshot\n__all__ = ['Snapshot']\n"
+            "def __getattr__(name): globals().update(load())\n",
+            id="dynamic-namespace",
+        ),
+        pytest.param(
+            "import sys\nfrom .models import Snapshot, Extra\n__all__ = ['Snapshot']\n"
+            "def __getattr__(name): raise AttributeError(name)\n"
+            "setattr(sys.modules[__name__], 'Snapshot', Extra)\n",
+            id="module-attribute-replaced",
+        ),
+        pytest.param(
+            "import sys as system\nfrom .models import Snapshot, Extra\n"
+            "__all__ = ['Snapshot']\n"
+            "system.modules[__name__].Snapshot = Extra\n",
+            id="aliased-sys-without-fallback",
+        ),
+        pytest.param(
+            "from sys import modules as registry\nfrom .models import Snapshot, Extra\n"
+            "__all__ = ['Snapshot']\n"
+            "def __getattr__(name): raise AttributeError(name)\n"
+            "package = registry.get('app.observation')\n"
+            "package.Snapshot = Extra\n",
+            id="aliased-module-registry",
+        ),
+        pytest.param(
+            "__all__ = ['Snapshot']\n"
+            "def __getattr__(name):\n"
+            "    from .models import Snapshot\n"
+            "    return Snapshot\n",
+            id="only-imported-by-the-handler",
+        ),
     ],
 )
 def test_missing_private_or_uncertain_exports_are_preserved(
@@ -231,6 +278,28 @@ def test_missing_private_or_uncertain_exports_are_preserved(
     "exports",
     [
         "from .models import Snapshot as Snapshot\n__all__ = ['Snapshot']\n",
+        pytest.param(
+            "from .models import Snapshot\n__all__ = ['Snapshot']\n"
+            "def __getattr__(name): return deprecated_name(name)\n",
+            id="compatibility-fallback",
+        ),
+        pytest.param(
+            "import sys\nfrom .models import Snapshot\n__all__ = ['Snapshot']\n"
+            "def __getattr__(name): raise AttributeError(name)\n"
+            "other = sys.modules.get('app.other')\n",
+            id="unrelated-module-lookup",
+        ),
+        pytest.param(
+            "from .models import Snapshot\n__all__ = ['Snapshot', 'Other']\n"
+            "def __getattr__(name: str):\n"
+            "    if name == 'Other':\n"
+            "        from .models import make_other\n"
+            "        result = make_other()\n"
+            "        globals()[name] = result\n"
+            "        return result\n"
+            "    raise AttributeError(name)\n",
+            id="lazy-cache",
+        ),
         "from app.observation.models import Snapshot\n__all__ = []\n__all__ += ['Snapshot']\n",
     ],
 )

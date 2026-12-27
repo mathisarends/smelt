@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 from smelt.cli import main
-from smelt.config.errors import ConfigError
+from smelt.config import ConfigError
 from smelt.engine.check import CheckOptions
 from tests.helpers import check, codes_at, coverage_of, violations, write_project
 

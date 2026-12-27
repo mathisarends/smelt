@@ -7,7 +7,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, TextIO
 
-from smelt.config.errors import ConfigError, ConfigIssue
+from smelt.config import ConfigError, ConfigIssue
 
 if TYPE_CHECKING:
     from smelt.config import LoadedConfig

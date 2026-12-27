@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from smelt.config import ConfigError, ConfigIssue
 from smelt.config.composition import compose_config
-from smelt.config.errors import ConfigError, ConfigIssue
 from smelt.config.locations import config_files, raw_config
 from smelt.config.policy_format import expand_policy
 

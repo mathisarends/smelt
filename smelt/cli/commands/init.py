@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from smelt.analysis.errors import AnalysisError
+from smelt.analysis import AnalysisError
 from smelt.cli.editor_schema import editor_schema, schema_note, write_schema
 from smelt.cli.init_summary import inference_summary, violation_summary
 from smelt.cli.support import EXIT_OK, CliError, Console, load_project_config

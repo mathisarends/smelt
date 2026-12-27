@@ -7,6 +7,10 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- Recognize direct imports listed in a static `__all__` alongside a module
+  `__getattr__`. Skip names supplied only by the handler and packages that
+  look themselves up in `sys.modules`, where exports can be replaced.
+
 - Detect untyped mapping values inside quoted annotations, unions, Optional
   and Annotated. Local names in unrelated functions no longer hide a
   direct library return. For Annotated aliases with Pydantic Field metadata,

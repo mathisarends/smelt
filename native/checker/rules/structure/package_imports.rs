@@ -1,5 +1,8 @@
 //! api/prefer-facade-import: implementation imports of names a package already re-exports.
 use super::{StructureContext, StructureFinding};
+use crate::checker::analysis::bindings::{
+    BindingCounts, Coverage, import_bindings, qualified_name,
+};
 use crate::checker::analysis::edits::{fix, rewrite_from_module};
 use crate::checker::analysis::imports::type_checking_lines;
 use crate::checker::analysis::installed::{
@@ -12,7 +15,7 @@ use crate::checker::files::SourceFile;
 use crate::checker::patterns::is_within;
 use crate::checker::rules::exports::explicit_exports;
 use crate::checker::source::{ParsedSource, SourceText};
-use ruff_python_ast::{Alias, ExceptHandler, ModModule, Stmt, StmtImportFrom};
+use ruff_python_ast::{Alias, ExceptHandler, Expr, ExprContext, ModModule, Stmt, StmtImportFrom};
 use ruff_text_size::Ranged;
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
@@ -222,12 +225,19 @@ fn direct_exports(source: &SourceFile, tree: &ModModule) -> Exports {
     };
     let declares_all = declares_all(tree);
     let definitions = definition_names(tree);
-    if definitions.contains("__getattr__") {
+    if definitions.contains("__getattr__") && (!declares_all || !stable_exports(tree)) {
         return result;
     }
+    let bindings = std::cell::LazyCell::new(|| import_bindings(tree, &source.module, true));
     let mut imports: HashMap<&str, usize> = HashMap::new();
     for node in tree_nodes(tree) {
         let (aliases, plain) = match node {
+            TreeNode::Expression(expr)
+                if let Some(registry) = package_lookup(expr, &source.module)
+                    && qualified_name(registry, &bindings).as_deref() == Some("sys.modules") =>
+            {
+                return result;
+            }
             TreeNode::Statement(Stmt::Import(item)) => (&item.names, true),
             TreeNode::Statement(Stmt::ImportFrom(item)) => (&item.names, false),
             _ => continue,
@@ -267,6 +277,79 @@ fn direct_exports(source: &SourceFile, tree: &ModModule) -> Exports {
         }
     }
     result
+}
+
+/// A reference to the package object can replace an export without binding its
+/// name again. A literal lookup of a different module cannot reach this package.
+fn package_lookup<'a>(expr: &'a Expr, package: &str) -> Option<&'a Expr> {
+    let (registry, key) = match expr {
+        Expr::Subscript(item) => (&*item.value, &*item.slice),
+        Expr::Call(call) => {
+            let Expr::Attribute(method) = &*call.func else {
+                return None;
+            };
+            if method.attr.as_str() != "get" {
+                return None;
+            }
+            (&*method.value, call.arguments.args.first()?)
+        }
+        _ => return None,
+    };
+    if matches!(key, Expr::StringLiteral(name) if name.value.to_str() != package) {
+        return None;
+    }
+    Some(registry)
+}
+
+/// Module __getattr__ only runs for missing attributes. A cache write through
+/// the original argument cannot replace a name already bound by a direct import.
+/// Do not infer the result of the handler or follow dynamic namespace changes.
+fn stable_exports(tree: &ModModule) -> bool {
+    let Some(stmt @ Stmt::FunctionDef(handler)) = tree
+        .body
+        .iter()
+        .find(|stmt| matches!(stmt, Stmt::FunctionDef(f) if f.name.as_str() == "__getattr__"))
+    else {
+        return false;
+    };
+    let Some(arg) = handler.parameters.iter_non_variadic_params().next() else {
+        return false;
+    };
+    let requested = arg.parameter.name.as_str();
+    let counts = BindingCounts::new(tree, Coverage::Full);
+    if handler.is_async
+        || !handler.decorator_list.is_empty()
+        || handler.parameters.len() != 1
+        || counts.get("__getattr__") != 1
+        || counts.get("globals") != 0
+        || BindingCounts::of_statements([stmt]).get(requested) != 1
+    {
+        return false;
+    }
+    let nodes = tree_nodes(tree);
+    let caches: HashSet<_> = nodes
+        .iter()
+        .filter_map(|node| {
+            let TreeNode::Expression(Expr::Subscript(item)) = node else {
+                return None;
+            };
+            let call = item.value.as_call_expr()?;
+            (item.ctx == ExprContext::Store
+                && handler.range().contains_range(item.range())
+                && matches!(&*item.slice, Expr::Name(key) if key.id.as_str() == requested)
+                && matches!(&*call.func, Expr::Name(name) if name.id.as_str() == "globals")
+                && call.arguments.is_empty())
+            .then_some(call.func.start())
+        })
+        .collect();
+    nodes.iter().all(|node| match node {
+        TreeNode::Expression(Expr::Name(name)) => match name.id.as_str() {
+            "globals" => caches.contains(&name.start()),
+            "exec" | "eval" | "vars" | "locals" => false,
+            _ => true,
+        },
+        _ => true,
+    })
 }
 
 /// Import from the package, joining an import of it in the same block.

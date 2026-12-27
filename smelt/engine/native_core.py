@@ -7,9 +7,8 @@ from typing import TYPE_CHECKING, Any
 
 from pydantic import ConfigDict, TypeAdapter
 
-from smelt.analysis import native
+from smelt.analysis import AnalysisError, native
 from smelt.analysis.context import StartupLoad
-from smelt.analysis.errors import AnalysisError
 from smelt.config import ConfigError, ConfigIssue
 from smelt.diagnostics.violation import Violation
 
