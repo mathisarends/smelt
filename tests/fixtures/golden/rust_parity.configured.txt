@@ -144,55 +144,55 @@ meta/unused-suppression parity/suppressed.py:5:11 fix unused suppression (comple
 meta/unused-suppression parity_tests/test_suppressed.py:1:53 fix unused suppression (tests/private-access)
 meta/unused-suppression parity_tests/test_suppressed.py:4:31 fix unused suppression (tests/missing-outcome-check)
 meta/unused-suppression smelt.yml:None:None unused ignore entry ignore[1] (tests/private-access)
-modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:101:1 fix Dataclass Parenthesized is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
-modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:106:1 fix Dataclass ParenthesizedCall is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
-modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:113:1 fix Dataclass MultiLine is missing slots=True, kw_only=True; contract "dataclass_policy" requires it
-modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:119:1 fix Dataclass EmptyMultiLine is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
-modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:126:1 fix Dataclass Decorated is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
-modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:140:1 fix Dataclass ExternalBase is missing frozen=True, kw_only=True; contract "dataclass_policy" requires it
-modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:145:1 fix Dataclass ExternalAttribute is missing frozen=True, kw_only=True; contract "dataclass_policy" requires it
-modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:150:1 fix Dataclass ExternalSubscript is missing frozen=True, kw_only=True; contract "dataclass_policy" requires it
-modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:155:1 fix Dataclass BuiltinBase is missing frozen=True, kw_only=True; contract "dataclass_policy" requires it
-modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:160:1 fix Dataclass BuiltinError is missing frozen=True, kw_only=True; contract "dataclass_policy" requires it
-modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:165:1 fix Dataclass BuiltinGeneric is missing frozen=True, kw_only=True; contract "dataclass_policy" requires it
-modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:170:1 fix Dataclass OddBuiltin is missing frozen=True, kw_only=True; contract "dataclass_policy" requires it
-modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:175:1 fix Dataclass WindowsBase is missing frozen=True, kw_only=True; contract "dataclass_policy" requires it
-modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:180:1 fix Dataclass ObjectBase is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
-modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:185:1 fix Dataclass ProjectBase is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
-modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:190:1 fix Dataclass ProjectModule is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
-modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:195:1 fix Dataclass AbcBase is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
-modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:200:1 fix Dataclass AbcAttribute is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
-modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:205:1 fix Dataclass TypingBase is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
-modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:210:1 fix Dataclass TypingGeneric is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
-modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:215:1 fix Dataclass TypingNamedTuple is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
-modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:220:1 fix Dataclass TypingExtensions is missing frozen=True, kw_only=True; contract "dataclass_policy" requires it
-modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:225:1 fix Dataclass ContainerBase is missing frozen=True, kw_only=True; contract "dataclass_policy" requires it
-modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:230:1 fix Dataclass RelativeBase is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
-modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:235:1 fix Dataclass LocalBase is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
-modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:240:1 fix Dataclass AssignedBase is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
-modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:245:1 fix Dataclass UnknownBase is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
-modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:250:1 fix Dataclass CallBase is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
-modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:255:1 fix Dataclass CachedProperty is missing frozen=True, kw_only=True; contract "dataclass_policy" requires it
-modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:264:1 fix Dataclass QualifiedCachedProperty is missing frozen=True, kw_only=True; contract "dataclass_policy" requires it
-modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:26:1 fix Dataclass Bare is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
-modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:273:1 fix Dataclass NestedCachedProperty is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
-modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:284:5 fix Dataclass Local is missing frozen=True, kw_only=True; contract "dataclass_policy" requires it
-modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:31:1 fix Dataclass Empty is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
-modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:36:1 fix Dataclass OtherOption is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
-modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:41:1 fix Dataclass AllFalse is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
-modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:46:1 fix Dataclass OnlyFrozen is missing slots=True, kw_only=True; contract "dataclass_policy" requires it
-modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:61:1 fix Dataclass MixedFalse is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:101:1 Dataclass Parenthesized is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:106:1 Dataclass ParenthesizedCall is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:113:1 Dataclass MultiLine is missing slots=True, kw_only=True; contract "dataclass_policy" requires it
+modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:119:1 Dataclass EmptyMultiLine is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:126:1 Dataclass Decorated is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:140:1 Dataclass ExternalBase is missing frozen=True, kw_only=True; contract "dataclass_policy" requires it
+modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:145:1 Dataclass ExternalAttribute is missing frozen=True, kw_only=True; contract "dataclass_policy" requires it
+modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:150:1 Dataclass ExternalSubscript is missing frozen=True, kw_only=True; contract "dataclass_policy" requires it
+modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:155:1 Dataclass BuiltinBase is missing frozen=True, kw_only=True; contract "dataclass_policy" requires it
+modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:160:1 Dataclass BuiltinError is missing frozen=True, kw_only=True; contract "dataclass_policy" requires it
+modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:165:1 Dataclass BuiltinGeneric is missing frozen=True, kw_only=True; contract "dataclass_policy" requires it
+modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:170:1 Dataclass OddBuiltin is missing frozen=True, kw_only=True; contract "dataclass_policy" requires it
+modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:175:1 Dataclass WindowsBase is missing frozen=True, kw_only=True; contract "dataclass_policy" requires it
+modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:180:1 Dataclass ObjectBase is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:185:1 Dataclass ProjectBase is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:190:1 Dataclass ProjectModule is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:195:1 Dataclass AbcBase is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:200:1 Dataclass AbcAttribute is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:205:1 Dataclass TypingBase is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:210:1 Dataclass TypingGeneric is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:215:1 Dataclass TypingNamedTuple is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:220:1 Dataclass TypingExtensions is missing frozen=True, kw_only=True; contract "dataclass_policy" requires it
+modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:225:1 Dataclass ContainerBase is missing frozen=True, kw_only=True; contract "dataclass_policy" requires it
+modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:230:1 Dataclass RelativeBase is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:235:1 Dataclass LocalBase is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:240:1 Dataclass AssignedBase is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:245:1 Dataclass UnknownBase is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:250:1 Dataclass CallBase is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:255:1 Dataclass CachedProperty is missing frozen=True, kw_only=True; contract "dataclass_policy" requires it
+modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:264:1 Dataclass QualifiedCachedProperty is missing frozen=True, kw_only=True; contract "dataclass_policy" requires it
+modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:26:1 Dataclass Bare is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:273:1 Dataclass NestedCachedProperty is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:284:5 Dataclass Local is missing frozen=True, kw_only=True; contract "dataclass_policy" requires it
+modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:31:1 Dataclass Empty is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:36:1 Dataclass OtherOption is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:41:1 Dataclass AllFalse is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:46:1 Dataclass OnlyFrozen is missing slots=True, kw_only=True; contract "dataclass_policy" requires it
+modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:61:1 Dataclass MixedFalse is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
 modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:66:1 Dataclass Unpacked is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
 modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:71:1 Dataclass UnpackedAfter is missing slots=True, kw_only=True; contract "dataclass_policy" requires it
-modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:76:1 fix Dataclass Positional is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
-modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:81:1 fix Dataclass BareGenerator is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
-modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:86:1 fix Dataclass Qualified is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
-modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:91:1 fix Dataclass QualifiedCall is missing slots=True, kw_only=True; contract "dataclass_policy" requires it
-modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:96:1 fix Dataclass OtherOwner is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
-modeling/missing-dataclass-option parity/dataclass_policy/only_frozen/__init__.py:5:1 fix Dataclass OnlyNeedsFrozen is missing frozen=True; contract "dataclass_frozen" requires it
-modeling/missing-dataclass-option parity/dataclass_policy/shadowed_builtin.py:12:1 fix Dataclass LocalClass is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
-modeling/missing-dataclass-option parity/dataclass_policy/shadowed_builtin.py:17:1 fix Dataclass LocalAssignment is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
-modeling/missing-dataclass-option parity/dataclass_policy/shadowed_builtin.py:22:1 fix Dataclass StillBuiltin is missing frozen=True, kw_only=True; contract "dataclass_policy" requires it
+modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:76:1 Dataclass Positional is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:81:1 Dataclass BareGenerator is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:86:1 Dataclass Qualified is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:91:1 Dataclass QualifiedCall is missing slots=True, kw_only=True; contract "dataclass_policy" requires it
+modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:96:1 Dataclass OtherOwner is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+modeling/missing-dataclass-option parity/dataclass_policy/only_frozen/__init__.py:5:1 Dataclass OnlyNeedsFrozen is missing frozen=True; contract "dataclass_frozen" requires it
+modeling/missing-dataclass-option parity/dataclass_policy/shadowed_builtin.py:12:1 Dataclass LocalClass is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+modeling/missing-dataclass-option parity/dataclass_policy/shadowed_builtin.py:17:1 Dataclass LocalAssignment is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+modeling/missing-dataclass-option parity/dataclass_policy/shadowed_builtin.py:22:1 Dataclass StillBuiltin is missing frozen=True, kw_only=True; contract "dataclass_policy" requires it
 modeling/prefer-domain-exception parity/broad_handlers.py:277:9 Raise of builtin RuntimeError; style expects a subclass of parity.domain_errors.base.AppError
 modeling/prefer-domain-exception parity/constructors.py:106:13 Raise of builtin ValueError; style expects a subclass of parity.domain_errors.base.AppError
 modeling/prefer-domain-exception parity/constructors.py:111:13 Raise of builtin ValueError; style expects a subclass of parity.domain_errors.base.AppError
