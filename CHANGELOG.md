@@ -7,6 +7,11 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- Test outcome checks follow local helpers through cleanup-only try/finally
+  and recognize assertions on counters updated by nested callbacks.
+  Checked Python snippets may take arguments after the code. An unknown
+  environment can disable assertions unless the interpreter ignores it.
+
 - [Declare an open mapping](docs/structure.md#open-mappings) once with
   `# smelt: open-mapping -- <reason>` above a `type` or `TypeAlias` declaration.
   The two untyped dictionary checks follow that alias across modules.

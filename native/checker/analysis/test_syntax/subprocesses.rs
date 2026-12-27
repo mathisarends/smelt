@@ -9,7 +9,7 @@ const CHECKED: [&str; 3] = [
     "subprocess.check_call",
     "subprocess.check_output",
 ];
-const FLAGS: [&str; 4] = ["-P", "-I", "-B", "-u"];
+const FLAGS: [&str; 5] = ["-P", "-I", "-E", "-B", "-u"];
 const COMMAND_PARTS: usize = 3;
 const SCRIPT_ARGUMENTS: usize = 2;
 
@@ -19,7 +19,7 @@ pub fn checked_python_assertions(
     resolve: &dyn Fn(&Expr) -> Option<String>,
     text: &dyn Fn(&Expr) -> Option<String>,
 ) -> bool {
-    if !checked_options(call, qualified, text) {
+    if !checked_options(call, qualified) {
         return false;
     }
     let command = call.arguments.args.first().or_else(|| {
@@ -34,10 +34,12 @@ pub fn checked_python_assertions(
             })
             .map(|keyword| &keyword.value)
     });
-    let Some(source) = command.and_then(|command| python_source(command, resolve, text)) else {
+    let Some((source, ignores_env)) =
+        command.and_then(|command| python_source(command, resolve, text))
+    else {
         return false;
     };
-    if source.contains('\0') {
+    if source.contains('\0') || (!ignores_env && !assertions_enabled(call, text)) {
         return false;
     }
     let Ok(parsed) = parse_module(&source) else {
@@ -70,11 +72,7 @@ fn option<'a>(call: &'a ExprCall, name: &str) -> Option<&'a Expr> {
         .map(|keyword| &keyword.value)
 }
 
-fn checked_options(
-    call: &ExprCall,
-    qualified: &str,
-    text: &dyn Fn(&Expr) -> Option<String>,
-) -> bool {
+fn checked_options(call: &ExprCall, qualified: &str) -> bool {
     if !CHECKED.contains(&qualified)
         || call
             .arguments
@@ -97,15 +95,19 @@ fn checked_options(
     {
         return false;
     }
+    true
+}
+
+fn assertions_enabled(call: &ExprCall, text: &dyn Fn(&Expr) -> Option<String>) -> bool {
     match option(call, "env") {
         None => true,
-        Some(Expr::Dict(environment)) => !environment.items.iter().any(|item| {
-            item.key.as_ref().is_some_and(|key| {
-                text(key).as_deref() == Some("PYTHONOPTIMIZE")
-                    && text(&item.value)
-                        .as_deref()
-                        .is_none_or(|value| !matches!(value, "" | "0"))
-            })
+        Some(Expr::Dict(environment)) => environment.items.iter().all(|item| {
+            let Some(name) = item.key.as_ref().and_then(text) else {
+                // A dynamic key or dictionary expansion may set PYTHONOPTIMIZE.
+                return false;
+            };
+            !name.eq_ignore_ascii_case("PYTHONOPTIMIZE")
+                || matches!(text(&item.value).as_deref(), Some("" | "0"))
         }),
         Some(_) => false,
     }
@@ -115,7 +117,7 @@ fn python_source(
     command: &Expr,
     resolve: &dyn Fn(&Expr) -> Option<String>,
     text: &dyn Fn(&Expr) -> Option<String>,
-) -> Option<String> {
+) -> Option<(String, bool)> {
     let elements = match command {
         Expr::List(item) => &item.elts,
         Expr::Tuple(item) => &item.elts,
@@ -128,15 +130,17 @@ fn python_source(
         return None;
     }
     let mut arguments = &elements[1..];
-    while let Some(first) = arguments.first() {
-        if text(first).is_some_and(|value| FLAGS.contains(&value.as_str())) {
-            arguments = &arguments[1..];
-        } else {
+    let mut ignores_env = false;
+    while let Some(flag) = arguments.first().and_then(text) {
+        if !FLAGS.contains(&flag.as_str()) {
             break;
         }
+        ignores_env |= matches!(flag.as_str(), "-I" | "-E");
+        arguments = &arguments[1..];
     }
-    if arguments.len() != SCRIPT_ARGUMENTS || text(&arguments[0]).as_deref() != Some("-c") {
+    // Everything after the script goes to sys.argv, even strings like "-O".
+    if arguments.len() < SCRIPT_ARGUMENTS || text(&arguments[0]).as_deref() != Some("-c") {
         return None;
     }
-    text(&arguments[1])
+    Some((text(&arguments[1])?, ignores_env))
 }

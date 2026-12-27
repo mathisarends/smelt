@@ -205,6 +205,36 @@ def test_configured_imported_assertion_helper_remains_an_explicit_contract(
 @pytest.mark.parametrize(
     ("body", "flagged"),
     [
+        pytest.param(
+            "script = 'assert result == 1'\n    subprocess.run([sys.executable, '-c', script, str(path), '-O'], check=True)",
+            False,
+            id="argv-after-script",
+        ),
+        pytest.param(
+            "subprocess.run([sys.executable, '-c', 'assert result', 'arg'])",
+            True,
+            id="unchecked-argv",
+        ),
+        pytest.param(
+            "subprocess.run([sys.executable, '-c', 'assert result'], check=True, env={**{'PYTHONOPTIMIZE': '1'}})",
+            True,
+            id="expanded-environment",
+        ),
+        pytest.param(
+            "subprocess.run([sys.executable, '-c', 'assert result'], check=True, env={key: '1'})",
+            True,
+            id="unknown-environment-key",
+        ),
+        pytest.param(
+            "subprocess.run([sys.executable, '-I', '-c', 'assert result'], check=True, env={'PYTHONOPTIMIZE': '1'})",
+            False,
+            id="isolated",
+        ),
+        pytest.param(
+            "subprocess.run([sys.executable, '-I', '-O', '-c', 'assert result'], check=True)",
+            True,
+            id="explicit-optimization",
+        ),
         (
             "subprocess.run([sys.executable, '-c', 'assert result == 1'], check=True, timeout=1)",
             False,
@@ -299,6 +329,26 @@ def test_child_assertion_failure_is_observed_by_the_parent(
 @pytest.mark.parametrize(
     ("body", "flagged"),
     [
+        pytest.param(
+            "try:\n        async def exercise():\n            assert result\n        asyncio.run(exercise())\n    finally:\n        cleanup()",
+            False,
+            id="helper-in-try-finally",
+        ),
+        pytest.param(
+            "def verify(): assert result\n    try: verify()\n    finally: return",
+            True,
+            id="finally-returns",
+        ),
+        pytest.param(
+            "async def run():\n        attempts = 0\n        def tick():\n            nonlocal attempts\n            attempts += 1\n        tick()\n        assert attempts == 1\n    asyncio.run(run())",
+            False,
+            id="nonlocal-counter",
+        ),
+        pytest.param(
+            "def verify(): assert result\n    def replace():\n        nonlocal verify\n        verify = noop\n    replace()\n    verify()",
+            True,
+            id="nonlocal-replaces-helper",
+        ),
         ("run()", True),
         ("assert True", True),
         ("mock.save.assert_called_once()", True),
@@ -316,7 +366,7 @@ def test_outcome_evidence(tmp_path: Path, body: str, flagged: bool) -> None:
         {
             "smelt.yml": "version: 5\nproject:\n  root_packages:\n  - app\nrules:\n  tests/missing-outcome-check: on\n",
             "app/__init__.py": "",
-            "tests/test_service.py": "import pytest\ndef test_run():\n    "
+            "tests/test_service.py": "import pytest, asyncio\ndef test_run():\n    "
             + body
             + "\n",
         },
