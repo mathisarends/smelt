@@ -7,6 +7,10 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- Prefer explicit package exports alongside a simple lazy handler for other
+  names. A verified `architecture.canonical_exports` owner can expose its
+  symbol directly without exempting other deep re-exports in the same file.
+
 - Detect untyped mapping values inside quoted annotations, unions, Optional
   and Annotated. Local names in unrelated functions no longer hide a
   direct library return. For Annotated aliases with Pydantic Field metadata,

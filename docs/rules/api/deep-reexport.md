@@ -12,7 +12,7 @@ A package initializer re-exports a name through a deeper import path.
 
 ## Why
 
-When a package re-exports a name from a descendant module, every intervening package should expose it through its initializer. Each step in the export chain crosses one package boundary, so a subpackage can move its implementation without changing the parent initializer. The opt-in rule checks unconditional relative and absolute from-imports in production __init__.py files when the source module and the immediate subpackage initializer are in the project. Static __all__ identifies exports when present. Otherwise, imported bindings without a leading underscore count as public, including same-name aliases. Guarded or rebound bindings, star imports and dynamic export lists are outside its inference.
+When a package re-exports a name from a descendant module, every intervening package should expose it through its initializer. Each step in the export chain crosses one package boundary, so a subpackage can move its implementation without changing the parent initializer. The opt-in rule checks unconditional relative and absolute from-imports in production __init__.py files when the source module and the immediate subpackage initializer are in the project. Static __all__ identifies exports when present. Otherwise, imported bindings without a leading underscore count as public, including same-name aliases. Guarded or rebound bindings, star imports and dynamic export lists are outside its inference. A verified architecture.canonical_exports target identifies an intentional public entry point. Only that exact public name is exempt.
 
 ## Bad
 
@@ -44,5 +44,6 @@ Expose the imported names from the immediate subpackage, then import them from t
 ## Config
 
 - `rules`
+- `architecture.canonical_exports`
 
 Explain it in the terminal with `smelt explain api/deep-reexport`.

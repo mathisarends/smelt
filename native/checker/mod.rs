@@ -892,6 +892,7 @@ fn check_files(
         let source_pairs: Vec<(&SourceFile, &ParsedSource)> =
             sources.iter().copied().zip(&parsed).collect();
         // Ownership declarations are verified against the static exports of the sources.
+        let mut canonical_owners = HashSet::new();
         if !request.canonical_exports.is_empty() {
             let usage = FacadeUsage::new(
                 &files,
@@ -900,7 +901,9 @@ fn check_files(
                 &request.project.test_roots,
                 HashMap::new(),
             );
-            ownership_issues = usage.canonical_exports(&request.canonical_exports).1;
+            let (verified, issues) = usage.canonical_exports(&request.canonical_exports);
+            canonical_owners.extend(verified.into_values());
+            ownership_issues = issues;
         }
         let imports_tests = rules::reads_fact(&import_rules, &TEST_IMPORT_RULES);
         let test_source_rules: Vec<&CatalogRule> = file_rules
@@ -1053,6 +1056,7 @@ fn check_files(
                         return Ok(Vec::new());
                     }
                     let context = StructureContext {
+                        canonical_owners: &canonical_owners,
                         files: &files,
                         model,
                         contracts: &contracts,

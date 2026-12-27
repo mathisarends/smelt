@@ -824,7 +824,10 @@ even when api/missing-facade-export is not selected. Without an ownership declar
 api/missing-facade-export behavior is retained. Declaring one owner prevents duplicate facade advice
 for that symbol; it does not make other internal aliases public or exempt imports
 from layers, package APIs or cycle checks. No callers or exports are
-rewritten. Review the existing export paths before adding another API declaration.
+rewritten. For `api/deep-reexport`, the verified owner can re-export the
+symbol directly without expanding intermediate package APIs. Other names
+on that import still need to go through the immediate subpackage.
+Review the existing export paths before adding another API declaration.
 
 Cycle analysis can separately select exact module edges and annotation participation:
 

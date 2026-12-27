@@ -1,7 +1,8 @@
 //! api/prefer-facade-import: implementation imports of names a package already re-exports.
 use super::{StructureContext, StructureFinding};
+use crate::checker::analysis::bindings::{BindingCounts, Coverage};
 use crate::checker::analysis::edits::{fix, rewrite_from_module};
-use crate::checker::analysis::imports::type_checking_lines;
+use crate::checker::analysis::imports::{handler_names, type_checking_lines};
 use crate::checker::analysis::installed::{
     Exports, InstalledPackages, declares_all, definition_names,
 };
@@ -222,9 +223,17 @@ fn direct_exports(source: &SourceFile, tree: &ModModule) -> Exports {
     };
     let declares_all = declares_all(tree);
     let definitions = definition_names(tree);
-    if definitions.contains("__getattr__") {
-        return result;
-    }
+    let dynamic = if definitions.contains("__getattr__") {
+        let Some(names) = handler_names(tree) else {
+            return result;
+        };
+        if !declares_all || BindingCounts::new(tree, Coverage::Full).get("__getattr__") != 1 {
+            return result;
+        }
+        names
+    } else {
+        HashSet::new()
+    };
     let mut imports: HashMap<&str, usize> = HashMap::new();
     for node in tree_nodes(tree) {
         let (aliases, plain) = match node {
@@ -258,6 +267,7 @@ fn direct_exports(source: &SourceFile, tree: &ModModule) -> Exports {
             let name = alias.asname.as_ref().unwrap_or(&alias.name).as_str();
             if name.starts_with('_')
                 || definitions.contains(name)
+                || dynamic.contains(name)
                 || imports.get(name) != Some(&1)
                 || (declares_all && !exports.contains(name))
             {
