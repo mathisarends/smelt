@@ -1,11 +1,80 @@
 //! The contract between declaration frontends and the checker.
 //! No Python syntax, file access or checker state crosses this boundary.
+use crate::checker::patterns::is_within;
+use std::collections::BTreeMap;
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Scope {
+    pub layer: Option<String>,
+    pub member: Option<String>,
+    pub package: Option<String>,
+    pub excluded: Vec<String>,
+}
+
+impl Scope {
+    /// Resolve members by their discovered roots, including for planned modules.
+    pub fn matches(
+        &self,
+        module: &str,
+        layer: Option<&str>,
+        members: &BTreeMap<String, Vec<String>>,
+    ) -> bool {
+        self.includes(module, layer, members)
+            && !self
+                .excluded
+                .iter()
+                .any(|package| is_within(module, package))
+    }
+
+    /// Which sources are eligible before any exclusions take effect.
+    pub fn includes(
+        &self,
+        module: &str,
+        layer: Option<&str>,
+        members: &BTreeMap<String, Vec<String>>,
+    ) -> bool {
+        self.layer.as_deref().is_none_or(|name| Some(name) == layer)
+            && self.member.as_ref().is_none_or(|member| {
+                members
+                    .get(member)
+                    .is_some_and(|roots| roots.iter().any(|root| is_within(module, root)))
+            })
+            && self
+                .package
+                .as_deref()
+                .is_none_or(|package| is_within(module, package))
+    }
+
+    pub fn describe(&self, mut subject: String) -> String {
+        if let Some(layer) = &self.layer {
+            subject.push_str(&format!(" in layer {layer}"));
+        }
+        if let Some(member) = &self.member {
+            subject.push_str(&format!(" in workspace member {member}"));
+        }
+        if let Some(package) = &self.package {
+            subject.push_str(&format!(" in package {package}"));
+        }
+        if !self.excluded.is_empty() {
+            subject.push_str(&format!(" excluding {}", self.excluded.join(", ")));
+        }
+        subject
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Origin {
+    pub path: String,
+    pub line: usize,
+    pub column: usize,
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Plan {
+    pub origin: Origin,
     pub code: String,
     pub hint: String,
-    pub layer: Option<String>,
+    pub scope: Scope,
     pub query: Query,
 }
 
@@ -27,6 +96,13 @@ pub enum Names {
 }
 
 impl Names {
+    pub fn describe(&self) -> String {
+        match self {
+            Self::Exact(values) => format!("named {}", values.join(", ")),
+            Self::Suffix(values) => format!("with a name ending in {}", values.join(", ")),
+        }
+    }
+
     pub fn matches(&self, name: &str) -> bool {
         match self {
             Self::Exact(names) => names.iter().any(|value| name == value),
@@ -53,8 +129,9 @@ impl Plan {
     pub fn new(
         code: &str,
         hint: String,
-        layer: Option<String>,
+        scope: Scope,
         query: Query,
+        origin: Origin,
     ) -> Result<Self, String> {
         if !code.strip_prefix("project/").is_some_and(|id| {
             id.starts_with(|c: char| c.is_ascii_lowercase())
@@ -70,9 +147,10 @@ impl Plan {
             ));
         }
         Ok(Self {
+            origin,
             code: code.to_owned(),
             hint,
-            layer,
+            scope,
             query,
         })
     }
@@ -86,10 +164,7 @@ impl Plan {
                 names,
                 required_async_method,
             } => {
-                let pattern = match names {
-                    Names::Exact(values) => format!("named {}", values.join(", ")),
-                    Names::Suffix(values) => format!("with a name ending in {}", values.join(", ")),
-                };
+                let pattern = names.describe();
                 match required_async_method {
                     Some(method) => format!("Define async {method} on classes {pattern}"),
                     None => format!("Avoid classes {pattern}"),
@@ -98,9 +173,6 @@ impl Plan {
             Query::ImportedCall(name) => format!("Avoid calls to {name}"),
             Query::PackageFiles(files) => format!("Provide package files {}", files.join(", ")),
         };
-        match &self.layer {
-            Some(layer) => format!("{subject} in layer {layer}"),
-            None => subject,
-        }
+        self.scope.describe(subject)
     }
 }

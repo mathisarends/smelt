@@ -80,12 +80,16 @@ See [library integrations](../integrations/README.md) and [project rules](../pro
 | [layout/redundant-comment](layout/redundant-comment.md) | layout | explicit |
 | [layout/redundant-module-name](layout/redundant-module-name.md) | layout | explicit |
 | [layout/workspace-layout-convention](layout/workspace-layout-convention.md) | layout | policy |
+| [meta/empty-project-rule-scope](meta/empty-project-rule-scope.md) | meta | policy |
+| [meta/empty-project-rule-target](meta/empty-project-rule-target.md) | meta | policy |
 | [meta/missing-rule-policy](meta/missing-rule-policy.md) | meta | default |
 | [meta/missing-suppression-reason](meta/missing-suppression-reason.md) | meta | default |
 | [meta/missing-tool-suppression-reason](meta/missing-tool-suppression-reason.md) | meta | explicit |
 | [meta/resolved-debt](meta/resolved-debt.md) | meta | default |
 | [meta/uncovered-package-facade](meta/uncovered-package-facade.md) | meta | default |
+| [meta/unknown-project-rule-package](meta/unknown-project-rule-package.md) | meta | policy |
 | [meta/unused-allowance](meta/unused-allowance.md) | meta | explicit |
+| [meta/unused-project-rule-exclusion](meta/unused-project-rule-exclusion.md) | meta | policy |
 | [meta/unused-suppression](meta/unused-suppression.md) | meta | default |
 | [modeling/anonymous-dict-return](modeling/anonymous-dict-return.md) | modeling | policy |
 | [modeling/anonymous-tuple-record](modeling/anonymous-tuple-record.md) | modeling | explicit |

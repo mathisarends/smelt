@@ -7,6 +7,14 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- Limit [project rules](docs/project-rules.md) to a uv workspace member
+  or a dotted package subtree and exclude individual subtrees. These
+  conditions combine with layers in both `smelt check` and `smelt context`.
+  Full checks [report stale scopes](docs/project-rules.md#catch-stale-scopes)
+  at the declaration when a package disappears, an exclusion has no effect,
+  a member has only placeholders left, a rule reaches no production file
+  or a class requirement loses its last matching class.
+
 ## [0.38.0] - 2026-12-27
 
 [Upgrade from 0.37 to 0.38](docs/upgrading.md#upgrade-from-037-to-038)

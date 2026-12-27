@@ -93,8 +93,42 @@ rules:
   initializer lists the missing files. A subpackage called `mapper` cannot
   satisfy a required `mapper.py`. Namespace packages have no initializer and
   are skipped.
-- `.in_layer(...)` also scopes a comment or class selector. Omitting it
-  checks all production sources. Test files are outside this first version.
+
+## Limit a rule to part of a project
+
+The same layer name can appear in several workspace members. For example,
+to check only the agent's core, add this declaration to a listed file.
+
+```python
+from smelt.rules import classes, forbid
+
+forbid(
+    "project/agent-helper",
+    classes.named("Helper")
+    .in_member("runtimes/agent")
+    .in_layer("core")
+    .in_package("agent_runtime.core")
+    .excluding_package("agent_runtime.core.legacy"),
+    hint="Name the agent capability this class provides.",
+)
+```
+
+Each condition must hold, even with `--select`. The same limits apply to
+`smelt context` for existing and planned modules. Without a scope, selectors
+check all production sources. Test files are outside project rules.
+
+- `in_member` takes the exact root-relative path of a discovered uv workspace
+  member. Use forward slashes. The member need not have its own config.
+- `in_package` includes the named module or package and its descendants.
+  `agent_runtime.core` includes `agent_runtime.core.tools` and leaves
+  `agent_runtime.core_api` alone.
+- `excluding_package` removes one or more dotted subtrees by the same rule.
+- `in_layer` uses the architecture layer assigned to the source.
+
+Apply these methods directly after the selector, before `.method(...)`.
+For a package requirement, start with `packages.in_member(...)`,
+`packages.in_package(...)` or `packages.in_layer(...)`, then add any other
+conditions before `.files(...)`. Use each positive condition at most once.
 
 ## Loading and compatibility
 
@@ -116,6 +150,49 @@ the declarations with Python.
 - Staged checks read the rule files from the Git index. As with other policy
   changes, a comparison applies the current rules to both revisions. Run
   a full check to see pre-existing violations of a new rule.
+
+## Catch stale scopes
+
+Run a full `smelt check` in CI after moving or renaming packages. Listing
+rule files in `extensions` activates four checks on enabled project rules.
+They point to the declaration in the rule file. A rule can cover a file
+without finding a single violation.
+
+- [Unknown package](rules/meta/unknown-project-rule-package.md) reports
+  an `in_package` name missing from Smelt's production inventory. Check the
+  package spelling and `project.exclude`. Smelt skips follow-up findings
+  about that missing subtree.
+- [Unused exclusion](rules/meta/unused-project-rule-exclusion.md) reports
+  each `excluding_package` argument that removes no eligible file. This
+  includes old names, exclusions outside the selected member or layer and
+  subtrees already covered by a broader exclusion.
+- [Empty scope](rules/meta/empty-project-rule-scope.md) reports a rule
+  that reaches no file after combining its scopes, exclusions and local
+  rule settings. For code checks with `in_member`, files containing only a
+  docstring, `pass` or `...` and empty package markers cannot keep the
+  scope alive. A comment rule can still check comments in those files.
+  A package layout requirement checks the directory of each initializer,
+  even an empty one.
+- [Empty target](rules/meta/empty-project-rule-target.md) reports a class
+  requirement when no class in scope matches any of its names or suffixes.
+  For example, after renaming `AgentHandler` to `AgentWorker`, update
+  `classes.named("AgentHandler")` in the requirement. A matching class
+  with a missing method gets the usual method finding instead. Forbidden
+  classes, calls and words can be absent.
+
+An unknown `in_member` path or layer fails when Smelt loads the declaration.
+After moving code between members, check both the path and the package.
+Smelt cannot infer the intended destination if unrelated code remains
+in the old member. Combine `in_member` and `in_package` to constrain both.
+
+For example, after moving `app.core.adapters` to `app.adapters`, a rule
+on `app.core` can drop `.excluding_package("app.core.adapters")`. The new
+location is already outside the rule's scope.
+
+Changed, staged and path-limited checks skip this audit. Selecting a
+project rule alone runs that rule. To inspect one scope check across
+the enabled declarations, use its own name, for example
+`smelt check --select meta/empty-project-rule-scope`.
 
 ## Extending the checker
 

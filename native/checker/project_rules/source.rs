@@ -13,7 +13,7 @@ use ruff_python_ast::visitor::{self, Visitor};
 use ruff_python_ast::{Expr, Stmt};
 use ruff_text_size::{Ranged, TextRange};
 use serde_json::json;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 struct Target<'a> {
     input: RuleInput<'a>,
@@ -110,6 +110,7 @@ pub(in crate::checker) fn check(
     parsed: &ParsedSource,
     layer: Option<&str>,
     files: &FileIndex,
+    members: &BTreeMap<String, Vec<String>>,
     analysis: &Analysis<'_>,
 ) -> Vec<Violation> {
     let bindings = FileBindings::new(parsed);
@@ -118,11 +119,7 @@ pub(in crate::checker) fn check(
         ..Scan::default()
     };
     for &(rule, plan) in rules {
-        if plan
-            .layer
-            .as_deref()
-            .is_some_and(|wanted| Some(wanted) != layer)
-        {
+        if !plan.scope.matches(&source.module, layer, members) {
             continue;
         }
         if !analysis.settings.enabled(
