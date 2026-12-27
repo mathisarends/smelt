@@ -1548,6 +1548,7 @@ layout/excess-module-name-parts parity/ordering/local_namespace_shadowed.py:None
 layout/excess-module-name-parts parity/ordering/single_line_class.py:None:None module name "single_line_class" has 3 parts (limit 2)
 layout/excess-module-name-parts parity/quoted_annotations/decorated_class_first.py:None:None module name "decorated_class_first" has 3 parts (limit 2)
 layout/excess-module-name-parts parity/quoted_annotations/docstring_only_code.py:None:None module name "docstring_only_code" has 3 parts (limit 2)
+layout/misplaced-local-helper parity/call_order.py:143:9 Local helper helper in shadowed_definition uses no enclosing function state
 layout/misplaced-module-logger parity/module_loggers/after_logger.py:5:1 fix place module logger other immediately after imports
 layout/misplaced-module-logger parity/module_loggers/aliased.py:4:1 fix place module logger _logger immediately after imports
 layout/misplaced-module-logger parity/module_loggers/annotated.py:5:1 fix place module logger _logger immediately after imports
