@@ -233,7 +233,7 @@ fn constructor_parameters(_: &CatalogRule, site: &Site<'_>) -> Option<String> {
         constructors::DEFAULT_PARAMETER_LIMIT,
     );
     Some(format!(
-        "Use at most {limit} named parameters in an explicit constructor"
+        "Use at most {limit} constructor dependencies or unclassified parameters"
     ))
 }
 

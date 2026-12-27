@@ -1355,9 +1355,6 @@ typing/duplicate-literal-type parity/quoted_annotations/needs_future_copy.py:14:
 typing/forbidden-future-annotations parity/future_policy/forbidden/several_copy.py:1:1 contract "future_forbidden" forbids the annotations future import
 typing/forbidden-future-annotations parity/future_policy/forbidden/several_copy.py:2:1 contract "future_forbidden" forbids the annotations future import
 typing/forbidden-future-annotations parity/quoted_annotations/deferred/forbidden/__init___copy.py:1:1 contract "quotes_deferred_forbidden" forbids the annotations future import
-typing/implicit-keyword-contract parity/private_delegates_copy.py:104:35 wrong_double_star accepts arbitrary keys and values through **options
-typing/implicit-keyword-contract parity/private_delegates_copy.py:107:36 _wrong_double_star accepts arbitrary keys and values through **options
-typing/implicit-keyword-contract parity/private_delegates_copy.py:28:41 _varargs accepts arbitrary keys and values through **options
 typing/literal-duplicates-enum parity/discriminators_copy.py:28:11 Literal['a', 'b'] repeats the values of StrEnum Duplicate
 typing/literal-duplicates-enum parity/quoted_annotations/needs_future_copy.py:14:14 Literal['a', 'b'] repeats the values of StrEnum Duplicate
 typing/prefer-inline-type-parameters parity/generics/aliased_copy.py:12:1 fix declare type parameters inline on class Two

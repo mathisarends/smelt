@@ -76,6 +76,125 @@ def _calls(root: Path, body: str) -> Path:
     )
 
 
+def test_whole_mapping_data_does_not_hide_fixed_keywords(tmp_path: Path) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
+            "app/__init__.py": """\
+                def count(metric: str, /, **labels: object): emit(metric, labels)
+                def pairs(**labels: object): return list(labels.items())
+                def by_key(key, /, **options): return options.get(key)
+                def lookup(**options): return options.get("retries")
+                def present(**fields): return "name" in fields
+                def absent(**fields): return "name" not in fields.keys()
+                def update(**options): return {**options, "version": 1}
+                def aliased(**options):
+                    fields = options
+                    return fields["name"]
+                """,
+        },
+    )
+
+    found = violations(root, _SELECTED)
+
+    assert [v.line for v in found] == [4, 5, 6, 8]
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "def inner(): return options['retries']\n    return inner",
+        "log(options)\n    def inner(): return send(**options)\n    return inner",
+        "fields: dict = options\n    return fields['name']",
+        "if flag: options = {}\n    return options['name']",
+        "match options:\n        case {'retries': value}: return value",
+        "match options:\n        case {'a': 1} | {'b': 2} as found: return found",
+        "del options['trace']\n    return options",
+        "options['count'] += 1\n    return options",
+        "return options.keys() - {'host', 'port'}",
+        "return set(options) <= {'host', 'port'}",
+        "return lambda x=options['name']: x",
+        "return lambda other: options['name']",
+        "return [options for options in options['rows']]",
+        "return {**options, 'name': options['name']}",
+        "return {key: options['name'] for key in rows}",
+        "result = [options for options in rows]\n    return options['name']",
+    ],
+    ids=[
+        "closure",
+        "forwarded-in-closure",
+        "annotated-alias",
+        "conditional-rebinding",
+        "match",
+        "match-alternatives",
+        "delete",
+        "augmented",
+        "key-difference",
+        "key-subset",
+        "lambda-default",
+        "lambda-closure",
+        "comprehension-iterable",
+        "copy-with-lookup",
+        "dict-comprehension-closure",
+        "after-comprehension",
+    ],
+)
+def test_a_literal_key_reveals_the_contract(tmp_path: Path, body: str) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
+            "app/__init__.py": f"def configure(flag, **options):\n    {body}\n",
+        },
+    )
+
+    assert codes_at(violations(root, _SELECTED)) == [(_RULE, "app/__init__.py", 1)]
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "def inner(): return emit(labels)\n    return inner",
+        "def inner(labels): return labels['name']\n    return emit(labels, inner)",
+        "labels['version'] = 1\n    return emit(labels)",
+        "labels = parse(labels)\n    return labels['name']",
+        "return labels.keys() - reserved",
+        "return {**labels}",
+        "return lambda labels: labels['name']",
+        "return [labels['name'] for labels in rows]",
+        "return {labels['name'] for _, labels in rows}",
+        "return (labels['name'] for labels in rows if labels['enabled'])",
+        "return {labels['key']: labels['value'] for labels in rows}",
+        "match labels:\n        case {**rest}: return rest",
+    ],
+    ids=[
+        "closure",
+        "shadowing-closure",
+        "added-key",
+        "rebinding",
+        "computed-keys",
+        "mapping-copy",
+        "lambda-shadow",
+        "list-shadow",
+        "set-unpacked-shadow",
+        "generator-shadow",
+        "dict-shadow",
+        "match-all",
+    ],
+)
+def test_a_mapping_without_literal_reads_stays_data(tmp_path: Path, body: str) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
+            "app/__init__.py": f"def count(reserved, /, **labels):\n    {body}\n",
+        },
+    )
+
+    assert violations(root, _SELECTED) == []
+
+
 def test_open_signatures_include_consumers_that_also_forward_keywords(
     tmp_path: Path,
 ) -> None:
@@ -96,7 +215,7 @@ def test_open_signatures_include_consumers_that_also_forward_keywords(
                 class Service:
                     @classmethod
                     def parse(cls, **values: object):
-                        return values
+                        return values["name"]
                 """,
         },
     )

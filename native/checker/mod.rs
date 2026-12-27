@@ -827,7 +827,6 @@ fn check_files(
         project: rules::Project {
             contracts: &contracts,
             targets: &targets,
-            roots: &request.project.root_packages,
         },
         settings: &settings,
         selected: !request.select.is_empty() && !audit_only,

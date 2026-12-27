@@ -465,6 +465,7 @@ class TestIgnoreEntries:
 
 
 _ANALYZED_MEMBER = "[a/src/alpha/gone.py]"
+_SELF_RETURN = "typing/prefer-self-return"
 
 
 def _workspace(tmp_path: Path, *, project: str, rule: str, scope: str) -> Path:
@@ -473,7 +474,8 @@ def _workspace(tmp_path: Path, *, project: str, rule: str, scope: str) -> Path:
         {
             "smelt.yml": (
                 f"version: 5\nproject: {{workspace: uv, {project}}}\n"
-                f"rules: {{{POSITIONAL}: on, {DUPLICATE_ENUM}: on, {FILE_NAME}: on}}\n"
+                f"rules: {{{_SELF_RETURN}: on, {POSITIONAL}: on, "
+                f"{DUPLICATE_ENUM}: on, {FILE_NAME}: on}}\n"
                 "style: {file_naming: {yaml_extension: yml}}\n"
                 f"ignore:\n  - {{rule: {rule}, {scope}, reason: Probe.}}\n"
             ),
@@ -488,8 +490,8 @@ class TestIgnoreEntriesOfAWorkspace:
     @pytest.mark.parametrize(
         ("rule", "scope"),
         [
-            (POSITIONAL, f"paths: {_ANALYZED_MEMBER}"),
-            (POSITIONAL, "modules: [alpha.gone]"),
+            (_SELF_RETURN, f"paths: {_ANALYZED_MEMBER}"),
+            (_SELF_RETURN, "modules: [alpha.gone]"),
             (FILE_NAME, "paths: [a/gone.yaml]"),
         ],
         ids=["path", "module", "file-name"],
@@ -511,10 +513,11 @@ class TestIgnoreEntriesOfAWorkspace:
     @pytest.mark.parametrize(
         ("rule", "scope"),
         [
-            (POSITIONAL, "paths: [b/src/beta/gone.py]"),
-            (POSITIONAL, "paths: ['*/src/**/gone.py']"),
-            (POSITIONAL, "modules: [beta.gone]"),
-            (POSITIONAL, "modules: ['**.gone']"),
+            (_SELF_RETURN, "paths: [b/src/beta/gone.py]"),
+            (_SELF_RETURN, "paths: ['*/src/**/gone.py']"),
+            (_SELF_RETURN, "modules: [beta.gone]"),
+            (_SELF_RETURN, "modules: ['**.gone']"),
+            (POSITIONAL, f"paths: {_ANALYZED_MEMBER}"),
             (DUPLICATE_ENUM, f"paths: {_ANALYZED_MEMBER}"),
             ("modeling", f"paths: {_ANALYZED_MEMBER}"),
         ],
@@ -523,6 +526,7 @@ class TestIgnoreEntriesOfAWorkspace:
             "path-glob",
             "module-in-omitted-member",
             "module-glob",
+            "signature-may-match-omitted-protocol",
             "rule-reads-other-modules",
             "family-reads-other-modules",
         ],
@@ -544,7 +548,7 @@ class TestIgnoreEntriesOfAWorkspace:
             ],
         }
 
-    @pytest.mark.parametrize("rule", [POSITIONAL, DUPLICATE_ENUM])
+    @pytest.mark.parametrize("rule", [_SELF_RETURN, POSITIONAL, DUPLICATE_ENUM])
     @pytest.mark.parametrize("roots", ["[alpha, beta]", "[alpha]"])
     def test_a_package_excluded_with_a_reason_does_not_count_as_omitted(
         self, tmp_path: Path, rule: str, roots: str

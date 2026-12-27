@@ -2,8 +2,8 @@
 mod blocks;
 mod rewrite;
 
-use blocks::{Aliases, Block, Constants, Evaluation, UNION_BUILTINS, build_blocks};
-pub use blocks::{Owner, is_main_guard};
+use blocks::{Aliases, Block, Constants, Evaluation, build_blocks};
+pub use blocks::{Owner, UNION_BUILTINS, is_main_guard};
 pub use rewrite::rewrite_order;
 
 use super::python_target::PythonTarget;

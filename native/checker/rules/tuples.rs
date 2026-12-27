@@ -16,7 +16,10 @@ const EXEMPT_DECORATORS: [&str; 2] = ["override", "overload"];
 pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
     let module = input.parsed.module();
     let source = input.parsed.text.text.as_str();
-    let mut annotations = Annotations { found: Vec::new() };
+    let mut annotations = Annotations {
+        found: Vec::new(),
+        public_scope: true,
+    };
     annotations.visit_body(&module.body);
     let mut found = Vec::new();
     for (annotation, parameter) in annotations.found {
@@ -91,29 +94,38 @@ fn exempt_decorator(function: &StmtFunctionDef) -> bool {
 /// Annotations with the parameter each one declares, if any.
 struct Annotations<'a> {
     found: Vec<(&'a Expr, Option<&'a str>)>,
+    public_scope: bool,
 }
 
 impl<'a> Visitor<'a> for Annotations<'a> {
     fn visit_stmt(&mut self, statement: &'a Stmt) {
+        let public_scope = self.public_scope;
         match statement {
-            Stmt::FunctionDef(node) if !dictated(node) || constructor(node) => {
-                let parameters = &node.parameters;
-                let listed = parameters
-                    .posonlyargs
-                    .iter()
-                    .chain(&parameters.args)
-                    .chain(&parameters.kwonlyargs)
-                    .map(|item| &item.parameter);
-                let variadic = parameters.vararg.iter().chain(&parameters.kwarg);
-                let declared = listed
-                    .chain(variadic.map(Box::as_ref))
-                    .filter_map(|parameter| {
-                        let annotation = parameter.annotation.as_deref()?;
-                        Some((annotation, Some(parameter.name.as_str())))
-                    });
-                self.found.extend(declared);
-                self.found
-                    .extend(node.returns.as_deref().map(|returns| (returns, None)));
+            Stmt::ClassDef(node) => self.public_scope &= !node.name.starts_with('_'),
+            Stmt::FunctionDef(node) => {
+                let public =
+                    self.public_scope && (!node.name.starts_with('_') || constructor(node));
+                self.public_scope = false;
+                if !dictated(node) || constructor(node) {
+                    if !public {
+                        let parameters = &node.parameters;
+                        let listed = parameters
+                            .iter_non_variadic_params()
+                            .map(|item| &item.parameter);
+                        let variadic = parameters.vararg.iter().chain(&parameters.kwarg);
+                        self.found
+                            .extend(listed.chain(variadic.map(Box::as_ref)).filter_map(
+                                |parameter| {
+                                    Some((
+                                        parameter.annotation.as_deref()?,
+                                        Some(parameter.name.as_str()),
+                                    ))
+                                },
+                            ));
+                    }
+                    self.found
+                        .extend(node.returns.as_deref().map(|returns| (returns, None)));
+                }
             }
             Stmt::AnnAssign(node) => {
                 self.found.push((&node.annotation, None));
@@ -128,6 +140,7 @@ impl<'a> Visitor<'a> for Annotations<'a> {
             _ => {}
         }
         visitor::walk_stmt(self, statement);
+        self.public_scope = public_scope;
     }
 }
 

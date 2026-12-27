@@ -752,19 +752,20 @@
     "name": "complexity/excess-constructor-parameters",
     "category": "complexity",
     "requires": [
+      "files",
       "syntax"
     ],
     "enabled_by_default": false,
     "architecture_scoped": false,
     "scope": "source",
     "fix_availability": "none",
-    "summary": "An explicit constructor takes more parameters than the configured limit.",
+    "summary": "An explicit constructor takes too many dependencies or unclassified parameters.",
     "config": [
       "rules",
       "overrides"
     ],
     "before_edit": false,
-    "instruction": "Keep explicit constructor parameter counts within the configured limit",
+    "instruction": "Keep constructor dependencies and unclassified parameters within the limit",
     "activation": null
   },
   {
@@ -801,6 +802,7 @@
     "name": "complexity/excess-positional-parameters",
     "category": "complexity",
     "requires": [
+      "files",
       "syntax"
     ],
     "enabled_by_default": false,

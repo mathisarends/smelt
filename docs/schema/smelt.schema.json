@@ -5068,8 +5068,8 @@
         "min_keys": false
       },
       "title": "complexity/excess-constructor-parameters",
-      "description": "An explicit constructor takes more parameters than the configured limit. Run `smelt explain complexity/excess-constructor-parameters --verbose` for the rationale and analysis limits.",
-      "markdownDescription": "An explicit constructor takes more parameters than the configured limit.\n\n**Problem**\n```python\nclass Service:\n    def __init__(self, *, store, cache, clock, log, metrics, auth, users, mail, queue): ...\n```\n\n**Preferred**\n```python\nclass Service:\n    def __init__(self, *, store, runtime: RuntimeServices): ...\n```\n\nLook for cohesive groups of parameters or separable responsibilities. Tune the rule entry's max by package when legitimate constructors need a different limit.\n\nRun `smelt explain complexity/excess-constructor-parameters --verbose` for the rationale and analysis limits.",
+      "description": "An explicit constructor takes too many dependencies or unclassified parameters. Run `smelt explain complexity/excess-constructor-parameters --verbose` for the rationale and analysis limits.",
+      "markdownDescription": "An explicit constructor takes too many dependencies or unclassified parameters.\n\n**Problem**\n```python\nclass Service:\n    def __init__(self, *, store, cache, clock, log, metrics, auth, users, mail, queue): ...\n```\n\n**Preferred**\n```python\nclass Service:\n    def __init__(self, *, store, runtime: RuntimeServices): ...\n```\n\nLook for cohesive groups of parameters or separable responsibilities. Tune the rule entry's max by package when legitimate constructors need a different limit.\n\nRun `smelt explain complexity/excess-constructor-parameters --verbose` for the rationale and analysis limits.",
       "examples": [
         "on"
       ]

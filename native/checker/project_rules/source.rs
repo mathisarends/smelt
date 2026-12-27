@@ -142,7 +142,6 @@ pub(in crate::checker) fn check(
             bindings: &bindings,
             contracts: project.contracts,
             targets: project.targets,
-            roots: project.roots,
         };
         let target = Target { input, plan };
         match &plan.query {

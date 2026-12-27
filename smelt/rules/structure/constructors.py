@@ -58,15 +58,20 @@ class ExcessConstructorParameters(Rule):
     name = "complexity/excess-constructor-parameters"
     code = name
     category = Category.COMPLEXITY
-    requires = frozenset({Index.SYNTAX})
+    requires = frozenset({Index.FILES, Index.SYNTAX})
     doc = RuleDoc(
-        summary="An explicit constructor takes more parameters than the configured limit.",
+        summary="An explicit constructor takes too many dependencies or unclassified parameters.",
         rationale=(
             "A long construction signature can expose several responsibilities "
             "or a group of values that travels together. Smelt counts "
             "positional and keyword-only parameters in explicit production __init__ "
-            "methods, excluding the receiver and variadics. It counts all parameter "
-            "roles. Generated constructors, recognized override and overload "
+            "methods, excluding the receiver, variadics and recognized plain values. "
+            "Scalar builtins, UUIDs, dates and times, decimals, paths, fractions, "
+            "literals and project enums are plain values, as are known containers "
+            "and unions made up entirely of them. A service, Any, an unknown alias "
+            "or a missing annotation still counts. This check can miss long lists "
+            "of configuration flags. The positional limit remains independent. "
+            "Generated constructors, recognized override and overload "
             "decorators, and classes with directly imported external bases are "
             "outside the check. Smelt cannot judge whether fields or collaborators "
             "should be grouped. The limit defaults to eight."
@@ -74,6 +79,6 @@ class ExcessConstructorParameters(Rule):
         bad="class Service:\n    def __init__(self, *, store, cache, clock, log, metrics, auth, users, mail, queue): ...",
         good="class Service:\n    def __init__(self, *, store, runtime: RuntimeServices): ...",
         fix="Look for cohesive groups of parameters or separable responsibilities. Tune the rule entry's max by package when legitimate constructors need a different limit.",
-        canonical="Keep explicit constructor parameter counts within the configured limit",
+        canonical="Keep constructor dependencies and unclassified parameters within the limit",
         config=("rules", "overrides"),
     )

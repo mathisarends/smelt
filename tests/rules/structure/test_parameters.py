@@ -22,6 +22,156 @@ overrides:
 SELECT = CheckOptions(select=("complexity/excess-positional-parameters",))
 
 
+def test_protocol_owns_only_matching_implementation_signatures(tmp_path: Path) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": POLICY.replace("{limit}", "2"),
+            "app/__init__.py": "",
+            "app/contract.py": """\
+                from typing import Protocol, Any
+                class Storage(Protocol):
+                    def close(self) -> None: ...
+                    def load(self, bucket: str, key: str, version: str) -> dict[str, Any]: ...
+                """,
+            "app/storage.py": """\
+                from typing import Any
+                class Disk:
+                    def close(self) -> None: ...
+                    def load(self, bucket: str, key: str, version: str) -> dict[str, Any]: ...
+                class Partial:
+                    def load(self, bucket: str, key: str, version: str) -> dict[str, Any]: ...
+                class Wider:
+                    def close(self) -> None: ...
+                    def load(self, bucket: str, key: str, version: str, region: str) -> dict[str, Any]: ...
+                """,
+        },
+    )
+    selected = CheckOptions(
+        select=("complexity/excess-positional-parameters", "typing/untyped-dict-return")
+    )
+
+    found = violations(root, selected)
+
+    assert [(v.path, v.line) for v in found] == [
+        ("app/contract.py", 4),
+        ("app/contract.py", 4),
+        ("app/storage.py", 6),
+        ("app/storage.py", 6),
+        ("app/storage.py", 9),
+        ("app/storage.py", 9),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("contract_import", "client_import", "annotation"),
+    [
+        ("from one import Item", "from two import Item", "list[Item]"),
+        ("from one import Item", "from two import Item", "'list[Item]'"),
+        ("from one import *", "from two import *", "Item"),
+    ],
+    ids=["import", "quoted", "star-import"],
+)
+def test_identically_spelled_unrelated_types_keep_both_findings(
+    tmp_path: Path, contract_import: str, client_import: str, annotation: str
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": POLICY.replace("{limit}", "2"),
+            "app/__init__.py": "",
+            "app/contract.py": (
+                f"from typing import Protocol\n{contract_import}\n"
+                "class Queue(Protocol):\n"
+                f"    def send(self, ids: {annotation}, x: int, y: int): ...\n"
+            ),
+            "app/client.py": (
+                f"{client_import}\n"
+                "class Client:\n"
+                f"    def send(self, ids: {annotation}, x: int, y: int): ...\n"
+            ),
+        },
+    )
+
+    assert {v.path for v in violations(root, SELECT)} == {
+        "app/contract.py",
+        "app/client.py",
+    }
+
+
+@pytest.mark.parametrize(
+    "annotation",
+    ["Item", "'list[Item]'", "Literal['open']", "'Literal[\"open\"] | None'"],
+)
+def test_matching_types_from_one_definition_share_the_finding(
+    tmp_path: Path, annotation: str
+) -> None:
+    method = f"    @property\n    def key(self) -> str: ...\n    def send(self, ids: {annotation}, x: int, y: int): ...\n"
+    imports = "from typing import Literal, Protocol\nfrom .items import Item\n"
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": POLICY.replace("{limit}", "2"),
+            "app/__init__.py": "",
+            "app/items.py": "class Item: ...\n",
+            "app/contract.py": f"{imports}class Queue(Protocol):\n{method}",
+            "app/client.py": f"{imports}class Client:\n{method}",
+        },
+    )
+
+    [finding] = violations(root, SELECT)
+
+    assert finding.path == "app/contract.py"
+
+
+def test_an_implementation_under_another_limit_keeps_its_finding(
+    tmp_path: Path,
+) -> None:
+    method = "    def send(self, a, b, c, d): ...\n"
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": """\
+                version: 5
+                project: {root_packages: [app]}
+                rules: {complexity/excess-positional-parameters: {state: on, max: 3}}
+                overrides:
+                  - match: app.strict
+                    rules: {complexity/excess-positional-parameters: {max: 2}}
+                """,
+            "app/__init__.py": "",
+            "app/contract.py": f"from typing import Protocol\nclass Queue(Protocol):\n{method}",
+            "app/client.py": f"class Client:\n{method}",
+            "app/strict/__init__.py": f"class Strict:\n{method}",
+        },
+    )
+
+    assert {v.path for v in violations(root, SELECT)} == {
+        "app/contract.py",
+        "app/strict/__init__.py",
+    }
+
+
+def test_protocol_without_a_finding_does_not_hide_the_implementation(
+    tmp_path: Path,
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": POLICY.replace("{limit}", "2").replace(
+                "match: app", "match: app.storage"
+            ),
+            "app/__init__.py": "",
+            "app/contract.py": "from typing import Protocol\nclass Storage(Protocol):\n    def load(self, a, b, c): ...\n",
+            "app/storage/__init__.py": "class Disk:\n    def load(self, a, b, c): ...\n",
+        },
+    )
+
+    [finding] = violations(root)
+
+    assert finding.path == "app/storage/__init__.py"
+
+
 def _project(tmp_path: Path, source: str, *, limit: int = 2) -> Path:
     return write_project(
         tmp_path,

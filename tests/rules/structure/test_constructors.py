@@ -23,6 +23,50 @@ class Client:
 """
 
 
+def test_plain_field_values_are_not_dependencies(tmp_path: Path) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": CONFIG
+            + "rules: {complexity/excess-constructor-parameters: {state: on, max: 1}}\n",
+            "app/__init__.py": "",
+            "app/status.py": "from enum import StrEnum\nclass Status(StrEnum): OPEN = 'open'\n",
+            "app/records.py": """\
+                from datetime import date
+                from decimal import Decimal
+                from typing import Literal, Mapping
+                from uuid import UUID as Id
+                from .status import Status
+
+                class Plan:
+                    def __init__(
+                        self, *, key: Id, name: str, day: date, tags: list[str],
+                        cost: Decimal | None, steps: tuple[Status, ...],
+                        state: Literal["open", "closed"], flags: "Mapping[str, bool]",
+                        store: Store,
+                    ): ...
+
+                class Service:
+                    def __init__(self, *, user: Id, store: Store, handlers: list[Handler]): ...
+
+                class Unknown:
+                    def __init__(self, *, cache, store: Store | None, name: str): ...
+                """,
+        },
+    )
+
+    found = violations(
+        root, CheckOptions(select=("complexity/excess-constructor-parameters",))
+    )
+
+    assert [
+        (v.expected["class"], v.expected["count"]) for v in found if v.expected
+    ] == [
+        ("Service", 2),
+        ("Unknown", 2),
+    ]
+
+
 def test_constructor_parameter_budget_counts_keyword_only_and_named_positional(
     tmp_path: Path,
 ) -> None:
