@@ -11,7 +11,7 @@ class _Scoped:
 class _Forbidden(_Scoped): ...
 class _Required: ...
 
-class _Comments:
+class _Words:
     def containing_words(self, word: str, /, *others: str) -> _Forbidden: ...
 
 class _Calls:
@@ -35,7 +35,10 @@ class _Packages:
     def in_member(self, path: str, /) -> _Package: ...
     def in_package(self, name: str, /) -> _Package: ...
 
-comments: _Comments
+comments: _Words
+identifiers: _Words
+modules: _Words
+strings: _Words
 classes: _Classes
 calls: _Calls
 packages: _Packages

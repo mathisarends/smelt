@@ -7,6 +7,11 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- Check [project vocabulary](docs/project-rules.md#keep-domain-vocabulary-in-its-owning-package)
+  with `identifiers.containing_words`, `strings.containing_words` and
+  `modules.containing_words`. Findings omit the source line so prompts
+  stay out of reports.
+
 - Limit [project rules](docs/project-rules.md) to a uv workspace member
   or a dotted package subtree and exclude individual subtrees. These
   conditions combine with layers in both `smelt check` and `smelt context`.

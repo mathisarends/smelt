@@ -1,5 +1,6 @@
 //! The contract between declaration frontends and the checker.
 //! No Python syntax, file access or checker state crosses this boundary.
+use super::words::{Subject, Vocabulary};
 use crate::checker::patterns::is_within;
 use std::collections::BTreeMap;
 
@@ -81,6 +82,7 @@ pub struct Plan {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Query {
     CommentWords(Vec<String>),
+    Words(Subject, Vocabulary),
     Class {
         names: Names,
         required_async_method: Option<String>,
@@ -157,6 +159,11 @@ impl Plan {
 
     pub fn summary(&self) -> String {
         let subject = match &self.query {
+            Query::Words(subject, words) => format!(
+                "Avoid these words in {}s: {}",
+                subject.label(),
+                words.terms.join(", ")
+            ),
             Query::CommentWords(words) => {
                 format!("Avoid these words in comments: {}", words.join(", "))
             }

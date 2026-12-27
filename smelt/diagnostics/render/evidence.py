@@ -17,6 +17,7 @@ _MACHINE_ONLY = frozenset(
         "usage_scope",
         "fix_blocker",
         "affected_lines",
+        "vocabulary_term",
     }
 )
 

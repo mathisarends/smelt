@@ -88,8 +88,19 @@ def test_package_requirement_uses_direct_source_files(project: Path) -> None:
     assert violations(project, options) == []
 
 
+@pytest.mark.parametrize(
+    "selector",
+    [
+        pytest.param('classes.named("Bad")', id="class"),
+        pytest.param('identifiers.containing_words("bad")', id="identifier"),
+    ],
+)
 def test_member_scope_survives_selection_and_guides_planned_files(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    *,
+    selector: str,
 ) -> None:
     code = "project/member-name"
     hint = "Use an agent name."
@@ -101,10 +112,10 @@ def test_member_scope_survives_selection_and_guides_planned_files(
             extensions: [.smelt/rules.py]
             rules: {project/member-name: on}
         """,
-        ".smelt/rules.py": """
-            from smelt.rules import classes, forbid
+        ".smelt/rules.py": f"""
+            from smelt.rules import classes, forbid, identifiers
             forbid("project/member-name",
-                   classes.named("Bad").in_member("runtimes/agent").in_layer("core"),
+                   {selector}.in_member("runtimes/agent").in_layer("core"),
                    hint="Use an agent name.")
         """,
     }
@@ -178,6 +189,251 @@ def test_project_rule_selection_and_hash(project: Path) -> None:
     )
 
 
+_WORDS = """
+from smelt.rules import forbid, identifiers, modules, strings
+
+forbid("project/domain-names",
+       identifiers.containing_words("portfolio", "held_symbols", "etf", "stock")
+       .in_package("app.shared").excluding_package("app.shared.legacy"),
+       hint="Move the field to its domain.")
+forbid("project/domain-text",
+       strings.containing_words("watchlist", "etfs", "held_symbols").in_package("app.shared"),
+       hint="Inject the prompt.")
+forbid("project/domain-modules",
+       modules.containing_words("portfolio", "watchlist", "held_symbols").in_package("app.shared"),
+       hint="Move the module.")
+"""
+
+
+@pytest.fixture
+def vocabulary(tmp_path: Path) -> Path:
+    return write_project(
+        tmp_path,
+        {
+            "smelt.yml": """
+                version: 5
+                project: {root_packages: [app]}
+                extensions: [.smelt/words.py]
+                rules:
+                  project/domain-names: on
+                  project/domain-text: on
+                  project/domain-modules: on
+            """,
+            ".smelt/words.py": _WORDS,
+            "app/__init__.py": "",
+            "app/shared/__init__.py": "",
+            "app/shared/legacy/__init__.py": "",
+        },
+    )
+
+
+def test_identifier_words_use_python_names_and_whole_tokens(vocabulary: Path) -> None:
+    path = "app/shared/model.py"
+    write_project(
+        vocabulary,
+        {
+            path: """
+                from lib import query as ETFQuery
+                class PortfolioSnapshot:
+                    held_symbols: list[str]
+                    def hasPortfolioAccess(self, heldSymbols):
+                        return self.currentStock
+                stockholm = held_other_symbols = "stock"
+                held, symbols = (1, 2)
+                # portfolio
+            """,
+            "app/shared/legacy/models.py": "class Portfolio: pass",
+            "app/shared_api/__init__.py": "class Portfolio: pass",
+            "app/shared/legacy_api.py": "STOCK = 1",
+        },
+    )
+    code = "project/domain-names"
+    found = violations(vocabulary, CheckOptions(select=(code,)))
+    assert sorted((v.path, v.line, v.column) for v in found) == [
+        ("app/shared/legacy_api.py", 1, 1),
+        (path, 1, 26),
+        (path, 2, 7),
+        (path, 3, 5),
+        (path, 4, 9),
+        (path, 4, 34),
+        (path, 5, 21),
+    ]
+    assert all(v.hint == "Move the field to its domain." for v in found)
+
+
+def test_explain_vocabulary_describes_terms_and_exclusions(
+    vocabulary: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.chdir(vocabulary)
+    assert main(["explain", "project/domain-names"]) == 0
+    explanation = capsys.readouterr().out
+    assert "identifiers" in explanation
+    assert "held_symbols" in explanation
+    assert "app.shared.legacy" in explanation
+    assert "Move the field to its domain." in explanation
+
+
+_DOMAIN_RULES = """
+from smelt.rules import forbid, identifiers, strings
+
+forbid(
+    "project/runtime-domain-names",
+    identifiers.containing_words("portfolio", "held_symbols", "etf")
+    .in_member("runtimes/agent")
+    .excluding_package("agent_runtime.adapters"),
+    hint="Move the business model into the owning domain package.",
+)
+
+forbid(
+    "project/runtime-domain-text",
+    strings.containing_words("watchlist", "etfs").in_package("agent_runtime"),
+    hint="Inject domain-specific prompts from the domain package.",
+)
+"""
+
+_DOMAIN_WORKSPACE = {
+    "pyproject.toml": '[tool.uv.workspace]\nmembers = ["runtimes/*"]\n',
+    "smelt.yml": """
+        version: 5
+        project: {workspace: uv}
+        extensions: [.smelt/rules/domain.py]
+        rules:
+          project/runtime-domain-names: on
+          project/runtime-domain-text: on
+    """,
+    ".smelt/rules/domain.py": _DOMAIN_RULES,
+}
+
+
+@pytest.mark.parametrize(
+    ("package", "adapter", "expected"),
+    [
+        pytest.param("agent_runtime", "adapters", [], id="no-forbidden-words"),
+        pytest.param(
+            "agent_runtime",
+            "adapters_v2",
+            [("meta/unused-project-rule-exclusion", 3)],
+            id="renamed-exclusion",
+        ),
+        pytest.param(
+            "agent_runtime_v2",
+            "adapters",
+            [
+                ("meta/unused-project-rule-exclusion", 3),
+                ("meta/unknown-project-rule-package", 11),
+            ],
+            id="renamed-runtime",
+        ),
+    ],
+)
+def test_vocabulary_scope_audit_tracks_packages_independently_of_words(
+    tmp_path: Path, package: str, adapter: str, *, expected: list[tuple[str, int]]
+) -> None:
+    directory = f"runtimes/agent/src/{package}"
+    root = write_project(
+        tmp_path,
+        _DOMAIN_WORKSPACE
+        | {
+            f"{directory}/__init__.py": 'PROMPT = "Review the request"',
+            f"{directory}/{adapter}/__init__.py": "class Adapter: pass",
+        },
+    )
+    assert codes_at(violations(root)) == [
+        (code, ".smelt/rules/domain.py", line) for code, line in expected
+    ]
+
+
+@pytest.mark.parametrize(
+    "adapter",
+    [
+        pytest.param("", id="only-markers"),
+        pytest.param("class Adapter: pass", id="only-excluded-code"),
+    ],
+)
+def test_vocabulary_detects_code_moved_to_another_member(
+    tmp_path: Path, adapter: str
+) -> None:
+    directory = "runtimes/agent/src/agent_runtime"
+    root = write_project(
+        tmp_path,
+        _DOMAIN_WORKSPACE
+        | {
+            "runtimes/agent/smelt.yml": "architecture: {shared: [agent_runtime]}",
+            "runtimes/next/smelt.yml": "architecture: {shared: [next_runtime]}",
+            f"{directory}/__init__.py": "",
+            f"{directory}/adapters/__init__.py": adapter,
+            "runtimes/next/src/next_runtime/__init__.py": "",
+            "runtimes/next/src/next_runtime/service.py": 'portfolio = "watchlist"',
+        },
+    )
+    options = CheckOptions(strict_coverage=True)
+    [item] = violations(root, options)
+    assert (item.code, item.path, item.line) == (
+        "meta/empty-project-rule-scope",
+        ".smelt/rules/domain.py",
+        3,
+    )
+    assert "runtimes/agent" in item.message
+    write_project(root, {f"{directory}/service.py": 'prompt = "Review the request"'})
+    assert violations(root, options) == []
+
+
+def test_string_words_respect_literal_and_interpolation_boundaries(
+    vocabulary: Path,
+) -> None:
+    path = "app/shared/prompts.py"
+    write_project(
+        vocabulary,
+        {
+            path: '''
+                """watchlist"""
+                class Example:
+                    "watchlist"
+                    def render(self):
+                        "watchlist"
+                        return f"Review {user} watchlist"
+                ROUTE = "/research/etfs/{symbol}"
+                PROMPT = """private instructions
+                Held Symbols here"""
+                OTHER = f"held {name} symbols"
+                SPLIT = "held" "symbols"
+                BINARY = b"watchlist"
+                NAME = f"{watchlist}"
+                # watchlist
+            ''',
+        },
+    )
+    found = violations(vocabulary)
+    assert [(v.line, v.column) for v in found] == [(6, 32), (7, 20), (9, 1)]
+    assert all(v.code == "project/domain-text" for v in found)
+    assert all(v.hint == "Inject the prompt." for v in found)
+    assert "private instructions" not in repr(found)
+
+
+def test_module_words_match_each_path_segment_independently(vocabulary: Path) -> None:
+    write_project(
+        vocabulary,
+        {
+            "app/shared/portfolio_tools.py": "",
+            "app/shared/watchlist/__init__.py": "",
+            "app/shared/watchlist/view.py": "",
+            "app/shared/watchlist/portfolio.py": "",
+            "app/shared/held/__init__.py": "",
+            "app/shared/held/symbols.py": "",
+            "app/shared_api/portfolio.py": "",
+        },
+    )
+    code = "project/domain-modules"
+    assert sorted(codes_at(violations(vocabulary))) == [
+        (code, "app/shared/portfolio_tools.py", 1),
+        (code, "app/shared/watchlist/__init__.py", 1),
+        (code, "app/shared/watchlist/portfolio.py", 1),
+        (code, "app/shared/watchlist/view.py", 1),
+    ]
+
+
 def test_explain_and_context_use_the_project_catalog(
     project: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -238,6 +494,18 @@ def test_explain_and_context_use_the_project_catalog(
             "forbid('project/x', calls.to('db.commit').excluding_package(), hint='Fix.')",
             "excluding_package",
             id="empty-exclusion",
+        ),
+        pytest.param(
+            "from smelt.rules import identifiers\n"
+            "forbid('project/x', identifiers.containing_words('___'), hint='Fix.')",
+            "expected.*word",
+            id="no-tokens",
+        ),
+        pytest.param(
+            "from smelt.rules import modules\n"
+            "forbid('project/x', modules.containing_words('stock.*'), hint='Fix.')",
+            "expected.*word",
+            id="no-patterns",
         ),
     ],
 )

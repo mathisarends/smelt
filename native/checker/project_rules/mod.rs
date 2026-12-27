@@ -4,6 +4,7 @@ mod engine;
 mod plan;
 mod python;
 mod source;
+mod words;
 
 pub(super) use coverage::scope_findings;
 pub use plan::Plan;

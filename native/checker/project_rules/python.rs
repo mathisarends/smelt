@@ -1,13 +1,22 @@
 //! Lower the static subset documented by smelt/rules/__init__.pyi.
 use super::plan::{Names, Origin, Plan, Query, Scope};
+use super::words::{Subject, Vocabulary};
 use crate::checker::files::is_identifier;
 use ruff_python_ast::{Expr, Stmt};
 use ruff_python_parser::parse_module;
 use ruff_text_size::Ranged;
 use std::collections::HashSet;
 
-const SDK: [&str; 6] = [
-    "forbid", "require", "calls", "classes", "packages", "comments",
+const SDK: [&str; 9] = [
+    "forbid",
+    "require",
+    "calls",
+    "classes",
+    "packages",
+    "comments",
+    "identifiers",
+    "modules",
+    "strings",
 ];
 
 pub fn compile(files: &[(String, String)]) -> Result<Vec<Plan>, String> {
@@ -186,6 +195,16 @@ fn selector_query(
     let query = match (verb, subject, chain) {
         ("forbid", "comments", [("containing_words", words)]) if !words.is_empty() => {
             Query::comment_words(words)?
+        }
+        ("forbid", "identifiers" | "modules" | "strings", [("containing_words", words)])
+            if !words.is_empty() =>
+        {
+            let kind = match subject {
+                "identifiers" => Subject::Identifier,
+                "modules" => Subject::Module,
+                _ => Subject::String,
+            };
+            Query::Words(kind, Vocabulary::new(words)?)
         }
         ("forbid", "calls", [("to", [name])])
             if name.contains('.') && name.split('.').all(identifier) =>
