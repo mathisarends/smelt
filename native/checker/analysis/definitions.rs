@@ -1,11 +1,15 @@
 //! Where the names a module uses are defined, following imports through the modules that
 //! pass them on.
-use super::bindings::{import_bindings, qualified_name};
+pub mod open_mappings;
+
+use super::bindings::{direct_import_bindings, import_bindings, qualified_name};
 use super::nodes::parse_eval;
 use crate::checker::files::SourceFile;
 use crate::checker::source::ParsedSource;
+use open_mappings::Declarations;
 use rayon::prelude::*;
 use ruff_python_ast::{Expr, ModModule, Stmt, StmtClassDef, StmtFunctionDef};
+use ruff_text_size::Ranged;
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 // Import chains, aliases and class hierarchies are short; a longer one is more likely a cycle.
@@ -156,34 +160,50 @@ pub struct Definitions<'a> {
     imports: ProjectImports,
     /// Canonical name to its only definition; a name bound twice is unknown.
     located: HashMap<String, Option<Located<'a>>>,
+    pub open_mappings: Declarations,
 }
 
 impl<'a> Definitions<'a> {
     /// Modules are numbered in the order of `sources`.
     pub fn new(sources: &[(&'a SourceFile, &'a ParsedSource)]) -> Self {
-        let modules: Vec<ModuleNames<'a>> = sources
+        let mut modules: Vec<ModuleNames<'a>> = sources
             .par_iter()
             .map(|(file, parsed)| ModuleNames::new(parsed.module(), file))
             .collect();
-        let imports = ProjectImports::of(&modules);
         let mut located = HashMap::new();
         for (module, (file, parsed)) in sources.iter().enumerate() {
-            let names = &modules[module];
+            // A function-local import must not replace a module import or an explicit
+            // alias in the project index, particularly one marked as an open mapping.
+            let names = &mut modules[module];
+            names.imported.extend(direct_import_bindings(
+                parsed.module(),
+                &file.module,
+                file.is_package,
+            ));
             for statement in &parsed.module().body {
                 let Some((name, definition)) = definition(statement, names) else {
                     continue;
                 };
+                if matches!(definition, Definition::Value(_))
+                    && !matches!(statement, Stmt::Assign(_))
+                {
+                    names.imported.remove(name);
+                }
                 located
                     .entry(format!("{}.{name}", file.module))
                     .and_modify(|known| *known = None)
                     .or_insert(Some(Located { module, definition }));
             }
         }
-        Self {
+        let imports = ProjectImports::of(&modules);
+        let mut definitions = Self {
             modules,
             imports,
             located,
-        }
+            open_mappings: Declarations::default(),
+        };
+        definitions.open_mappings = Declarations::read(&definitions, sources);
+        definitions
     }
 
     /// Where the name `expression` uses in `module` is defined, inside the project or not.
@@ -260,45 +280,67 @@ impl<'a> Definitions<'a> {
 
     /// Whether `annotation` holds a string-keyed dictionary of `Any` or `object`, also inside
     /// another type or behind a project alias. A bare `dict` holds `Any`.
-    pub fn untyped_mapping(&self, module: usize, annotation: &Expr) -> Option<Spelling> {
-        self.untyped(module, annotation, 0)
+    pub fn untyped_mapping(&self, module: usize, annotation: &Expr) -> Option<UntypedMapping> {
+        self.untyped(module, annotation, MappingSite::Annotation, 0)
     }
 
-    fn untyped(&self, module: usize, annotation: &Expr, depth: usize) -> Option<Spelling> {
+    /// Does the mapping describe the returned value itself? A declaration about the
+    /// type does not change the shape of the expression that produced this value.
+    pub fn outer_mapping(&self, module: usize, annotation: &Expr) -> Option<UntypedMapping> {
+        self.untyped(module, annotation, MappingSite::Outer, 0)
+    }
+
+    fn untyped(
+        &self,
+        module: usize,
+        annotation: &Expr,
+        site: MappingSite,
+        depth: usize,
+    ) -> Option<UntypedMapping> {
         if depth > MAX_HOPS {
             return None;
         }
-        let any_of = |members: &[Expr]| {
-            members
-                .iter()
-                .find_map(|member| self.untyped(module, member, depth + 1))
-        };
+        let nested = |member: &Expr| self.untyped(module, member, site, depth + 1);
         match annotation {
             Expr::StringLiteral(text) => {
                 let parsed = parse_eval(text.value.to_str())?;
-                self.untyped(module, parsed.expr(), depth + 1)
+                nested(parsed.expr())
             }
-            Expr::BinOp(union) => self
-                .untyped(module, &union.left, depth + 1)
-                .or_else(|| self.untyped(module, &union.right, depth + 1)),
+            Expr::BinOp(union) => nested(&union.left).or_else(|| nested(&union.right)),
             Expr::Subscript(item) if !self.is_one_of(module, annotation, &OPAQUE) => {
-                let members = arguments(&item.slice);
-                if self.is_one_of(module, annotation, &MAPPINGS)
-                    && let [key, value] = members
-                    && self.is_open_key(module, key)
-                    && self.is_untyped_value(module, value)
-                {
-                    return Some(Spelling::Direct);
+                if let Some(value) = self.mapping_value(module, annotation) {
+                    return Some(UntypedMapping {
+                        alias: false,
+                        value,
+                    });
                 }
-                any_of(members)
+                let members = arguments(&item.slice);
+                if self.is_one_of(module, annotation, &QUALIFIERS) {
+                    return nested(members.first()?);
+                }
+                if site == MappingSite::Outer && !self.is_one_of(module, annotation, &UNIONS) {
+                    return None;
+                }
+                members.iter().find_map(nested)
             }
             Expr::Name(_) | Expr::Attribute(_) => {
                 if self.is_one_of(module, annotation, &MAPPINGS) {
-                    return Some(Spelling::Direct);
+                    return Some(UntypedMapping {
+                        alias: false,
+                        value: MappingValue::Any,
+                    });
                 }
                 let (owner, value) = self.alias(module, annotation)?;
-                self.untyped(owner, value, depth + 1)
-                    .map(|_| Spelling::Alias)
+                if site == MappingSite::Annotation
+                    && self.open_mappings.contains(owner, value.start())
+                {
+                    return None;
+                }
+                self.untyped(owner, value, site, depth + 1)
+                    .map(|mapping| UntypedMapping {
+                        alias: true,
+                        ..mapping
+                    })
             }
             _ => None,
         }
@@ -455,14 +497,30 @@ impl<'a> Definitions<'a> {
             || self.is_one_of(module, key, &UNTYPED_VALUES)
     }
 
-    fn is_untyped_value(&self, module: usize, value: &Expr) -> bool {
+    fn mapping_value(&self, module: usize, annotation: &Expr) -> Option<MappingValue> {
+        let Expr::Subscript(item) = annotation else {
+            return None;
+        };
+        let [key, value] = arguments(&item.slice) else {
+            return None;
+        };
+        if !self.is_one_of(module, annotation, &MAPPINGS) || !self.is_open_key(module, key) {
+            return None;
+        }
+        self.untyped_value(module, value)
+    }
+
+    fn untyped_value(&self, module: usize, value: &Expr) -> Option<MappingValue> {
         match value {
-            Expr::BinOp(union) => {
-                self.is_untyped_value(module, &union.left)
-                    || self.is_untyped_value(module, &union.right)
-            }
-            Expr::Name(_) | Expr::Attribute(_) => self.is_one_of(module, value, &UNTYPED_VALUES),
-            _ => false,
+            Expr::BinOp(union) => self
+                .untyped_value(module, &union.left)
+                .max(self.untyped_value(module, &union.right)),
+            Expr::Name(_) | Expr::Attribute(_) => match self.qualified(module, value)?.as_str() {
+                "builtins.object" => Some(MappingValue::Object),
+                "typing.Any" | "typing_extensions.Any" => Some(MappingValue::Any),
+                _ => None,
+            },
+            _ => None,
         }
     }
 
@@ -472,12 +530,22 @@ impl<'a> Definitions<'a> {
     }
 }
 
-/// How an annotation spells a dictionary type that names no fields.
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub enum Spelling {
-    Direct,
-    /// Through a project alias, such as `type Payload = dict[str, Any]`.
-    Alias,
+enum MappingSite {
+    Annotation,
+    Outer,
+}
+
+/// Any in a union still permits unchecked operations.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum MappingValue {
+    Object,
+    Any,
+}
+
+pub struct UntypedMapping {
+    pub alias: bool,
+    pub value: MappingValue,
 }
 
 /// The type arguments of a subscript.

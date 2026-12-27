@@ -2095,6 +2095,7 @@
     "name": "modeling/anonymous-dict-return",
     "category": "modeling",
     "requires": [
+      "files",
       "syntax"
     ],
     "enabled_by_default": false,
@@ -3715,7 +3716,7 @@
       "overrides"
     ],
     "before_edit": false,
-    "instruction": "Give nested data a record of its own instead of dict[str, Any]",
+    "instruction": "Name nested fields or explain an open mapping on its type alias",
     "activation": null
   },
   {
@@ -3737,7 +3738,7 @@
       "overrides"
     ],
     "before_edit": false,
-    "instruction": "Return named records instead of dict[str, Any]",
+    "instruction": "Return named records or explain an open mapping on its type alias",
     "activation": null
   },
   {

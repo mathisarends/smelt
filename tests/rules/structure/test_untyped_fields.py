@@ -164,3 +164,36 @@ def test_a_package_can_enable_the_rule_on_its_own(tmp_path: Path) -> None:
     )
 
     assert codes_at(violations(root)) == [(_RULE, "app/reports/__init__.py", 4)]
+
+
+def test_open_type_alias_covers_only_its_own_fields(tmp_path: Path) -> None:
+    root = _project(
+        tmp_path,
+        """\
+        from collections.abc import Mapping
+        from dataclasses import dataclass
+        from typing_extensions import TypeAlias as Alias
+        # smelt: open-mapping -- Handlers choose their own parameter names
+        Arguments: Alias = "Mapping[str, object]"
+        type Calls = tuple[Arguments, ...]
+
+        @dataclass
+        class Job:
+            inputs: Calls
+            output: Arguments | None
+            raw: Mapping[str, object]
+        """,
+    )
+    assert codes_at(violations(root, _SELECTED)) == [(_RULE, "app/records.py", 12)]
+
+
+def test_field_rule_alone_checks_declarations_in_its_scope(tmp_path: Path) -> None:
+    root = _project(
+        tmp_path,
+        """\
+        # smelt: open-mapping -- old contract
+        type Counts = dict[str, int]
+        """,
+    )
+    assert violations(root) == []
+    assert codes_at(violations(root, _SELECTED)) == [(_RULE, "app/records.py", 1)]

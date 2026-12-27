@@ -158,7 +158,7 @@ For example, `tests/unbounded-wait: on` loses `polling_loops: true`.
 | `isinstance` chains for type dispatch | `style: {type_dispatch: {style: allow}}` |
 | Longer agent instructions | `rules: {docs/excess-instruction-words: {max: 350}}` |
 | Conditions with up to five terms | `rules: {complexity/excess-boolean-terms: {max: 5}}` |
-| A module that owns a wire format | A reasoned `ignore` entry for `typing/untyped-dict-return`, `typing/untyped-dict-field` and `pydantic/mutable-field-in-frozen-model` |
+| A mapping with externally determined keys | Use a JSON value type or [declare an open mapping](structure.md#open-mappings) once on the type alias |
 
 The rows for postponed annotations and type dispatch replace the conventions
 that enable `typing/redundant-future-annotations` and

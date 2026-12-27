@@ -181,3 +181,34 @@ def test_output_record_repair_also_satisfies_pydantic_policy(tmp_path: Path) -> 
     )
     path.write_text(repaired, encoding="utf-8")
     assert violations(root, options) == []
+
+
+def test_open_mapping_keeps_fixed_keys_visible_across_modules(tmp_path: Path) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
+            "app/__init__.py": "from .types import Document\n",
+            "app/types.py": """\
+                from typing import Any
+                # smelt: open-mapping -- Documents may include extensions
+                type Document = dict[str, Any]
+                """,
+            "app/read.py": """\
+                from app import Document as Node
+                type Result = Node | None
+                def one() -> Node:
+                    return {"id": 1, "name": "Jo", "active": True}
+                def two() -> Result:
+                    row: Node = {"id": 1, "name": "Jo", "active": True}
+                    return row
+                def dynamic(key) -> Node:
+                    return {key: 1, "name": "Jo", "active": True}
+                """,
+        },
+    )
+    rule = "modeling/anonymous-dict-return"
+    assert codes_at(violations(root, CheckOptions(select=(rule,)))) == [
+        (rule, "app/read.py", 4),
+        (rule, "app/read.py", 6),
+    ]

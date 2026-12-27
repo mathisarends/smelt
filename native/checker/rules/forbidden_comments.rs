@@ -1,6 +1,6 @@
 //! layout/forbidden-comment: comments under a package's `comments: forbid` convention.
 use super::{Finding, RuleInput};
-use crate::checker::analysis::comments::{Comments, tool_suppressions};
+use crate::checker::analysis::comments::{Comments, open_mapping_reason, tool_suppressions};
 use crate::checker::violation::Violation;
 use regex::Regex;
 use ruff_text_size::{Ranged, TextSize};
@@ -163,6 +163,9 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
 
 /// Whether a comment is a tool directive alone, which other rules govern.
 fn directive(text: &str) -> Directive {
+    if open_mapping_reason(text).is_some_and(|reason| !reason.is_empty()) {
+        return Directive::Alone;
+    }
     let segments: Vec<&str> = text.split('#').skip(1).collect();
     if !segments.iter().any(|segment| DIRECTIVE.is_match(segment)) {
         return Directive::Absent;

@@ -18,7 +18,7 @@ static DIRECTIVE: LazyLock<Regex> = LazyLock::new(|| {
       | (?: type | pyrIght ): S* Ignore (?: \[[^\]]*\] )?
       | mypy: S* (?: Ignore-errors | dIsable-error-code S* = S* W+ (?: S* , S* W+ )* )
       | pragma: S* no S+ (?: cover | branch )
-      | smelt: S* Ignore (?: -fIle | -next )? (?: \[[^\]]*\] )?
+      | smelt: S* (?: Ignore (?: -fIle | -next )? (?: \[[^\]]*\] )? | open-mappIng\b )
       | fmt: S* (?: on | off | skIp )
     )";
     Regex::new(&expand(pattern)).expect("the directive pattern is valid")
@@ -58,6 +58,20 @@ pub fn is_reason(comment: &str) -> bool {
         }
         ALPHANUMERIC.is_match(rest)
     })
+}
+
+/// A declaration starts the comment. Keep a missing reason distinct from unrelated prose.
+pub fn open_mapping_reason(comment: &str) -> Option<&str> {
+    let tail = comment
+        .strip_prefix('#')?
+        .trim_start()
+        .strip_prefix("smelt:")?
+        .trim_start()
+        .strip_prefix("open-mapping")?;
+    if tail.starts_with(|c: char| c.is_alphanumeric() || c == '_') {
+        return None;
+    }
+    Some(tail.trim_start().strip_prefix("--").unwrap_or("").trim())
 }
 
 /// A second comment marker ends a Pylint directive. Other tools on the

@@ -28,6 +28,7 @@ mod module_symbols;
 pub(super) mod naming;
 mod narrow_strings;
 mod navigation;
+mod open_mappings;
 pub mod package_imports;
 mod paragraphs;
 mod parallel_mappings;
@@ -47,7 +48,7 @@ use super::integrations::{
     fastapi_canon::contract_in_router,
     pydantic::{environment_reads, frozen, models},
 };
-use super::{dataclass_options, self_returns};
+use super::{dataclass_options, dict_returns, self_returns};
 use crate::checker::analysis::architecture::ArchitectureModel;
 use crate::checker::analysis::coverage::Coverage;
 use crate::checker::analysis::definitions::Definitions;
@@ -73,7 +74,8 @@ use rayon::prelude::*;
 use serde_json::Value;
 use std::sync::OnceLock;
 
-pub const STRUCTURE_RULES: [&str; 55] = [
+pub const STRUCTURE_RULES: [&str; 56] = [
+    "modeling/anonymous-dict-return",
     "complexity/excess-constructor-parameters",
     "complexity/excess-positional-parameters",
     "dishka/redundant-provider",
@@ -200,7 +202,8 @@ const MEMBER_USAGE_RULES: [&str; 3] = [
     "visibility/prefer-private-symbol",
 ];
 const TEST_MODULE_RULES: [&str; 1] = ["visibility/prefer-private-symbol"];
-const DEFINITION_RULES: [&str; 17] = [
+const DEFINITION_RULES: [&str; 18] = [
+    "modeling/anonymous-dict-return",
     "complexity/excess-constructor-parameters",
     "complexity/excess-positional-parameters",
     "modeling/missing-dataclass-option",
@@ -319,6 +322,7 @@ pub fn findings<'r>(
     for raised in per_rule {
         found.extend(raised?);
     }
+    found.extend(open_mappings::declarations(rules, context, enabled));
     Ok(found)
 }
 
@@ -332,6 +336,7 @@ fn rule_findings<'r>(
     let mut found = Vec::new();
     {
         let raised = match rule.code.as_str() {
+            "modeling/anonymous-dict-return" => dict_returns::check(context),
             "dishka/redundant-provider" => providers::check(context),
             "visibility/redundant-private-delegate" => delegates::check(context),
             "architecture/unknown-layer" => layout::check_unknown_layers(context),

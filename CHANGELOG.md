@@ -7,6 +7,13 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- [Declare an open mapping](docs/structure.md#open-mappings) once with
+  `# smelt: open-mapping -- <reason>` above a `type` or `TypeAlias` declaration.
+  The two untyped dictionary checks follow that alias across modules.
+  `typing/untyped-dict-return` also accepts direct returns from
+  `typing.get_type_hints`, `tomllib.load` and `tomllib.loads`. Remove obsolete
+  inline ignores. `modeling/anonymous-dict-return` now checks fixed literals
+  behind untyped mapping aliases, including declared open mappings.
 - `smelt config migrate` no longer inserts trailing spaces when rewriting
   long lists and explanations in YAML.
 - `smelt policy check` now detects a missing or modified `SKILL.md` even

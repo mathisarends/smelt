@@ -1,7 +1,7 @@
 //! Local dictionaries that only pass fixed keywords to the next call.
 use super::Reported;
 use crate::checker::analysis::bindings::{BindingCounts, unshadowed_bindings};
-use crate::checker::analysis::dictionaries::{assignment, string_keys};
+use crate::checker::analysis::dictionaries::{assignment, plain_mapping, string_keys};
 use crate::checker::analysis::nodes::{parse_eval, walk_statements};
 use crate::checker::analysis::walk::{TreeNode, nodes_below};
 use crate::checker::files::is_identifier;
@@ -37,7 +37,7 @@ pub(super) fn single_use(parsed: &ParsedSource) -> Vec<Reported> {
             }
         }
         for (binding, call) in pairs.found {
-            let Some((name, dict)) = assignment(binding, &bindings) else {
+            let Some((name, dict)) = assignment(binding, |ty| plain_mapping(ty, &bindings)) else {
                 continue;
             };
             if counts.get(name) != 1 || reads.get(name) != Some(&1) {
