@@ -17,6 +17,9 @@ use serde_json::{Value, json};
 use std::cmp::Reverse;
 use std::collections::{BTreeSet, BinaryHeap, HashMap, HashSet};
 
+/// Statement bindings shared with the import graph's lazy export analysis.
+pub(crate) use blocks::bound_names;
+
 const REFLECTIVE_NAMES: [&str; 6] = [
     "globals",
     "locals",

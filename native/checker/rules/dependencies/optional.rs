@@ -57,7 +57,7 @@ pub fn startup_loads(policies: &[OptionalImports], imports: &ImportIndex) -> Vec
             let modules: BTreeSet<&str> = imports
                 .eager_chains_from(entry)
                 .into_iter()
-                .flatten()
+                .filter_map(|path| path.last().copied())
                 .filter(|edge| !edge.external)
                 .map(|edge| edge.imported.as_str())
                 .collect();

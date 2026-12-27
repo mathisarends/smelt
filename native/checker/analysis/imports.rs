@@ -1,5 +1,6 @@
 //! The project's import graph, with the module resolution the Python engine uses.
 mod dynamic;
+mod lazy;
 
 use super::edits::python_lines;
 use super::namespace::resolve_relative;
@@ -50,6 +51,8 @@ impl ImportDetail {
 #[derive(Default)]
 struct ModuleImports {
     details: Vec<ImportDetail>,
+    /// Positions in `details` by the qualified name a module `__getattr__` forwards.
+    lazy: HashMap<String, usize>,
     /// Positions in `details` by target and place, the order every chain search follows.
     search_order: Vec<usize>,
     unresolved: Vec<serde_json::Value>,
@@ -197,9 +200,38 @@ impl ImportIndex {
         include_type_checking: bool,
         first_party_roots: Option<&[String]>,
     ) -> Vec<Vec<&ImportDetail>> {
-        self.chains(module, first_party_roots, |detail| {
-            include_type_checking || !detail.type_checking
-        })
+        let mut chains = Vec::new();
+        let mut previous: HashMap<&str, &ImportDetail> = HashMap::new();
+        let mut visited: HashSet<&str> = HashSet::from([module]);
+        let mut queue: VecDeque<&str> = VecDeque::from([module]);
+        while let Some(current) = queue.pop_front() {
+            for detail in self.search_order(current) {
+                if !include_type_checking && detail.type_checking {
+                    continue;
+                }
+                if !detail.external {
+                    if first_party_roots
+                        .is_some_and(|roots| !roots.iter().any(|r| r == detail.top_level()))
+                    {
+                        continue;
+                    }
+                    if !visited.insert(detail.imported.as_str()) {
+                        continue;
+                    }
+                    previous.insert(detail.imported.as_str(), detail);
+                    queue.push_back(detail.imported.as_str());
+                }
+                let mut path = vec![detail];
+                while let Some(last) = path.last()
+                    && last.importer != module
+                {
+                    path.push(previous[last.importer.as_str()]);
+                }
+                path.reverse();
+                chains.push(path);
+            }
+        }
+        chains
     }
 
     /// The shortest indirect chain from `module` to an external import that `target`
@@ -247,48 +279,65 @@ impl ImportIndex {
         None
     }
 
+    /// Import paths that run when `module` loads, shortest first. A project module
+    /// ends one path, an external import ends one for every way to reach it.
     pub fn eager_chains_from(&self, module: &str) -> Vec<Vec<&ImportDetail>> {
-        self.chains(module, None, |detail| detail.eager && !detail.type_checking)
-    }
-
-    fn chains(
-        &self,
-        module: &str,
-        first_party_roots: Option<&[String]>,
-        include: impl Fn(&ImportDetail) -> bool,
-    ) -> Vec<Vec<&ImportDetail>> {
         let mut chains = Vec::new();
-        let mut previous: HashMap<&str, &ImportDetail> = HashMap::new();
         let mut visited: HashSet<&str> = HashSet::from([module]);
-        let mut queue: VecDeque<&str> = VecDeque::from([module]);
-        while let Some(current) = queue.pop_front() {
-            for detail in self.search_order(current) {
-                if !include(detail) {
-                    continue;
-                }
-                if !detail.external {
-                    if first_party_roots
-                        .is_some_and(|roots| !roots.iter().any(|r| r == detail.top_level()))
-                    {
-                        continue;
-                    }
-                    if !visited.insert(detail.imported.as_str()) {
-                        continue;
-                    }
-                    previous.insert(detail.imported.as_str(), detail);
-                    queue.push_back(detail.imported.as_str());
-                }
-                let mut path = vec![detail];
-                while let Some(last) = path.last()
-                    && last.importer != module
-                {
-                    path.push(previous[last.importer.as_str()]);
-                }
-                path.reverse();
+        let mut forwarded = HashSet::new();
+        let mut queue: VecDeque<Vec<&ImportDetail>> = self
+            .startup_imports(module)
+            .map(|detail| vec![detail])
+            .collect();
+        while let Some(path) = queue.pop_front() {
+            let detail = path[path.len() - 1];
+            let loads = !detail.external && visited.insert(detail.imported.as_str());
+            let mut next = Vec::new();
+            if loads {
+                next.extend(self.startup_imports(&detail.imported));
+            }
+            // Another name from a package that is already loaded can still run its
+            // own branch, so this does not depend on the visited modules.
+            next.extend(
+                self.forwarded_by(detail)
+                    .filter(|&import| forwarded.insert(std::ptr::from_ref(import))),
+            );
+            for import in next {
+                let mut longer = path.clone();
+                longer.push(import);
+                queue.push_back(longer);
+            }
+            if loads || detail.external {
                 chains.push(path);
             }
         }
         chains
+    }
+
+    fn startup_imports(&self, module: &str) -> impl Iterator<Item = &ImportDetail> {
+        self.search_order(module)
+            .filter(|detail| detail.eager && !detail.type_checking)
+    }
+
+    /// The imports that the names of a from-import run in the module's `__getattr__`.
+    fn forwarded_by<'a>(
+        &'a self,
+        detail: &'a ImportDetail,
+    ) -> impl Iterator<Item = &'a ImportDetail> {
+        // An edge to a submodule of the same name can bind it without `__getattr__`.
+        detail
+            .from_module
+            .as_ref()
+            .filter(|module| **module == detail.imported)
+            .and_then(|module| self.outgoing.get(module))
+            .into_iter()
+            .flat_map(|edges| {
+                detail
+                    .names
+                    .iter()
+                    .filter_map(|name| edges.lazy.get(name))
+                    .map(|&position| &edges.details[position])
+            })
     }
 }
 
@@ -466,6 +515,7 @@ impl<'a> Resolver<'a> {
             (&detail.imported, detail.line, detail.column)
         });
         ModuleImports {
+            lazy: lazy::exports(source, parsed, &details),
             details,
             search_order,
             unresolved,

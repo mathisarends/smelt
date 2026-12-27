@@ -7,6 +7,12 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- `architecture/eager-optional-import` follows a named import into a module
+  `__getattr__`. `from app.api import draw` at startup now reports the optional
+  SDK that a literal `draw` branch loads, if a static `__all__` lists the name.
+  Importing the package alone stays silent, as does replacing the handler
+  with another binding. Ruff's `PLC0415` is unaffected.
+  Move the named import into the operation that needs the extra.
 - **Breaking change.** [Split the inline call argument rule](docs/upgrading.md#split-the-inline-call-argument-rule)
   into independent checks for awaited results, comprehensions, builtin
   reductions over generators and multiline conditionals. Smelt Policy keeps

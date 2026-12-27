@@ -225,8 +225,31 @@ architecture:
 An extra needs at least one effective entry. Here `models` checks four,
 `mcp` checks three and `tests` checks only `app.testing`.
 
-Direct literal loader calls in expressions and assignments count. Conditions,
+Direct literal loader calls in expressions and assignments count. Other conditions,
 fallbacks, deferred bodies and unresolved loaders are outside this analysis.
+
+A lazy export runs as soon as an entry imports it by name. With this package,
+`from app.api import draw` in `app.cli` loads `app.chart` at startup.
+`import app.api` and a from-import of another name do not.
+
+```python
+# app/api/__init__.py
+__all__ = ["draw"]
+
+
+def __getattr__(name: str) -> object:
+    if name == "draw":
+        from ..chart import draw
+
+        return draw
+    raise AttributeError(name)
+```
+
+Smelt follows a leading `if name == "draw":` without `elif` or `else`, or a
+`case "draw":`, whose body only imports and returns the name. `__all__` must be
+a literal list with that name, and the module must not bind it elsewhere.
+Tables of lazy names and calls to `import_module` are not followed.
+
 Smelt does not simulate calls, implicit parent initialization or import order.
 Keep smoke tests for package imports and CLI help in an installation without
 the extra. Check the protected entries with `smelt context TARGET --verbose`.
