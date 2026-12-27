@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import subprocess
@@ -185,6 +186,15 @@ def check_version(binary: Path, python: Path, root: Path) -> None:
     ).strip()
     if version != f"smelt {expected_version}" or metadata_version != expected_version:
         raise AssertionError("distribution version differs from release manifest")
+    info = json.loads(run([str(binary), "version", "--format", "json"], root))
+    with binary.open("rb") as stream:
+        native = hashlib.file_digest(stream, "sha256").hexdigest()
+    if info["version"] != expected_version or info["native_sha256"] != native:
+        raise AssertionError("build information differs from the installed executable")
+    for key, path in (("policy", "policy/base.yml"), ("catalog", "rules/catalog.json")):
+        text = (manifest.parent / "smelt" / path).read_text(encoding="utf-8")
+        if info[f"{key}_sha256"] != hashlib.sha256(text.encode()).hexdigest():
+            raise AssertionError(f"installed {key} differs from the build source")
 
 
 def check_skill(binary: Path, root: Path) -> None:
