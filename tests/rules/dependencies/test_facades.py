@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from smelt.config.errors import ConfigError
+from smelt.config import ConfigError
 from smelt.diagnostics.debt import Debt
 from smelt.engine.check import CheckOptions
 from tests.helpers import violations, write_project

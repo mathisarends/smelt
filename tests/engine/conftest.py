@@ -12,7 +12,7 @@ from tests.helpers import FIXTURES, write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from smelt.config.errors import ConfigIssue
+    from smelt.config import ConfigIssue
     from smelt.config.models import SmeltConfig
 
 DISHKA_PROVIDER = "from dishka import Provider\nclass P(Provider): pass\n"

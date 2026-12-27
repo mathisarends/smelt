@@ -7,9 +7,8 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
-- Prefer explicit package exports alongside a simple lazy handler for other
-  names. A verified `architecture.canonical_exports` owner can expose its
-  symbol directly without exempting other deep re-exports in the same file.
+- Recognize direct imports listed in a static `__all__` alongside a module
+  `__getattr__`. Names supplied only by the handler stay out of import advice.
 
 - Detect untyped mapping values inside quoted annotations, unions, Optional
   and Annotated. Local names in unrelated functions no longer hide a

@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from smelt.analysis.errors import AnalysisError
+from smelt.analysis import AnalysisError
 from tests.helpers import check, write_project
 
 if TYPE_CHECKING:
