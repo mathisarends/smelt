@@ -56,7 +56,7 @@ fn collect_scope<'a>(
     if bindings.contains_key("*") {
         return;
     }
-    for statement in body {
+    for statement in protected_body(body) {
         let Stmt::FunctionDef(node) = statement else {
             continue;
         };
@@ -75,9 +75,13 @@ fn collect_scope<'a>(
                 TreeNode::Expression(Expr::Yield(_) | Expr::YieldFrom(_))
             )
         });
+        // An assertion can inspect local state changed by a nested callback.
+        // Keep rejecting rebinding of the helper or names resolved outside it.
+        let locals = scope_bindings(&node.body, Some(node));
         let unstable = nodes.iter().any(|child| {
             matches!(child, TreeNode::Expression(Expr::Name(item))
                 if item.ctx == ExprContext::Load
+                    && !locals.contains_key(item.id.as_str())
                     && (dynamic_writes.contains(item.id.as_str())
                         || bindings.get(item.id.as_str()).copied().unwrap_or(0) > 1))
         });
@@ -89,6 +93,21 @@ fn collect_scope<'a>(
             .position(usize::from(parsed.function_start(node)));
         result.insert(line, node);
     }
+}
+
+/// A try/finally does not branch before a definition in its try body.
+fn protected_body(body: &[Stmt]) -> Vec<&Stmt> {
+    let mut statements = Vec::new();
+    for statement in body {
+        if let Stmt::Try(frame) = statement
+            && frame.handlers.is_empty()
+        {
+            statements.extend(protected_body(&frame.body));
+        } else {
+            statements.push(statement);
+        }
+    }
+    statements
 }
 
 fn scope_bindings<'a>(
@@ -215,7 +234,19 @@ pub fn outcome_propagates<'a>(
     let mut child = node;
     while let Some(parent) = function.parent(child) {
         match parent {
-            TreeNode::Statement(Stmt::Try(_)) => return false,
+            TreeNode::Statement(Stmt::Try(frame))
+                if !frame.handlers.is_empty()
+                    || scope_nodes(&frame.finalbody).iter().any(|node| {
+                        matches!(
+                            node,
+                            TreeNode::Statement(
+                                Stmt::Return(_) | Stmt::Break(_) | Stmt::Continue(_)
+                            )
+                        )
+                    }) =>
+            {
+                return false;
+            }
             TreeNode::Statement(Stmt::With(with))
                 if in_body(&with.body, child)
                     && with.items.iter().any(|item| {
