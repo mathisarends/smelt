@@ -507,14 +507,25 @@ impl<'a> Definitions<'a> {
         if !self.is_one_of(module, annotation, &MAPPINGS) || !self.is_open_key(module, key) {
             return None;
         }
-        self.untyped_value(module, value)
+        self.untyped_value(module, value, 0)
     }
 
-    fn untyped_value(&self, module: usize, value: &Expr) -> Option<MappingValue> {
+    fn untyped_value(&self, module: usize, value: &Expr, depth: usize) -> Option<MappingValue> {
+        if depth > MAX_HOPS {
+            return None;
+        }
+        let nested = |item: &Expr| self.untyped_value(module, item, depth + 1);
         match value {
-            Expr::BinOp(union) => self
-                .untyped_value(module, &union.left)
-                .max(self.untyped_value(module, &union.right)),
+            Expr::StringLiteral(text) => nested(parse_eval(text.value.to_str())?.expr()),
+            Expr::BinOp(union) if union.op == ruff_python_ast::Operator::BitOr => {
+                nested(&union.left).max(nested(&union.right))
+            }
+            Expr::Subscript(item) if self.is_one_of(module, value, &UNIONS) => {
+                arguments(&item.slice).iter().filter_map(nested).max()
+            }
+            Expr::Subscript(item) if self.is_one_of(module, value, &QUALIFIERS) => {
+                nested(arguments(&item.slice).first()?)
+            }
             Expr::Name(_) | Expr::Attribute(_) => match self.qualified(module, value)?.as_str() {
                 "builtins.object" => Some(MappingValue::Object),
                 "typing.Any" | "typing_extensions.Any" => Some(MappingValue::Any),

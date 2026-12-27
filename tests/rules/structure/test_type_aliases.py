@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from smelt.diagnostics.fixes import Applicability
 from smelt.engine.check import CheckOptions
 from tests.helpers import codes_at, violations, write_project
 
@@ -237,3 +238,16 @@ def test_repair_keeps_assignment_when_published_schema_would_change(
     assert finding.hint is not None
     assert "$defs" in finding.hint
     assert "keep the assignment" in finding.hint
+    assert "$ref" in finding.hint
+    assert finding.fix is not None
+    assert finding.fix.applicability is Applicability.DISPLAY
+
+
+def test_a_non_pydantic_field_does_not_change_fix_applicability(tmp_path: Path) -> None:
+    root = _project(
+        tmp_path,
+        "from typing import Annotated\nfrom other import Field\nAlias = Annotated[int, Field(gt=0)]\n",
+    )
+    [finding] = violations(root, _SELECTED)
+    assert finding.fix is not None
+    assert finding.fix.applicability is Applicability.UNSAFE

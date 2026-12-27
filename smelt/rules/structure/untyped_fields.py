@@ -22,6 +22,8 @@ class UntypedDictField(Rule):
             "in the annotation and behind a project alias. ClassVar and InitVar, "
             "private attributes of Pydantic models and dunder names stay quiet, and "
             "so do the attributes of other classes, which are internal state. "
+            "Value types include quoted annotations, unions, Optional and the "
+            "first argument of Annotated. A list[Any] value is still a list. "
             "Arguments of a tool call, JSON Schema, metadata and the payloads of an "
             "external API have keys that someone else decides. In such a field, "
             "dict[str, JsonValue] states that the content is JSON and makes readers "

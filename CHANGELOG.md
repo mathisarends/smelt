@@ -7,6 +7,11 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- Detect untyped mapping values inside quoted annotations, unions, Optional
+  and Annotated. Local names in unrelated functions no longer hide a
+  direct library return. For Annotated aliases with Pydantic Field metadata,
+  show the type statement edit for review even with `--unsafe-fixes`.
+
 - Test outcome checks follow local helpers through cleanup-only try/finally
   and recognize assertions on counters updated by nested callbacks.
   Checked Python snippets may take arguments after the code. An unknown

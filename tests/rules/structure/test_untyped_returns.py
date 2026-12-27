@@ -54,6 +54,10 @@ def test_a_package_that_enables_the_rule_reports_its_untyped_results(
         "Mapping[str, Any]",
         "dict[str, Any] | None",
         "dict[str, Any | None]",
+        "dict[str, t.Optional[Any]]",
+        "dict[str, t.Union[None, object]]",
+        'dict[str, "Any"]',
+        'dict[str, t.Annotated[Any, "metadata"]]',
         "dict[str, dict[str, Any]]",
         "Iterator[dict[str, Any]]",
         "tuple[int, dict[str, Any]]",
@@ -327,3 +331,39 @@ def test_marker_cannot_cover_a_whole_container_or_a_second_alias(
         """,
     )
     assert [v.line for v in violations(root, _SELECTED)] == [4, 6]
+
+
+def test_only_the_callers_bindings_shadow_a_library_return(tmp_path: Path) -> None:
+    root = _project(
+        tmp_path,
+        """\
+        from tomllib import loads
+
+        def unrelated(loads): return loads
+        def direct() -> dict: return loads("")
+        def shadowed(loads) -> dict: return loads("")
+        def rebound() -> dict:
+            loads = custom
+            return loads("")
+        def outer(loads):
+            def nested() -> dict: return loads("")
+        """,
+    )
+    assert [v.line for v in violations(root, _SELECTED)] == [5, 6, 10]
+
+
+def test_writes_in_siblings_can_change_the_library_return(tmp_path: Path) -> None:
+    root = _project(
+        tmp_path,
+        """\
+        from tomllib import loads
+        import typing
+        def change():
+            global loads
+            loads = custom
+            typing.get_type_hints = custom
+        def direct() -> dict: return loads("")
+        def annotations() -> dict: return typing.get_type_hints(change)
+        """,
+    )
+    assert [v.line for v in violations(root, _SELECTED)] == [7, 8]
