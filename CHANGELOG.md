@@ -7,6 +7,10 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- `smelt check --format json --show-coverage` reports the actual files and
+  finding counts in each YAML ignore entry's `ignored_by_path`. The single-rule
+  view for `meta/unused-suppression` explains how to check YAML entries as well.
+
 - Prefer explicit package exports alongside a simple lazy handler for other
   names. A verified `architecture.canonical_exports` owner can expose its
   symbol directly without exempting other deep re-exports in the same file.

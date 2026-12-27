@@ -98,7 +98,9 @@ def _add_check(sub: _Subparsers) -> None:
         action="append",
         default=[],
         metavar="CODES",
-        help="run only these rule names, families or ALL; rules that need configuration (layers, style options) still need it in smelt.yml",
+        help="run only these rule names, families or ALL. Rules that need configuration "
+        "still need it in smelt.yml. Selecting meta/unused-suppression alone checks "
+        "inline comments only. Run a full check for YAML ignore entries",
     )
     check.add_argument(
         "--ignore",
@@ -160,7 +162,7 @@ def _add_check(sub: _Subparsers) -> None:
     check.add_argument(
         "--show-coverage",
         action="store_true",
-        help="include full policy details, per-file inventory and ignore entry counts "
+        help="include full policy details, per-file inventory and per-path ignore counts "
         "in JSON, or the inventory and ignore entry counts in text",
     )
     check.set_defaults(handler=commands.handler("check"))

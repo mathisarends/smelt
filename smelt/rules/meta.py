@@ -50,6 +50,10 @@ class UnusedSuppression(_EngineRule):
             "a retired selector. An invalid directive never hides a finding."
         ),
         canonical="Remove suppressions that no longer match a finding",
+        smell=(
+            "A suppression is stale or unknown. Selecting this rule alone checks inline "
+            "comments only. Run smelt check --show-coverage for YAML ignore entries."
+        ),
         config=("rules", "ignore"),
     )
 

@@ -6,6 +6,7 @@ An inline suppression or YAML ignore entry hides nothing, or a suppression names
 - **Activation:** default — Enabled by default.
 - **Automatic fix:** some findings carry a fix
 - **Guide:** Remove suppressions that no longer match a finding
+- **Smell:** A suppression is stale or unknown. Selecting this rule alone checks inline comments only. Run smelt check --show-coverage for YAML ignore entries.
 
 ## Why
 

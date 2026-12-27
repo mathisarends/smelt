@@ -773,7 +773,11 @@ Findings an `ignore` entry hides are counted, apart from inline exceptions. The
 summary reads `11 ignored by policy` next to `4 suppressed`, and JSON reports
 carry `summary.ignored`. `--show-coverage` or `--verbose` lists each entry with
 the findings it hid and its reason; JSON lists them in `coverage.ignores` with
-`--show-coverage`. A finding counts once, on the first entry that matches it.
+`--show-coverage`. Each entry has a total `ignored` and an `ignored_by_path`
+map of actual project-relative paths to counts, including for module patterns
+and globs. A finding counts once, on the first entry that matches it.
+A zero count alone does not establish that the entry is unused. Some entries
+exclude evidence for another rule without hiding a reported finding.
 `--changed`, `--staged` and path-limited checks analyze the whole project and
 count the same findings as a full check of the selected rules. After a complete
 check, `meta/unused-suppression` reports an entry that hid nothing, such as one
