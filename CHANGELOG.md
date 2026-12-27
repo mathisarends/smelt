@@ -12,7 +12,8 @@ current configuration and complete rule contracts, see the [README](README.md),
   view for `meta/unused-suppression` explains how to check YAML entries as well.
 
 - Recognize direct imports listed in a static `__all__` alongside a module
-  `__getattr__`. Names supplied only by the handler stay out of import advice.
+  `__getattr__`. Skip names supplied only by the handler and packages that
+  look themselves up in `sys.modules`, where exports can be replaced.
 
 - Detect untyped mapping values inside quoted annotations, unions, Optional
   and Annotated. Local names in unrelated functions no longer hide a

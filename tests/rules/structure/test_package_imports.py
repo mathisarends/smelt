@@ -240,6 +240,26 @@ def test_valid_or_unresolved_imports_are_preserved(tmp_path: Path, client: str) 
             id="dynamic-namespace",
         ),
         pytest.param(
+            "import sys\nfrom .models import Snapshot, Extra\n__all__ = ['Snapshot']\n"
+            "def __getattr__(name): raise AttributeError(name)\n"
+            "setattr(sys.modules[__name__], 'Snapshot', Extra)\n",
+            id="module-attribute-replaced",
+        ),
+        pytest.param(
+            "import sys as system\nfrom .models import Snapshot, Extra\n"
+            "__all__ = ['Snapshot']\n"
+            "system.modules[__name__].Snapshot = Extra\n",
+            id="aliased-sys-without-fallback",
+        ),
+        pytest.param(
+            "from sys import modules as registry\nfrom .models import Snapshot, Extra\n"
+            "__all__ = ['Snapshot']\n"
+            "def __getattr__(name): raise AttributeError(name)\n"
+            "package = registry.get('app.observation')\n"
+            "package.Snapshot = Extra\n",
+            id="aliased-module-registry",
+        ),
+        pytest.param(
             "__all__ = ['Snapshot']\n"
             "def __getattr__(name):\n"
             "    from .models import Snapshot\n"
@@ -262,6 +282,12 @@ def test_missing_private_or_uncertain_exports_are_preserved(
             "from .models import Snapshot\n__all__ = ['Snapshot']\n"
             "def __getattr__(name): return deprecated_name(name)\n",
             id="compatibility-fallback",
+        ),
+        pytest.param(
+            "import sys\nfrom .models import Snapshot\n__all__ = ['Snapshot']\n"
+            "def __getattr__(name): raise AttributeError(name)\n"
+            "other = sys.modules.get('app.other')\n",
+            id="unrelated-module-lookup",
         ),
         pytest.param(
             "from .models import Snapshot\n__all__ = ['Snapshot', 'Other']\n"

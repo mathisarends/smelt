@@ -1,6 +1,8 @@
 //! api/prefer-facade-import: implementation imports of names a package already re-exports.
 use super::{StructureContext, StructureFinding};
-use crate::checker::analysis::bindings::{BindingCounts, Coverage};
+use crate::checker::analysis::bindings::{
+    BindingCounts, Coverage, import_bindings, qualified_name,
+};
 use crate::checker::analysis::edits::{fix, rewrite_from_module};
 use crate::checker::analysis::imports::type_checking_lines;
 use crate::checker::analysis::installed::{
@@ -226,9 +228,16 @@ fn direct_exports(source: &SourceFile, tree: &ModModule) -> Exports {
     if definitions.contains("__getattr__") && (!declares_all || !stable_exports(tree)) {
         return result;
     }
+    let bindings = std::cell::LazyCell::new(|| import_bindings(tree, &source.module, true));
     let mut imports: HashMap<&str, usize> = HashMap::new();
     for node in tree_nodes(tree) {
         let (aliases, plain) = match node {
+            TreeNode::Expression(expr)
+                if let Some(registry) = package_lookup(expr, &source.module)
+                    && qualified_name(registry, &bindings).as_deref() == Some("sys.modules") =>
+            {
+                return result;
+            }
             TreeNode::Statement(Stmt::Import(item)) => (&item.names, true),
             TreeNode::Statement(Stmt::ImportFrom(item)) => (&item.names, false),
             _ => continue,
@@ -268,6 +277,28 @@ fn direct_exports(source: &SourceFile, tree: &ModModule) -> Exports {
         }
     }
     result
+}
+
+/// A reference to the package object can replace an export without binding its
+/// name again. A literal lookup of a different module cannot reach this package.
+fn package_lookup<'a>(expr: &'a Expr, package: &str) -> Option<&'a Expr> {
+    let (registry, key) = match expr {
+        Expr::Subscript(item) => (&*item.value, &*item.slice),
+        Expr::Call(call) => {
+            let Expr::Attribute(method) = &*call.func else {
+                return None;
+            };
+            if method.attr.as_str() != "get" {
+                return None;
+            }
+            (&*method.value, call.arguments.args.first()?)
+        }
+        _ => return None,
+    };
+    if matches!(key, Expr::StringLiteral(name) if name.value.to_str() != package) {
+        return None;
+    }
+    Some(registry)
 }
 
 /// Module __getattr__ only runs for missing attributes. A cache write through
