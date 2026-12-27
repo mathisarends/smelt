@@ -1,9 +1,11 @@
 //! Static project policy. Frontends produce plans. The engine consumes source facts.
+mod coverage;
 mod engine;
 mod plan;
 mod python;
 mod source;
 
+pub(super) use coverage::scope_findings;
 pub use plan::Plan;
 pub(super) use source::check;
 

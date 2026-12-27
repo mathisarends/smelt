@@ -1,5 +1,5 @@
 //! Lower the static subset documented by smelt/rules/__init__.pyi.
-use super::plan::{Names, Plan, Query, Scope};
+use super::plan::{Names, Origin, Plan, Query, Scope};
 use crate::checker::files::is_identifier;
 use ruff_python_ast::{Expr, Stmt};
 use ruff_python_parser::parse_module;
@@ -17,15 +17,15 @@ pub fn compile(files: &[(String, String)]) -> Result<Vec<Plan>, String> {
         let parsed = parse_module(text).map_err(|error| format!("{path}: {error}"))?;
         let mut imports = HashSet::new();
         let before = plans.len();
+        let mut lines = text.match_indices('\n').peekable();
+        let (mut line, mut start) = (1, 0);
         for stmt in &parsed.syntax().body {
-            let at = |error: String| {
-                let line = text[..usize::from(stmt.start())]
-                    .bytes()
-                    .filter(|b| *b == b'\n')
-                    .count()
-                    + 1;
-                format!("{path}:{line}: {error}")
-            };
+            let offset = usize::from(stmt.start());
+            while let Some((index, _)) = lines.next_if(|(index, _)| *index < offset) {
+                line += 1;
+                start = index + 1;
+            }
+            let at = |error: String| format!("{path}:{line}: {error}");
             match stmt {
                 Stmt::ImportFrom(node)
                     if node.level == 0 && node.module.as_deref() == Some("smelt.rules") =>
@@ -41,7 +41,12 @@ pub fn compile(files: &[(String, String)]) -> Result<Vec<Plan>, String> {
                     }
                 }
                 Stmt::Expr(node) => {
-                    let plan = declaration(&node.value, &imports).map_err(at)?;
+                    let origin = Origin {
+                        path: path.clone(),
+                        line,
+                        column: offset - start + 1,
+                    };
+                    let plan = declaration(&node.value, &imports, origin).map_err(at)?;
                     if !codes.insert(plan.code.clone()) {
                         return Err(at(format!("duplicate rule {}", plan.code)));
                     }
@@ -81,7 +86,7 @@ fn imported<'a>(expr: &'a Expr, imports: &HashSet<&str>) -> Result<&'a str, Stri
     Err("use a name imported directly from smelt.rules".into())
 }
 
-fn declaration(expr: &Expr, imports: &HashSet<&str>) -> Result<Plan, String> {
+fn declaration(expr: &Expr, imports: &HashSet<&str>, origin: Origin) -> Result<Plan, String> {
     let Expr::Call(call) = expr else {
         return Err("expected forbid or require".into());
     };
@@ -98,7 +103,7 @@ fn declaration(expr: &Expr, imports: &HashSet<&str>) -> Result<Plan, String> {
     let hint = literal(&keyword.value)?.to_owned();
     let code = literal(code)?;
     let (query, scope) = lower(verb, selector, imports)?;
-    Plan::new(code, hint, scope, query)
+    Plan::new(code, hint, scope, query, origin)
 }
 
 fn lower(verb: &str, selector: &Expr, imports: &HashSet<&str>) -> Result<(Query, Scope), String> {
@@ -246,6 +251,11 @@ mod tests {
         assert_eq!(
             compile(&[("rules.py".into(), text.into())]).unwrap(),
             vec![Plan {
+                origin: Origin {
+                    path: "rules.py".into(),
+                    line: 2,
+                    column: 1
+                },
                 code: "project/handler".into(),
                 hint: "Use async def.".into(),
                 scope: Scope {
