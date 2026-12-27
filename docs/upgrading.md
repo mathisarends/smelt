@@ -1,5 +1,31 @@
 # Upgrading Smelt
 
+## Upgrade from 0.37 to 0.38
+
+Keep YAML version 5. Update the CLI, hooks and CI together. A 0.37 policy
+copy contains rules that 0.38 no longer accepts.
+
+1. Pin `smelt-cli==0.38.0`. If you used `smelt-cli[policy]`, install Ruff
+   directly at its locked version. Update the lockfile, keep your Ruff files
+   and [replace `smelt verify` with separate checks](#run-ruff-separately).
+2. If you use Smelt Policy, run `smelt policy sync` **before** migration.
+   Review the [four conventions that now require opt-in](policy.md#package-apis-and-type-aliases)
+   and the new limit of four terms per condition. If you keep a project
+   skill, save local edits and refresh it with `smelt skill install --force`.
+3. Preview `smelt config migrate`, then run `smelt config migrate --write`.
+   It removes [`idioms/prefer-callable-instance`](#remove-idiomsprefer-callable-instance)
+   and [`pydantic/forbidden-settings-default`](#remove-pydanticforbidden-settings-default)
+   and [splits `complexity/inline-call-argument`](#split-the-inline-call-argument-rule).
+   Update scripts, recorded debt and inline comments that name the split rule.
+4. Preview obsolete inline exceptions with
+   `smelt check --select meta/unused-suppression --diff`. After review,
+   replace `--diff` with `--fix` to remove them. Run `smelt check --show-coverage`
+   to find unused YAML exceptions too. If only one path in an entry is
+   unused, remove that path and keep the others.
+5. Run `smelt policy check --active` for a managed base, then `smelt check`
+   from the project root. Run your Ruff lint and format checks separately.
+   Removing a comment can change how Ruff wraps a signature.
+
 ## Split the inline call argument rule
 
 `complexity/inline-call-argument` has become four independent rules. The
@@ -125,14 +151,14 @@ findings before switching the check in CI.
 2. On YAML version 3 or 4, preview the change without updating your project pin.
 
    ```console
-   uvx --from smelt-cli==0.37.0 smelt config migrate --review-v5
+   uvx --from smelt-cli==0.38.0 smelt config migrate --review-v5
    ```
 
    The preview lists findings that would newly fail the old default check,
    grouped by rule and path. It returns `1` if there are any, `0` if
    there are none and `2` for invalid input. If you already enforced warnings
    in CI, some of these findings were already blocking there.
-3. Use Smelt 0.37.0 for the remaining commands. Run `smelt config migrate`
+3. Use Smelt 0.38.0 for the remaining commands. Run `smelt config migrate`
    to inspect the diff. For version 2 first
    resolve the decisions reported by `smelt config migrate --review-v3`.
    Use `smelt config migrate --write` to update all the files together.
@@ -374,7 +400,7 @@ Since 0.25.0, Smelt no longer reads version 2 of `smelt.yml`. Convert it in
 the same change that raises the version. You can come directly from any release
 that uses version 2; the migration also knows the rule names they had.
 
-1. Install 0.37.0 locally, for example with `uv tool install smelt-cli==0.37.0`.
+1. Install 0.38.0 locally, for example with `uv tool install smelt-cli==0.38.0`.
    The converter now continues through [version 5](#upgrade-to-yaml-version-5)
    in the same run.
 2. Run `smelt config migrate --review-v3` on the v2 project. If it stops at
@@ -395,7 +421,7 @@ that uses version 2; the migration also knows the rule names they had.
    remaining inline exceptions. The [catalog mapping](proposals/rule-catalog.md)
    lists every former name. Then run `smelt config show --sources` and a full
    `smelt check`.
-5. Update your [hook and CI pins](integrations.md) to 0.37.0 and refresh the
+5. Update your [hook and CI pins](integrations.md) to 0.38.0 and refresh the
    bundled agent reference with `smelt skill install --force`. Scripts that
    read JSON reports need the [new field names](#use-full-rule-names).
 
@@ -459,7 +485,7 @@ Python code can no longer import `Rule`, `calls` or `references` from
 
 ## Remove idioms/prefer-callable-instance
 
-The release after 0.37 removes `idioms/prefer-callable-instance` without a
+Smelt 0.38 removes `idioms/prefer-callable-instance` without a
 replacement. A configuration that names it is rejected, even where the rule
 is `off`. Update Smelt first, then clean up.
 
@@ -473,7 +499,7 @@ Classes you already changed to `__call__` can stay as they are.
 
 ## Remove pydantic/forbidden-settings-default
 
-The release after 0.37 removes `pydantic/forbidden-settings-default` without
+Smelt 0.38 removes `pydantic/forbidden-settings-default` without
 a replacement. Defaults in settings classes are fine.
 
 1. In a project with Smelt Policy, run `smelt policy sync`. The old copy of
