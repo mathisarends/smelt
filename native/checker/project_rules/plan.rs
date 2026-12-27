@@ -20,6 +20,20 @@ impl Scope {
         layer: Option<&str>,
         members: &BTreeMap<String, Vec<String>>,
     ) -> bool {
+        self.includes(module, layer, members)
+            && !self
+                .excluded
+                .iter()
+                .any(|package| is_within(module, package))
+    }
+
+    /// Which sources are eligible before any exclusions take effect.
+    pub fn includes(
+        &self,
+        module: &str,
+        layer: Option<&str>,
+        members: &BTreeMap<String, Vec<String>>,
+    ) -> bool {
         self.layer.as_deref().is_none_or(|name| Some(name) == layer)
             && self.member.as_ref().is_none_or(|member| {
                 members
@@ -30,13 +44,9 @@ impl Scope {
                 .package
                 .as_deref()
                 .is_none_or(|package| is_within(module, package))
-            && !self
-                .excluded
-                .iter()
-                .any(|package| is_within(module, package))
     }
 
-    fn describe(&self, mut subject: String) -> String {
+    pub fn describe(&self, mut subject: String) -> String {
         if let Some(layer) = &self.layer {
             subject.push_str(&format!(" in layer {layer}"));
         }
@@ -54,7 +64,15 @@ impl Scope {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Origin {
+    pub path: String,
+    pub line: usize,
+    pub column: usize,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Plan {
+    pub origin: Origin,
     pub code: String,
     pub hint: String,
     pub scope: Scope,
@@ -103,7 +121,13 @@ impl Query {
 }
 
 impl Plan {
-    pub fn new(code: &str, hint: String, scope: Scope, query: Query) -> Result<Self, String> {
+    pub fn new(
+        code: &str,
+        hint: String,
+        scope: Scope,
+        query: Query,
+        origin: Origin,
+    ) -> Result<Self, String> {
         if !code.strip_prefix("project/").is_some_and(|id| {
             id.starts_with(|c: char| c.is_ascii_lowercase())
                 && id.split('-').all(|part| {
@@ -118,6 +142,7 @@ impl Plan {
             ));
         }
         Ok(Self {
+            origin,
             code: code.to_owned(),
             hint,
             scope,

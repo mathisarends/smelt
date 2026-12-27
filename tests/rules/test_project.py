@@ -222,6 +222,7 @@ def vocabulary(tmp_path: Path) -> Path:
             ".smelt/words.py": _WORDS,
             "app/__init__.py": "",
             "app/shared/__init__.py": "",
+            "app/shared/legacy/__init__.py": "",
         },
     )
 
@@ -241,7 +242,7 @@ def test_identifier_words_use_python_names_and_whole_tokens(vocabulary: Path) ->
                 held, symbols = (1, 2)
                 # portfolio
             """,
-            "app/shared/legacy/__init__.py": "class Portfolio: pass",
+            "app/shared/legacy/models.py": "class Portfolio: pass",
             "app/shared_api/__init__.py": "class Portfolio: pass",
             "app/shared/legacy_api.py": "STOCK = 1",
         },
@@ -272,6 +273,72 @@ def test_explain_vocabulary_describes_terms_and_exclusions(
     assert "held_symbols" in explanation
     assert "app.shared.legacy" in explanation
     assert "Move the field to its domain." in explanation
+
+
+_DOMAIN_RULES = """
+from smelt.rules import forbid, identifiers, strings
+
+forbid(
+    "project/runtime-domain-names",
+    identifiers.containing_words("portfolio", "held_symbols", "etf")
+    .in_member("runtimes/agent")
+    .excluding_package("agent_runtime.adapters"),
+    hint="Move the business model into the owning domain package.",
+)
+
+forbid(
+    "project/runtime-domain-text",
+    strings.containing_words("watchlist", "etfs").in_package("agent_runtime"),
+    hint="Inject domain-specific prompts from the domain package.",
+)
+"""
+
+
+@pytest.mark.parametrize(
+    ("package", "adapter", "expected"),
+    [
+        pytest.param("agent_runtime", "adapters", [], id="no-forbidden-words"),
+        pytest.param(
+            "agent_runtime",
+            "adapters_v2",
+            [("meta/unused-project-rule-exclusion", 3)],
+            id="renamed-exclusion",
+        ),
+        pytest.param(
+            "agent_runtime_v2",
+            "adapters",
+            [
+                ("meta/unused-project-rule-exclusion", 3),
+                ("meta/unknown-project-rule-package", 11),
+            ],
+            id="renamed-runtime",
+        ),
+    ],
+)
+def test_vocabulary_scope_audit_tracks_packages_independently_of_words(
+    tmp_path: Path, package: str, adapter: str, *, expected: list[tuple[str, int]]
+) -> None:
+    directory = f"runtimes/agent/src/{package}"
+    root = write_project(
+        tmp_path,
+        {
+            "pyproject.toml": '[tool.uv.workspace]\nmembers = ["runtimes/*"]\n',
+            "smelt.yml": """
+                version: 5
+                project: {workspace: uv}
+                extensions: [.smelt/rules/domain.py]
+                rules:
+                  project/runtime-domain-names: on
+                  project/runtime-domain-text: on
+            """,
+            ".smelt/rules/domain.py": _DOMAIN_RULES,
+            f"{directory}/__init__.py": 'PROMPT = "Review the request"',
+            f"{directory}/{adapter}/__init__.py": "class Adapter: pass",
+        },
+    )
+    assert codes_at(violations(root)) == [
+        (code, ".smelt/rules/domain.py", line) for code, line in expected
+    ]
 
 
 def test_string_words_respect_literal_and_interpolation_boundaries(
@@ -465,3 +532,128 @@ def test_invalid_extension_path(project: Path, pattern: str, expected: str) -> N
     write_project(project, {"smelt.yml": _POLICY.replace(".smelt/rules/*.py", pattern)})
     with pytest.raises(ConfigError, match=expected):
         check(project)
+
+
+_SCOPE_RULES = ".smelt/rules/scopes.py"
+
+
+def _scoped_project(tmp_path: Path, selector: str) -> Path:
+    return write_project(
+        tmp_path,
+        {
+            "smelt.yml": """
+                version: 5
+                project: {root_packages: [app]}
+                extensions: [.smelt/rules/*.py]
+                architecture:
+                  layer_root: app
+                  layers:
+                    core: {may_depend_on: []}
+                    ui: {may_depend_on: [core]}
+                rules: {project/names: on}
+            """,
+            _SCOPE_RULES: f"""
+                from smelt.rules import classes, forbid, packages, require
+                # The finding belongs to the declaration below.
+                {selector}
+            """,
+            "app/__init__.py": "",
+            "app/core/__init__.py": "",
+            "app/core/legacy/__init__.py": "",
+            "app/core/legacy/tool.py": "",
+            "app/core_api.py": "",
+            "app/ui/__init__.py": "",
+        },
+    )
+
+
+@pytest.mark.parametrize(
+    ("scope", "expected"),
+    [
+        pytest.param(
+            '.in_package("app.cor")',
+            "meta/unknown-project-rule-package",
+            id="missing-package",
+        ),
+        pytest.param(
+            '.in_package("app.core").excluding_package("app.core.old")',
+            "meta/unused-project-rule-exclusion",
+            id="missing-exclusion",
+        ),
+        pytest.param(
+            '.in_package("app.core").excluding_package("app.core_api")',
+            "meta/unused-project-rule-exclusion",
+            id="sibling-exclusion",
+        ),
+        pytest.param(
+            '.in_layer("ui").in_package("app.core")',
+            "meta/empty-project-rule-scope",
+            id="disjoint-layer",
+        ),
+        pytest.param(
+            '.in_package("app.core").excluding_package("app.core")',
+            "meta/empty-project-rule-scope",
+            id="everything-excluded",
+        ),
+    ],
+)
+def test_scope_diagnostics_point_to_the_declaration(
+    tmp_path: Path, scope: str, expected: str
+) -> None:
+    root = _scoped_project(
+        tmp_path,
+        f'forbid("project/names", classes.named("Bad"){scope}, hint="Rename.")',
+    )
+    [item] = violations(root)
+    assert (item.code, item.path, item.line) == (expected, _SCOPE_RULES, 3)
+    assert "project/names" in item.message
+    assert item.hint
+    assert codes_at(violations(root, CheckOptions(select=(expected,)))) == [
+        (expected, _SCOPE_RULES, 3)
+    ]
+
+
+def test_scope_coverage_counts_eligible_sources_without_violations(
+    tmp_path: Path,
+) -> None:
+    root = _scoped_project(
+        tmp_path,
+        'forbid("project/names", classes.named("Bad").in_layer("core")'
+        '.in_package("app.core").excluding_package("app.core.legacy"), hint="Rename.")',
+    )
+    assert violations(root) == []
+
+
+def test_only_the_redundant_exclusion_is_reported(tmp_path: Path) -> None:
+    root = _scoped_project(
+        tmp_path,
+        'forbid("project/names", classes.named("Bad").in_package("app.core")'
+        '.excluding_package("app.core.legacy.tool", "app.core.legacy"), hint="Rename.")',
+    )
+    [item] = violations(root)
+    assert item.code == "meta/unused-project-rule-exclusion"
+    assert "app.core.legacy.tool" in item.message
+
+
+def test_package_requirement_needs_an_initializer_in_scope(tmp_path: Path) -> None:
+    root = _scoped_project(
+        tmp_path,
+        'require("project/names", packages.in_package("app.core_api").files("api.py"), hint="Add api.py.")',
+    )
+    assert codes_at(violations(root)) == [
+        ("meta/empty-project-rule-scope", _SCOPE_RULES, 3)
+    ]
+
+
+def test_scope_audit_respects_activation_and_limited_checks(tmp_path: Path) -> None:
+    root = _scoped_project(
+        tmp_path,
+        'forbid("project/names", classes.named("Bad").in_package("app.old"), hint="Rename.")',
+    )
+    assert violations(root, CheckOptions(paths=("app/core/__init__.py",))) == []
+    assert violations(root, CheckOptions(ignore=("project/names",))) == []
+    policy = (root / "smelt.yml").read_text(encoding="utf-8")
+    write_project(
+        root, {"smelt.yml": policy.replace("project/names: on", "project/names: off")}
+    )
+    assert violations(root) == []

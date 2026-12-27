@@ -4,6 +4,7 @@ from smelt.diagnostics.fixes import (
 )
 from smelt.diagnostics.violation import Category
 
+from .activation import POLICIES
 from .base import Rule, RuleDoc
 
 
@@ -217,6 +218,71 @@ class UncoveredPackageFacade(_EngineRule):
         ),
         canonical="Re-export from package facades the names other modules import",
         config=("architecture.wiring", "rules", "ignore"),
+    )
+
+
+class _ProjectScopeRule(Rule):
+    category = Category.META
+    scope = "project"
+    requires = frozenset({Index.FILES, Index.MODEL})
+
+
+class UnknownProjectRulePackage(_ProjectScopeRule):
+    name = "meta/unknown-project-rule-package"
+    code = name
+    activation = POLICIES[name]
+    doc = RuleDoc(
+        summary="An enabled project rule names a missing package or module.",
+        rationale=(
+            "A rename can silently remove every target of in_package. A full check "
+            "looks up the exact dotted name in the production inventory, including "
+            "namespace packages. A similarly prefixed sibling cannot satisfy it."
+        ),
+        bad='classes.named("Helper").in_package("app.old_core")',
+        good='classes.named("Helper").in_package("app.core")',
+        fix="Update in_package to the current dotted name or retire the obsolete rule.",
+        canonical="Point project rules at existing production packages or modules",
+        config=("extensions", "rules", "project.exclude"),
+    )
+
+
+class UnusedProjectRuleExclusion(_ProjectScopeRule):
+    name = "meta/unused-project-rule-exclusion"
+    code = name
+    activation = POLICIES[name]
+    doc = RuleDoc(
+        summary="An exclusion removes no eligible source from an enabled project rule.",
+        rationale=(
+            "An old exception can hide future code. A full check verifies each "
+            "excluding_package argument within the rule's member, layer and package. "
+            "An exclusion covered by a broader exclusion is redundant. A source "
+            "counts even if it contains no violation."
+        ),
+        bad='classes.named("Helper").in_package("app.core").excluding_package("app.ui")',
+        good='classes.named("Helper").in_package("app.core")',
+        fix="Remove the redundant exclusion or point it at the intended subtree.",
+        canonical="Exclude only subtrees that the project rule would otherwise check",
+        config=("extensions", "rules", "project.exclude"),
+    )
+
+
+class EmptyProjectRuleScope(_ProjectScopeRule):
+    name = "meta/empty-project-rule-scope"
+    code = name
+    activation = POLICIES[name]
+    doc = RuleDoc(
+        summary="An enabled project rule reaches no production source.",
+        rationale=(
+            "Valid member, layer and package names can still have an empty intersection. "
+            "A full check considers rule settings and exclusions. A package files "
+            "requirement needs a package initializer. A matching source with no "
+            "violations is enough."
+        ),
+        bad='classes.named("Helper").in_package("app.core").excluding_package("app.core")',
+        good='classes.named("Helper").in_package("app.core")',
+        fix="Review the combined scopes, exclusions and local rule settings or retire the rule.",
+        canonical="Give each enabled project rule at least one production source to check",
+        config=("extensions", "rules", "project.exclude"),
     )
 
 

@@ -184,6 +184,11 @@ literal. Module findings point to the start of each affected source file.
 Reports give the configured term, location and repair without printing the
 source line of a vocabulary finding.
 
+The [scope checks](#catch-stale-scopes) still pass when the last forbidden
+word disappears. If `agent_runtime` is renamed, the next full check flags
+the outdated `in_package("agent_runtime")` declaration even if no string
+contains `watchlist` or `etfs`.
+
 ## Loading and compatibility
 
 The SDK syntax is experimental and may change between releases. Editor
@@ -204,6 +209,34 @@ the declarations with Python.
 - Staged checks read the rule files from the Git index. As with other policy
   changes, a comparison applies the current rules to both revisions. Run
   a full check to see pre-existing violations of a new rule.
+
+## Catch stale scopes
+
+Run a full `smelt check` in CI after moving or renaming packages. Listing
+rule files in `extensions` activates three checks on enabled project rules.
+They point to the declaration in the rule file. A rule can cover a file
+without finding a single violation.
+
+- [Unknown package](rules/meta/unknown-project-rule-package.md) reports
+  an `in_package` name missing from Smelt's production inventory. Check the
+  package spelling and `project.exclude`. Smelt skips follow-up findings
+  about that missing subtree.
+- [Unused exclusion](rules/meta/unused-project-rule-exclusion.md) reports
+  each `excluding_package` argument that removes no eligible file. This
+  includes old names, exclusions outside the selected member or layer and
+  subtrees already covered by a broader exclusion.
+- [Empty scope](rules/meta/empty-project-rule-scope.md) reports a rule
+  that reaches no file after combining its scopes, exclusions and local
+  rule settings. For `packages...files(...)` only an initializer counts.
+
+For example, after moving `app.core.adapters` to `app.adapters`, a rule
+on `app.core` can drop `.excluding_package("app.core.adapters")`. The new
+location is already outside the rule's scope.
+
+Changed, staged and path-limited checks skip this audit. Selecting a
+project rule alone runs that rule. To inspect one scope check across
+the enabled declarations, use its own name, for example
+`smelt check --select meta/empty-project-rule-scope`.
 
 ## Extending the checker
 

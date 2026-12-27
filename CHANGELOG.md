@@ -15,6 +15,9 @@ current configuration and complete rule contracts, see the [README](README.md),
 - Limit [project rules](docs/project-rules.md) to a uv workspace member
   or a dotted package subtree and exclude individual subtrees. These
   conditions combine with layers in both `smelt check` and `smelt context`.
+  Full checks [report stale scopes](docs/project-rules.md#catch-stale-scopes)
+  at the declaration when a package disappears, an exclusion has no effect
+  or an enabled rule reaches no production file.
 
 ## [0.38.0] - 2026-12-27
 

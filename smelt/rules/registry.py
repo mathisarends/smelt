@@ -210,6 +210,9 @@ _IMPLEMENTATIONS = (
     "smelt.rules.meta:MissingToolSuppressionReason",
     "smelt.rules.meta:ResolvedDebt",
     "smelt.rules.meta:MissingRulePolicy",
+    "smelt.rules.meta:UnknownProjectRulePackage",
+    "smelt.rules.meta:UnusedProjectRuleExclusion",
+    "smelt.rules.meta:EmptyProjectRuleScope",
     "smelt.rules.meta:UncoveredPackageFacade",
 )
 

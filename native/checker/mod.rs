@@ -65,7 +65,10 @@ const CATALOG: &str = include_str!("../../smelt/rules/catalog.json");
 const ANALYSIS_STACK_BYTES: usize = 256 * 1024 * 1024;
 /// The strict-coverage guard, which ignores and suppressions cannot hide.
 /// Meta findings about the configuration rather than a file's findings.
-const CONFIGURATION_FINDINGS: [&str; 3] = [
+const CONFIGURATION_FINDINGS: [&str; 6] = [
+    "meta/unknown-project-rule-package",
+    "meta/unused-project-rule-exclusion",
+    "meta/empty-project-rule-scope",
     "meta/missing-rule-policy",
     "meta/uncovered-package-facade",
     "meta/unused-allowance",
@@ -1261,8 +1264,7 @@ fn check_files(
         // Configuration findings come after suppressions, which cannot reach YAML.
         let configuration_span = profile::span("configuration findings");
         let mut configuration = Vec::new();
-        if let Some(rule) = meta_rule("meta/missing-rule-policy").filter(|_| configuration_findings)
-        {
+        if configuration_findings {
             let inputs = PolicyInputs {
                 catalog: &catalog,
                 settings: &settings,
@@ -1271,7 +1273,12 @@ fn check_files(
                 request,
                 configured: &configured,
             };
-            configuration.extend(missing_rule_policies(&inputs, rule));
+            if let Some(rule) = meta_rule("meta/missing-rule-policy") {
+                configuration.extend(missing_rule_policies(&inputs, rule));
+            }
+            if !request.plans.is_empty() {
+                configuration.extend(project_rules::scope_findings(&inputs, &model, &meta_rules));
+            }
         }
         if let Some(rule) =
             meta_rule("meta/uncovered-package-facade").filter(|_| configuration_findings)
