@@ -50,11 +50,17 @@ Use the project's lockfile to run the same checks locally and in CI.
   run: uv run --frozen smelt check --format github
 ```
 
-`smelt policy check` reports a missing, modified or outdated copy, stale
-schema lines and an outdated project skill. `--active` also checks that the
-root configuration loads the copy. A chain of local bases is fine.
+`smelt policy check` reports a missing, modified or outdated base and stale
+schema lines. `--active` also checks that the root configuration loads
+the copy. A chain of local bases is fine.
 `smelt check` reports code findings. The base enables
 `architecture/uncovered-source`, so strict coverage is already on.
+
+When `.agents/skills/smelt/VERSION` exists, `smelt policy check` compares
+both the version and the text of `SKILL.md` with the bundled skill.
+LF and CRLF line endings are equivalent. Back up local edits before running
+`smelt skill install --force`. If `SKILL.md` is missing, move the incomplete
+directory aside and run `smelt skill install`. Policy sync leaves skills alone.
 
 For a faster commit check, use the [staged hook](integrations.md#prek-hooks)
 and keep the full checks in CI. If your project uses Ruff, configure it

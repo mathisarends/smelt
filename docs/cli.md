@@ -20,7 +20,7 @@ smelt init --member packages/new    # draft one member under an existing uv work
 smelt init --config other.yml       # write the config in that directory
 smelt init --schema-file            # also write .smelt.schema.json for offline editors
 smelt policy sync                    # write .smelt/base.yml and refresh schema URLs
-smelt policy check                   # compare the base, schema URLs and installed skill version
+smelt policy check                   # compare the base, schema URLs and installed skill
 smelt policy check --active          # also require the project to extend the base
 smelt policy show                    # show versions, inherited files and project settings
 smelt check                          # whole project
@@ -107,9 +107,10 @@ To opt in to the [shared conventions](policy.md), run
 The command leaves your project settings alone. It updates the editor schema URL in
 each `smelt.yml`, including those of workspace members. Review any existing file
 without a recognized header before replacing it with `smelt policy sync --force`.
-Use `smelt policy check` to compare the base, schema lines and any checked-in
-skill version against this release. Add `--active` to check that the project
-extends the base, directly or through another file. Run `smelt check` to
+Use `smelt policy check` to compare the base, schema lines and
+[installed skill](policy.md#ci-and-hooks) with this release.
+Add `--active` to check that the project extends the base, directly or
+through another file. Run `smelt check` to
 check the code. See [upgrading](upgrading.md#run-ruff-separately) for projects
 that used `smelt verify`.
 

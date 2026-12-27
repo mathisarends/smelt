@@ -315,7 +315,7 @@ def _add_policy(sub: _Subparsers) -> None:
     actions = policy.add_subparsers(dest="action", metavar="ACTION", required=True)
     for action, help_text in (
         ("sync", "write .smelt/base.yml and update schema references"),
-        ("check", "check the shared base, schema references and skill version"),
+        ("check", "check the shared base, schema references and installed skill"),
         ("show", "show policy versions, sources and project settings"),
     ):
         command = actions.add_parser(action, help=help_text, description=help_text)
