@@ -154,6 +154,33 @@ def test_receiver_only_helper_belongs_on_the_class(tmp_path: Path) -> None:
             "def build(t):\n    def run():\n        def read(): return t\n        return read()\n    return run()",
             id="transitive-capture",
         ),
+        pytest.param(
+            "class Client(Base):\n    def send(self):\n"
+            "        def read(): return super().send()\n        return read()",
+            id="enclosing-super",
+        ),
+        pytest.param(
+            "class Client:\n    def name(self):\n"
+            "        def read(): return __class__.__name__\n        return read()",
+            id="enclosing-class-cell",
+        ),
+        pytest.param(
+            "def build(items):\n    class Local: pass\n"
+            "    def first(items: 'Local'): return items\n    return first(items)",
+            id="quoted-annotation",
+        ),
+        pytest.param(
+            "def build(items):\n    class Local: pass\n"
+            "    def first(items: list['Local']): return items[0]\n"
+            "    return first(items)",
+            id="quoted-name-in-subscript",
+        ),
+        pytest.param(
+            "def build(items):\n    class Local: pass\n"
+            "    def first(items) -> Callable[['Local'], None]: return items[0]\n"
+            "    return first(items)",
+            id="quoted-name-in-return-type",
+        ),
     ],
 )
 def test_preserves_local_dependencies_and_ambiguous_uses(
@@ -176,6 +203,47 @@ def test_local_shadowing_does_not_make_a_closure(tmp_path: Path) -> None:
     [finding] = violations(root, SELECT)
     assert finding.expected is not None
     assert finding.expected["helper"] == "add"
+
+
+def test_class_inside_the_helper_owns_its_super(tmp_path: Path) -> None:
+    root = _project(
+        tmp_path,
+        """
+        class Client(Base):
+            def build(self):
+                def make():
+                    class Item(Base):
+                        def __init__(self):
+                            super().__init__()
+                    return Item()
+                return make()
+        """,
+    )
+    [finding] = violations(root, SELECT)
+    assert finding.expected is not None
+    assert finding.expected["helper"] == "make"
+
+
+@pytest.mark.parametrize(
+    "annotation",
+    [
+        pytest.param("Literal['Local', 'other']", id="literal"),
+        pytest.param("te.Literal['Local']", id="literal-through-module"),
+        pytest.param("Annotated[int, 'Local']", id="annotated-metadata"),
+    ],
+)
+def test_strings_that_are_values_are_not_references(
+    tmp_path: Path, annotation: str
+) -> None:
+    root = _project(
+        tmp_path,
+        "import typing_extensions as te\nfrom typing import Annotated, Literal\n"
+        "def build(items):\n    class Local: pass\n"
+        f"    def first(kind: {annotation}): return kind\n    return first(items)",
+    )
+    [finding] = violations(root, SELECT)
+    assert finding.expected is not None
+    assert finding.expected["helper"] == "first"
 
 
 def test_skips_test_helpers(tmp_path: Path) -> None:

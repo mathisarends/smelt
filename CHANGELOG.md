@@ -15,6 +15,16 @@ current configuration and complete rule contracts, see the [README](README.md),
   case, or handle the shorter case first with an early exit. A project can
   [set its own limit](docs/policy.md#deviations).
 
+### Layout rules
+
+- [`layout/forbidden-nested-class`](docs/rules/layout/forbidden-nested-class.md)
+  and [`layout/misplaced-local-helper`](docs/rules/layout/misplaced-local-helper.md)
+  no longer read `super()` or `__class__` in a method of a reviewed class as
+  use of enclosing state. Existing projects can see new findings, mostly test
+  classes that call `super().__init__()`. A quoted name inside an annotation,
+  such as `ClassVar["Cache"]`, now keeps a definition local. Strings in
+  `Literal[...]` and in `Annotated[...]` metadata do not.
+
 ### Rule explanations
 
 - `smelt explain` says what `layout/misplaced-local-helper` and

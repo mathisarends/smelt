@@ -46,7 +46,7 @@ fn review(
         if outer.get(name) != 1 || all.get(name) != 1 || !used_as_helper(owner, name) {
             continue;
         }
-        let capture = captures(statement, outer);
+        let capture = captures(statement, outer, input.bindings);
         if capture == Capture::Other
             || (capture == Capture::Receiver && !(method && instance_method(owner, outer)))
         {
