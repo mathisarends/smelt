@@ -24,6 +24,7 @@ struct Target<'a> {
 
 #[derive(Default)]
 struct Scan<'a> {
+    module: &'a str,
     layer: Option<&'a str>,
     comments: Vec<Target<'a>>,
     identifiers: Vec<Target<'a>>,
@@ -62,13 +63,19 @@ impl Target<'_> {
         };
         let (line, column) = self.input.place(range.start());
         let (end_line, end_column) = self.input.place(range.end());
+        let mut expected = json!({(hit.evidence): hit.value});
+        if let Query::ImportedCall(call) = &self.plan.query
+            && !call.allowed.is_empty()
+        {
+            expected["allowed"] = json!(call.patterns());
+        }
         let mut violation = self.input.violation(Finding {
             message: hit.message,
             line,
             column,
             end_line: Some(end_line),
             end_column: Some(end_column),
-            expected: json!({(hit.evidence): hit.value}),
+            expected,
             hint: self.plan.hint.clone(),
             fix: None,
         });
@@ -152,7 +159,10 @@ impl<'ast> Visitor<'ast> for Scan<'_> {
         {
             evaluate(
                 targets,
-                Fact::Call(&name),
+                Fact::Call {
+                    name: &name,
+                    module: self.module,
+                },
                 expr.range(),
                 self.layer,
                 &mut self.found,
@@ -186,6 +196,7 @@ pub(in crate::checker) fn check(
     let bindings = FileBindings::new(parsed);
     let mut modules = Vec::new();
     let mut scan = Scan {
+        module: &source.module,
         layer,
         ..Scan::default()
     };
@@ -218,7 +229,7 @@ pub(in crate::checker) fn check(
             Query::Words(Subject::Identifier, _) => scan.identifiers.push(target),
             Query::Words(Subject::String, _) => scan.strings.push(target),
             Query::Words(Subject::Module, _) => modules.push(target),
-            Query::ImportedCall(name) => scan.calls.entry(name).or_default().push(target),
+            Query::ImportedCall(call) => scan.calls.entry(&call.target).or_default().push(target),
             Query::PackageFiles(_) if source.is_package => {
                 let has_file = |file: &str| {
                     let stem = file.trim_end_matches(".py");

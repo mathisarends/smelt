@@ -1,7 +1,8 @@
 //! Lower the static subset documented by smelt/rules/__init__.pyi.
-use super::plan::{ImportQuery, Names, Origin, Plan, Query, Scope};
+use super::plan::{CallQuery, ImportQuery, Names, Origin, Plan, Query, Scope};
 use super::words::{Subject, Vocabulary};
 use crate::checker::files::is_identifier;
+use crate::checker::patterns::ModulePattern;
 use ruff_python_ast::{Expr, Stmt};
 use ruff_python_parser::parse_module;
 use ruff_text_size::Ranged;
@@ -195,6 +196,18 @@ fn validate_package(name: &str) -> Result<(), String> {
     }
 }
 
+fn call_location(pattern: &str) -> Result<ModulePattern, String> {
+    if !pattern
+        .split('.')
+        .all(|part| matches!(part, "*" | "**") || is_identifier(part))
+    {
+        return Err(format!(
+            "only_in_modules expects a dotted module pattern with whole-segment wildcards, got {pattern}"
+        ));
+    }
+    ModulePattern::new(pattern)
+}
+
 fn import_query(verb: &str, chain: &[(&str, &[&str])]) -> Result<Query, String> {
     let mut query = ImportQuery::default();
     for &(method, args) in chain {
@@ -256,10 +269,26 @@ fn selector_query(
             };
             Query::Words(kind, Vocabulary::new(words)?)
         }
-        ("forbid", "calls", [("to", [name])])
+        (_, "calls", [("to", [name]), rest @ ..])
             if name.contains('.') && name.split('.').all(identifier) =>
         {
-            Query::ImportedCall((*name).to_owned())
+            let allowed = match (verb, rest) {
+                ("forbid", []) => Vec::new(),
+                ("require", [("only_in_modules", patterns)]) if !patterns.is_empty() => patterns
+                    .iter()
+                    .copied()
+                    .map(call_location)
+                    .collect::<Result<_, _>>()?,
+                _ => {
+                    return Err(
+                        "forbid a call selector or require .only_in_modules('pattern', ...)".into(),
+                    );
+                }
+            };
+            Query::ImportedCall(CallQuery {
+                target: (*name).to_owned(),
+                allowed,
+            })
         }
         (_, "classes", [(kind @ ("named" | "name_ends_with"), values), rest @ ..])
             if !values.is_empty() =>

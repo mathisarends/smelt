@@ -7,6 +7,9 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- [Project rules](docs/project-rules.md#restrict-where-a-call-is-allowed) can
+  restrict calls to specific modules with `calls.to(...).only_in_modules(...)`.
+  One pattern can cover all features, including new ones.
 - Assign feature package initializers to a layer with
   [`feature_path: "."`](docs/architecture.md#classify-feature-package-initializers).
   Narrow [public entry points by consumer](docs/architecture.md#restrict-entry-points-by-consumer)
