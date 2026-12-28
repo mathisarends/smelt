@@ -7,28 +7,38 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
-### Added
+## [0.39.0] - 2026-12-28
 
-- `layout/forbidden-nested-class` flags independent classes defined inside a
-  class or function, including tests. Tests may keep minimal single-use
-  subclasses that raise or return a literal, and classes defined inside
-  `pytest.raises`. Classes that depend on enclosing state stay quiet.
-- `layout/misplaced-local-helper` reviews independent local functions and
-  callbacks for extraction to module scope. A helper that uses only the
-  enclosing method's `self` can become a private method.
+[Upgrade from 0.38 to 0.39](docs/upgrading.md#upgrade-from-038-to-039).
+Projects that list rule files in `extensions` can now fail a full check
+when a rule stops covering the code it was written for.
 
-- Check [project vocabulary](docs/project-rules.md#keep-domain-vocabulary-in-its-owning-package)
-  with `identifiers.containing_words`, `strings.containing_words` and
-  `modules.containing_words`. Findings omit the source line so prompts
-  stay out of reports.
+### Project rules
 
-- Limit [project rules](docs/project-rules.md) to a uv workspace member
-  or a dotted package subtree and exclude individual subtrees. These
-  conditions combine with layers in both `smelt check` and `smelt context`.
-  Full checks [report stale scopes](docs/project-rules.md#catch-stale-scopes)
+- Limit [project rules](docs/project-rules.md#limit-a-rule-to-part-of-a-project)
+  to a uv workspace member or a dotted package subtree with `in_member`
+  and `in_package`. Use `excluding_package` to skip individual subtrees.
+  These conditions combine with layers in both `smelt check` and `smelt context`.
+- Full checks [report stale scopes](docs/project-rules.md#catch-stale-scopes)
   at the declaration when a package disappears, an exclusion has no effect,
   a member has only placeholders left, a rule reaches no production file
   or a class requirement loses its last matching class.
+- Check [project vocabulary](docs/project-rules.md#keep-domain-vocabulary-in-its-owning-package)
+  with `identifiers.containing_words`, `strings.containing_words` and
+  `modules.containing_words`. Each finding names the configured term
+  and omits the source line.
+
+### Optional layout rules
+
+- [`layout/forbidden-nested-class`](docs/rules/layout/forbidden-nested-class.md)
+  flags independent classes defined inside a class or function, including
+  tests. Tests may keep minimal single-use subclasses that raise or return
+  a literal, and classes defined inside `pytest.raises`. Classes that depend
+  on enclosing state stay quiet.
+- [`layout/misplaced-local-helper`](docs/rules/layout/misplaced-local-helper.md)
+  reviews independent local functions and callbacks in production code
+  for extraction to module scope. A helper that uses only the enclosing
+  method's `self` can become a private method.
 
 ## [0.38.0] - 2026-12-27
 
@@ -3666,7 +3676,8 @@ smelt explain SMT313 --format json
 - Import fanout, match suggestions and missing-assertion checks are review aids;
   their default severities differ. Configure policy and severity deliberately.
 
-[Unreleased]: https://github.com/mathisarends/smelt/compare/v0.38.0...HEAD
+[Unreleased]: https://github.com/mathisarends/smelt/compare/v0.39.0...HEAD
+[0.39.0]: https://github.com/mathisarends/smelt/compare/v0.38.0...v0.39.0
 [0.38.0]: https://github.com/mathisarends/smelt/compare/v0.37.0...v0.38.0
 [0.37.0]: https://github.com/mathisarends/smelt/compare/v0.36.0...v0.37.0
 [0.36.0]: https://github.com/mathisarends/smelt/compare/v0.35.0...v0.36.0
