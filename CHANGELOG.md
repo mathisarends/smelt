@@ -25,6 +25,12 @@ current configuration and complete rule contracts, see the [README](README.md),
   such as `ClassVar["Cache"]`, now keeps a definition local. Strings in
   `Literal[...]` and in `Annotated[...]` metadata do not.
 
+### Rule explanations
+
+- `smelt explain` says what `layout/misplaced-local-helper` and
+  `layout/forbidden-nested-class` do in tests. It names the limit on private
+  definitions for a moved helper and tests that need a new class on every run.
+
 ## [0.39.0] - 2026-12-28
 
 [Upgrade from 0.38 to 0.39](docs/upgrading.md#upgrade-from-038-to-039).
