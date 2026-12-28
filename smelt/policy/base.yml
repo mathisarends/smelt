@@ -46,6 +46,7 @@ rules:
   complexity/excess-attribute-depth: on
   complexity/excess-boolean-nesting: on
   complexity/excess-boolean-terms: {max: 4}
+  complexity/excess-branch-statements: on
   complexity/excess-comprehension-steps: {max: 1}
   complexity/excess-constructor-decisions: {max: 2}
   complexity/excess-constructor-parameters: on
