@@ -183,6 +183,7 @@ For example, `tests/unbounded-wait: on` loses `polling_loops: true`.
 | No postponed annotations | `style: {future_annotations: forbid}` |
 | `isinstance` chains for type dispatch | `style: {type_dispatch: {style: allow}}` |
 | Longer agent instructions | `rules: {docs/excess-instruction-words: {max: 350}}` |
+| Branches with up to 15 statements | `rules: {complexity/excess-branch-statements: {max: 15}}` |
 | Conditions with up to five terms | `rules: {complexity/excess-boolean-terms: {max: 5}}` |
 | A mapping with externally determined keys | Use a JSON value type or [declare an open mapping](structure.md#open-mappings) once on the type alias |
 

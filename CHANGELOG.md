@@ -7,6 +7,14 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+### Smelt Policy
+
+- Enable [`complexity/excess-branch-statements`](docs/rules/complexity/excess-branch-statements.md)
+  at its default limit of 10 statements per branch. Expect new findings after
+  `smelt policy sync`. Move a longer branch into a function named after its
+  case, or handle the shorter case first with an early exit. A project can
+  [set its own limit](docs/policy.md#deviations).
+
 ## [0.39.0] - 2026-12-28
 
 [Upgrade from 0.38 to 0.39](docs/upgrading.md#upgrade-from-038-to-039).

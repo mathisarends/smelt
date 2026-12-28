@@ -59,6 +59,10 @@ def update_debt(
     ]
     eligible = _assessed_entries(scoped_entries, loaded, outcome)
     dormant = [entry for entry in existing.entries if entry not in eligible]
+    replaced = path.is_file()
+    if not (args.prune or scope.member is None or current or replaced):
+        console.print(f"Skipped {scope.member}: no findings to record")
+        return
     if args.prune:
         checked = Debt(tuple(eligible))
         _, known, resolved = checked.match(current, snippet)
@@ -73,10 +77,6 @@ def update_debt(
         if resolved:
             console.print("\n".join(render_debt_changes([], resolved)))
     else:
-        replaced = path.is_file()
-        if scope.member is not None and not current and not replaced:
-            console.print(f"Skipped {scope.member}: no findings to record")
-            return
         recorded = Debt(tuple(eligible))
         new, _, resolved = recorded.match(current, snippet)
         updated = Debt.from_violations(current, snippet)

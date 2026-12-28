@@ -138,7 +138,8 @@ still runs only when needed. Both rules leave rewrites to the author.
 
 Opt-in [complexity/excess-branch-statements](rules/complexity/excess-branch-statements.md)
 reviews the body of each `if`, `elif`, `else` and `case` in production functions.
-Enable `rules: {complexity/excess-branch-statements: on}`. It counts every
+Enable `rules: {complexity/excess-branch-statements: on}`; Smelt Policy already
+does. It counts every
 statement in the branch, including those in nested loops and conditions; a
 nested function or class counts once. Move a branch over the limit into a
 function named after its case, or handle the shorter case first with an early

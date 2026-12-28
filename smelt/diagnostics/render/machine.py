@@ -213,24 +213,26 @@ def _sarif_result(
     if violation.code in index:
         result["ruleIndex"] = index[violation.code]
     if violation.path:
-        region: JsonObject = {}
-        if violation.line:
-            region["startLine"] = violation.line
-            if violation.column:
-                region["startColumn"] = violation.column
-            if violation.end_line:
-                region["endLine"] = violation.end_line
-            if violation.end_column:
-                region["endColumn"] = violation.end_column
-        location: JsonObject = {
-            "artifactLocation": {
-                "uri": quote(posixpath.join(prefix, violation.path), safe="/")
-            }
-        }
-        if region:
-            location["region"] = region
-        result["locations"] = [{"physicalLocation": location}]
+        result["locations"] = [
+            {"physicalLocation": _sarif_location(violation, violation.path, prefix)}
+        ]
     return result
+
+
+def _sarif_location(violation: Violation, path: str, prefix: str) -> JsonObject:
+    location: JsonObject = {
+        "artifactLocation": {"uri": quote(posixpath.join(prefix, path), safe="/")}
+    }
+    if violation.line:
+        region: JsonObject = {"startLine": violation.line}
+        if violation.column:
+            region["startColumn"] = violation.column
+        if violation.end_line:
+            region["endLine"] = violation.end_line
+        if violation.end_column:
+            region["endColumn"] = violation.end_column
+        location["region"] = region
+    return location
 
 
 def _usage_scopes(violations: Sequence[Violation]) -> list[JsonObject]:

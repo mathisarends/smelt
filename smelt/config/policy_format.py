@@ -36,22 +36,23 @@ def expand_policy(raw: JsonObject, source: str | None) -> JsonObject:
         result = _scope(raw, "")
         members = raw.get("members")
         if isinstance(members, dict):
-            arch = raw.get("architecture")
-            default = (
-                arch.get("default_third_party") if isinstance(arch, dict) else None
-            )
-            expanded = members.copy()
-            for name, data in members.items():
-                if not isinstance(data, dict):
-                    continue
-                member = data.copy()
-                if isinstance(default, str):
-                    _inherit_third_party(member, default)
-                expanded[name] = _scope(member, f"members.{name}.")
-            result["members"] = expanded
+            result["members"] = _members(members, raw.get("architecture"))
         return result
     except ConfigError as exc:
         raise ConfigError(exc.issues, source) from exc
+
+
+def _members(members: JsonObject, arch: JsonValue) -> JsonObject:
+    default = arch.get("default_third_party") if isinstance(arch, dict) else None
+    expanded = members.copy()
+    for name, data in members.items():
+        if not isinstance(data, dict):
+            continue
+        member = data.copy()
+        if isinstance(default, str):
+            _inherit_third_party(member, default)
+        expanded[name] = _scope(member, f"members.{name}.")
+    return expanded
 
 
 def _inherit_third_party(member: JsonObject, default: str) -> None:
