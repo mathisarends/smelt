@@ -140,7 +140,10 @@ fn module_targets(context: &GraphContext<'_>, detail: &ImportDetail) -> Vec<Stri
     let mut seen = HashSet::from([imported.clone()]);
     let mut targets = vec![imported];
     for name in &detail.names {
+        // A grouped import can also list a sibling edge's direct target.
+        // Only a module-valued alias adds a target the graph did not name.
         if let Some((module, None)) = resolve_dotted(name, context.namespaces())
+            && module != *name
             && seen.insert(module.clone())
         {
             targets.push(module);
