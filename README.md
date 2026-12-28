@@ -96,7 +96,7 @@ repos:
         name: smelt
         entry: smelt check --staged
         language: python
-        additional_dependencies: [smelt-cli==0.39.0]
+        additional_dependencies: [smelt-cli==0.40.0]
         pass_filenames: false
         always_run: true
         require_serial: true

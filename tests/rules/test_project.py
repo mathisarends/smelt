@@ -1018,3 +1018,52 @@ def test_import_selectors_check_direct_targets_and_respect_scope(
     assert first.hint == "Use the facade."
     assert first.expected
     assert first.expected["allowed"] == ["app.features.accounts"]
+
+
+@pytest.mark.parametrize(
+    "statement",
+    [
+        pytest.param("from app.accounts import User, internal as db", id="mixed"),
+        pytest.param(
+            "from app.accounts import (\n    User,\n    internal,\n)", id="multiline"
+        ),
+        pytest.param("import app.accounts, app.accounts.internal", id="dotted"),
+        pytest.param("from app.accounts import User, storage", id="module-alias"),
+    ],
+)
+def test_each_boundary_reports_a_submodule_once(tmp_path: Path, statement: str) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": """
+                version: 5
+                project: {root_packages: [app]}
+                extensions: [.smelt/rules.py]
+                rules: {project/entry: on}
+                architecture:
+                  packages:
+                    accounts:
+                      match: app.accounts
+                      public: [".", internal]
+                      public_by_consumer: {app.main: ["."]}
+            """,
+            ".smelt/rules.py": """
+                from smelt.rules import imports, require
+                require("project/entry", imports.from_package("app.main")
+                    .to_package("app.accounts").through("."), hint="Use the facade.")
+            """,
+            "app/__init__.py": "",
+            "app/accounts/__init__.py": """
+                from .internal import User
+                from . import internal as storage
+            """,
+            "app/accounts/internal.py": "class User: pass",
+            "app/main.py": f"from app.accounts import User\n{statement}",
+        },
+    )
+    assert [
+        (item.code, item.line, item.target_module) for item in violations(root)
+    ] == [
+        ("api/forbidden-module-import", 2, "app.accounts.internal"),
+        ("project/entry", 2, "app.accounts.internal"),
+    ]

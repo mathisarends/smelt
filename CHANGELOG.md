@@ -7,6 +7,14 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+## [0.40.0] - 2026-12-28
+
+[Upgrade from 0.39 to 0.40](docs/upgrading.md#upgrade-from-039-to-040).
+Syncing Smelt Policy now enables a limit of 10 statements per branch.
+Projects can also restrict which modules call a factory or import a package.
+
+### Project rules and package APIs
+
 - [Project rules](docs/project-rules.md#restrict-where-a-call-is-allowed) can
   restrict calls to specific modules with `calls.to(...).only_in_modules(...)`.
   One pattern can cover all features, including new ones.
@@ -17,6 +25,9 @@ current configuration and complete rule contracts, see the [README](README.md),
 - [Project rules](docs/project-rules.md#check-direct-imports) can restrict direct
   imports by source and target package, layer and feature, and require callers
   to use specific entry points.
+- Package and project rules now report a restricted submodule once per rule
+  when the same statement also imports its parent or a public symbol from it.
+  Module aliases still resolve to their targets.
 
 ### Smelt Policy
 
@@ -3715,7 +3726,8 @@ smelt explain SMT313 --format json
 - Import fanout, match suggestions and missing-assertion checks are review aids;
   their default severities differ. Configure policy and severity deliberately.
 
-[Unreleased]: https://github.com/mathisarends/smelt/compare/v0.39.0...HEAD
+[Unreleased]: https://github.com/mathisarends/smelt/compare/v0.40.0...HEAD
+[0.40.0]: https://github.com/mathisarends/smelt/compare/v0.39.0...v0.40.0
 [0.39.0]: https://github.com/mathisarends/smelt/compare/v0.38.0...v0.39.0
 [0.38.0]: https://github.com/mathisarends/smelt/compare/v0.37.0...v0.38.0
 [0.37.0]: https://github.com/mathisarends/smelt/compare/v0.36.0...v0.37.0
