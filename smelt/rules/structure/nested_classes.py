@@ -56,11 +56,12 @@ class ForbiddenNestedClass(Rule):
         ),
         canonical=(
             "Define independent classes at module scope. Tests may keep single-use "
-            "minimal doubles and definitions inside pytest.raises"
+            "minimal doubles, empty or one-attribute classes without a copy in their "
+            "file and definitions inside pytest.raises"
         ),
         config=("rules", "overrides", "project.test_roots"),
         smell="A nested class uses no bindings from its enclosing function or class.",
-        no_smell="A class that uses enclosing bindings; in tests also a small double or a class inside pytest.raises. Code under test that caches or registers per class needs a new class on every run; keep such a test class with a reasoned suppression.",
+        no_smell="A class that uses enclosing bindings; in tests also a small double, an empty or one-attribute class without a copy in its file or a class inside pytest.raises. Code under test that caches or registers per class needs a new class on every run; keep such a test class with a reasoned suppression.",
         repair="Move the class to module scope and update its references.",
         subject="{owner}.{class}",
     )

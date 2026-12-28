@@ -5,9 +5,9 @@ An independent class is nested inside a class or function.
 - **Category:** layout
 - **Activation:** explicit — Enable by rule setting or --select.
 - **Automatic fix:** none; repair by hand
-- **Guide:** Define independent classes at module scope. Tests may keep single-use minimal doubles and definitions inside pytest.raises
+- **Guide:** Define independent classes at module scope. Tests may keep single-use minimal doubles, empty or one-attribute classes without a copy in their file and definitions inside pytest.raises
 - **Smell:** A nested class uses no bindings from its enclosing function or class.
-- **No smell:** A class that uses enclosing bindings; in tests also a small double or a class inside pytest.raises. Code under test that caches or registers per class needs a new class on every run; keep such a test class with a reasoned suppression.
+- **No smell:** A class that uses enclosing bindings; in tests also a small double, an empty or one-attribute class without a copy in its file or a class inside pytest.raises. Code under test that caches or registers per class needs a new class on every run; keep such a test class with a reasoned suppression.
 - **Fix:** Move the class to module scope and update its references.
 
 ## Why
