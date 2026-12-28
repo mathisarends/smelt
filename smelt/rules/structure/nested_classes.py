@@ -60,7 +60,7 @@ class ForbiddenNestedClass(Rule):
         ),
         config=("rules", "overrides", "project.test_roots"),
         smell="A nested class uses no bindings from its enclosing function or class.",
-        no_smell="A handler method reads the enclosing factory's route table.",
+        no_smell="A class that uses enclosing bindings; in tests also a small double or a class inside pytest.raises. Code under test that caches or registers per class needs a new class on every run; keep such a test class with a reasoned suppression.",
         repair="Move the class to module scope and update its references.",
         subject="{owner}.{class}",
     )

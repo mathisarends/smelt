@@ -15,12 +15,25 @@ current configuration and complete rule contracts, see the [README](README.md),
   case, or handle the shorter case first with an early exit. A project can
   [set its own limit](docs/policy.md#deviations).
 
-### Optional layout rules
+### Layout rules
 
+- [`layout/forbidden-nested-class`](docs/rules/layout/forbidden-nested-class.md)
+  and [`layout/misplaced-local-helper`](docs/rules/layout/misplaced-local-helper.md)
+  no longer read `super()` or `__class__` in a method of a reviewed class as
+  use of enclosing state. Existing projects can see new findings, mostly test
+  classes that call `super().__init__()`. A quoted name inside an annotation,
+  such as `ClassVar["Cache"]`, now keeps a definition local. Strings in
+  `Literal[...]` and in `Annotated[...]` metadata do not.
 - [`layout/forbidden-nested-class`](docs/rules/layout/forbidden-nested-class.md)
   lets a `test_` function keep a class whose body is `pass`, `...` or one
   attribute. Copies of such a class in one file are still reported, as are
   classes with a decorator other than `dataclasses.dataclass`.
+
+### Rule explanations
+
+- `smelt explain` says what `layout/misplaced-local-helper` and
+  `layout/forbidden-nested-class` do in tests. It names the limit on private
+  definitions for a moved helper and tests that need a new class on every run.
 
 ## [0.39.0] - 2026-12-28
 

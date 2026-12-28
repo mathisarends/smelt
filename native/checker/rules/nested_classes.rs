@@ -94,12 +94,9 @@ impl<'a> Classes<'a, '_> {
         {
             return;
         }
-        if self
-            .parents
-            .iter()
-            .rev()
-            .any(|scope| captures(stmt, scope.bindings()) != Capture::Independent)
-        {
+        if self.parents.iter().rev().any(|scope| {
+            captures(stmt, scope.bindings(), self.input.bindings) != Capture::Independent
+        }) {
             return;
         }
         let (scope, owner) = match parent.definition {

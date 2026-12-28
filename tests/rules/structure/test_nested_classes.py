@@ -350,12 +350,99 @@ def test_reports_local_class_but_not_its_methods(tmp_path: Path) -> None:
             "def factory[T]():\n    class Item:\n        value: T\n    return Item",
             id="enclosing-type-parameter",
         ),
+        pytest.param(
+            "class Client(Base):\n    def model(self):\n"
+            "        class Item(super().model()): pass\n        return Item",
+            id="enclosing-super-in-header",
+        ),
+        pytest.param(
+            "class Client:\n    def model(self):\n"
+            "        class Item:\n            owner = __class__\n        return Item",
+            id="enclosing-class-cell-in-body",
+        ),
     ],
 )
 def test_allows_module_classes_and_local_dependencies(
     tmp_path: Path, source: str
 ) -> None:
     assert violations(_project(tmp_path, source), SELECT) == []
+
+
+@pytest.mark.parametrize(
+    ("body", "lines"),
+    [
+        pytest.param(
+            "super().__init__()\n            self.fetched = 1", [3], id="super"
+        ),
+        pytest.param("return __class__.__name__", [3], id="class-cell"),
+        pytest.param(
+            "def read(): return __class__\n            return read()",
+            [3],
+            id="closure",
+        ),
+        pytest.param(
+            "class Part(Base):\n"
+            "                def read(self): return super().read()\n"
+            "            return Part()",
+            [3, 5],
+            id="inner-class",
+        ),
+    ],
+)
+def test_reports_classes_that_refer_only_to_themselves(
+    tmp_path: Path, body: str, lines: list[int]
+) -> None:
+    root = _project(
+        tmp_path,
+        "class Client(Base):\n    def model(self):\n"
+        f"        class Item(Base):\n          def load(self):\n            {body}\n"
+        "        return Item",
+    )
+    assert [v.line for v in violations(root, SELECT)] == lines
+
+
+@pytest.mark.parametrize(
+    "annotation",
+    [
+        pytest.param("'Cache'", id="quoted"),
+        pytest.param("ClassVar['Cache']", id="subscript"),
+        pytest.param("dict[str, 'Cache'] | None", id="union"),
+        pytest.param("Callable[['Cache'], None]", id="parameter-list"),
+        pytest.param("Annotated['Cache', Field()]", id="annotated-type"),
+        pytest.param("Literal['Cache']", id="literal-of-unknown-origin"),
+    ],
+)
+def test_quoted_names_can_refer_to_local_definitions(
+    tmp_path: Path, annotation: str
+) -> None:
+    root = _project(
+        tmp_path,
+        "def load():\n    class Cache: pass\n"
+        f"    class Record:\n        cache: {annotation}\n    return Cache, Record",
+    )
+    assert [v.line for v in violations(root, SELECT)] == [2]
+
+
+@pytest.mark.parametrize(
+    "annotation",
+    [
+        pytest.param("Literal['Cache', 'other']", id="literal"),
+        pytest.param("list[typing.Literal['Cache']]", id="nested-literal"),
+        pytest.param("Lit['Cache']", id="literal-alias"),
+        pytest.param("Annotated[int, 'Cache']", id="annotated-metadata"),
+        pytest.param("Annotated[int, Field(alias='Cache')]", id="call-argument"),
+    ],
+)
+def test_strings_that_are_values_are_not_references(
+    tmp_path: Path, annotation: str
+) -> None:
+    root = _project(
+        tmp_path,
+        "import typing\nfrom typing import Annotated, Literal, Literal as Lit\n"
+        "def load():\n    class Cache: pass\n"
+        f"    class Record:\n        cache: {annotation}\n    return Cache, Record",
+    )
+    assert [v.line for v in violations(root, SELECT)] == [4, 5]
 
 
 def test_blocks_do_not_create_scopes(tmp_path: Path) -> None:
