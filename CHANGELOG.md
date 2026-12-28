@@ -15,6 +15,12 @@ current configuration and complete rule contracts, see the [README](README.md),
   case, or handle the shorter case first with an early exit. A project can
   [set its own limit](docs/policy.md#deviations).
 
+### Rule explanations
+
+- `smelt explain` says what `layout/misplaced-local-helper` and
+  `layout/forbidden-nested-class` do in tests. It names the limit on private
+  definitions for a moved helper and tests that need a new class on every run.
+
 ## [0.39.0] - 2026-12-28
 
 [Upgrade from 0.38 to 0.39](docs/upgrading.md#upgrade-from-038-to-039).

@@ -42,7 +42,7 @@ class MisplacedLocalHelper(Rule):
         canonical="Use private module functions for independent local helpers and private methods for helpers that only capture self",
         config=("rules", "overrides", "project.test_roots"),
         smell="A local helper uses no enclosing state or only the method receiver.",
-        no_smell="A closure needs an argument or local variable of the caller.",
-        repair="Move the helper and update its calls and callback references.",
+        no_smell="A closure needs an argument or local variable of the caller. Tests are not reviewed.",
+        repair="Move the helper and update its calls and callback references. If the new function exceeds the module's complexity/excess-private-definitions limit, split the module by responsibility; do not raise the limit or suppress.",
         subject="{owner}.{helper}",
     )
