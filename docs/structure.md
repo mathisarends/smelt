@@ -328,6 +328,8 @@ callers, while the facade can deliberately re-export symbols from it.
   Wiring and composition roots follow the same interface rules. Existing layer
   and feature restrictions still apply, and public entries do not classify code
   into architecture roles or grant cross-feature access.
+- [`public_by_consumer`](architecture.md#restrict-entry-points-by-consumer)
+  can narrow the public entry points for selected callers.
 - api/missing-required-module reports missing required modules or public entry points. A `match`
   pattern selecting no analyzed package is a configuration error. api/forbidden-module-import reports
   private imports, including explicit module-valued aliases through facades;

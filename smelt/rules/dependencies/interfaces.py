@@ -11,11 +11,14 @@ class PrivateModuleImport(Rule):
     category = Category.API
     requires = frozenset({Index.IMPORTS, Index.SYNTAX})
     doc = RuleDoc(
-        summary="Code outside a contracted package imports a private implementation module.",
+        summary="An outside caller imports a module the package does not expose to it.",
         rationale=(
             "Explicit entry points keep callers coupled to a package's supported "
             "interface. Internal imports and intentional symbol re-exports through "
-            "public facades remain valid. Wiring and composition roots still obey "
+            "public facades remain valid. public_by_consumer narrows these entry "
+            "points for selected callers. Every matching restriction applies to "
+            "the resolved module, including submodules imported through a parent. "
+            "Wiring and composition roots still obey "
             "these contracts. Discovered tests, including conftest.py and tests "
             "inside the contracted package's configured test roots, are outside "
             "callers and must use the public API. With `test_access: mirrored`, a "
@@ -36,6 +39,7 @@ class PrivateModuleImport(Rule):
         canonical="Import a contracted package only through its public entry points",
         config=(
             "architecture.packages",
+            "architecture.packages.<name>.public_by_consumer",
             "architecture.import_graph.type_checking",
             "project.test_roots",
             "tests.mirror",

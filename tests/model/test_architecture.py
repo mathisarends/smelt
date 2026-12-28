@@ -180,3 +180,24 @@ class TestCombinedScopes:
         assert model.info("lib.core.later") == ModuleInfo(
             "lib.core.later", ModuleKind.FEATURE, layer="core"
         )
+
+
+def test_feature_root_layer_only_matches_feature_packages() -> None:
+    model = _model(
+        {
+            "features": {"root": "gw.features", "include_modules": True},
+            "layers": {**FEATURE_LAYERS, "contracts": {"feature_path": "."}},
+        },
+        MODULES,
+        PACKAGES,
+    )
+    root = model.modules["gw.features.voice"]
+    assert (root.feature, root.layer) == ("voice", "contracts")
+    assert model.layer_package("voice", "contracts") == "gw.features.voice"
+    assert model.modules["gw.features"].layer is None
+    assert model.modules["gw.features.loose"].layer is None
+    assert model.modules["gw.features.voice.models"].layer is None
+    assert model.modules["gw.features.voice.domain.session"].layer == "domain"
+    planned = model.planned_info("gw.features.orders", is_package=True)
+    assert planned is not None
+    assert planned.layer == "contracts"

@@ -158,10 +158,8 @@ class ArchitectureModel:
         if path is None:
             return None
         if feature is not None:
-            info = self.features.get(feature)
-            if info is not None:
-                return f"{info.package}.{path}"
-            return self.feature_package_for(feature) + f".{path}"
+            package = self.feature_package_for(feature)
+            return package if path == "." else f"{package}.{path}"
         roots = self.roots
         return f"{roots[0]}.{path}" if roots else None
 
@@ -192,6 +190,7 @@ class _Classifier:
         self._central = {binding.prefix: binding for binding in arch.module_bindings()}
         self._packages = packages
         self._layer_paths = _layer_paths(arch)
+        self._feature_root_layer = _feature_root_layer(arch)
         self._features = arch.features
         self._include_modules = (
             arch.features is not None and arch.features.include_modules
@@ -285,6 +284,13 @@ class _Classifier:
         return segments[index], segments[index + 1 :]
 
     def _match_layer(self, module: str, rest: list[str]) -> LayerBinding | None:
+        if (
+            not rest
+            and module in self._packages
+            and self._feature_root_layer is not None
+        ):
+            name = self._feature_root_layer
+            return LayerBinding(module, name, f"layers.{name}.feature_path")
         for path, name in self._layer_paths:
             if rest[: len(path)] == path:
                 suffix = ".".join(rest[len(path) :])
@@ -298,12 +304,18 @@ def _feature_package(module: str, rest: list[str]) -> str:
     return ".".join(segments[: len(segments) - len(rest)])
 
 
+def _feature_root_layer(arch: ArchitectureConfig) -> str | None:
+    return next(
+        (name for name, layer in arch.layers.items() if layer.path == "."), None
+    )
+
+
 def _layer_paths(arch: ArchitectureConfig) -> list[tuple[list[str], str]]:
     return sorted(
         (
             (layer.path.split("."), name)
             for name, layer in arch.layers.items()
-            if layer.path is not None
+            if layer.path is not None and layer.path != "."
         ),
         key=lambda item: -len(item[0]),
     )

@@ -369,6 +369,7 @@ fn rule_findings<'r>(
             "api/excess-package-import-paths" => contracts::check_bundles(rule, context)?,
             "complexity/excess-module-imports" => fanout::check(rule, context),
             "layout/duplicate-module-prefix" => prefixes::check(rule, context),
+            _ if rule.category == "project" => contracts::check_project_imports(rule, context),
             _ => Vec::new(),
         };
         for violation in raised {

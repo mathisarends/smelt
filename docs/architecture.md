@@ -254,6 +254,32 @@ Smelt does not simulate calls, implicit parent initialization or import order.
 Keep smoke tests for package imports and CLI help in an installation without
 the extra. Check the protected entries with `smelt context TARGET --verbose`.
 
+### Restrict entry points by consumer
+
+Migrate one caller at a time while the package still serves its existing clients.
+
+```yaml
+architecture:
+  packages:
+    accounts:
+      match: app.features.accounts
+      public: [".", application]
+      public_by_consumer:
+        app.features.reminders.**: ["."]
+```
+
+Reminders can use `from app.features.accounts import Recipients` even if the
+facade re-exports that name. Importing `accounts.application` directly,
+including `from app.features.accounts import application as api`, violates
+[api/forbidden-module-import](rules/api/forbidden-module-import.md).
+Other callers can still use either entry point.
+
+A consumer is an exact module or a subtree ending in `.**`. Each list must
+name exact entries already listed in `public`. Use `[contracts]` to select
+a dedicated entry point or `[]` to deny access. All matching restrictions
+apply together. They cannot expose private code or override symbol, layer
+or feature limits. Use `smelt context TARGET --verbose` to inspect them.
+
 ### Restrict names on a public entry point
 
 A public facade can serve multiple callers. Limit the names available to
@@ -360,6 +386,27 @@ In a uv workspace, a root `default_third_party: deny` also governs layers in
 members that declare their own layout. A member can therefore grant a layer
 `third_party: {allow: [httpx]}` without repeating the default. The member still
 declares its own layers and placement.
+
+### Classify feature package initializers
+
+Use `feature_path: "."` to give the feature package itself a layer.
+
+```yaml
+architecture:
+  features: {root: app.features}
+  layers:
+    contracts: {feature_path: "."}
+    application: {feature_path: application, may_depend_on: [contracts]}
+  cross_feature:
+    allow:
+      reminders.application: [accounts.contracts]
+```
+
+This assigns `app/features/accounts/__init__.py` to `accounts.contracts`.
+It leaves `app/features/__init__.py`, `accounts/feature.py` and direct
+single-file features alone. Existing module bindings and sublayers still
+apply. Use `smelt context app/features/accounts/__init__.py` to confirm
+placement. The initializer's own imports must satisfy its layer policy too.
 
 ## Libraries and mixed package layouts
 

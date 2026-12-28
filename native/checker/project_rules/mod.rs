@@ -7,7 +7,8 @@ mod source;
 mod words;
 
 pub(super) use coverage::scope_findings;
-pub use plan::Plan;
+pub(super) use engine::ImportFact;
+pub use plan::{Plan, Query};
 pub(super) use source::check;
 
 use super::settings::CatalogRule;
@@ -22,7 +23,11 @@ impl From<&Plan> for CatalogRule {
             category: "project".into(),
             enabled_by_default: false,
             scope: "source".into(),
-            requires: vec!["syntax".into()],
+            requires: if matches!(plan.query, Query::Import(_)) {
+                vec!["syntax".into(), "imports".into()]
+            } else {
+                vec!["syntax".into()]
+            },
             summary: plan.summary(),
             instruction: plan.hint.clone(),
             before_edit: true,
@@ -49,10 +54,14 @@ pub fn compile(
         {
             return Err(format!("{}: unknown workspace member {member}", plan.code));
         }
-        if let Some(layer) = &plan.scope.layer
-            && !layers.contains(layer)
-        {
-            return Err(format!("{}: unknown architecture layer {layer}", plan.code));
+        let target = match &plan.query {
+            Query::Import(query) => query.layer.as_ref(),
+            _ => None,
+        };
+        for layer in plan.scope.layer.iter().chain(target) {
+            if !layers.contains(layer) {
+                return Err(format!("{}: unknown architecture layer {layer}", plan.code));
+            }
         }
     }
     Ok(plans)
@@ -64,6 +73,7 @@ pub fn metadata() -> Result<Value, String> {
         serde_json::from_reader(std::io::stdin().lock()).map_err(|error| error.to_string())?;
     let plans = compile(&request.files, &request.layers, &request.members)?;
     let rules: Vec<_> = plans.iter().map(|plan| json!({
+        "imports": matches!(plan.query, Query::Import(_)),
         "code": plan.code, "summary": plan.summary(), "hint": plan.hint, "layer": plan.scope.layer,
     })).collect();
     Ok(json!({"rules": rules}))

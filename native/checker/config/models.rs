@@ -480,8 +480,10 @@ static THIRD_PARTY: LazyLock<ModelDef> = LazyLock::new(|| {
     .after(third_party_after)
 });
 
-fn optional_dotted(value: &mut Value) -> Result<(), String> {
-    if let Some(text) = value.as_str() {
+fn layer_path(value: &mut Value) -> Result<(), String> {
+    if let Some(text) = value.as_str()
+        && text != "."
+    {
         check_dotted([text])?;
     }
     Ok(())
@@ -502,7 +504,7 @@ static LAYER: LazyLock<ModelDef> = LazyLock::new(|| {
     ModelDef::new(
         "LayerConfig",
         vec![
-            with_default("path", checked(opt(Ty::Str), optional_dotted), Value::Null),
+            with_default("path", checked(opt(Ty::Str), layer_path), Value::Null),
             with_default("modules", checked(list(Ty::Str), dotted_list), json!([])),
             with_default("may_depend_on", list(Ty::Str), json!([])),
             nested("third_party", &THIRD_PARTY),
@@ -636,6 +638,18 @@ fn public_modules(value: &mut Value) -> Result<(), String> {
 
 fn boundary_after(out: &mut Out) -> Result<(), String> {
     let public = strings(&out["public"]);
+    for (selector, entries) in out["public_by_consumer"].as_object().into_iter().flatten() {
+        if out["public"].is_null() {
+            return Err("public_by_consumer requires public".to_owned());
+        }
+        check_dotted([selector.strip_suffix(".**").unwrap_or(selector)])?;
+        if strings(entries)
+            .iter()
+            .any(|entry| entry.contains('*') || !public.contains(entry))
+        {
+            return Err("public_by_consumer requires exact entries in public".to_owned());
+        }
+    }
     for (entry, consumers) in out["symbols"].as_object().into_iter().flatten() {
         if entry.contains('*') || !public.contains(&entry.as_str()) {
             return Err("symbols requires an exact entry in public".to_owned());
@@ -693,6 +707,7 @@ static PACKAGE_BOUNDARY: LazyLock<ModelDef> = LazyLock::new(|| {
                 checked(opt(list(Ty::Str)), public_modules),
                 Value::Null,
             ),
+            with_default("public_by_consumer", dict(list(Ty::Str)), json!({})),
             with_default("symbols", dict(dict(list(Ty::Str))), json!({})),
             optional("min_imports_to_bundle", Ty::Int(Some(2))),
             optional("min_importers_to_export", Ty::Int(Some(2))),
@@ -1903,6 +1918,7 @@ pub fn default_contract() -> Out {
     contract.insert("rules".to_owned(), json!({}));
     contract.insert("required".to_owned(), json!([]));
     contract.insert("public".to_owned(), Value::Null);
+    contract.insert("public_by_consumer".to_owned(), json!({}));
     contract.insert("symbols".to_owned(), json!({}));
     contract.insert("min_imports_to_bundle".to_owned(), Value::Null);
     contract.insert("min_importers_to_export".to_owned(), Value::Null);

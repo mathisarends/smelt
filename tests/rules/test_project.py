@@ -451,6 +451,30 @@ def test_explain_and_context_use_the_project_catalog(
     [
         pytest.param("import os", "static forbid/require", id="no-imports"),
         pytest.param(
+            "from smelt.rules import imports\n"
+            "forbid('project/x', imports.to_layer('missing'), hint='Fix.')",
+            "unknown architecture layer",
+            id="unknown-target-layer",
+        ),
+        pytest.param(
+            "from smelt.rules import imports\n"
+            "require('project/x', imports.to_package('app'), hint='Fix.')",
+            "through",
+            id="missing-entry-point",
+        ),
+        pytest.param(
+            "from smelt.rules import imports\n"
+            "require('project/x', imports.to_package('app').through('a..b'), hint='Fix.')",
+            "dotted package",
+            id="invalid-entry-point",
+        ),
+        pytest.param(
+            "from smelt.rules import imports\n"
+            "forbid('project/x', imports.to_package('app').through('.'), hint='Fix.')",
+            "invalid or duplicate",
+            id="forbid-through",
+        ),
+        pytest.param(
             "forbid('project/x', comments.containing_words(word), hint='Explain.')",
             "string literal",
             id="literal-only",
@@ -819,3 +843,74 @@ def test_scope_audit_respects_activation_and_limited_checks(tmp_path: Path) -> N
         root, {"smelt.yml": policy.replace("project/names: on", "project/names: off")}
     )
     assert violations(root) == []
+
+
+def test_import_selectors_check_direct_targets_and_respect_scope(
+    tmp_path: Path,
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": """
+            version: 5
+            project: {root_packages: [app]}
+            extensions: [.smelt/rules.py]
+            architecture:
+              features: {root: app.features}
+              layers:
+                contracts: {feature_path: "."}
+                application: {feature_path: application}
+              import_graph: {type_checking: ignore, transitive: true}
+            """,
+            ".smelt/rules.py": """
+            from smelt.rules import imports, forbid, require
+            require("project/entry", imports.from_package("app.features.reminders")
+                .to_package("app.features.accounts").through("."), hint="Use the facade.")
+            forbid("project/layers", imports.from_layer("application")
+                .cross_feature().to_layer("application"), hint="Use contracts.")
+            forbid("project/database", imports.to_package("sqlalchemy")
+                .in_layer("application").excluding_package("app.features.legacy"),
+                hint="Use the repository.")
+            """,
+            "app/__init__.py": "",
+            "app/features/__init__.py": "",
+            "app/features/accounts/__init__.py": "from .application import Recipients",
+            "app/features/accounts/application/__init__.py": "class Recipients: ...",
+            "app/features/reminders/application/__init__.py": "",
+            "app/features/reminders/application/send.py": """
+            from app.features.accounts import Recipients as alias
+            from ...accounts import application as internal
+            import app.features.accounts.application as direct
+            from ...accounts.application import Recipients
+            from typing import TYPE_CHECKING
+            if TYPE_CHECKING:
+                from ...accounts import application
+            from sqlalchemy import select
+            import sqlalchemy_utils
+            import app.features.reminders.application
+            """,
+            "app/features/legacy/application/client.py": """
+            from app.features.accounts.application import Recipients
+            import sqlalchemy
+            """,
+        },
+    )
+    selected = CheckOptions(
+        select=("project/entry", "project/layers", "project/database")
+    )
+    found = violations(root, selected)
+    assert sorted(codes_at(found)) == [
+        ("project/database", "app/features/reminders/application/send.py", 8),
+        ("project/entry", "app/features/reminders/application/send.py", 2),
+        ("project/entry", "app/features/reminders/application/send.py", 3),
+        ("project/entry", "app/features/reminders/application/send.py", 4),
+        ("project/layers", "app/features/legacy/application/client.py", 1),
+        ("project/layers", "app/features/reminders/application/send.py", 2),
+        ("project/layers", "app/features/reminders/application/send.py", 3),
+        ("project/layers", "app/features/reminders/application/send.py", 4),
+    ]
+    first = next(item for item in found if item.code == "project/entry")
+    assert first.target_module == "app.features.accounts.application"
+    assert first.hint == "Use the facade."
+    assert first.expected
+    assert first.expected["allowed"] == ["app.features.accounts"]

@@ -106,7 +106,7 @@ class LayerConfig(FrozenInputModel):
     @field_validator("path")
     @classmethod
     def _path_is_dotted(cls, value: str | None) -> str | None:
-        if value is not None:
+        if value is not None and value != ".":
             check_dotted([value])
         return value
 
@@ -341,6 +341,10 @@ class PackageBoundary(PackageTarget):
         default=None,
         description="Relative public module patterns (api/forbidden-module-import). '.' exposes the package facade; * matches one segment, ** any depth. Omitted: no interface restriction; []: private package. Each pattern must match analyzed code.",
     )
+    public_by_consumer: Mapping[str, tuple[str, ...]] = Field(
+        default_factory=dict,
+        description="Direct importer selectors mapped to a subset of exact public entry points. Every matching restriction applies.",
+    )
     symbols: Mapping[str, Mapping[str, tuple[str, ...]]] = Field(
         default_factory=dict,
         description="Exact public entry point to consumer selector and allowed exported names (api/forbidden-symbol-import).",
@@ -397,6 +401,18 @@ class PackageBoundary(PackageTarget):
                     "public entries must be relative dotted module patterns or '.'"
                 )
         return tuple(dict.fromkeys(values))
+
+    @model_validator(mode="after")
+    def _consumer_entries(self) -> Self:
+        if self.public_by_consumer and self.public is None:
+            raise ValueError("public_by_consumer requires public")
+        for selector, entries in self.public_by_consumer.items():
+            check_dotted([selector.removesuffix(".**")])
+            if any(
+                "*" in entry or entry not in (self.public or ()) for entry in entries
+            ):
+                raise ValueError("public_by_consumer requires exact entries in public")
+        return self
 
     @model_validator(mode="after")
     def _symbol_contracts(self) -> Self:

@@ -1,6 +1,6 @@
 # api/forbidden-module-import
 
-Code outside a contracted package imports a private implementation module.
+An outside caller imports a module the package does not expose to it.
 
 - **Category:** api
 - **Activation:** policy — Enabled when a package API declares public entry points, including an explicitly empty public list.
@@ -9,7 +9,7 @@ Code outside a contracted package imports a private implementation module.
 
 ## Why
 
-Explicit entry points keep callers coupled to a package's supported interface. Internal imports and intentional symbol re-exports through public facades remain valid. Wiring and composition roots still obey these contracts. Discovered tests, including conftest.py and tests inside the contracted package's configured test roots, are outside callers and must use the public API. With `test_access: mirrored`, a test whose tests.mirror path mirrors a module of the package counts as inside it and may import its private modules; conftest.py and other tests stay outside. Test-quality exclusions do not exempt imports; project exclusions and normal suppressions apply. Layer and feature policies apply independently.
+Explicit entry points keep callers coupled to a package's supported interface. Internal imports and intentional symbol re-exports through public facades remain valid. public_by_consumer narrows these entry points for selected callers. Every matching restriction applies to the resolved module, including submodules imported through a parent. Wiring and composition roots still obey these contracts. Discovered tests, including conftest.py and tests inside the contracted package's configured test roots, are outside callers and must use the public API. With `test_access: mirrored`, a test whose tests.mirror path mirrors a module of the package counts as inside it and may import its private modules; conftest.py and other tests stay outside. Test-quality exclusions do not exempt imports; project exclusions and normal suppressions apply. Layer and feature policies apply independently.
 
 ## Bad
 
@@ -32,6 +32,7 @@ Import through one of the contract's public entry points. Expose a deliberate AP
 ## Config
 
 - `architecture.packages`
+- `architecture.packages.<name>.public_by_consumer`
 - `architecture.import_graph.type_checking`
 - `project.test_roots`
 - `tests.mirror`
