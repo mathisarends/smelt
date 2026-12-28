@@ -125,10 +125,44 @@ check all production sources. Test files are outside project rules.
 - `excluding_package` removes one or more dotted subtrees by the same rule.
 - `in_layer` uses the architecture layer assigned to the source.
 
-Apply these methods directly after the selector, before `.method(...)`.
+Apply these methods directly after the selector, before `.method(...)` or
+`.only_in_modules(...)`.
 For a package requirement, start with `packages.in_member(...)`,
 `packages.in_package(...)` or `packages.in_layer(...)`, then add any other
 conditions before `.files(...)`. Use each positive condition at most once.
+
+## Restrict where a call is allowed
+
+Use `require` with `calls.to(...).only_in_modules(...)` to allow a factory
+call in specific modules. For example, each feature can declare background
+jobs in its own `presentation/jobs.py` or `presentation/jobs/` package.
+
+```python
+from smelt.rules import calls, require
+
+require(
+    "project/canon-job-placement",
+    calls.to("fastapi_canon.Background")
+    .in_package("app.features")
+    .only_in_modules("app.features.*.presentation.jobs.**"),
+    hint="Declare background jobs in presentation/jobs.py or presentation/jobs/.",
+)
+```
+
+Enable `project/canon-job-placement` in `rules` or try it with
+`smelt check --select project/canon-job-placement`.
+The rule allows `Background()` in `app.features.alerts.presentation.jobs` and
+`app.features.browser.presentation.jobs.replay`. A call in
+`app.features.alerts.presentation.router` reports the caller and the allowed
+pattern. An import or type annotation alone passes. A feature without a call
+needs no jobs module.
+
+Pass one or more full dotted module patterns. A match with any one permits
+the call. Each wildcard occupies a complete segment. `*` matches one segment
+and a trailing `.**` includes the named module and all its descendants.
+For example, `.only_in_modules("app.root", "app.*.presentation.router")`
+allows `app.root` and `app.orders.presentation.router` but excludes
+`app.root.other`. The usual scope and `calls.to` alias resolution apply.
 
 ## Check direct imports
 

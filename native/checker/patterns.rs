@@ -54,7 +54,19 @@ impl PathPattern {
     }
 }
 
-pub struct ModulePattern(Regex);
+#[derive(Clone, Debug)]
+pub struct ModulePattern {
+    pattern: String,
+    regex: Regex,
+}
+
+impl PartialEq for ModulePattern {
+    fn eq(&self, other: &Self) -> bool {
+        self.pattern == other.pattern
+    }
+}
+
+impl Eq for ModulePattern {}
 
 impl ModulePattern {
     pub fn new(pattern: &str) -> Result<Self, String> {
@@ -75,8 +87,15 @@ impl ModulePattern {
         }
         expression.push_str(")$");
         Regex::new(&expression)
-            .map(Self)
+            .map(|regex| Self {
+                pattern: pattern.to_owned(),
+                regex,
+            })
             .map_err(|error| error.to_string())
+    }
+
+    pub fn pattern(&self) -> &str {
+        &self.pattern
     }
 
     /// Whether `pattern` can match a module of the top-level `package`.
@@ -86,7 +105,7 @@ impl ModulePattern {
     }
 
     pub fn matches(&self, module: &str) -> bool {
-        self.0.is_match(module)
+        self.regex.is_match(module)
     }
 }
 

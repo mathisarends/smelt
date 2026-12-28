@@ -82,6 +82,73 @@ def test_static_selectors_use_source_facts(project: Path) -> None:
     assert check(project).report.failed
 
 
+def test_call_placement_checks_resolved_calls_across_features(tmp_path: Path) -> None:
+    job = "from fastapi_canon import Background as Jobs\nqueue = Jobs()"
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": """
+                version: 5
+                project: {root_packages: [app]}
+                extensions: [.smelt/rules.py]
+                rules: {project/job-placement: on}
+            """,
+            ".smelt/rules.py": """
+                from smelt.rules import calls, require
+                require(
+                    "project/job-placement",
+                    calls.to("fastapi_canon.Background")
+                    .in_package("app.features")
+                    .excluding_package("app.features.legacy")
+                    .only_in_modules("app.features.*.presentation.jobs.**"),
+                    hint="Declare jobs in presentation/jobs.",
+                )
+            """,
+            "app/__init__.py": "",
+            "app/features/__init__.py": "",
+            "app/features/alerts/presentation/jobs.py": job,
+            "app/features/browser/presentation/jobs/__init__.py": job,
+            "app/features/browser/presentation/jobs/replay.py": job,
+            "app/features/alerts/infrastructure/runtime.py": job,
+            "app/features/alerts/presentation/router.py": """
+                import fastapi_canon as canon
+                queue: canon.Background = canon.Background()
+            """,
+            "app/features/alerts/presentation/jobs_extra.py": job,
+            "app/features/extra/nested/presentation/jobs.py": job,
+            "app/features/legacy/runtime.py": job,
+            "app/features/other/types.py": """
+                from fastapi_canon import Background
+                def register(queue: Background) -> None: pass
+            """,
+            "app/features/other/local.py": "class Background: pass\nBackground()",
+            "app/features/other/service.py": "from other import Background\nBackground()",
+            "app/composition.py": job,
+        },
+    )
+    found = violations(root)
+    assert sorted((item.path, item.line, item.column) for item in found) == [
+        ("app/features/alerts/infrastructure/runtime.py", 2, 9),
+        ("app/features/alerts/presentation/jobs_extra.py", 2, 9),
+        ("app/features/alerts/presentation/router.py", 2, 27),
+        ("app/features/extra/nested/presentation/jobs.py", 2, 9),
+    ]
+    runtime = next(
+        item
+        for item in found
+        if item.path == "app/features/alerts/infrastructure/runtime.py"
+    )
+    assert runtime.code == "project/job-placement"
+    assert runtime.source_module == "app.features.alerts.infrastructure.runtime"
+    assert "app.features.alerts.infrastructure.runtime" in runtime.message
+    assert "app.features.*.presentation.jobs.**" in runtime.message
+    assert runtime.expected == {
+        "call": "fastapi_canon.Background",
+        "allowed": ["app.features.*.presentation.jobs.**"],
+    }
+    assert runtime.hint == "Declare jobs in presentation/jobs."
+
+
 def test_package_requirement_uses_direct_source_files(project: Path) -> None:
     write_project(project, {"app/presentation/mapper.py": ""})
     options = CheckOptions(select=("project/presentation",))
@@ -520,6 +587,31 @@ def test_explain_and_context_use_the_project_catalog(
             id="empty-exclusion",
         ),
         pytest.param(
+            "require('project/x', calls.to('db.commit'), hint='Fix.')",
+            "only_in_modules",
+            id="missing-call-placement",
+        ),
+        pytest.param(
+            "require('project/x', calls.to('db.commit').only_in_modules(), hint='Fix.')",
+            "only_in_modules",
+            id="empty-call-placement",
+        ),
+        pytest.param(
+            "require('project/x', calls.to('db.commit').only_in_modules('app.db', 'app..db'), hint='Fix.')",
+            "dotted module pattern",
+            id="invalid-call-placement",
+        ),
+        pytest.param(
+            "require('project/x', calls.to('db.commit').only_in_modules('app.db*'), hint='Fix.')",
+            "dotted module pattern",
+            id="partial-wildcard",
+        ),
+        pytest.param(
+            "forbid('project/x', calls.to('db.commit').only_in_modules('app.db'), hint='Fix.')",
+            "only_in_modules",
+            id="forbid-call-placement",
+        ),
+        pytest.param(
             "from smelt.rules import identifiers\n"
             "forbid('project/x', identifiers.containing_words('___'), hint='Fix.')",
             "expected.*word",
@@ -616,7 +708,7 @@ def _scoped_project(tmp_path: Path, selector: str) -> Path:
                 rules: {project/names: on}
             """,
             _SCOPE_RULES: f"""
-                from smelt.rules import classes, forbid, packages, require
+                from smelt.rules import calls, classes, forbid, packages, require
                 # The finding belongs to the declaration below.
                 {selector}
             """,
@@ -706,6 +798,18 @@ def test_package_requirement_needs_an_initializer_in_scope(tmp_path: Path) -> No
     assert codes_at(violations(root)) == [
         ("meta/empty-project-rule-scope", _SCOPE_RULES, 3)
     ]
+
+
+def test_call_placement_needs_neither_a_call_nor_a_matching_file(
+    tmp_path: Path,
+) -> None:
+    root = _scoped_project(
+        tmp_path,
+        'require("project/names", calls.to("db.commit").in_layer("core")'
+        '.only_in_modules("app.core.transaction"), hint="Use the transaction.")',
+    )
+    write_project(root, {"app/ui/__init__.py": "import db\ndb.commit()"})
+    assert violations(root) == []
 
 
 @pytest.mark.parametrize(

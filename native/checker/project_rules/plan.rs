@@ -1,7 +1,7 @@
 //! The contract between declaration frontends and the checker.
 //! No Python syntax, file access or checker state crosses this boundary.
 use super::words::{Subject, Vocabulary};
-use crate::checker::patterns::is_within;
+use crate::checker::patterns::{ModulePattern, is_within};
 use std::collections::BTreeMap;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -87,9 +87,22 @@ pub enum Query {
         names: Names,
         required_async_method: Option<String>,
     },
-    ImportedCall(String),
+    ImportedCall(CallQuery),
     Import(ImportQuery),
     PackageFiles(Vec<String>),
+}
+
+/// An empty list forbids the call everywhere in scope.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CallQuery {
+    pub target: String,
+    pub allowed: Vec<ModulePattern>,
+}
+
+impl CallQuery {
+    pub fn patterns(&self) -> Vec<&str> {
+        self.allowed.iter().map(ModulePattern::pattern).collect()
+    }
 }
 
 /// Source constraints live in Scope. All target conditions must hold.
@@ -211,7 +224,14 @@ impl Plan {
                 }
             }
             Query::Import(query) => query.summary(),
-            Query::ImportedCall(name) => format!("Avoid calls to {name}"),
+            Query::ImportedCall(call) if call.allowed.is_empty() => {
+                format!("Avoid calls to {}", call.target)
+            }
+            Query::ImportedCall(call) => format!(
+                "Call {} only in modules matching {}",
+                call.target,
+                call.patterns().join(" or ")
+            ),
             Query::PackageFiles(files) => format!("Provide package files {}", files.join(", ")),
         };
         self.scope.describe(subject)

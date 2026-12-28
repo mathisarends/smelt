@@ -55,7 +55,10 @@ pub enum Fact<'a> {
         name: &'a str,
         async_methods: &'a [&'a str],
     },
-    Call(&'a str),
+    Call {
+        name: &'a str,
+        module: &'a str,
+    },
     Package {
         has_file: &'a dyn Fn(&str) -> bool,
     },
@@ -123,8 +126,19 @@ impl Query {
                     name,
                 )),
             },
-            (Self::ImportedCall(target), Fact::Call(name)) if target == name => {
-                Some(Hit::new(format!("Forbidden call to {name}"), "call", name))
+            (Self::ImportedCall(call), Fact::Call { name, module }) if call.target == *name => {
+                if call.allowed.iter().any(|pattern| pattern.matches(module)) {
+                    return None;
+                }
+                let message = if call.allowed.is_empty() {
+                    format!("Forbidden call to {name}")
+                } else {
+                    format!(
+                        "{module} calls {name} outside the allowed modules: {}",
+                        call.patterns().join(", ")
+                    )
+                };
+                Some(Hit::new(message, "call", name))
             }
             (Self::PackageFiles(files), Fact::Package { has_file }) => {
                 let missing = files

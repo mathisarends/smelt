@@ -848,6 +848,39 @@ def test_native_import_rules_match_python(tmp_path: Path) -> None:
     ]
 
 
+def test_native_call_placement_matches_python(tmp_path: Path) -> None:
+    if not NATIVE.is_file():
+        pytest.skip("install the native client")
+    router = "from fastapi_canon import Router\nrouter = Router()"
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": """
+                version: 5
+                project: {root_packages: [app]}
+                extensions: [.smelt/rules.py]
+            """,
+            ".smelt/rules.py": """
+                from smelt.rules import calls, require
+                require("project/router-placement", calls.to("fastapi_canon.Router")
+                        .only_in_modules("app.root", "app.*.presentation.router"),
+                        hint="Declare routers in the root or a feature router.")
+            """,
+            "app/__init__.py": "",
+            "app/root/__init__.py": router,
+            "app/root/other.py": router,
+            "app/orders/presentation/router.py": router,
+        },
+    )
+    args = ("--format", "json", "--select", "project/router-placement")
+    code, report, fell_back = _check(tmp_path, args, native=True)
+    assert (code, fell_back) == (1, False)
+    assert (code, report) == _check(tmp_path, args, native=False)[:2]
+    [finding] = json.loads(report)["violations"]
+    assert finding["source_module"] == "app.root.other"
+    assert finding["expected"]["allowed"] == ["app.root", "app.*.presentation.router"]
+
+
 def test_native_project_scope_diagnostics_match_python(tmp_path: Path) -> None:
     if not NATIVE.is_file():
         pytest.skip("install the native client")
