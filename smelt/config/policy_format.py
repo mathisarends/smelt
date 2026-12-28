@@ -128,6 +128,8 @@ def _layer(
     for field in ("path", "feature_path", "root_path"):
         if field in layer and field != path:
             _invalid(f"{location}.{field}", f"use {path} in this architecture")
+    if layer.get("root_path") == ".":
+        _invalid(f"{location}.root_path", "'.' requires feature_path")
     if path in layer:
         layer["path"] = layer.pop(path)
     elif root is not None and "modules" not in layer:

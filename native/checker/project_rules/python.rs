@@ -1,5 +1,5 @@
 //! Lower the static subset documented by smelt/rules/__init__.pyi.
-use super::plan::{Names, Origin, Plan, Query, Scope};
+use super::plan::{ImportQuery, Names, Origin, Plan, Query, Scope};
 use super::words::{Subject, Vocabulary};
 use crate::checker::files::is_identifier;
 use ruff_python_ast::{Expr, Stmt};
@@ -7,7 +7,8 @@ use ruff_python_parser::parse_module;
 use ruff_text_size::Ranged;
 use std::collections::HashSet;
 
-const SDK: [&str; 9] = [
+const SDK: [&str; 10] = [
+    "imports",
     "forbid",
     "require",
     "calls",
@@ -141,8 +142,17 @@ fn lower(verb: &str, selector: &Expr, imports: &HashSet<&str>) -> Result<(Query,
         .map(|(name, args)| (*name, args.as_slice()))
         .collect();
     let mut scope = Scope::default();
-    let position = usize::from(subject != "packages");
-    while let Some(&(name, args)) = chain.get(position) {
+    let mut position = usize::from(!matches!(subject, "packages" | "imports"));
+    while let Some(&(method, args)) = chain.get(position) {
+        let name = match (subject, method) {
+            ("imports", "from_package") => "in_package",
+            ("imports", "from_layer") => "in_layer",
+            ("imports", "to_package" | "to_layer" | "cross_feature") => {
+                position += 1;
+                continue;
+            }
+            _ => method,
+        };
         let slot = match name {
             "in_layer" => &mut scope.layer,
             "in_member" => &mut scope.member,
@@ -185,6 +195,45 @@ fn validate_package(name: &str) -> Result<(), String> {
     }
 }
 
+fn import_query(verb: &str, chain: &[(&str, &[&str])]) -> Result<Query, String> {
+    let mut query = ImportQuery::default();
+    for &(method, args) in chain {
+        match (method, args) {
+            ("to_package", [name]) if query.package.is_none() => {
+                validate_package(name)?;
+                query.package = Some((*name).to_owned());
+            }
+            ("to_layer", [name]) if query.layer.is_none() => {
+                query.layer = Some((*name).to_owned());
+            }
+            ("cross_feature", []) if !query.cross_feature => query.cross_feature = true,
+            ("through", entries)
+                if verb == "require"
+                    && !entries.is_empty()
+                    && (query.package.is_some() || query.cross_feature)
+                    && query.through.is_empty() =>
+            {
+                for &entry in entries {
+                    if entry != "." {
+                        validate_package(entry)?;
+                    }
+                    query.through.push(entry.to_owned());
+                }
+            }
+            _ => return Err(format!("invalid or duplicate import selector: {method}")),
+        }
+    }
+    if verb == "require"
+        && (query.through.is_empty() || chain.last().is_none_or(|step| step.0 != "through"))
+    {
+        return Err("require an entry point with through after to_package or cross_feature".into());
+    }
+    if query.package.is_none() && query.layer.is_none() && !query.cross_feature {
+        return Err("select imports with to_package, to_layer or cross_feature".into());
+    }
+    Ok(Query::Import(query))
+}
+
 fn selector_query(
     verb: &str,
     subject: &str,
@@ -193,6 +242,7 @@ fn selector_query(
 ) -> Result<Query, String> {
     let strings = |values: &[&str]| values.iter().map(|s| (*s).to_owned()).collect();
     let query = match (verb, subject, chain) {
+        (_, "imports", _) => import_query(verb, chain)?,
         ("forbid", "comments", [("containing_words", words)]) if !words.is_empty() => {
             Query::comment_words(words)?
         }

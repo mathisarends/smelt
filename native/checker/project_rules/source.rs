@@ -238,7 +238,7 @@ pub(in crate::checker) fn check(
                     &mut scan.found,
                 );
             }
-            Query::PackageFiles(_) => {}
+            Query::PackageFiles(_) | Query::Import(_) => {}
         }
     }
     // All segments share the file's location. Report each rule once per path.

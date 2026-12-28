@@ -1,7 +1,52 @@
 //! Match plans against borrowed facts. No parser, paths or SDK concepts here.
-use super::plan::Query;
+use super::plan::{ImportQuery, Query};
 use super::words::{Subject, Words};
+use crate::checker::patterns::is_within;
 use std::ops::Range;
+
+/// A direct dependency after resolving aliases and module-valued exports.
+/// Feature packages identify features even across workspace members.
+pub struct ImportFact<'a> {
+    pub source_feature: Option<&'a str>,
+    pub target_feature: Option<&'a str>,
+    pub target_layer: Option<&'a str>,
+    pub module: &'a str,
+}
+
+impl ImportQuery {
+    /// None means no violation. An empty list means the import itself is forbidden.
+    pub fn violation(&self, fact: &ImportFact<'_>) -> Option<Vec<String>> {
+        if self
+            .package
+            .as_ref()
+            .is_some_and(|package| !is_within(fact.module, package))
+            || self
+                .layer
+                .as_deref()
+                .is_some_and(|layer| Some(layer) != fact.target_layer)
+            || (self.cross_feature && fact.source_feature? == fact.target_feature?)
+        {
+            return None;
+        }
+        if self.through.is_empty() {
+            return Some(Vec::new());
+        }
+        let base = self.package.as_deref().or(fact.target_feature)?;
+        let mut allowed = Vec::new();
+        for entry in &self.through {
+            let name = if entry == "." {
+                base.to_owned()
+            } else {
+                format!("{base}.{entry}")
+            };
+            if name == fact.module {
+                return None;
+            }
+            allowed.push(name);
+        }
+        Some(allowed)
+    }
+}
 
 pub enum Fact<'a> {
     Comment(&'a str),

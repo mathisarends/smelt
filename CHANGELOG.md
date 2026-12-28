@@ -7,6 +7,14 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- Assign feature package initializers to a layer with
+  [`feature_path: "."`](docs/architecture.md#classify-feature-package-initializers).
+  Narrow [public entry points by consumer](docs/architecture.md#restrict-entry-points-by-consumer)
+  with `public_by_consumer` while other callers migrate.
+- [Project rules](docs/project-rules.md#check-direct-imports) can restrict direct
+  imports by source and target package, layer and feature, and require callers
+  to use specific entry points.
+
 ### Smelt Policy
 
 - Enable [`complexity/excess-branch-statements`](docs/rules/complexity/excess-branch-statements.md)

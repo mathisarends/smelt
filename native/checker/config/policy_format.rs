@@ -176,6 +176,12 @@ fn layer(
         }
     }
     if let Some(relative) = take(spec, path) {
+        if !features && relative.as_str() == Some(".") {
+            return Err(Issue::new(
+                format!("{prefix}layers.{name}.root_path"),
+                "'.' requires feature_path",
+            ));
+        }
         spec.push((key("path"), relative));
     } else if let Some(root) = root
         && field(spec, "modules").is_none()

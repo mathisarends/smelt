@@ -802,9 +802,12 @@ fn check_files(
         .iter()
         .copied()
         .partition(|rule| TEST_RULES.contains(&rule.code.as_str()));
-    let (mut import_rules, other_rules): (Vec<&CatalogRule>, Vec<&CatalogRule>) = other_rules
-        .into_iter()
-        .partition(|rule| IMPORT_RULES.contains(&rule.code.as_str()));
+    let (mut import_rules, other_rules): (Vec<&CatalogRule>, Vec<&CatalogRule>) =
+        other_rules.into_iter().partition(|rule| {
+            IMPORT_RULES.contains(&rule.code.as_str())
+                || (rule.category == "project"
+                    && rule.requires.iter().any(|fact| fact == "imports"))
+        });
     // meta/unused-allowance consumes graph evidence even when selected on its own. Its
     // decision waits for the full coverage inventory, like other meta rules.
     if let Some(rule) = meta_rule("meta/unused-allowance") {

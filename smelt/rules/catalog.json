@@ -60,9 +60,10 @@
     "architecture_scoped": false,
     "scope": "source",
     "fix_availability": "none",
-    "summary": "Code outside a contracted package imports a private implementation module.",
+    "summary": "An outside caller imports a module the package does not expose to it.",
     "config": [
       "architecture.packages",
+      "architecture.packages.<name>.public_by_consumer",
       "architecture.import_graph.type_checking",
       "project.test_roots",
       "tests.mirror"

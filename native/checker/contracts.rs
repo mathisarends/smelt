@@ -1,8 +1,8 @@
 //! Package contracts resolved against the discovered inventory.
 use super::config::errors::ConfigError;
-use super::config::{Contract, Policy, Request, override_priority};
+use super::config::{Contract, EntryPolicy, Policy, Request, override_priority};
 use super::files::FileIndex;
-use super::patterns::{ModulePattern, is_within};
+use super::patterns::{ModulePattern, is_within, selects};
 use serde_json::Value;
 use std::collections::BTreeMap;
 
@@ -40,6 +40,26 @@ impl ResolvedContract<'_> {
                 ModulePattern::new(pattern).is_ok_and(|pattern| pattern.matches(module))
             })
         })
+    }
+
+    /// A consumer may only use entries permitted by every matching selector.
+    pub fn restriction(&self, importer: &str, target: &str) -> Option<&EntryPolicy> {
+        self.spec.public_by_consumer.iter().find(|policy| {
+            selects(&policy.consumer, importer)
+                && !policy
+                    .allowed
+                    .iter()
+                    .any(|entry| self.qualify(entry) == target)
+        })
+    }
+
+    pub fn permitted_entries(&self, importer: &str, policy: &EntryPolicy) -> Vec<String> {
+        policy
+            .allowed
+            .iter()
+            .map(|name| self.qualify(name))
+            .filter(|target| self.restriction(importer, target).is_none())
+            .collect()
     }
 
     /// Version 4 orders equally close overrides by specificity, then declaration.

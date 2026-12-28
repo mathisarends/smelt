@@ -659,6 +659,12 @@ overrides:
         )
     for fields in (
         "layers: {core: {root_path: core}}",
+        "layers: {core: {root_path: '.'}}",
+        "features: {root: app.features}\n  layers: {api: {feature_path: '.'}}",
+        "packages: {a: {match: app.a, public: ['.', api], public_by_consumer: {app.b.**: ['.']}}}",
+        "packages: {a: {match: app.a, public: [api], public_by_consumer: {app.b: [private]}}}",
+        "packages: {a: {match: app.a, public_by_consumer: {app.b: []}}}",
+        "packages: {a: {match: app.a, public: [api], public_by_consumer: {app.*: []}}}",
         "layers: {core: {feature_path: core}}",
         "layers: {core: {path: core}}",
         "default_third_party: none",

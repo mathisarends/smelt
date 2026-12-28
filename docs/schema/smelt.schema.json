@@ -555,7 +555,7 @@
         },
         "feature_path": {
           "type": "string",
-          "description": "Dotted path within each feature."
+          "description": "Dotted path within each feature, or '.' for only the feature package itself."
         },
         "root_path": {
           "type": "string",
@@ -2140,6 +2140,17 @@
           "default": null,
           "description": "Relative public module patterns (api/forbidden-module-import). '.' exposes the package facade; * matches one segment, ** any depth. Omitted: no interface restriction; []: private package. Each pattern must match analyzed code.",
           "title": "Public"
+        },
+        "public_by_consumer": {
+          "additionalProperties": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "description": "Direct importer selectors mapped to a subset of exact public entry points. Every matching restriction applies.",
+          "title": "Public By Consumer",
+          "type": "object"
         },
         "symbols": {
           "additionalProperties": {
@@ -4332,6 +4343,17 @@
           "description": "Relative public module patterns (api/forbidden-module-import). '.' exposes the package facade; * matches one segment, ** any depth. Omitted: no interface restriction; []: private package. Each pattern must match analyzed code.",
           "title": "Public"
         },
+        "public_by_consumer": {
+          "additionalProperties": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "description": "Direct importer selectors mapped to a subset of exact public entry points. Every matching restriction applies.",
+          "title": "Public By Consumer",
+          "type": "object"
+        },
         "symbols": {
           "additionalProperties": {
             "additionalProperties": {
@@ -4494,8 +4516,8 @@
         "min_keys": false
       },
       "title": "api/forbidden-module-import",
-      "description": "Code outside a contracted package imports a private implementation module. Run `smelt explain api/forbidden-module-import --verbose` for the rationale and analysis limits.",
-      "markdownDescription": "Code outside a contracted package imports a private implementation module.\n\n**Problem**\n```python\n# app/client.py\nfrom app.orders.storage import OrderStore\n```\n\n**Preferred**\n```python\n# app/client.py\nfrom app.orders.api import place_order\n```\n\nImport through one of the contract's public entry points. Expose a deliberate API there if needed, or explicitly revise the contract. Public entries are exact module patterns; add .** only when the whole subtree is intentionally public.\n\nRun `smelt explain api/forbidden-module-import --verbose` for the rationale and analysis limits.",
+      "description": "An outside caller imports a module the package does not expose to it. Run `smelt explain api/forbidden-module-import --verbose` for the rationale and analysis limits.",
+      "markdownDescription": "An outside caller imports a module the package does not expose to it.\n\n**Problem**\n```python\n# app/client.py\nfrom app.orders.storage import OrderStore\n```\n\n**Preferred**\n```python\n# app/client.py\nfrom app.orders.api import place_order\n```\n\nImport through one of the contract's public entry points. Expose a deliberate API there if needed, or explicitly revise the contract. Public entries are exact module patterns; add .** only when the whole subtree is intentionally public.\n\nRun `smelt explain api/forbidden-module-import --verbose` for the rationale and analysis limits.",
       "examples": [
         "on"
       ]

@@ -90,6 +90,14 @@ impl ModulePattern {
     }
 }
 
+/// A consumer selector is exact unless it ends in .**.
+pub fn selects(selector: &str, module: &str) -> bool {
+    match selector.strip_suffix(".**") {
+        Some(prefix) => is_within(module, prefix),
+        None => selector == module,
+    }
+}
+
 /// Whether `module` is `package` or lies below it.
 pub fn is_within(module: &str, package: &str) -> bool {
     module

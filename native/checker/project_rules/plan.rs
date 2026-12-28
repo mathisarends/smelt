@@ -88,7 +88,40 @@ pub enum Query {
         required_async_method: Option<String>,
     },
     ImportedCall(String),
+    Import(ImportQuery),
     PackageFiles(Vec<String>),
+}
+
+/// Source constraints live in Scope. All target conditions must hold.
+/// A nonempty through list requires an exact entry relative to the selected package.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ImportQuery {
+    pub package: Option<String>,
+    pub layer: Option<String>,
+    pub cross_feature: bool,
+    pub through: Vec<String>,
+}
+
+impl ImportQuery {
+    fn summary(&self) -> String {
+        let mut subject = if self.cross_feature {
+            "cross-feature imports"
+        } else {
+            "direct imports"
+        }
+        .to_owned();
+        if let Some(package) = &self.package {
+            subject.push_str(&format!(" of {package}"));
+        }
+        if let Some(layer) = &self.layer {
+            subject.push_str(&format!(" targeting layer {layer}"));
+        }
+        if self.through.is_empty() {
+            format!("Avoid {subject}")
+        } else {
+            format!("Route {subject} through {}", self.through.join(" or "))
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -177,6 +210,7 @@ impl Plan {
                     None => format!("Avoid classes {pattern}"),
                 }
             }
+            Query::Import(query) => query.summary(),
             Query::ImportedCall(name) => format!("Avoid calls to {name}"),
             Query::PackageFiles(files) => format!("Provide package files {}", files.join(", ")),
         };

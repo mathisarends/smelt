@@ -37,6 +37,7 @@ def project_rules(loaded: LoadedConfig) -> list[RuleContract]:
             code=entry["code"],
             hint=entry["hint"],
             summary=entry["summary"],
+            imports=entry["imports"],
         )
         for entry in result["rules"]
     ]
@@ -47,9 +48,11 @@ class ProjectRule:
     category = Category.PROJECT
     integration: Integration | None = None
     import_roots: frozenset[str] = frozenset()
-    requires = frozenset({Index.SYNTAX})
 
-    def __init__(self, *, code: str, hint: str, summary: str) -> None:
+    def __init__(self, *, code: str, hint: str, summary: str, imports: bool) -> None:
+        self.requires = frozenset(
+            {Index.SYNTAX, Index.IMPORTS} if imports else {Index.SYNTAX}
+        )
         self.code = code
         self.name = code
         self.doc = RuleDoc(

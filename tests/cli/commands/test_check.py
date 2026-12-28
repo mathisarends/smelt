@@ -788,6 +788,66 @@ overrides:
     assert len(json.loads(report)["violations"]) == 2
 
 
+def test_native_import_rules_match_python(tmp_path: Path) -> None:
+    if not NATIVE.is_file():
+        pytest.skip("install the native client")
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": """
+                version: 5
+                project: {root_packages: [app]}
+                extensions: [.smelt/rules.py]
+                rules: {project/entry: on}
+                architecture:
+                  features: {root: app.features}
+                  layers:
+                    contract: {feature_path: "."}
+                    service: {feature_path: service}
+                  packages:
+                    accounts:
+                      match: app.features.accounts
+                      public: [".", service, api]
+                      public_by_consumer:
+                        app.features.**: [".", service]
+                        app.features.orders: [".", api]
+            """,
+            "app/__init__.py": "",
+            "app/features/__init__.py": "",
+            "app/features/accounts/__init__.py": "",
+            "app/features/accounts/service.py": "",
+            "app/features/accounts/api.py": "",
+            "app/features/orders/__init__.py": """
+                from ..accounts import service
+                from ..accounts import api
+                import app.features.accounts
+            """,
+            ".smelt/rules.py": """
+                from smelt.rules import imports, require
+                require("project/entry", imports.from_layer("contract").cross_feature().through(".", "api"),
+                        hint="Use the facade or api.")
+            """,
+        },
+    )
+    args = ("--format", "json", "--select", "api/forbidden-module-import,project/entry")
+    code, report, fell_back = _check(tmp_path, args, native=True)
+    assert code == 1
+    assert not fell_back
+    assert (code, report) == _check(tmp_path, args, native=False)[:2]
+    found = json.loads(report)["violations"]
+    assert sorted((item["rule"], item["line"]) for item in found) == [
+        ("api/forbidden-module-import", 1),
+        ("api/forbidden-module-import", 2),
+        ("project/entry", 1),
+    ]
+    assert [
+        item["expected"]["public"] for item in found if item["rule"].startswith("api/")
+    ] == [
+        ["app.features.accounts"],
+        ["app.features.accounts"],
+    ]
+
+
 def test_native_project_scope_diagnostics_match_python(tmp_path: Path) -> None:
     if not NATIVE.is_file():
         pytest.skip("install the native client")

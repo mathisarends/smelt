@@ -18,7 +18,8 @@ _NAMED_ENTRIES = 4
 @dataclass(frozen=True, slots=True)
 class ImportPolicies:
     _extras: tuple[_OptionalExtra, ...] = ()
-    _symbols: tuple[_SymbolAccess, ...] = ()
+    _symbols: tuple[_Access, ...] = ()
+    _entries: tuple[_Access, ...] = ()
     _importers: tuple[_Importers, ...] = ()
     _module: str | None = None
     _startup: tuple[StartupLoad, ...] = ()
@@ -40,16 +41,8 @@ class ImportPolicies:
                 }
                 for item in self._startup
             ],
-            "symbol_access": [
-                {
-                    "entry": item.entry,
-                    "consumer": item.consumer,
-                    "allowed": list(item.allowed),
-                    "source": item.source,
-                    "key": item.key,
-                }
-                for item in self._symbols
-            ],
+            "symbol_access": [item.to_json() for item in self._symbols],
+            "public_by_consumer": [item.to_json() for item in self._entries],
             "importers": {
                 policy.name: {
                     "dependencies": list(policy.dependencies),
@@ -70,6 +63,11 @@ class ImportPolicies:
             for extra in extras
         ]
         lines.extend(self._startup_lines())
+        for item in self._entries:
+            allowed = ", ".join(item.allowed) or "(none)"
+            lines.append(
+                f"Entry points of {item.entry} for {item.consumer} ({item.source}, {item.key}): {allowed}"
+            )
         for item in self._symbols:
             names = ", ".join(item.allowed) or "(none)"
             lines.append(
@@ -153,6 +151,7 @@ def import_policies(
             for extra, policy in root.optional_imports.items()
         ),
         _symbol_access(ctx, module, source),
+        _entry_access(ctx, module, source),
         tuple(
             _Importers(
                 name,
@@ -186,12 +185,21 @@ class _Importers:
 
 
 @dataclass(frozen=True, slots=True)
-class _SymbolAccess:
+class _Access:
     entry: str
     consumer: str
     allowed: tuple[str, ...]
     key: str
     source: str
+
+    def to_json(self) -> dict[str, Any]:
+        return {
+            "entry": self.entry,
+            "consumer": self.consumer,
+            "allowed": list(self.allowed),
+            "source": self.source,
+            "key": self.key,
+        }
 
 
 @dataclass(frozen=True, slots=True)
@@ -201,9 +209,36 @@ class _OptionalExtra:
     imports: tuple[str, ...]
 
 
+def _entry_access(
+    ctx: AnalysisContext, module: str | None, source: Callable[[str], str]
+) -> tuple[_Access, ...]:
+    access = []
+    for contract in ctx.contracts.resolved:
+        member, separator, name = contract.name.rpartition(":")
+        prefix = f"members.{member}." if separator else ""
+        for selector, entries in contract.spec.public_by_consumer.items():
+            if (
+                module
+                and module != contract.package
+                and not module_matches(selector, module)
+            ):
+                continue
+            key = f"{prefix}architecture.packages.{name}.public_by_consumer.{selector}"
+            access.append(
+                _Access(
+                    contract.package,
+                    selector,
+                    tuple(contract.qualify(entry) for entry in entries),
+                    key=key,
+                    source=source(key),
+                )
+            )
+    return tuple(access)
+
+
 def _symbol_access(
     ctx: AnalysisContext, module: str | None, source: Callable[[str], str]
-) -> tuple[_SymbolAccess, ...]:
+) -> tuple[_Access, ...]:
     access = []
     for contract in ctx.contracts.resolved:
         member, separator, name = contract.name.rpartition(":")
@@ -215,7 +250,7 @@ def _symbol_access(
                     continue
                 key = f"{prefix}architecture.packages.{name}.symbols.{relative}.{consumer}"
                 access.append(
-                    _SymbolAccess(
+                    _Access(
                         entry,
                         consumer,
                         tuple(names),

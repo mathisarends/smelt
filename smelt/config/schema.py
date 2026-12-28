@@ -136,7 +136,7 @@ def _describe_architecture(definitions: dict[str, Any]) -> None:
     del layer["path"]
     layer["feature_path"] = {
         "type": "string",
-        "description": "Dotted path within each feature.",
+        "description": "Dotted path within each feature, or '.' for only the feature package itself.",
     }
     layer["root_path"] = {
         "type": "string",

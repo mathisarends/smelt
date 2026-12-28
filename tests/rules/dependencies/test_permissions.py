@@ -459,3 +459,149 @@ def test_an_import_beyond_the_top_level_package_is_no_dependency(
     assert [(v.code, v.path) for v in violations(root)] == [
         ("architecture/forbidden-importer", "app/direct.py")
     ]
+
+
+def test_consumer_entry_points_check_resolved_modules(tmp_path: Path) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": "extends: api.yml",
+            "api.yml": """
+            version: 5
+            project: {root_packages: [app]}
+            architecture:
+              packages:
+                accounts:
+                  match: app.features.accounts
+                  public: [".", application, contracts]
+                  public_by_consumer:
+                    app.features.reminders.**: ["."]
+                    app.features.orders: [contracts]
+            """,
+            "app/__init__.py": "",
+            "app/features/__init__.py": "",
+            "app/features/accounts/__init__.py": "from .application import Recipients",
+            "app/features/accounts/application/__init__.py": "class Recipients: ...",
+            "app/features/accounts/contracts.py": "from .application import Recipients",
+            "app/features/accounts/private.py": "",
+            "app/features/legacy.py": "import app.features.accounts.application",
+            "app/features/reminders/application/send.py": """
+            from app.features.accounts import Recipients
+            from app.features.accounts.application import DeleteAccount
+            import app.features.accounts.application as accounts_app
+            from app.features.accounts import application as accounts_app
+            from ...accounts import application as relative
+            from ...accounts import Recipients as alias
+            """,
+            "app/features/orders.py": """
+            from .accounts.contracts import Recipients
+            from .accounts import Recipients
+            """,
+            "app/features/other.py": "import app.features.accounts.private",
+        },
+    )
+    result = check(root, CheckOptions(select=("api/forbidden-module-import",)))
+    found = result.report.violations
+    assert [(v.source_module, v.line) for v in found] == [
+        ("app.features.orders", 2),
+        ("app.features.other", 1),
+        ("app.features.reminders.application.send", 2),
+        ("app.features.reminders.application.send", 3),
+        ("app.features.reminders.application.send", 4),
+        ("app.features.reminders.application.send", 5),
+    ]
+    last = found[-1]
+    assert last.target_module == "app.features.accounts.application"
+    assert last.expected
+    assert last.expected["public"] == ["app.features.accounts"]
+    assert last.expected["source"] == "api.yml"
+    assert (
+        last.expected["key"]
+        == "architecture.packages.accounts.public_by_consumer.app.features.reminders.**"
+    )
+    target = resolve_target(
+        result.context, "app/features/reminders/application/send.py"
+    )
+    brief = build_briefing(
+        result.context, target, result.report, loaded=load_config(root / "smelt.yml")
+    )
+    assert "public_by_consumer" in render_briefing(brief, result.context)
+
+
+def test_feature_root_is_a_cross_feature_target(tmp_path: Path) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": """
+            version: 5
+            project: {root_packages: [app]}
+            architecture:
+              features: {root: app.features}
+              layers:
+                contracts: {feature_path: "."}
+                application: {feature_path: application, may_depend_on: [contracts]}
+              cross_feature:
+                allow:
+                  reminders.application: [accounts.contracts]
+            """,
+            "app/__init__.py": "",
+            "app/features/__init__.py": "",
+            "app/features/accounts/__init__.py": "class Recipients: ...",
+            "app/features/reminders/application/send.py": "from ...accounts import Recipients",
+            "app/features/orders/application/send.py": "from ...accounts import Recipients",
+        },
+    )
+    result = check(root, CheckOptions(select=("architecture/cross-feature-import",)))
+    [found] = result.report.violations
+    assert found.source_module == "app.features.orders.application.send"
+    assert found.edge == "orders.application -> accounts.contracts"
+    target = resolve_target(result.context, "app/features/accounts/__init__.py")
+    brief = build_briefing(
+        result.context, target, result.report, loaded=load_config(root / "smelt.yml")
+    ).to_json()
+    assert brief["layer"] == "contracts"
+    assert brief["layer_assignment"] == {
+        "key": "architecture.layers.contracts.feature_path",
+        "prefix": "app.features.accounts",
+        "source": "smelt.yml",
+        "inherited": False,
+    }
+
+
+@pytest.mark.parametrize(
+    ("policy", "reason"),
+    [
+        pytest.param(
+            "public_by_consumer: {app.main: []}", "requires public", id="no-public"
+        ),
+        pytest.param(
+            "public: ['.'], public_by_consumer: {app.main: [private]}",
+            "requires exact entries in public",
+            id="cannot-expose-private",
+        ),
+        pytest.param(
+            "public: ['.'], public_by_consumer: {app.*: ['.']}",
+            "dotted module name",
+            id="invalid-consumer",
+        ),
+    ],
+)
+def test_invalid_consumer_entry_points(
+    tmp_path: Path, policy: str, reason: str
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": f"""
+            version: 5
+            project: {{root_packages: [app]}}
+            architecture:
+              packages:
+                accounts: {{match: app.accounts, {policy}}}
+            """,
+            "app/__init__.py": "",
+            "app/accounts/__init__.py": "",
+        },
+    )
+    with pytest.raises(ConfigError, match=reason):
+        check(root)

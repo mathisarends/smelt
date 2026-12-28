@@ -2,7 +2,7 @@
 use super::{GraphContext, ImportFinding, boundaries, import_violation, skip_import};
 use crate::checker::analysis::architecture::ArchitectureModel;
 use crate::checker::contracts::Contracts;
-use crate::checker::patterns::is_within;
+use crate::checker::patterns::{is_within, selects};
 use crate::checker::settings::CatalogRule;
 use crate::checker::violation::Violation;
 use serde_json::json;
@@ -48,13 +48,6 @@ pub fn check_importers(rule: &CatalogRule, context: &GraphContext<'_>) -> Vec<Vi
     found
 }
 
-fn selects(selector: &str, module: &str) -> bool {
-    match selector.strip_suffix(".**") {
-        Some(prefix) => is_within(module, prefix),
-        None => selector == module,
-    }
-}
-
 /// Check a known type against direct import restrictions before recommending it.
 pub(crate) fn permits_reference(
     model: &ArchitectureModel<'_>,
@@ -78,7 +71,9 @@ pub(crate) fn permits_reference(
         if !is_within(module, contract.package) {
             continue;
         }
-        if !is_within(importer, contract.package) && !contract.exposes(module) {
+        if !is_within(importer, contract.package)
+            && (!contract.exposes(module) || contract.restriction(importer, module).is_some())
+        {
             return false;
         }
         if contract.spec.symbols.iter().any(|rule| {

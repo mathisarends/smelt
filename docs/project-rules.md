@@ -130,6 +130,57 @@ For a package requirement, start with `packages.in_member(...)`,
 `packages.in_package(...)` or `packages.in_layer(...)`, then add any other
 conditions before `.files(...)`. Use each positive condition at most once.
 
+## Check direct imports
+
+Use [package contracts](architecture.md#restrict-entry-points-by-consumer)
+when a package owns its interface. Use an import selector to combine caller
+and target conditions under a local rule name.
+
+```python
+from smelt.rules import forbid, imports, require
+
+forbid(
+    "project/domain-imports-orm",
+    imports.from_layer("domain").to_package("sqlalchemy")
+    .excluding_package("app.domain.legacy"),
+    hint="Use the domain type and map it in the adapter.",
+)
+
+require(
+    "project/feature-contracts",
+    imports.from_layer("application").cross_feature().through("contracts"),
+    hint="Import from the other feature's contracts module.",
+)
+
+require(
+    "project/accounts-entry",
+    imports.from_package("app.features.reminders")
+    .to_package("app.features.accounts").through("."),
+    hint="Import recipients from app.features.accounts.",
+)
+```
+
+List the declaration file in `extensions` and enable each rule in `rules`
+or try it with `smelt check --select project/accounts-entry`.
+
+- `from_package` and `from_layer` select the caller. They mean the same
+  as `in_package` and `in_layer`. The usual member and exclusion scopes apply.
+- `to_package` selects a dotted name and its descendants. `to_layer`
+  selects the resolved module's layer. `cross_feature()` requires two
+  distinct feature packages. Combine conditions to require all of them.
+- Use `forbid` to report matching imports. For `require`, finish with
+  `through` and one or more exact entry points. Names are relative to
+  `to_package` or, with only `cross_feature()`, the target feature.
+  A dot means that package itself. A caller with no such imports passes.
+
+The checker sees direct production imports, including aliases, relative
+imports, submodules imported through their parent and recognized literal
+loaders. A re-exported symbol keeps its facade as the target. For external
+packages Smelt knows the module in a `from` clause and cannot tell whether
+an imported attribute is a submodule. Type-only imports follow
+`architecture.import_graph.type_checking`. Transitive paths are outside
+these rules. No project rule grants access through another boundary.
+
 ## Keep domain vocabulary in its owning package
 
 A shared runtime can pick up business terms in a field, route or prompt

@@ -1,6 +1,6 @@
 //! The `architecture` section the dependency rules read.
 use super::schema::string_list;
-use crate::checker::patterns::{ModulePattern, is_within};
+use crate::checker::patterns::{ModulePattern, is_within, selects};
 use serde_json::Value;
 
 const DEFAULT_CYCLE_SCOPES: [&str; 3] = ["features", "layers", "siblings"];
@@ -27,12 +27,7 @@ impl ImporterPolicy {
 
     /// Whether `module` is one of the allowed direct importers.
     pub fn allows(&self, module: &str) -> bool {
-        self.only
-            .iter()
-            .any(|selector| match selector.strip_suffix(".**") {
-                Some(prefix) => is_within(module, prefix),
-                None => selector == module,
-            })
+        self.only.iter().any(|selector| selects(selector, module))
     }
 }
 

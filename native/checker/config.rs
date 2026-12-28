@@ -111,6 +111,16 @@ impl Request {
                         .get("public")
                         .filter(|value| !value.is_null())
                         .map(|value| string_list(Some(value))),
+                    public_by_consumer: contract["public_by_consumer"]
+                        .as_object()
+                        .into_iter()
+                        .flatten()
+                        .map(|(consumer, allowed)| EntryPolicy {
+                            consumer: consumer.clone(),
+                            allowed: string_list(Some(allowed)),
+                            key: format!("{}.public_by_consumer.{consumer}", package_key(name)),
+                        })
+                        .collect(),
                     symbols: contract["symbols"]
                         .as_object()
                         .into_iter()
@@ -440,6 +450,12 @@ pub struct PublicSymbols {
     pub key: String,
 }
 
+pub struct EntryPolicy {
+    pub consumer: String,
+    pub allowed: Vec<String>,
+    pub key: String,
+}
+
 pub struct SymbolPolicy {
     pub entry: String,
     pub consumer: String,
@@ -462,6 +478,7 @@ pub fn override_priority(
 }
 
 pub struct Contract {
+    pub public_by_consumer: Vec<EntryPolicy>,
     pub symbols: Vec<SymbolPolicy>,
     pub pattern: String,
     pub style_override: bool,

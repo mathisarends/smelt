@@ -11,6 +11,7 @@ use crate::checker::analysis::python_target::PythonTargets;
 use crate::checker::config::Request;
 use crate::checker::contracts::Contracts;
 use crate::checker::files::FileIndex;
+use crate::checker::patterns::{is_within, selects};
 use crate::checker::settings::CatalogRule;
 use serde_json::Value;
 use std::path::PathBuf;
@@ -66,7 +67,8 @@ impl<'a> Site<'a> {
 type Guidance = fn(&CatalogRule, &Site<'_>) -> Option<String>;
 
 /// The rules whose instruction depends on the target.
-const VARYING: [(&str, Guidance); 39] = [
+const VARYING: [(&str, Guidance); 40] = [
+    ("api/forbidden-module-import", entry_points),
     ("api/reexport-convention", reexports),
     ("architecture/forbidden-layer-dependency", layer_imports),
     ("architecture/shared-imports-feature", feature_imports),
@@ -139,6 +141,37 @@ fn project_rule(rule: &CatalogRule, site: &Site<'_>) -> Option<String> {
     plan.scope
         .matches(site.module, layer, &site.request.workspace_packages)
         .then(|| plan.hint.clone())
+}
+
+fn entry_points(rule: &CatalogRule, site: &Site<'_>) -> Option<String> {
+    let mut instructions = Vec::new();
+    for contract in &site.contracts.resolved {
+        if is_within(site.module, contract.package) {
+            continue;
+        }
+        let Some(policy) = contract
+            .spec
+            .public_by_consumer
+            .iter()
+            .find(|policy| selects(&policy.consumer, site.module))
+        else {
+            continue;
+        };
+        let allowed = contract.permitted_entries(site.module, policy);
+        if allowed.is_empty() {
+            instructions.push(format!("Do not import {}", contract.package));
+        } else {
+            instructions.push(format!(
+                "Import {} only through {}",
+                contract.package,
+                allowed.join(" or ")
+            ));
+        }
+    }
+    if instructions.is_empty() {
+        return Some(rule.instruction.clone());
+    }
+    Some(instructions.join(". "))
 }
 
 fn layer_imports(rule: &CatalogRule, site: &Site<'_>) -> Option<String> {

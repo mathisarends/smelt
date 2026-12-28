@@ -374,6 +374,7 @@ struct Classifier<'a> {
     scope: Option<&'a [String]>,
     packages: HashSet<&'a str>,
     central: HashMap<&'a str, &'a str>,
+    feature_root_layer: Option<&'a str>,
     layer_paths: Vec<(Vec<&'a str>, &'a str)>,
     feature_prefix: Option<Vec<&'a str>>,
 }
@@ -391,7 +392,7 @@ impl<'a> Classifier<'a> {
             .iter()
             .filter_map(|layer| {
                 let path = layer.path.as_deref()?;
-                Some((path.split('.').collect(), layer.name.as_str()))
+                (path != ".").then(|| (path.split('.').collect(), layer.name.as_str()))
             })
             .collect();
         layer_paths.sort_by_key(|(path, _)| std::cmp::Reverse(path.len()));
@@ -408,6 +409,11 @@ impl<'a> Classifier<'a> {
             scope,
             packages,
             central: config.module_bindings().collect(),
+            feature_root_layer: config
+                .layers
+                .iter()
+                .find(|layer| layer.path.as_deref() == Some("."))
+                .map(|layer| layer.name.as_str()),
             layer_paths,
             feature_prefix,
         }
@@ -455,9 +461,13 @@ impl<'a> Classifier<'a> {
         if let Some(index) = feature
             && central.is_none_or(|(prefix, _)| !is_within(prefix, &segments[..=index].join(".")))
         {
-            let layer = self
-                .match_layer(&segments[index + 1..])
-                .or(central.map(|(_, layer)| layer));
+            let rest = &segments[index + 1..];
+            let layer = if rest.is_empty() && self.packages.contains(module) {
+                self.feature_root_layer
+            } else {
+                self.match_layer(rest)
+            }
+            .or(central.map(|(_, layer)| layer));
             return info(ModuleKind::Feature, Some(segments[index]), layer, false);
         }
         if let Some((_, layer)) = central {

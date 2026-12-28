@@ -1,8 +1,11 @@
 //! api/forbidden-module-import private modules of contracted packages and api/excess-package-import-paths package import fan-out.
-use super::{GraphContext, ImportFinding, import_violation_at, join_or, skip_import};
+use super::{
+    GraphContext, ImportFinding, import_violation, import_violation_at, join_or, skip_import,
+};
 use crate::checker::analysis::imports::ImportDetail;
 use crate::checker::analysis::namespace::resolve_dotted;
 use crate::checker::contracts::{FacadePolicy, ResolvedContract};
+use crate::checker::project_rules::{ImportFact, Query};
 use crate::checker::settings::CatalogRule;
 use crate::checker::violation::Violation;
 use serde_json::{Value, json};
@@ -28,14 +31,51 @@ pub fn check_private_modules(rule: &CatalogRule, context: &GraphContext<'_>) -> 
         for target in module_targets(context, detail) {
             for index in contracts_holding(&by_package, &target) {
                 let (contract, public) = &contracts[index];
-                if context.inside_contract(path, &detail.importer, contract)
-                    || contract.exposes(&target)
-                {
+                if context.inside_contract(path, &detail.importer, contract) {
+                    continue;
+                }
+                let restriction = contract.restriction(&detail.importer, &target);
+                if restriction.is_none() && contract.exposes(&target) {
                     continue;
                 }
                 let detail = ImportDetail {
                     imported: target.clone(),
                     ..detail.clone()
+                };
+                let mut expected = json!({
+                    "contract": contract.name, "package": contract.package, "public": public,
+                });
+                let (message, hint) = if let Some(policy) = restriction {
+                    let source = context.request.policy_source(&policy.key);
+                    let allowed = contract.permitted_entries(&detail.importer, policy);
+                    expected["public"] = json!(allowed);
+                    expected["consumer"] = json!(detail.importer);
+                    expected["selector"] = json!(policy.consumer);
+                    expected["key"] = json!(policy.key);
+                    expected["source"] = json!(source);
+                    (
+                        format!(
+                            "{} imports {target} outside its permitted entry points of {}",
+                            detail.importer, contract.package
+                        ),
+                        format!(
+                            "Permitted entry points: {}. See {} in {source}.",
+                            join_or(&allowed, "none"),
+                            policy.key
+                        ),
+                    )
+                } else {
+                    (
+                        format!(
+                            "{} imports private module {target} of contract \"{}\"",
+                            detail.importer, contract.name
+                        ),
+                        format!(
+                            "Use a public entry point of {}: {}.",
+                            contract.package,
+                            join_or(public, "none; this package is private")
+                        ),
+                    )
                 };
                 found.push(import_violation_at(
                     rule,
@@ -43,20 +83,9 @@ pub fn check_private_modules(rule: &CatalogRule, context: &GraphContext<'_>) -> 
                     &detail,
                     path.to_owned(),
                     ImportFinding {
-                        message: format!(
-                            "{} imports private module {target} of contract \"{}\"",
-                            detail.importer, contract.name
-                        ),
-                        expected: json!({
-                            "contract": contract.name,
-                            "package": contract.package,
-                            "public": public,
-                        }),
-                        hint: Some(format!(
-                            "Use a public entry point of {}: {}.",
-                            contract.package,
-                            join_or(public, "none; this package is private")
-                        )),
+                        message,
+                        expected,
+                        hint: Some(hint),
                         chain: Vec::new(),
                         edge: Some(format!(
                             "{} -> {} ({})",
@@ -99,6 +128,14 @@ fn contracts_holding(by_package: &HashMap<&str, Vec<usize>>, module: &str) -> Ve
 
 /// Keep symbol re-exports public, but resolve explicit module-valued aliases.
 fn module_targets(context: &GraphContext<'_>, detail: &ImportDetail) -> Vec<String> {
+    if detail.external {
+        // The graph collapses external packages to roots. Only the module named
+        // in a from clause is known, not whether its attributes are submodules.
+        return match &detail.from_module {
+            Some(module) => vec![module.clone()],
+            None => detail.names.clone(),
+        };
+    }
     let imported = context.bound_module(detail).to_owned();
     let mut seen = HashSet::from([imported.clone()]);
     let mut targets = vec![imported];
@@ -110,6 +147,82 @@ fn module_targets(context: &GraphContext<'_>, detail: &ImportDetail) -> Vec<Stri
         }
     }
     targets
+}
+
+/// Project rules see the same direct module targets as package boundaries.
+pub fn check_project_imports(rule: &CatalogRule, context: &GraphContext<'_>) -> Vec<Violation> {
+    let Some(plan) = context
+        .request
+        .plans
+        .iter()
+        .find(|plan| plan.code == rule.code)
+    else {
+        return Vec::new();
+    };
+    let Query::Import(query) = &plan.query else {
+        return Vec::new();
+    };
+    let model = context.model;
+    let feature = |module: &str, name: &str| model.part_for(module).feature_package_for(name);
+    let mut found = Vec::new();
+    for detail in context.imports.all_imports() {
+        if skip_import(context, detail) || detail.leaves_top_level_package() {
+            continue;
+        }
+        let source = model.info(&detail.importer);
+        let layer = source.as_ref().and_then(|info| info.layer.as_deref());
+        if !plan
+            .scope
+            .matches(&detail.importer, layer, &context.request.workspace_packages)
+        {
+            continue;
+        }
+        let source_feature = source
+            .as_ref()
+            .and_then(|info| info.feature.as_deref())
+            .map(|name| feature(&detail.importer, name));
+        for module in module_targets(context, detail) {
+            let target = model.info(&module);
+            let target_feature = target
+                .as_ref()
+                .and_then(|info| info.feature.as_deref())
+                .map(|name| feature(&module, name));
+            let fact = ImportFact {
+                source_feature: source_feature.as_deref(),
+                target_feature: target_feature.as_deref(),
+                target_layer: target.as_ref().and_then(|info| info.layer.as_deref()),
+                module: &module,
+            };
+            let Some(allowed) = query.violation(&fact) else {
+                continue;
+            };
+            let message = if allowed.is_empty() {
+                format!("{} must not import {module} directly", detail.importer)
+            } else {
+                format!(
+                    "{} imports {module} outside the allowed entry points: {}",
+                    detail.importer,
+                    allowed.join(", ")
+                )
+            };
+            let finding = ImportFinding {
+                message,
+                expected: json!({
+                    "consumer": detail.importer, "target": module, "allowed": allowed,
+                    "source": plan.origin.path, "line": plan.origin.line,
+                }),
+                hint: Some(plan.hint.clone()),
+                chain: Vec::new(),
+                edge: None,
+            };
+            let edge = ImportDetail {
+                imported: module,
+                ..detail.clone()
+            };
+            found.push(import_violation(rule, context, &edge, finding));
+        }
+    }
+    found
 }
 
 /// api/excess-package-import-paths: one caller spreads a package API across several import paths.
