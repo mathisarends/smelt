@@ -15,6 +15,13 @@ current configuration and complete rule contracts, see the [README](README.md),
   case, or handle the shorter case first with an early exit. A project can
   [set its own limit](docs/policy.md#deviations).
 
+### Optional layout rules
+
+- [`layout/forbidden-nested-class`](docs/rules/layout/forbidden-nested-class.md)
+  lets a `test_` function keep a class whose body is `pass`, `...` or one
+  attribute. Copies of such a class in one file are still reported, as are
+  classes with a decorator other than `dataclasses.dataclass`.
+
 ## [0.39.0] - 2026-12-28
 
 [Upgrade from 0.38 to 0.39](docs/upgrading.md#upgrade-from-038-to-039).
