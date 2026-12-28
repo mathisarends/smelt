@@ -2,8 +2,9 @@
 use super::{FileKind, Finding, RuleInput};
 use crate::checker::analysis::bindings::{BindingCounts, qualified_name};
 use crate::checker::analysis::captures::{CallUses, Capture, captures};
-use crate::checker::analysis::nodes::is_literal;
+use crate::checker::analysis::nodes::{is_literal, walk_statements};
 use crate::checker::violation::Violation;
+use ruff_python_ast::comparable::ComparableStmt;
 use ruff_python_ast::visitor::{self, Visitor};
 use ruff_python_ast::{Expr, Stmt, StmtClassDef, StmtFunctionDef, StmtWith};
 use ruff_text_size::Ranged;
@@ -15,6 +16,7 @@ pub fn check(input: &RuleInput<'_>, kind: FileKind) -> Vec<Violation> {
         input,
         kind,
         parents: Vec::new(),
+        definitions: OnceCell::new(),
         found: Vec::new(),
     };
     classes.visit_body(&input.parsed.module().body);
@@ -25,6 +27,8 @@ struct Classes<'a, 'b> {
     input: &'b RuleInput<'a>,
     kind: FileKind,
     parents: Vec<Parent<'a>>,
+    /// Every class statement of the file, collected once a declaration needs them.
+    definitions: OnceCell<Vec<&'a Stmt>>,
     found: Vec<Violation>,
 }
 
@@ -86,9 +90,7 @@ impl<'a> Classes<'a, '_> {
         if self.kind == FileKind::Test
             && let Stmt::FunctionDef(test) = parent.definition
             && test.name.starts_with("test_")
-            && minimal_double(class)
-            && parent.bindings().get(class.name.as_str()) == 1
-            && constructed_once(test, class.name.as_str())
+            && (single_use_double(parent, test, class) || self.single_declaration(stmt, class))
         {
             return;
         }
@@ -118,6 +120,51 @@ impl<'a> Classes<'a, '_> {
             fix: None,
         }));
     }
+
+    /// A name or one attribute shows what its test is about. Copies belong together.
+    fn single_declaration(&self, stmt: &'a Stmt, class: &StmtClassDef) -> bool {
+        let [statement] = class.body.as_slice() else {
+            return false;
+        };
+        let declares = match statement {
+            Stmt::Pass(_) => true,
+            Stmt::Expr(node) => node.value.is_ellipsis_literal_expr(),
+            Stmt::Assign(node) => matches!(node.targets.as_slice(), [Expr::Name(_)]),
+            Stmt::AnnAssign(node) => node.target.is_name_expr(),
+            _ => false,
+        };
+        declares && self.only_dataclass_decorators(class) && !self.has_copy(stmt)
+    }
+
+    /// The standard dataclass decorator registers the class nowhere.
+    fn only_dataclass_decorators(&self, class: &StmtClassDef) -> bool {
+        class.decorator_list.iter().all(|decorator| {
+            let target = match &decorator.expression {
+                Expr::Call(call) => call.func.as_ref(),
+                other => other,
+            };
+            qualified_name(target, self.input.bindings.imports()).as_deref()
+                == Some("dataclasses.dataclass")
+        })
+    }
+
+    /// Another class statement with the same name, decorators, bases and body.
+    fn has_copy(&self, stmt: &'a Stmt) -> bool {
+        let definition = ComparableStmt::from(stmt);
+        self.definitions
+            .get_or_init(|| {
+                let mut statements = walk_statements(self.input.parsed.module());
+                statements.retain(|statement| statement.is_class_def_stmt());
+                statements
+            })
+            .iter()
+            .any(|other| !std::ptr::eq(*other, stmt) && ComparableStmt::from(*other) == definition)
+    }
+}
+
+fn single_use_double(parent: &Parent<'_>, test: &StmtFunctionDef, class: &StmtClassDef) -> bool {
+    let name = class.name.as_str();
+    minimal_double(class) && parent.bindings().get(name) == 1 && constructed_once(test, name)
 }
 
 fn minimal_double(class: &StmtClassDef) -> bool {

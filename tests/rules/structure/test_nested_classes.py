@@ -100,7 +100,6 @@ def test_allows_single_use_doubles_in_async_tests(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     "source",
     [
-        pytest.param("class Fake(BaseModel):\n        name: str", id="model"),
         pytest.param(
             "class Fake(Base):\n        flag = False\n        def read(self): return 1",
             id="attribute",
@@ -160,16 +159,111 @@ def test_requires_one_direct_constructor_call(tmp_path: Path, use: str) -> None:
 
 
 @pytest.mark.parametrize(
-    ("path", "owner"),
-    [("app/client.py", "test_read"), ("tests/support.py", "make_client")],
+    "source",
+    [
+        pytest.param("class Fake: pass", id="pass"),
+        pytest.param("class Fake(Plugin, provides=True): ...", id="base-keyword"),
+        pytest.param("class Fake(BaseModel):\n        name: str", id="annotation"),
+        pytest.param("class Fake(Base):\n        limit = 3", id="assignment"),
+        pytest.param(
+            "@dataclass\n    class Fake(Event):\n        kind: str = 'indexed'",
+            id="dataclass",
+        ),
+        pytest.param(
+            "@dataclasses.dataclass(frozen=True)\n    class Fake: pass",
+            id="dataclass-options",
+        ),
+        pytest.param("with lock:\n        class Fake: pass", id="block"),
+    ],
 )
-def test_limits_the_double_exception_to_tests(
-    tmp_path: Path, path: str, owner: str
+def test_allows_single_declarations_in_tests(tmp_path: Path, source: str) -> None:
+    root = _project(tmp_path, _test_with(source), path="tests/test_read.py")
+    assert violations(root, SELECT) == []
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        pytest.param("class Fake:\n        'Not registered.'", id="docstring"),
+        pytest.param(
+            "class Fake(Base):\n        'Not registered.'\n        limit = 3",
+            id="documented-attribute",
+        ),
+        pytest.param(
+            "class Fake(Base):\n        low = 1\n        high = 2",
+            id="two-attributes",
+        ),
+        pytest.param("class Fake(Base):\n        low, high = 1, 2", id="unpacking"),
+        pytest.param("class Fake(Base):\n        low = high = 1", id="two-targets"),
+        pytest.param("class Fake(Base):\n        Base.limit = 3", id="other-owner"),
+        pytest.param("@register\n    class Fake: pass", id="class-decorator"),
+        pytest.param(
+            "@dataclass\n    @register\n    class Fake: pass", id="second-decorator"
+        ),
+        pytest.param(
+            "@models.dataclass\n    class Fake:\n        name: str",
+            id="other-dataclass",
+        ),
+    ],
+)
+def test_reports_classes_beyond_single_declarations(
+    tmp_path: Path, source: str
+) -> None:
+    root = _project(tmp_path, _test_with(source), path="tests/test_read.py")
+    [found] = violations(root, SELECT)
+    assert found.expected is not None
+    assert found.expected["class"] == "Fake"
+
+
+def test_reports_every_copy_of_a_declaration(tmp_path: Path) -> None:
+    root = _project(
+        tmp_path,
+        """
+        import pytest
+
+        class Shared(Base):
+            limit = 3
+
+        def test_first():
+            class Changed(Base): pass
+            class Shared(Base):
+                limit = 3
+            check(Changed, Shared)
+
+        def test_second():
+            class Changed(Base):  # the same syntax in another layout
+                pass
+
+            class Renamed(Base): pass
+            check(Changed, Renamed)
+
+        def test_third():
+            class Changed(Other): pass
+            class Rejected(Plugin): pass
+            with pytest.raises(TypeError):
+                class Rejected(Plugin): pass
+            check(Changed, Rejected)
+        """,
+        path="tests/test_copies.py",
+    )
+    assert [v.line for v in violations(root, SELECT)] == [7, 8, 13, 21]
+
+
+@pytest.mark.parametrize(
+    ("path", "owner"),
+    [
+        ("app/client.py", "test_read"),
+        ("tests/support.py", "make_client"),
+        ("tests/test_client.py", "make_client"),
+    ],
+)
+@pytest.mark.parametrize("member", ["def read(self): return 1", "limit = 3"])
+def test_limits_the_test_exceptions_to_test_functions(
+    tmp_path: Path, path: str, owner: str, member: str
 ) -> None:
     root = _project(
         tmp_path,
-        f"def {owner}():\n    class Fake(Base):\n"
-        "        def read(self): return 1\n    return Fake()",
+        f"def {owner}():\n    class Fake(Base):\n        {member}\n    return Fake()",
         path=path,
     )
     assert [v.line for v in violations(root, SELECT)] == [2]
@@ -183,18 +277,21 @@ def test_only_exempts_definitions_inside_pytest_raises(tmp_path: Path) -> None:
         from pytest import raises as rejected
 
         def test_definition():
-            class Before: pass
+            class Before:
+                def read(self): return 1
             with pt.raises(TypeError):
                 class Invalid(Plugin): pass
             with lock, rejected(ValueError, match="bad"):
                 class Bad(Plugin): pass
             with other.raises(TypeError):
-                class Unrelated: pass
-            class After: pass
+                class Unrelated:
+                    def read(self): return 1
+            class After:
+                def read(self): return 1
         """,
         path="tests/test_definition.py",
     )
-    assert [v.line for v in violations(root, SELECT)] == [5, 11, 12]
+    assert [v.line for v in violations(root, SELECT)] == [5, 12, 14]
 
 
 def test_reports_local_class_but_not_its_methods(tmp_path: Path) -> None:
@@ -362,6 +459,13 @@ def test_blocks_do_not_create_scopes(tmp_path: Path) -> None:
         """,
     )
     assert [v.line for v in violations(root, SELECT)] == [3, 6]
+
+
+def _test_with(source: str) -> str:
+    return (
+        "import dataclasses\nfrom dataclasses import dataclass\n\n"
+        f"async def test_read():\n    {source}\n    check(Fake, Fake())"
+    )
 
 
 def _project(tmp_path: Path, source: str, *, path: str = "app/model.py") -> Path:

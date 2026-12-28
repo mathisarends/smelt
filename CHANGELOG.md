@@ -24,6 +24,10 @@ current configuration and complete rule contracts, see the [README](README.md),
   classes that call `super().__init__()`. A quoted name inside an annotation,
   such as `ClassVar["Cache"]`, now keeps a definition local. Strings in
   `Literal[...]` and in `Annotated[...]` metadata do not.
+- [`layout/forbidden-nested-class`](docs/rules/layout/forbidden-nested-class.md)
+  lets a `test_` function keep a class whose body is `pass`, `...` or one
+  attribute. Copies of such a class in one file are still reported, as are
+  classes with a decorator other than `dataclasses.dataclass`.
 
 ### Rule explanations
 
