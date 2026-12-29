@@ -1,4 +1,5 @@
 //! Static project policy. Frontends produce plans. The engine consumes source facts.
+mod author;
 mod coverage;
 mod engine;
 pub(crate) mod pack;
@@ -80,25 +81,44 @@ pub fn compile(
     Ok(plans)
 }
 
-/// Only catalog metadata crosses the Python CLI boundary.
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum Command {
+    Build { source: String, path: String },
+    ValidatePacks { manifests: Vec<(String, String)> },
+    Catalog(Request),
+}
+
 pub fn metadata() -> Result<Value, String> {
-    let request: Request =
+    let command =
         serde_json::from_reader(std::io::stdin().lock()).map_err(|error| error.to_string())?;
+    let request = match command {
+        Command::Build { source, path } => return author::build(&path, &source),
+        Command::ValidatePacks { manifests } => {
+            // Sync validates every snapshot before writing. Member and layer names
+            // are resolved by compile() when the consumer loads its full policy.
+            let mut codes = HashSet::new();
+            for (path, text) in manifests {
+                pack::compile(&path, &text, &mut Vec::new(), &mut codes)
+                    .map_err(|error| format!("{path}: {error}"))?;
+            }
+            return Ok(json!({}));
+        }
+        Command::Catalog(request) => request,
+    };
     let plans = compile(&request.files, &request.layers, &request.members)?;
     let rules: Vec<_> = plans.iter().map(rule_metadata).collect();
     Ok(json!({"rules": rules}))
 }
 
 fn rule_metadata(plan: &Plan) -> Value {
-    let pack = if let Query::Packed(rule) = &plan.query {
-        Some(json!({
-            "doc":rule.declaration.doc,
-            "roots":rule.declaration.imports,
-            "structure":rule.declaration.selector.structure(),
-        }))
-    } else {
-        None
-    };
+    let pack = plan.pack.as_ref().map(|rule| {
+        json!({
+            "doc":rule.doc,
+            "roots":rule.imports,
+            "structure":plan.structure_selector().is_some(),
+        })
+    });
     json!({
         "pack":pack,
         "imports":matches!(plan.query,Query::Import(_)),

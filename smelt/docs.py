@@ -14,6 +14,7 @@ from .diagnostics.violation import DOCS_BASE_URL
 from .engine.rules.selection import rule_meta
 from .engine.schema import config_json_schema
 from .rules.base import Integration
+from .rules.packs import build_pack
 from .rules.registry import build_rule_set, catalog_metadata
 from .rules.renames import migration_catalog, removal_catalog
 
@@ -60,7 +61,11 @@ def write_generated_files(
 
 
 def _unexpected_generated_files(root: Path, generated: dict[str, str]) -> list[str]:
-    found = chain((root / DOCS_DIR).rglob("*"), (root / INTEGRATIONS_DIR).rglob("*"))
+    found = chain(
+        (root / DOCS_DIR).rglob("*"),
+        (root / INTEGRATIONS_DIR).rglob("*"),
+        (root / "smelt/packs").glob("*.json"),
+    )
     files = (path.relative_to(root).as_posix() for path in found if path.is_file())
     return sorted(file for file in files if file not in generated)
 
@@ -68,6 +73,14 @@ def _unexpected_generated_files(root: Path, generated: dict[str, str]) -> list[s
 def _generated_files() -> dict[str, str]:
     rules = build_rule_set().rules
     files = {SCHEMA_FILE: json.dumps(config_json_schema(), indent=2) + "\n"}
+    sources = sorted((_ROOT / ".smelt/packs").glob("*.py"))
+    if not sources:
+        raise ValueError("Missing rule pack sources in .smelt/packs")
+    for source in sources:
+        name, manifest = build_pack(source)
+        if name != source.stem.replace("_", "-"):
+            raise ValueError(f"{source} must match its namespace {name}")
+        files[f"smelt/packs/{name}.json"] = manifest
     files["smelt/rules/migrations.json"] = (
         json.dumps(migration_catalog(), indent=2) + "\n"
     )

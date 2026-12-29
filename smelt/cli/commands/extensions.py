@@ -12,6 +12,7 @@ from smelt.cli.support import EXIT_OK, EXIT_VIOLATIONS, CliError, Console
 from smelt.config.composition import compose_config
 from smelt.config.extensions import PackSource, pack_source
 from smelt.config.source import SourceStore
+from smelt.rules.packs import build_pack
 
 if TYPE_CHECKING:
     import argparse
@@ -21,6 +22,13 @@ class _Snapshot(NamedTuple):
     path: Path
     original: bytes | None
     content: bytes
+
+    @property
+    def current(self) -> bool:
+        return (
+            self.original is not None
+            and self.original.replace(b"\r\n", b"\n") == self.content
+        )
 
     def write(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -32,15 +40,14 @@ class _Snapshot(NamedTuple):
 
 
 def extensions(args: argparse.Namespace, console: Console, cwd: Path) -> int:
+    if args.action == "build":
+        return _build(args, console, cwd)
     config = project_config(cwd, args.config)
     snapshots = _snapshots(config)
     stale = False
     for snapshot in snapshots:
         name = snapshot.path.relative_to(config.parent).as_posix()
-        if (
-            snapshot.original is not None
-            and snapshot.original.replace(b"\r\n", b"\n") == snapshot.content
-        ):
+        if snapshot.current:
             console.print(f"  {name}  up to date")
         elif args.action == "check":
             stale = True
@@ -54,6 +61,49 @@ def extensions(args: argparse.Namespace, console: Console, cwd: Path) -> int:
     if not snapshots:
         console.print("No package sources configured in extensions.")
     return EXIT_OK
+
+
+def _build(args: argparse.Namespace, console: Console, cwd: Path) -> int:
+    source = cwd / args.source
+    if source.suffix != ".py":
+        raise CliError("Expected a Python declaration file ending in .py")
+    name, text = build_pack(source)
+    path = cwd / args.output if args.output else _destination(cwd, name)
+    if path.suffix != ".json" or path.resolve() != path:
+        raise CliError(f"Expected a JSON file without symbolic links, got {path}")
+    original = path.read_bytes() if path.exists() else None
+    if original is not None:
+        data = json.loads(original.decode("utf-8"))
+        if (
+            not isinstance(data, dict)
+            or data.get("namespace") != name
+            or data.get("format") != 1
+            or not isinstance(data.get("rules"), list)
+        ):
+            raise CliError(f"Refusing to overwrite an unrelated file at {path}")
+    snapshot = _Snapshot(path, original, text.encode("utf-8"))
+    shown = (path.relative_to(cwd) if path.is_relative_to(cwd) else path).as_posix()
+    if snapshot.current:
+        console.print(f"  {shown}  up to date")
+    elif args.check:
+        console.print(f"  {shown}  missing or outdated")
+        return EXIT_VIOLATIONS
+    else:
+        snapshot.write()
+        console.print(f"  Wrote {shown}")
+    return EXIT_OK
+
+
+def _destination(root: Path, name: str) -> Path:
+    package = name.replace("-", "_")
+    matches = [
+        path for path in (root / "src" / package, root / package) if path.is_dir()
+    ]
+    if len(matches) != 1:
+        raise CliError(
+            f"Cannot identify a single package directory for {name}. Specify --output PATH/{name}.json"
+        )
+    return matches[0] / "smelt" / f"{name}.json"
 
 
 def _snapshots(config: Path) -> list[_Snapshot]:
@@ -76,11 +126,9 @@ def _snapshots(config: Path) -> list[_Snapshot]:
         result = request(
             "--internal-project-rules",
             {
-                "files": [
+                "manifests": [
                     (item.path.name, item.content.decode("utf-8")) for item in snapshots
                 ],
-                "layers": [],
-                "members": [],
             },
         )
         if error := result.get("error"):

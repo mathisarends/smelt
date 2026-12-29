@@ -6,7 +6,7 @@ use super::Reported;
 use crate::checker::analysis::bindings::{BindingCounts, Coverage, dotted_name, root_name};
 use crate::checker::analysis::definitions::{Definition, Definitions, MAX_HOPS};
 use crate::checker::analysis::nodes::parse_eval;
-use crate::checker::project_rules::{Plan, Query};
+use crate::checker::project_rules::Plan;
 use crate::checker::source::ParsedSource;
 use contracts::{Callee, Contract, Contracts};
 use ruff_python_ast::visitor::{self, Visitor};
@@ -196,7 +196,10 @@ impl<'a> Calls<'a, '_> {
             Expr::Subscript(item)
                 if {
                     let wrapper = resolve(&item.value)?;
-                    self.plans.iter().any(|plan|matches!(&plan.query,Query::Packed(rule) if rule.annotation_wrappers.contains(&wrapper)))
+                    self.plans
+                        .iter()
+                        .filter_map(|plan| plan.pack.as_ref())
+                        .any(|pack| pack.annotation_wrappers.contains(&wrapper))
                 } =>
             {
                 &item.slice

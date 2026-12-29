@@ -81,51 +81,85 @@ that context even when its individual checks are off.
 
 ## Ship rules with a library
 
-Put a UTF-8 JSON file in your wheel at `sample/smelt/example-sdk.json`
-and check that the wheel records it. Consumers of the `example-sdk`
-distribution select `package:example-sdk`. Use
-`package:other-distribution/example-sdk` if the distribution and rule
-namespace differ. A library that publishes `fastapi_canon/smelt/fastapi-canon.json`
-can supply `package:fastapi-canon` in place of `package:smelt-cli/fastapi-canon`.
-Choose one source per namespace. For a local file, list an exact path such
-as `.smelt/rules/example-sdk.json` directly and skip the sync step.
+Write the rules in `.smelt/pack.py` at the library root. For example, an
+`example-sdk` distribution can require a short name for its only runner.
 
-```json
-{
-  "format": 1,
-  "namespace": "example-sdk",
-  "rules": [
-    {
-      "name": "runner-name",
-      "imports": ["sample"],
-      "doc": {
-        "summary": "Use a short name for the runner.",
-        "canonical": "Name the sole runner runner.",
-        "fix": "Rename this runner and its uses."
-      },
-      "selector": {
-        "kind": "instance-name",
-        "constructors": ["sample.Runner"],
-        "name": "runner"
-      }
-    }
-  ]
-}
+```python
+from smelt.rules import RulePack, instances
+
+sdk = RulePack("example-sdk")
+
+sdk.require(
+    "runner-name",
+    instances.of("example_sdk.Runner").when_unique().named("runner"),
+    hint="Rename the only Runner in this module to runner.",
+)
 ```
 
-Try `smelt check --select example-sdk/runner-name` on a module with
-`from sample import Runner as R` and `task_runner = R()`. It should report
-the assignment. Enable `example-sdk/runner-name: on` in `rules` to keep it.
+Run these commands from the library root. No `smelt.yml` is needed.
+
+```console
+smelt extensions build
+smelt extensions build --check
+uv build
+```
+
+The first command writes `src/example_sdk/smelt/example-sdk.json` or
+`example_sdk/smelt/example-sdk.json`. Smelt looks for one package directory
+matching the namespace with hyphens replaced by underscores. For a different
+layout, specify the paths explicitly.
+
+```console
+smelt extensions build definitions.py --output src/other/smelt/example-sdk.json
+```
+
+Include the generated file as package data in the wheel. The Python source can
+stay in the library repository. If you commit the JSON, run the same command
+with `--check` in CI. It leaves files untouched and returns 0 for current
+output, 1 for missing or stale output and 2 for invalid input.
+
+### Write a pack
+
+Smelt parses the file without importing the library or running the declarations.
+Use the [typed declarations](../smelt/rules/__init__.pyi) for editor completion.
+Import names directly from `smelt.rules`, assign one `RulePack` and add
+`.require(...)` or `.forbid(...)` calls to it. Use literal arguments. Helper
+functions, aliases and computed values are unsupported.
 
 Use lowercase names beginning with a letter, with digits and single hyphens
-between words allowed. Built-in families, `project` and `all` are reserved.
-`imports` lists top-level Python packages for discovery. The selector uses
-qualified names from the import resolver. Format 1 also supports
-`decorator-keywords`, `separate-declarations`, `redundant-response` and
-`forwarding-factory`. The three packs above exercise all five selectors.
+between words allowed. Built-in families, `project` and `all` are reserved
+namespaces. Give each rule a short name. Smelt adds the namespace to produce
+`example-sdk/runner-name`. The required `hint` supplies the instruction and
+defaults for `summary` and `fix`. Set `imports=("example_sdk",)` to specify
+top-level Python packages for discovery. By default Smelt infers them from
+the selector or falls back to the namespace with underscores.
+
+Use the same selector chains as [local rules](#names-calls-and-package-structure).
+Smelt resolves `in_member` and `in_layer` when the consuming project loads
+its policy. Use names declared by that project.
+For more specialized checks, see the complete sources for
+[FastAPI](../.smelt/packs/fastapi.py) (`decorator_keywords` and `instance_name`),
+[FastAPI Canon](../.smelt/packs/fastapi_canon.py) (`separate_declarations` and
+`redundant_response`) and [Dishka](../.smelt/packs/dishka.py) (`forwarding_factory`).
+
+### Use the published pack
+
+Install the wheel in the environment running Smelt. Add
+`extensions: [package:example-sdk]` to the consuming project's `smelt.yml`
+and run `smelt extensions sync`. Try `smelt check --select example-sdk/runner-name`
+on a module with `from example_sdk import Runner as R` and `task_runner = R()`.
+It should report the assignment. Enable `example-sdk/runner-name: on` in
+`rules` to keep it.
+
+Use `package:other-distribution/example-sdk` if the distribution and rule
+namespace differ. A library publishing `fastapi_canon/smelt/fastapi-canon.json`
+can supply `package:fastapi-canon` in place of `package:smelt-cli/fastapi-canon`.
+Choose one source per namespace. To use a local JSON file, list an exact path
+such as `.smelt/rules/example-sdk.json` directly and skip the sync step.
+
+The distribution format is UTF-8 JSON. You can also write a
+[format 1 manifest](../native/checker/project_rules/pack.rs) directly.
 Smelt rejects unknown formats, fields, selectors and duplicate rule IDs.
-The [manifest types](../native/checker/project_rules/pack.rs) define the
-supported options. Packs contain data only.
 
 ## Names, calls and package structure
 
@@ -398,10 +432,10 @@ completion and type checking use the installed `smelt.rules` stub. Smelt reads
 the declarations as data. It never imports or executes the file. Do not run
 the declarations with Python.
 
-- For Python declarations, list exact files or a final `*.py` under `.smelt/`, relative to the project
+- For local Python rules, list exact files or a final `*.py` under `.smelt/`, relative to the project
   root. A glob matches one directory. Unlisted files are ignored. An empty
   match, duplicate rule ID or unsupported statement fails configuration.
-- Import the names directly from `smelt.rules`. Use top-level `forbid` and
+- In local rule files, import directly from `smelt.rules`. Use top-level `forbid` and
   `require` calls with string literals. Assignments, helper functions, aliases
   and callbacks are unsupported. Start each ID with `project/` and use a
   lowercase, hyphenated finding name.

@@ -8,7 +8,7 @@ use ruff_python_parser::parse_module;
 use ruff_text_size::Ranged;
 use std::collections::HashSet;
 
-const SDK: [&str; 11] = [
+pub(super) const SDK: [&str; 11] = [
     "instances",
     "imports",
     "forbid",
@@ -79,7 +79,7 @@ pub(super) fn compile(
     Ok(())
 }
 
-fn literal(expr: &Expr) -> Result<&str, String> {
+pub(super) fn literal(expr: &Expr) -> Result<&str, String> {
     if let Expr::StringLiteral(text) = expr {
         let value = text.value.to_str();
         if !value.trim().is_empty() && !value.contains('\0') {
@@ -89,7 +89,7 @@ fn literal(expr: &Expr) -> Result<&str, String> {
     Err("expected a non-empty string literal".into())
 }
 
-fn imported<'a>(expr: &'a Expr, imports: &HashSet<&str>) -> Result<&'a str, String> {
+pub(super) fn imported<'a>(expr: &'a Expr, imports: &HashSet<&str>) -> Result<&'a str, String> {
     if let Expr::Name(name) = expr
         && imports.contains(name.id.as_str())
     {
@@ -119,6 +119,16 @@ fn declaration(expr: &Expr, imports: &HashSet<&str>, origin: Origin) -> Result<P
 }
 
 fn lower(verb: &str, selector: &Expr, imports: &HashSet<&str>) -> Result<(Query, Scope), String> {
+    let (subject, steps) = chain(selector, imports)?;
+    lower_steps(verb, subject, &steps)
+}
+
+pub(super) type Steps<'a> = Vec<(&'a str, Vec<&'a str>)>;
+
+pub(super) fn chain<'a>(
+    selector: &'a Expr,
+    imports: &HashSet<&str>,
+) -> Result<(&'a str, Steps<'a>), String> {
     let mut steps = Vec::new();
     let mut root = selector;
     while let Expr::Call(call) = root {
@@ -139,6 +149,22 @@ fn lower(verb: &str, selector: &Expr, imports: &HashSet<&str>) -> Result<(Query,
     }
     let subject = imported(root, imports)?;
     steps.reverse();
+    Ok((subject, steps))
+}
+
+pub(super) fn lower_steps(
+    verb: &str,
+    subject: &str,
+    steps: &Steps<'_>,
+) -> Result<(Query, Scope), String> {
+    if !matches!(verb, "require" | "forbid")
+        || steps.iter().any(|(_, args)| {
+            args.iter()
+                .any(|arg| arg.trim().is_empty() || arg.contains('\0'))
+        })
+    {
+        return Err("expected require or forbid with nonempty string arguments".into());
+    }
     let mut chain: Vec<_> = steps
         .iter()
         .map(|(name, args)| (*name, args.as_slice()))
@@ -369,6 +395,7 @@ mod tests {
         assert_eq!(
             plans,
             vec![Plan {
+                pack: None,
                 origin: Origin {
                     path: "rules.py".into(),
                     line: 2,

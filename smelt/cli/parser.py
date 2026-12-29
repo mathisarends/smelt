@@ -317,9 +317,32 @@ def _add_config(sub: _Subparsers) -> None:
 
 def _add_extensions(sub: _Subparsers) -> None:
     packs = sub.add_parser(
-        "extensions", help="synchronize static rule packs from installed distributions"
+        "extensions", help="build, synchronize and check static rule packs"
     )
     actions = packs.add_subparsers(dest="action", metavar="ACTION", required=True)
+    build = actions.add_parser(
+        "build", help="compile a Python rule pack without importing it"
+    )
+    build.add_argument(
+        "source",
+        nargs="?",
+        type=Path,
+        default=Path(".smelt/pack.py"),
+        help="declaration file (default .smelt/pack.py)",
+    )
+    build.add_argument(
+        "-o",
+        "--output",
+        type=Path,
+        metavar="FILE",
+        help="JSON file (default [src/]PACKAGE/smelt/NAMESPACE.json)",
+    )
+    build.add_argument(
+        "--check",
+        action="store_true",
+        help="report missing or stale JSON without writing",
+    )
+    build.set_defaults(handler=commands.handler("extensions"))
     for action, help_text in (
         ("sync", "copy configured packs into .smelt/extensions"),
         ("check", "check that committed packs match installed distributions"),

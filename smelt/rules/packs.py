@@ -2,15 +2,19 @@ from __future__ import annotations
 
 import json
 from importlib.resources import files
-from typing import TYPE_CHECKING, NotRequired, TypedDict
+from typing import TYPE_CHECKING, NamedTuple, NotRequired, TypedDict
 
 from smelt.analysis.context import Index
+from smelt.analysis.native import request
+from smelt.config import ConfigError, ConfigIssue
+from smelt.config.source import SourceStore
 from smelt.diagnostics.violation import Category
 
 from .base import RuleDoc
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
+    from pathlib import Path
 
 
 class PackDoc(TypedDict):
@@ -31,15 +35,24 @@ class PackedRule:
     enabled_by_default = False
 
     def __init__(
-        self, code: str, *, doc: PackDoc, roots: list[str], structure: bool
+        self,
+        code: str,
+        *,
+        doc: PackDoc,
+        roots: list[str],
+        structure: bool,
+        imports: bool = False,
     ) -> None:
         self.code = code
         self.name = code
         self.integration = code.partition("/")[0]
         self.import_roots = frozenset(roots)
-        self.requires = frozenset(
-            {Index.SYNTAX, Index.FILES} if structure else {Index.SYNTAX}
-        )
+        required = {Index.SYNTAX}
+        if structure:
+            required.add(Index.FILES)
+        if imports:
+            required.add(Index.IMPORTS)
+        self.requires = frozenset(required)
         self.doc = RuleDoc(
             **doc,
             config=("extensions", "rules", "overrides"),
@@ -56,6 +69,29 @@ class PackedRule:
 
     def explain(self) -> RuleDoc:
         return self.doc
+
+
+class BuiltPack(NamedTuple):
+    name: str
+    text: str
+
+
+def build_pack(source: Path) -> BuiltPack:
+    result = request(
+        "--internal-project-rules",
+        {
+            "path": source.as_posix(),
+            "source": SourceStore().read_text(source, encoding="utf-8-sig"),
+        },
+    )
+    if error := result.get("error"):
+        raise ConfigError([ConfigIssue("extensions", str(error))], source.name)
+    manifest = result["manifest"]
+    if not isinstance(manifest, dict) or not isinstance(
+        name := manifest.get("namespace"), str
+    ):
+        raise ConfigError([ConfigIssue("extensions", "invalid rule pack")], source.name)
+    return BuiltPack(name, json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
 
 
 def legacy_pack_rules() -> Iterator[PackedRule]:

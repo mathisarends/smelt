@@ -237,9 +237,9 @@ pub(in crate::checker) fn check(
                 }
                 scan.found.extend(hits);
             }
-            Query::Packed(rule) => scan.found.extend(crate::checker::rules::selectors::check(
+            Query::Packed(selector) => scan.found.extend(crate::checker::rules::selectors::check(
                 &target.input,
-                &rule.declaration.selector,
+                selector,
             )),
             Query::Class { .. } => scan.classes.push(target),
             Query::CommentWords(_) => scan.comments.push(target),

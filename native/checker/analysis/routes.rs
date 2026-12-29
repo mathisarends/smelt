@@ -70,7 +70,7 @@ pub fn handlers(
 ) -> HashSet<TextSize> {
     let mut found = HashSet::new();
     for plan in plans {
-        let crate::checker::project_rules::Query::Packed(rule) = &plan.query else {
+        let Some(rule) = &plan.pack else {
             continue;
         };
         let Some(handlers) = &rule.handlers else {

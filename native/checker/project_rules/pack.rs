@@ -69,6 +69,11 @@ pub struct Keyword {
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
 #[serde(tag = "kind", rename_all = "kebab-case", deny_unknown_fields)]
 pub enum Selector {
+    Project {
+        verb: String,
+        subject: String,
+        steps: Vec<(String, Vec<String>)>,
+    },
     InstanceName {
         constructors: Vec<String>,
         name: String,
@@ -76,6 +81,8 @@ pub enum Selector {
         decorates: bool,
         #[serde(default)]
         prefix_only: bool,
+        #[serde(default)]
+        hint: Option<String>,
     },
     DecoratorKeywords {
         constructors: Vec<String>,
@@ -154,7 +161,8 @@ pub struct Factory {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PackedRule {
-    pub declaration: Declaration,
+    pub doc: Documentation,
+    pub imports: Vec<String>,
     pub handlers: Option<Handlers>,
     pub annotation_wrappers: Vec<String>,
 }
@@ -169,9 +177,17 @@ impl Selector {
 
     fn valid(&self) -> bool {
         match self {
+            Self::Project { .. } => true,
             Self::InstanceName {
-                constructors, name, ..
-            } => qualified(constructors) && is_identifier(name),
+                constructors,
+                name,
+                hint,
+                ..
+            } => {
+                qualified(constructors)
+                    && is_identifier(name)
+                    && hint.as_ref().is_none_or(|value| !value.trim().is_empty())
+            }
             Self::DecoratorKeywords {
                 constructors,
                 methods,
@@ -295,6 +311,23 @@ pub fn compile(
         if !codes.insert(code.clone()) {
             return Err(format!("duplicate rule {code}"));
         }
+        let (query, scope) = match declaration.selector {
+            Selector::Project {
+                verb,
+                subject,
+                steps,
+            } => {
+                let steps = steps
+                    .iter()
+                    .map(|(method, args)| {
+                        (method.as_str(), args.iter().map(String::as_str).collect())
+                    })
+                    .collect();
+                super::python::lower_steps(&verb, &subject, &steps)
+                    .map_err(|error| format!("{code}: {error}"))?
+            }
+            selector => (Query::Packed(Arc::new(selector)), Scope::default()),
+        };
         plans.push(Plan {
             code,
             origin: Origin {
@@ -303,9 +336,11 @@ pub fn compile(
                 column: 1,
             },
             hint: declaration.doc.canonical.clone(),
-            scope: Scope::default(),
-            query: Query::Packed(Arc::new(PackedRule {
-                declaration,
+            scope,
+            query,
+            pack: Some(Arc::new(PackedRule {
+                doc: declaration.doc,
+                imports: declaration.imports,
                 handlers: handlers.take(),
                 annotation_wrappers: std::mem::take(&mut wrappers),
             })),

@@ -7,6 +7,9 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- [Write library rules in Python](docs/project-rules.md#ship-rules-with-a-library)
+  with `RulePack`. Run `smelt extensions build` to generate the JSON for
+  your wheel and add `--check` to verify it in CI.
 - [Load static rule packs](docs/project-rules.md#load-a-rule-pack) from installed
   wheels and commit the snapshots for offline and staged checks. Libraries
   can ship their own checks without executable plugins.

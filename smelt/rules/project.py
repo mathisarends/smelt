@@ -42,6 +42,7 @@ def project_rules(loaded: LoadedConfig) -> list[RuleContract]:
                     doc=pack["doc"],
                     roots=pack["roots"],
                     structure=pack["structure"],
+                    imports=entry["imports"],
                 )
             )
         else:

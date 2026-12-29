@@ -27,6 +27,8 @@ smelt init --maintainability         # write source/test reviews by individual n
 smelt init --member packages/new    # draft one member under an existing uv workspace root
 smelt init --config other.yml       # write the config in that directory
 smelt init --schema-file            # also write .smelt.schema.json for offline editors
+smelt extensions build               # compile .smelt/pack.py for a library wheel
+smelt extensions build --check       # verify the generated JSON against its Python source
 smelt extensions sync                # copy configured rule packs from installed packages
 smelt extensions check               # verify the snapshots against installed packages
 smelt policy sync                    # write .smelt/base.yml and refresh schema URLs

@@ -12,12 +12,22 @@ use crate::checker::violation::Violation;
 
 pub(in crate::checker) fn check(input: &RuleInput<'_>, selector: &Selector) -> Vec<Violation> {
     match selector {
+        Selector::Project { .. } => unreachable!("project selectors are lowered into queries"),
         Selector::InstanceName {
             constructors,
             name,
             decorates,
             prefix_only,
-        } => instances::check(input, constructors, name, *decorates, *prefix_only),
+            hint,
+        } => {
+            let mut found = instances::check(input, constructors, name, *decorates, *prefix_only);
+            if let Some(hint) = hint {
+                for violation in &mut found {
+                    violation.hint = Some(hint.clone());
+                }
+            }
+            found
+        }
         Selector::DecoratorKeywords {
             constructors,
             methods,

@@ -100,6 +100,8 @@ class TestGeneratedFiles:
         assert check_generated_files(tmp_path) == []
         edited = tmp_path / "docs/rules/README.md"
         edited.write_text("incorrect rule advice", encoding="utf-8")
+        manifest = tmp_path / "smelt/packs/dishka.json"
+        manifest.write_text("{}", encoding="utf-8")
         missing = tmp_path / "docs/rules/architecture/forbidden-layer-dependency.md"
         missing.unlink()
         extra = tmp_path / "docs/rules/evaluation.json"
@@ -109,9 +111,10 @@ class TestGeneratedFiles:
 
         assert check_generated_files(tmp_path) == sorted(
             path.relative_to(tmp_path).as_posix()
-            for path in (edited, missing, extra, retired)
+            for path in (edited, missing, extra, retired, manifest)
         )
         assert edited.read_text(encoding="utf-8") == "incorrect rule advice"
+        assert manifest.read_text(encoding="utf-8") == "{}"
         assert not missing.exists()
         assert extra.exists()
         assert retired.exists()

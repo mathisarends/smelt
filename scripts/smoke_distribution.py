@@ -39,6 +39,10 @@ def smoke(directory: Path) -> None:
                     f"smoke test imported outside its wheel: {package}"
                 )
             check_version(binary, python, root)
+            if not (package.parent / "py.typed").is_file() or "class RulePack" not in (
+                package.parent / "rules/__init__.pyi"
+            ).read_text(encoding="utf-8"):
+                raise AssertionError("missing installed rule pack declarations")
             bundled = package.parent / "skills/smelt"
             if {path.name for path in bundled.iterdir()} != {"SKILL.md"}:
                 raise AssertionError("expected only SKILL.md in the bundled skill")
@@ -188,6 +192,19 @@ def check_extensions(binary: Path, root: Path) -> None:
         if snapshot.read_text(encoding="utf-8") != pack.read_text(encoding="utf-8"):
             raise AssertionError(f"installed pack differs from {pack.name}")
         run([str(binary), "explain", pack.stem], project)
+        source = pack.parents[2] / ".smelt/packs" / f"{pack.stem.replace('-', '_')}.py"
+        run(
+            [
+                str(binary),
+                "extensions",
+                "build",
+                str(source),
+                "--output",
+                str(snapshot),
+                "--check",
+            ],
+            project,
+        )
 
 
 def check_version(binary: Path, python: Path, root: Path) -> None:

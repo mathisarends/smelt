@@ -53,11 +53,12 @@ qualifier: `redundant-`, `missing-`, `forbidden-`, `excess-`, `misplaced-`,
 `duplicate-`, `unused-`, `prefer-<alternative>` or the suffix `-convention`. Set
 `code = name`.
 
-Start a library convention with a [static rule pack](docs/project-rules.md#ship-rules-with-a-library).
-Keep names, import paths, options and examples in the library wheel. Add
-reusable selectors to Smelt when the existing ones cannot express a check.
-Projects choose their packs and activations. Smelt Policy must work without
-installing any pack.
+Ship library conventions as [static rule packs](docs/project-rules.md#ship-rules-with-a-library).
+Keep names, imports, options and examples in the library wheel. Add reusable
+selectors to Smelt as needed. Smelt Policy must work without packs.
+
+Edit `.smelt/packs/*.py` and run `uv run python scripts/generate.py`
+to refresh `smelt/packs/*.json`.
 
 Keep built-in integrations under `integrations/<library>/` in `smelt/rules/`,
 `native/checker/rules/` and `tests/rules/`. Set `integration` and `import_roots`
