@@ -12,7 +12,7 @@ from smelt.config import load_config
 from smelt.config.models import RuleOverride
 from smelt.config.schema import schema_url
 from smelt.config.strict_yaml import load_yaml
-from tests.helpers import MEMBER_BOUNDARIES, violations, write_project
+from tests.helpers import MEMBER_BOUNDARIES, add_packs, violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -1174,6 +1174,7 @@ def test_migrate_renames_rules_in_bases_members_and_aliases(tmp_path: Path) -> N
         ),
     }
     write_project(tmp_path, {**MEMBER_BOUNDARIES, **files})
+    add_packs(tmp_path, "dishka")
     before = {name: (tmp_path / name).read_text(encoding="utf-8") for name in files}
     path = tmp_path / "smelt.yml"
 

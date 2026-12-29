@@ -1,4 +1,5 @@
 import re
+from functools import cache
 
 from smelt.config.errors import UPGRADE_GUIDE_URL, did_you_mean
 from smelt.diagnostics.legacy_codes import (
@@ -7,6 +8,8 @@ from smelt.diagnostics.legacy_codes import (
     V2_NAMES,
     published_rule_name,
 )
+
+from .packs import legacy_pack_rules
 
 _V3_TARGETS = {
     "architecture/layer-boundary": "architecture/forbidden-layer-dependency",
@@ -234,7 +237,21 @@ def selector_hint(selector: str, known: list[str]) -> str:
 
 
 def retired_hint(key: str, codes: dict[str, str]) -> str:
-    del codes
+    if key not in codes and key in _pack_selectors():
+        family = key.partition("/")[0]
+        return f"; load package:smelt-cli/{family} in extensions and run smelt extensions sync"
+    return _legacy_hint(key)
+
+
+@cache
+def _pack_selectors() -> frozenset[str]:
+    selectors: set[str] = set()
+    for rule in legacy_pack_rules():
+        selectors.update((rule.integration, rule.code))
+    return frozenset(selectors)
+
+
+def _legacy_hint(key: str) -> str:
     if removal := _removal_hint(key):
         return removal
     if replacements := replacement_selectors(key):

@@ -430,7 +430,13 @@ fn family_codes<'a>(catalog: &'a [CatalogRule], selector: &str) -> Option<Vec<&'
     let wanted = lowered.strip_suffix('/').unwrap_or(&lowered);
     let codes: Vec<&str> = catalog
         .iter()
-        .filter(|rule| rule.category == wanted)
+        .filter(|rule| {
+            rule.category == wanted
+                || rule
+                    .code
+                    .split_once('/')
+                    .is_some_and(|(family, _)| family == wanted)
+        })
         .map(|rule| rule.code.as_str())
         .collect();
     (!codes.is_empty()).then_some(codes)

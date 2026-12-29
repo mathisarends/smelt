@@ -17,6 +17,15 @@ class _Words:
 class _Call(_Forbidden):
     def only_in_modules(self, pattern: str, /, *others: str) -> _Required: ...
 
+class _UniqueInstance:
+    def named(self, name: str, /) -> _Required: ...
+
+class _Instance(_Scoped):
+    def when_unique(self) -> _UniqueInstance: ...
+
+class _Instances:
+    def of(self, constructor: str, /) -> _Instance: ...
+
 class _Calls:
     def to(self, target: str, /) -> _Call: ...
 
@@ -52,6 +61,7 @@ modules: _Words
 strings: _Words
 classes: _Classes
 calls: _Calls
+instances: _Instances
 imports: _Imports
 packages: _Packages
 

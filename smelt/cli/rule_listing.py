@@ -4,7 +4,6 @@ from collections import Counter
 from typing import TYPE_CHECKING
 
 from smelt.diagnostics.violation import Category
-from smelt.rules.base import Integration
 
 if TYPE_CHECKING:
     from smelt.diagnostics.report import RuleMeta
@@ -21,9 +20,6 @@ _FAMILIES = {
     Category.TYPING: "Annotations and type contracts",
     Category.COMPLEXITY: "Control flow, signatures and duplication",
     Category.IDIOMS: "Redundant or ambiguous expressions",
-    Category.DISHKA: "Dependency providers",
-    Category.FASTAPI: "Route contracts and routers",
-    Category.FASTAPI_CANON: "Router and contract separation",
     Category.PYDANTIC: "Models, settings and secrets",
     Category.TESTS: "Test layout, isolation and assertions",
     Category.DOCS: "Document and instruction budgets",
@@ -55,7 +51,7 @@ def print_listing(
     width = max((len(meta.name) for meta in metas), default=0)
     console.print(f"  {'rule':<{width}} status")
     groups = (
-        [item.value for item in Integration]
+        sorted({meta.integration for meta in metas if meta.integration})
         if integrations
         else [family.value for family in Category]
     )

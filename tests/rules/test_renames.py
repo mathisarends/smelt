@@ -24,6 +24,14 @@ CODES = {
 }
 
 
+def test_moved_rules_suggest_their_pack_only_for_known_selectors() -> None:
+    name = "fastapi/missing-route-contract"
+    for selector in (name, "fastapi"):
+        assert "package:smelt-cli/fastapi" in retired_hint(selector, {})
+    assert not retired_hint(name, {name: name})
+    assert not retired_hint("fastapi/missing-route-contarct", {})
+
+
 @pytest.mark.parametrize(
     ("key", "hint"),
     [

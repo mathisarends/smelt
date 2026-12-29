@@ -45,6 +45,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_discovery(sub)
     _add_check(sub)
     _add_policy(sub)
+    _add_extensions(sub)
     _add_maintenance(sub)
     _add_config(sub)
     _add_skill(sub)
@@ -312,6 +313,19 @@ def _add_config(sub: _Subparsers) -> None:
     migrate.set_defaults(handler=commands.handler("config_migrate"))
     schema = config_sub.add_parser("schema", help="print the JSON schema")
     schema.set_defaults(handler=commands.handler("config_schema"))
+
+
+def _add_extensions(sub: _Subparsers) -> None:
+    packs = sub.add_parser(
+        "extensions", help="synchronize static rule packs from installed distributions"
+    )
+    actions = packs.add_subparsers(dest="action", metavar="ACTION", required=True)
+    for action, help_text in (
+        ("sync", "copy configured packs into .smelt/extensions"),
+        ("check", "check that committed packs match installed distributions"),
+    ):
+        command = actions.add_parser(action, help=help_text)
+        command.set_defaults(handler=commands.handler("extensions"))
 
 
 def _add_policy(sub: _Subparsers) -> None:

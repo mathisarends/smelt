@@ -56,6 +56,7 @@ def smoke(directory: Path) -> None:
                 run([str(binary), *arguments], root)
             check_skill(binary, root)
             check_policy(binary, root)
+            check_extensions(binary, root)
             check_caller(binary, distribution, root)
             sys.stdout.write(f"Installed and checked {distribution.name}\n")
 
@@ -168,6 +169,25 @@ def check_policy_upgrade(binary: Path, project: Path) -> None:
         encoding="utf-8",
     )
     run(check, project)
+
+
+def check_extensions(binary: Path, root: Path) -> None:
+    project = root / "extension-project"
+    (project / "app").mkdir(parents=True)
+    (project / "app/__init__.py").touch()
+    packs = sorted((Path(__file__).resolve().parents[1] / "smelt/packs").glob("*.json"))
+    sources = ", ".join(f"package:smelt-cli/{pack.stem}" for pack in packs)
+    (project / "smelt.yml").write_text(
+        f"version: 5\nproject: {{root_packages: [app]}}\nextensions: [{sources}]\n",
+        encoding="utf-8",
+    )
+    run([str(binary), "extensions", "sync"], project)
+    run([str(binary), "extensions", "check"], project)
+    for pack in packs:
+        snapshot = project / ".smelt/extensions" / pack.name
+        if snapshot.read_text(encoding="utf-8") != pack.read_text(encoding="utf-8"):
+            raise AssertionError(f"installed pack differs from {pack.name}")
+        run([str(binary), "explain", pack.stem], project)
 
 
 def check_version(binary: Path, python: Path, root: Path) -> None:

@@ -32,7 +32,7 @@ class ImplicitKeywordContract(Rule):
             "or superfluous field only fails at run time. Re-exports, inherited "
             "methods and constructors, cls and self are followed to their "
             "definition. Methods on unchanged parameters annotated with a project "
-            "class or fastapi_canon.Inject[Class] are checked too. Ambiguous names, "
+            "class or a pack-declared wrapper around that class are checked too. Ambiguous names, "
             "unions, other wrappers and external methods are skipped. "
             "The dump of a record is also reported where the project "
             "class derives from a library class. A TypedDict, as the annotation of "

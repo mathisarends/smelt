@@ -106,6 +106,24 @@ def write_project(root: Path, files: dict[str, str]) -> Path:
     return root
 
 
+def add_packs(root: Path, *names: str) -> Path:
+    config = root / "smelt.yml"
+    paths = []
+    for name in names:
+        source = FIXTURES.parents[1] / "smelt" / "packs" / f"{name}.json"
+        path = root / ".smelt" / "extensions" / source.name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(source.read_bytes())
+        paths.append(f"package:smelt-cli/{name}")
+    with config.open("a", encoding="utf-8") as file:
+        file.write(f"\nextensions: [{', '.join(paths)}]\n")
+    return root
+
+
+def pack_project(root: Path, files: dict[str, str], *, packs: tuple[str, ...]) -> Path:
+    return add_packs(write_project(root, files), *packs)
+
+
 def add_rules(root: Path, rules: dict[str, str]) -> None:
     path = root / "smelt.yml"
     yaml, policy = load_policy(path.read_text(encoding="utf-8"))

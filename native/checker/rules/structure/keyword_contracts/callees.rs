@@ -6,6 +6,7 @@ use super::Reported;
 use crate::checker::analysis::bindings::{BindingCounts, Coverage, dotted_name, root_name};
 use crate::checker::analysis::definitions::{Definition, Definitions, MAX_HOPS};
 use crate::checker::analysis::nodes::parse_eval;
+use crate::checker::project_rules::{Plan, Query};
 use crate::checker::source::ParsedSource;
 use contracts::{Callee, Contract, Contracts};
 use ruff_python_ast::visitor::{self, Visitor};
@@ -22,8 +23,9 @@ pub(super) fn hidden_keywords(
     definitions: &Definitions<'_>,
     module: usize,
     parsed: &ParsedSource,
+    plans: &[Plan],
 ) -> Vec<Reported> {
-    visited(definitions, module, parsed).found
+    visited(definitions, module, parsed, plans).found
 }
 
 /// The project types that name the keys of a mapping this module unpacks into a declared
@@ -32,16 +34,21 @@ pub(in crate::checker::rules) fn keyed_types(
     definitions: &Definitions<'_>,
     module: usize,
     parsed: &ParsedSource,
+    plans: &[Plan],
 ) -> Vec<String> {
-    visited(definitions, module, parsed).keyed.into_inner()
+    visited(definitions, module, parsed, plans)
+        .keyed
+        .into_inner()
 }
 
 fn visited<'a, 'd>(
     definitions: &'d Definitions<'a>,
     module: usize,
     parsed: &'a ParsedSource,
+    plans: &'d [Plan],
 ) -> Calls<'a, 'd> {
     let mut calls = Calls {
+        plans,
         definitions,
         contracts: Contracts { definitions },
         module,
@@ -56,6 +63,7 @@ fn visited<'a, 'd>(
 }
 
 struct Calls<'a, 'd> {
+    plans: &'d [Plan],
     definitions: &'d Definitions<'a>,
     contracts: Contracts<'a, 'd>,
     module: usize,
@@ -175,7 +183,7 @@ impl<'a> Calls<'a, '_> {
         })
     }
 
-    /// The project class an annotation names, also inside `fastapi_canon.Inject`.
+    /// The project class an annotation names, also inside a declared annotation wrapper.
     fn annotated_class(&self, annotation: &Expr) -> Option<(usize, &'a StmtClassDef)> {
         let resolve = |expr: &Expr| {
             if self.bindings.get("*") != 0 || self.bindings.get(root_name(expr)?) != 1 {
@@ -185,7 +193,14 @@ impl<'a> Calls<'a, '_> {
             self.definitions.qualified(self.module, expr)
         };
         let class = match annotation {
-            Expr::Subscript(item) if resolve(&item.value)? == "fastapi_canon.Inject" => &item.slice,
+            Expr::Subscript(item)
+                if {
+                    let wrapper = resolve(&item.value)?;
+                    self.plans.iter().any(|plan|matches!(&plan.query,Query::Packed(rule) if rule.annotation_wrappers.contains(&wrapper)))
+                } =>
+            {
+                &item.slice
+            }
             other => other,
         };
         self.located_class(&resolve(class)?)

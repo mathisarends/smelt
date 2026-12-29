@@ -53,15 +53,21 @@ qualifier: `redundant-`, `missing-`, `forbidden-`, `excess-`, `misplaced-`,
 `duplicate-`, `unused-`, `prefer-<alternative>` or the suffix `-convention`. Set
 `code = name`.
 
-Keep library-specific checks under `integrations/<library>/` in `smelt/rules/`,
+Start a library convention with a [static rule pack](docs/project-rules.md#ship-rules-with-a-library).
+Keep names, import paths, options and examples in the library wheel. Add
+reusable selectors to Smelt when the existing ones cannot express a check.
+Projects choose their packs and activations. Smelt Policy must work without
+installing any pack.
+
+Keep built-in integrations under `integrations/<library>/` in `smelt/rules/`,
 `native/checker/rules/` and `tests/rules/`. Set `integration` and `import_roots`
 on the rule. Use `scope = "test"` for checks of tests. Shared analysis goes in
 `native/checker/analysis/`. Retain published selectors, including `tests/` for
 pytest checks. General rules that also understand a library stay in the core.
 
-A new rule that only reviews code written against one library goes in the family
-of that library (`fastapi/`, `pydantic/`), without the library in the finding.
-Add a new family to `Category` and to `CATEGORIES` in `native/command/`.
+Use a library namespace such as `fastapi/` or `pydantic/` without repeating
+the library in the finding. Packs declare their own namespace. Only built-in
+families need entries in `Category` and `CATEGORIES` in `native/command/`.
 
 Rules are off until `smelt.yml` names them or declares the policy they check
 (`PolicyActivation`).

@@ -5333,26 +5333,6 @@
         "on"
       ]
     },
-    "Rule.dishka.redundant-provider": {
-      "$ref": "#/$defs/RuleSetting",
-      "properties": {
-        "max": false,
-        "expected_values": false,
-        "max_string_length": false,
-        "reason_pattern": false,
-        "min_modules": false,
-        "repeated_cleanup": false,
-        "polling_loops": false,
-        "exception_loops": false,
-        "min_keys": false
-      },
-      "title": "dishka/redundant-provider",
-      "description": "A Dishka provider method only forwards typed dependencies to a constructor. Run `smelt explain dishka/redundant-provider --verbose` for the rationale and analysis limits.",
-      "markdownDescription": "A Dishka provider method only forwards typed dependencies to a constructor.\n\n**Problem**\n```python\nfrom dishka import Provider, Scope, provide\n\nclass SqlAdminUserQuery:\n    def __init__(self, session: AsyncSession): ...\n\nclass AdminProvider(Provider):\n    scope = Scope.REQUEST\n    @provide\n    def query(self, session: AsyncSession) -> AdminUserQuery:\n        return SqlAdminUserQuery(session)\n```\n\n**Preferred**\n```python\nfrom dishka import Provider, Scope, provide\n\nclass AdminProvider(Provider):\n    scope = Scope.REQUEST\n    query = provide(SqlAdminUserQuery, provides=AdminUserQuery)\n```\n\nRegister the constructor directly. Keep the provider's scope, cache, provides and override settings and the imported decorator name.\n\nRun `smelt explain dishka/redundant-provider --verbose` for the rationale and analysis limits.",
-      "examples": [
-        "on"
-      ]
-    },
     "Rule.docs.excess-document-words": {
       "$ref": "#/$defs/RuleSetting",
       "properties": {
@@ -5427,126 +5407,6 @@
       "title": "docs/missing-document-budget",
       "description": "A Markdown file has no matching word budget. Run `smelt explain docs/missing-document-budget --verbose` for the rationale and analysis limits.",
       "markdownDescription": "A Markdown file has no matching word budget.\n\n**Problem**\n```yaml\ndocs:\n  budgets: {\"docs/0*.md\": 800}\n# docs/20-routers.md has no budget.\n```\n\n**Preferred**\n```yaml\ndocs:\n  budgets: {\"docs/**/*.md\": 1500, \"docs/0*.md\": 800}\n```\n\nAdd a limit in docs.budgets. For a deliberately unlimited file, record a reason in ignore for this rule.\n\nRun `smelt explain docs/missing-document-budget --verbose` for the rationale and analysis limits.",
-      "examples": [
-        "on"
-      ]
-    },
-    "Rule.fastapi-canon.contract-in-router": {
-      "$ref": "#/$defs/RuleSetting",
-      "properties": {
-        "max": false,
-        "expected_values": false,
-        "max_string_length": false,
-        "reason_pattern": false,
-        "min_modules": false,
-        "repeated_cleanup": false,
-        "polling_loops": false,
-        "exception_loops": false,
-        "min_keys": false
-      },
-      "title": "fastapi-canon/contract-in-router",
-      "description": "A FastAPI Canon router defines a wire model or HTTP error. Run `smelt explain fastapi-canon/contract-in-router --verbose` for the rationale and analysis limits.",
-      "markdownDescription": "A FastAPI Canon router defines a wire model or HTTP error.\n\n**Problem**\n```python\nfrom fastapi_canon import Error, Router\nfrom pydantic import BaseModel\n\nrouter = Router()\nclass Query(BaseModel):\n    text: str\nMISSING = Error(KeyError, status=404, code='missing')\n```\n\n**Preferred**\n```python\nfrom fastapi_canon import Router\nfrom .schemas import Query\nfrom .errors import MISSING\n\nrouter = Router(raises=[MISSING])\n```\n\nMove wire models to schemas.py and HTTP error values to errors.py, then import those definitions into the router.\n\nRun `smelt explain fastapi-canon/contract-in-router --verbose` for the rationale and analysis limits.",
-      "examples": [
-        "on"
-      ]
-    },
-    "Rule.fastapi-canon.prefer-empty-response": {
-      "$ref": "#/$defs/RuleSetting",
-      "properties": {
-        "max": false,
-        "expected_values": false,
-        "max_string_length": false,
-        "reason_pattern": false,
-        "min_modules": false,
-        "repeated_cleanup": false,
-        "polling_loops": false,
-        "exception_loops": false,
-        "min_keys": false
-      },
-      "title": "fastapi-canon/prefer-empty-response",
-      "description": "A FastAPI Canon handler builds a bare Response for HTTP 204. Run `smelt explain fastapi-canon/prefer-empty-response --verbose` for the rationale and analysis limits.",
-      "markdownDescription": "A FastAPI Canon handler builds a bare Response for HTTP 204.\n\n**Problem**\n```python\nfrom fastapi import Response, status\nfrom fastapi_canon import CanonResponse, Inject, Router\n\nrouter = Router(prefix=\"/sessions/{session_id}\")\n\n@router.delete(\"\", response=CanonResponse.empty())\nasync def delete_session(session_id: UUID, service: Inject[Sessions]) -> Response:\n    await service.delete(session_id)\n    return Response(status_code=status.HTTP_204_NO_CONTENT)\n```\n\n**Preferred**\n```python\nfrom fastapi_canon import CanonResponse, Inject, Router\n\nrouter = Router(prefix=\"/sessions/{session_id}\")\n\n@router.delete(\"\", response=CanonResponse.empty())\nasync def delete_session(session_id: UUID, service: Inject[Sessions]) -> None:\n    await service.delete(session_id)\n```\n\nKeep the existing empty response or declare response=CanonResponse.empty() on the decorator in place of a lone status_code=204. Annotate the handler with -> None and drop the manual return. Check that the request still returns 204 with zero body bytes. Preserve any custom headers, cookies or background tasks. Smelt offers no automatic fix.\n\nRun `smelt explain fastapi-canon/prefer-empty-response --verbose` for the rationale and analysis limits.",
-      "examples": [
-        "on"
-      ]
-    },
-    "Rule.fastapi-canon.redundant-channel-name": {
-      "$ref": "#/$defs/RuleSetting",
-      "properties": {
-        "max": false,
-        "expected_values": false,
-        "max_string_length": false,
-        "reason_pattern": false,
-        "min_modules": false,
-        "repeated_cleanup": false,
-        "polling_loops": false,
-        "exception_loops": false,
-        "min_keys": false
-      },
-      "title": "fastapi-canon/redundant-channel-name",
-      "description": "A module's only FastAPI Canon channel has a redundant prefix. Run `smelt explain fastapi-canon/redundant-channel-name --verbose` for the rationale and analysis limits.",
-      "markdownDescription": "A module's only FastAPI Canon channel has a redundant prefix.\n\n**Problem**\n```python\nfrom fastapi_canon.websockets import WebSocketChannel\n\ncatalog_channel = WebSocketChannel(namespace=\"catalog\")\n```\n\n**Preferred**\n```python\nfrom fastapi_canon.websockets import WebSocketChannel\n\nchannel = WebSocketChannel(namespace=\"catalog\")\n```\n\nUse channel or _channel and update imports and decorator references manually. Preserve public exports, registered tool and method names, namespaces and mounts. Use an alias at composition sites that need to distinguish multiple instances.\n\nRun `smelt explain fastapi-canon/redundant-channel-name --verbose` for the rationale and analysis limits.",
-      "examples": [
-        "on"
-      ]
-    },
-    "Rule.fastapi-canon.redundant-server-name": {
-      "$ref": "#/$defs/RuleSetting",
-      "properties": {
-        "max": false,
-        "expected_values": false,
-        "max_string_length": false,
-        "reason_pattern": false,
-        "min_modules": false,
-        "repeated_cleanup": false,
-        "polling_loops": false,
-        "exception_loops": false,
-        "min_keys": false
-      },
-      "title": "fastapi-canon/redundant-server-name",
-      "description": "A module's only FastAPI Canon server has a redundant prefix. Run `smelt explain fastapi-canon/redundant-server-name --verbose` for the rationale and analysis limits.",
-      "markdownDescription": "A module's only FastAPI Canon server has a redundant prefix.\n\n**Problem**\n```python\nfrom fastapi_canon.integrations.mcp import McpServer\n\ncatalog_server = McpServer(\"catalog\")\n```\n\n**Preferred**\n```python\nfrom fastapi_canon.integrations.mcp import McpServer\n\nserver = McpServer(\"catalog\")\n```\n\nUse server or _server and update imports and decorator references manually. Preserve public exports, registered tool and method names, namespaces and mounts. Use an alias at composition sites that need to distinguish multiple instances.\n\nRun `smelt explain fastapi-canon/redundant-server-name --verbose` for the rationale and analysis limits.",
-      "examples": [
-        "on"
-      ]
-    },
-    "Rule.fastapi.missing-route-contract": {
-      "$ref": "#/$defs/RuleSetting",
-      "properties": {
-        "max": false,
-        "expected_values": false,
-        "max_string_length": false,
-        "reason_pattern": false,
-        "min_modules": false,
-        "repeated_cleanup": false,
-        "polling_loops": false,
-        "exception_loops": false,
-        "min_keys": false
-      },
-      "title": "fastapi/missing-route-contract",
-      "description": "A plain FastAPI route does not declare its operation_id, status_code or response_model. Run `smelt explain fastapi/missing-route-contract --verbose` for the rationale and analysis limits.",
-      "markdownDescription": "A plain FastAPI route does not declare its operation_id, status_code or response_model.\n\n**Problem**\n```python\nfrom fastapi import APIRouter\n\nrouter = APIRouter(prefix=\"/tasks\")\n\n@router.post(\"\")\nasync def create_task(request: CreateTaskRequest) -> TaskResponse:\n    ...\n```\n\n**Preferred**\n```python\nfrom fastapi import APIRouter, status\n\nrouter = APIRouter(prefix=\"/tasks\")\n\n@router.post(\n    \"\",\n    operation_id=\"create_task\",\n    status_code=status.HTTP_201_CREATED,\n    response_model=TaskResponse,\n)\nasync def create_task(request: CreateTaskRequest) -> TaskResponse:\n    ...\n\n@router.delete(\n    \"/{task_id}\",\n    operation_id=\"delete_task\",\n    status_code=status.HTTP_204_NO_CONTENT,\n    response_model=None,\n)\nasync def delete_task(task_id: TaskId) -> None:\n    ...\n```\n\nAdd the missing arguments to the decorator. To keep the API as it is, declare the status the route returns today, the model from the return annotation, and response_model=None where the route returns a Response or no body. A new operation_id renames the method in generated clients, so regenerate them, or declare the generated ID if it has to stay. No source is rewritten. Enable rules: {fastapi/missing-route-contract: on}.\n\nRun `smelt explain fastapi/missing-route-contract --verbose` for the rationale and analysis limits.",
-      "examples": [
-        "on"
-      ]
-    },
-    "Rule.fastapi.redundant-router-name": {
-      "$ref": "#/$defs/RuleSetting",
-      "properties": {
-        "max": false,
-        "expected_values": false,
-        "max_string_length": false,
-        "reason_pattern": false,
-        "min_modules": false,
-        "repeated_cleanup": false,
-        "polling_loops": false,
-        "exception_loops": false,
-        "min_keys": false
-      },
-      "title": "fastapi/redundant-router-name",
-      "description": "A module's only FastAPI router has a name other than router. Run `smelt explain fastapi/redundant-router-name --verbose` for the rationale and analysis limits.",
-      "markdownDescription": "A module's only FastAPI router has a name other than router.\n\n**Problem**\n```python\n# features/release/presentation/router.py\nfrom fastapi import APIRouter\n\nrelease_router = APIRouter(tags=[\"worker\"])\n\n@release_router.post(\"/release\")\nasync def release_worker() -> None:\n    ...\n```\n\n**Preferred**\n```python\n# features/release/presentation/router.py\nfrom fastapi import APIRouter\n\nrouter = APIRouter(tags=[\"worker\"])\n\n@router.post(\"/release\")\nasync def release_worker() -> None:\n    ...\n\n# a module that needs several routers\nfrom .api import router as api_router\nfrom .pages import router as pages_router\n\nROUTERS = (api_router, pages_router)\n```\n\nRename the router and update references, imports and exports. Where one module needs several routers, keep one router per module, such as api.py and pages.py, and import each under an alias: from .pages import router as pages_router. If the old name says more than the module path, move that to the file name. Importing the router directly from its module avoids a re-export named router in a package initializer, which would hide a submodule of the same name. No automatic rename is performed. Enable rules: {fastapi/redundant-router-name: on}.\n\nRun `smelt explain fastapi/redundant-router-name --verbose` for the rationale and analysis limits.",
       "examples": [
         "on"
       ]
@@ -8000,9 +7860,6 @@
         "complexity/unused-definition": {
           "$ref": "#/$defs/Rule.complexity.unused-definition"
         },
-        "dishka/redundant-provider": {
-          "$ref": "#/$defs/Rule.dishka.redundant-provider"
-        },
         "docs/excess-document-words": {
           "$ref": "#/$defs/Rule.docs.excess-document-words"
         },
@@ -8014,24 +7871,6 @@
         },
         "docs/missing-document-budget": {
           "$ref": "#/$defs/Rule.docs.missing-document-budget"
-        },
-        "fastapi-canon/contract-in-router": {
-          "$ref": "#/$defs/Rule.fastapi-canon.contract-in-router"
-        },
-        "fastapi-canon/prefer-empty-response": {
-          "$ref": "#/$defs/Rule.fastapi-canon.prefer-empty-response"
-        },
-        "fastapi-canon/redundant-channel-name": {
-          "$ref": "#/$defs/Rule.fastapi-canon.redundant-channel-name"
-        },
-        "fastapi-canon/redundant-server-name": {
-          "$ref": "#/$defs/Rule.fastapi-canon.redundant-server-name"
-        },
-        "fastapi/missing-route-contract": {
-          "$ref": "#/$defs/Rule.fastapi.missing-route-contract"
-        },
-        "fastapi/redundant-router-name": {
-          "$ref": "#/$defs/Rule.fastapi.redundant-router-name"
         },
         "idioms/bundled-instance-assignment": {
           "$ref": "#/$defs/Rule.idioms.bundled-instance-assignment"
@@ -8442,30 +8281,6 @@
             "off"
           ]
         },
-        "dishka": {
-          "$ref": "#/$defs/BroadRuleSetting",
-          "title": "dishka: every rule in the dishka family",
-          "description": "dishka: every rule in the dishka family. Members: dishka/redundant-provider. Disable rules; individual entries take precedence.",
-          "examples": [
-            "off"
-          ]
-        },
-        "fastapi": {
-          "$ref": "#/$defs/BroadRuleSetting",
-          "title": "fastapi: every rule in the fastapi family",
-          "description": "fastapi: every rule in the fastapi family. Members: fastapi/missing-route-contract, fastapi/redundant-router-name. Disable rules; individual entries take precedence.",
-          "examples": [
-            "off"
-          ]
-        },
-        "fastapi-canon": {
-          "$ref": "#/$defs/BroadRuleSetting",
-          "title": "fastapi-canon: every rule in the fastapi-canon family",
-          "description": "fastapi-canon: every rule in the fastapi-canon family. Members: fastapi-canon/contract-in-router, fastapi-canon/prefer-empty-response, fastapi-canon/redundant-channel-name, fastapi-canon/redundant-server-name. Disable rules; individual entries take precedence.",
-          "examples": [
-            "off"
-          ]
-        },
         "pydantic": {
           "$ref": "#/$defs/BroadRuleSetting",
           "title": "pydantic: every rule in the pydantic family",
@@ -8509,14 +8324,17 @@
         "ALL": {
           "$ref": "#/$defs/BroadRuleSetting",
           "title": "ALL: every rule in the catalog",
-          "description": "ALL: every rule in the catalog. Members: api/deep-reexport, api/excess-package-import-paths, api/forbidden-module-import, api/forbidden-symbol-import, api/foreign-reexport, api/misplaced-dunder-all, api/missing-facade-export, api/missing-required-module, api/prefer-facade-import, api/reexport-convention, api/reexport-only-module, architecture/composition-root-leak, architecture/cross-feature-import, architecture/eager-optional-import, architecture/forbidden-importer, architecture/forbidden-layer-dependency, architecture/import-cycle, architecture/member-boundary, architecture/shared-imports-feature, architecture/unclassified-module, architecture/uncovered-source, architecture/undeclared-member-dependency, architecture/unknown-layer, complexity/duplicate-function, complexity/duplicate-parameter-group, complexity/excess-attribute-depth, complexity/excess-boolean-nesting, complexity/excess-boolean-terms, complexity/excess-branch-statements, complexity/excess-comprehension-steps, complexity/excess-constructor-decisions, complexity/excess-constructor-parameters, complexity/excess-module-imports, complexity/excess-positional-parameters, complexity/excess-private-definitions, complexity/forbidden-generator-unpacking, complexity/forbidden-nested-conditional, complexity/inline-aggregate-argument, complexity/inline-await-argument, complexity/inline-comprehension-argument, complexity/inline-conditional-argument, complexity/inline-constructor-receiver, complexity/repeated-numeric-factor, complexity/unused-definition, dishka/redundant-provider, docs/excess-document-words, docs/excess-instruction-words, docs/excess-paragraph-words, docs/missing-document-budget, fastapi-canon/contract-in-router, fastapi-canon/prefer-empty-response, fastapi-canon/redundant-channel-name, fastapi-canon/redundant-server-name, fastapi/missing-route-contract, fastapi/redundant-router-name, idioms/bundled-instance-assignment, idioms/conditional-dict-unpacking, idioms/duplicate-narrowing-assert, idioms/fallback-on-falsy-value, idioms/forbidden-broad-suppress, idioms/inline-dict-lookup, idioms/loop-invariant-collection, idioms/prefer-explicit-else, idioms/prefer-match-type-dispatch, idioms/redundant-getattr, idioms/redundant-name-alias, layout/callee-before-caller, layout/definition-order, layout/duplicate-module-prefix, layout/excess-module-name-parts, layout/file-name-convention, layout/forbidden-comment, layout/forbidden-docstring, layout/forbidden-nested-class, layout/import-style-convention, layout/misplaced-local-helper, layout/misplaced-module-logger, layout/misplaced-private-constant, layout/misplaced-static-helper, layout/module-docstring-convention, layout/module-logger-name-convention, layout/module-name-convention, layout/redundant-comment, layout/redundant-module-name, layout/workspace-layout-convention, meta/empty-project-rule-scope, meta/empty-project-rule-target, meta/missing-rule-policy, meta/missing-suppression-reason, meta/missing-tool-suppression-reason, meta/resolved-debt, meta/uncovered-package-facade, meta/unknown-project-rule-package, meta/unused-allowance, meta/unused-project-rule-exclusion, meta/unused-suppression, modeling/anonymous-dict-return, modeling/anonymous-tuple-record, modeling/dataclass-field-mutation, modeling/discriminator-name-convention, modeling/duplicate-class-name, modeling/duplicate-str-enum, modeling/excess-literal-key-lookups, modeling/forbidden-class-affix, modeling/implicit-duration-unit, modeling/misplaced-discriminator, modeling/missing-dataclass-option, modeling/mutable-field-in-frozen-dataclass, modeling/mutually-exclusive-boolean-parameters, modeling/parallel-mapping-fields, modeling/parallel-record-fields, modeling/prefer-domain-exception, modeling/prefer-error-name, modeling/prefer-project-base-class, modeling/prefer-str-enum-alias, modeling/prefer-str-enum-discriminator, modeling/prefer-str-enum-dispatch, modeling/redundant-str-enum-value, modeling/str-enum-value-convention, pydantic/mutable-field-in-frozen-model, pydantic/prefer-copy-replace, pydantic/prefer-model, pydantic/prefer-secret-type, pydantic/prefer-settings, pydantic/type-adapter-naming-convention, tests/bundled-exception-cases, tests/duplicate-test-double, tests/echoed-expectation, tests/elapsed-time-assertion, tests/excess-patches, tests/fixture-shadowing, tests/forbidden-mock, tests/forbidden-test-import, tests/independent-case-loop, tests/inline-cleanup, tests/misplaced-test, tests/missing-await-assertion, tests/missing-case-id, tests/missing-mock-spec, tests/missing-outcome-check, tests/missing-skip-reason, tests/nondeterministic-data, tests/opaque-assertion, tests/parameter-dependent-branch, tests/private-access, tests/real-time-wait, tests/redundant-parametrization, tests/string-patch-target, tests/stubbed-subject, tests/unbounded-wait, tests/vacuous-assertion, typing/deprecated-async-contextmanager-return, typing/duplicate-annotated-type, typing/duplicate-literal-type, typing/forbidden-future-annotations, typing/implicit-keyword-contract, typing/literal-duplicates-enum, typing/prefer-inline-type-parameters, typing/prefer-named-mapping-key, typing/prefer-narrow-string-parameter, typing/prefer-self-return, typing/prefer-type-statement, typing/prefer-unquoted-annotations, typing/redundant-future-annotations, typing/redundant-optional-collection, typing/untyped-dict-field, typing/untyped-dict-return, visibility/foreign-private-access, visibility/prefer-private-symbol, visibility/redundant-private-delegate. Disable rules; individual entries take precedence.",
+          "description": "ALL: every rule in the catalog. Members: api/deep-reexport, api/excess-package-import-paths, api/forbidden-module-import, api/forbidden-symbol-import, api/foreign-reexport, api/misplaced-dunder-all, api/missing-facade-export, api/missing-required-module, api/prefer-facade-import, api/reexport-convention, api/reexport-only-module, architecture/composition-root-leak, architecture/cross-feature-import, architecture/eager-optional-import, architecture/forbidden-importer, architecture/forbidden-layer-dependency, architecture/import-cycle, architecture/member-boundary, architecture/shared-imports-feature, architecture/unclassified-module, architecture/uncovered-source, architecture/undeclared-member-dependency, architecture/unknown-layer, complexity/duplicate-function, complexity/duplicate-parameter-group, complexity/excess-attribute-depth, complexity/excess-boolean-nesting, complexity/excess-boolean-terms, complexity/excess-branch-statements, complexity/excess-comprehension-steps, complexity/excess-constructor-decisions, complexity/excess-constructor-parameters, complexity/excess-module-imports, complexity/excess-positional-parameters, complexity/excess-private-definitions, complexity/forbidden-generator-unpacking, complexity/forbidden-nested-conditional, complexity/inline-aggregate-argument, complexity/inline-await-argument, complexity/inline-comprehension-argument, complexity/inline-conditional-argument, complexity/inline-constructor-receiver, complexity/repeated-numeric-factor, complexity/unused-definition, docs/excess-document-words, docs/excess-instruction-words, docs/excess-paragraph-words, docs/missing-document-budget, idioms/bundled-instance-assignment, idioms/conditional-dict-unpacking, idioms/duplicate-narrowing-assert, idioms/fallback-on-falsy-value, idioms/forbidden-broad-suppress, idioms/inline-dict-lookup, idioms/loop-invariant-collection, idioms/prefer-explicit-else, idioms/prefer-match-type-dispatch, idioms/redundant-getattr, idioms/redundant-name-alias, layout/callee-before-caller, layout/definition-order, layout/duplicate-module-prefix, layout/excess-module-name-parts, layout/file-name-convention, layout/forbidden-comment, layout/forbidden-docstring, layout/forbidden-nested-class, layout/import-style-convention, layout/misplaced-local-helper, layout/misplaced-module-logger, layout/misplaced-private-constant, layout/misplaced-static-helper, layout/module-docstring-convention, layout/module-logger-name-convention, layout/module-name-convention, layout/redundant-comment, layout/redundant-module-name, layout/workspace-layout-convention, meta/empty-project-rule-scope, meta/empty-project-rule-target, meta/missing-rule-policy, meta/missing-suppression-reason, meta/missing-tool-suppression-reason, meta/resolved-debt, meta/uncovered-package-facade, meta/unknown-project-rule-package, meta/unused-allowance, meta/unused-project-rule-exclusion, meta/unused-suppression, modeling/anonymous-dict-return, modeling/anonymous-tuple-record, modeling/dataclass-field-mutation, modeling/discriminator-name-convention, modeling/duplicate-class-name, modeling/duplicate-str-enum, modeling/excess-literal-key-lookups, modeling/forbidden-class-affix, modeling/implicit-duration-unit, modeling/misplaced-discriminator, modeling/missing-dataclass-option, modeling/mutable-field-in-frozen-dataclass, modeling/mutually-exclusive-boolean-parameters, modeling/parallel-mapping-fields, modeling/parallel-record-fields, modeling/prefer-domain-exception, modeling/prefer-error-name, modeling/prefer-project-base-class, modeling/prefer-str-enum-alias, modeling/prefer-str-enum-discriminator, modeling/prefer-str-enum-dispatch, modeling/redundant-str-enum-value, modeling/str-enum-value-convention, pydantic/mutable-field-in-frozen-model, pydantic/prefer-copy-replace, pydantic/prefer-model, pydantic/prefer-secret-type, pydantic/prefer-settings, pydantic/type-adapter-naming-convention, tests/bundled-exception-cases, tests/duplicate-test-double, tests/echoed-expectation, tests/elapsed-time-assertion, tests/excess-patches, tests/fixture-shadowing, tests/forbidden-mock, tests/forbidden-test-import, tests/independent-case-loop, tests/inline-cleanup, tests/misplaced-test, tests/missing-await-assertion, tests/missing-case-id, tests/missing-mock-spec, tests/missing-outcome-check, tests/missing-skip-reason, tests/nondeterministic-data, tests/opaque-assertion, tests/parameter-dependent-branch, tests/private-access, tests/real-time-wait, tests/redundant-parametrization, tests/string-patch-target, tests/stubbed-subject, tests/unbounded-wait, tests/vacuous-assertion, typing/deprecated-async-contextmanager-return, typing/duplicate-annotated-type, typing/duplicate-literal-type, typing/forbidden-future-annotations, typing/implicit-keyword-contract, typing/literal-duplicates-enum, typing/prefer-inline-type-parameters, typing/prefer-named-mapping-key, typing/prefer-narrow-string-parameter, typing/prefer-self-return, typing/prefer-type-statement, typing/prefer-unquoted-annotations, typing/redundant-future-annotations, typing/redundant-optional-collection, typing/untyped-dict-field, typing/untyped-dict-return, visibility/foreign-private-access, visibility/prefer-private-symbol, visibility/redundant-private-delegate. Disable rules; individual entries take precedence.",
           "examples": [
             "off"
           ]
         }
       },
       "patternProperties": {
-        "^project/[a-z][a-z0-9]*(?:-[a-z0-9]+)*$": {
+        "^(?!(?:architecture|api|layout|visibility|modeling|typing|complexity|idioms|pydantic|tests|docs|meta|project)(?:/|$))[a-z][a-z0-9]*(?:-[a-z0-9]+)*$": {
+          "$ref": "#/$defs/BroadRuleSetting"
+        },
+        "^(?:project|(?!(?:architecture|api|layout|visibility|modeling|typing|complexity|idioms|pydantic|tests|docs|meta|project)(?:/|$))[a-z][a-z0-9]*(?:-[a-z0-9]+)*)/[a-z][a-z0-9]*(?:-[a-z0-9]+)*$": {
           "$ref": "#/$defs/RuleSetting",
           "properties": {
             "max": false,
@@ -8665,27 +8483,6 @@
         },
         "complexity/unused-definition": {
           "$ref": "#/$defs/Rule.complexity.unused-definition"
-        },
-        "dishka/redundant-provider": {
-          "$ref": "#/$defs/Rule.dishka.redundant-provider"
-        },
-        "fastapi-canon/contract-in-router": {
-          "$ref": "#/$defs/Rule.fastapi-canon.contract-in-router"
-        },
-        "fastapi-canon/prefer-empty-response": {
-          "$ref": "#/$defs/Rule.fastapi-canon.prefer-empty-response"
-        },
-        "fastapi-canon/redundant-channel-name": {
-          "$ref": "#/$defs/Rule.fastapi-canon.redundant-channel-name"
-        },
-        "fastapi-canon/redundant-server-name": {
-          "$ref": "#/$defs/Rule.fastapi-canon.redundant-server-name"
-        },
-        "fastapi/missing-route-contract": {
-          "$ref": "#/$defs/Rule.fastapi.missing-route-contract"
-        },
-        "fastapi/redundant-router-name": {
-          "$ref": "#/$defs/Rule.fastapi.redundant-router-name"
         },
         "idioms/bundled-instance-assignment": {
           "$ref": "#/$defs/Rule.idioms.bundled-instance-assignment"
@@ -8982,30 +8779,6 @@
             "off"
           ]
         },
-        "dishka": {
-          "$ref": "#/$defs/BroadRuleSetting",
-          "title": "dishka: the source rules in the dishka family",
-          "description": "dishka: the source rules in the dishka family. Members: dishka/redundant-provider. Disable rules; individual entries take precedence.",
-          "examples": [
-            "off"
-          ]
-        },
-        "fastapi": {
-          "$ref": "#/$defs/BroadRuleSetting",
-          "title": "fastapi: the source rules in the fastapi family",
-          "description": "fastapi: the source rules in the fastapi family. Members: fastapi/missing-route-contract, fastapi/redundant-router-name. Disable rules; individual entries take precedence.",
-          "examples": [
-            "off"
-          ]
-        },
-        "fastapi-canon": {
-          "$ref": "#/$defs/BroadRuleSetting",
-          "title": "fastapi-canon: the source rules in the fastapi-canon family",
-          "description": "fastapi-canon: the source rules in the fastapi-canon family. Members: fastapi-canon/contract-in-router, fastapi-canon/prefer-empty-response, fastapi-canon/redundant-channel-name, fastapi-canon/redundant-server-name. Disable rules; individual entries take precedence.",
-          "examples": [
-            "off"
-          ]
-        },
         "pydantic": {
           "$ref": "#/$defs/BroadRuleSetting",
           "title": "pydantic: the source rules in the pydantic family",
@@ -9033,14 +8806,17 @@
         "ALL": {
           "$ref": "#/$defs/BroadRuleSetting",
           "title": "ALL: every source rule in the catalog",
-          "description": "ALL: every source rule in the catalog. Members: api/deep-reexport, api/excess-package-import-paths, api/forbidden-module-import, api/forbidden-symbol-import, api/foreign-reexport, api/misplaced-dunder-all, api/missing-facade-export, api/missing-required-module, api/prefer-facade-import, api/reexport-convention, api/reexport-only-module, architecture/composition-root-leak, architecture/cross-feature-import, architecture/eager-optional-import, architecture/forbidden-importer, architecture/forbidden-layer-dependency, architecture/import-cycle, architecture/member-boundary, architecture/shared-imports-feature, architecture/unclassified-module, architecture/undeclared-member-dependency, architecture/unknown-layer, complexity/duplicate-function, complexity/duplicate-parameter-group, complexity/excess-attribute-depth, complexity/excess-boolean-nesting, complexity/excess-boolean-terms, complexity/excess-branch-statements, complexity/excess-comprehension-steps, complexity/excess-constructor-decisions, complexity/excess-constructor-parameters, complexity/excess-module-imports, complexity/excess-positional-parameters, complexity/excess-private-definitions, complexity/forbidden-generator-unpacking, complexity/forbidden-nested-conditional, complexity/inline-aggregate-argument, complexity/inline-await-argument, complexity/inline-comprehension-argument, complexity/inline-conditional-argument, complexity/inline-constructor-receiver, complexity/repeated-numeric-factor, complexity/unused-definition, dishka/redundant-provider, fastapi-canon/contract-in-router, fastapi-canon/prefer-empty-response, fastapi-canon/redundant-channel-name, fastapi-canon/redundant-server-name, fastapi/missing-route-contract, fastapi/redundant-router-name, idioms/bundled-instance-assignment, idioms/conditional-dict-unpacking, idioms/duplicate-narrowing-assert, idioms/fallback-on-falsy-value, idioms/forbidden-broad-suppress, idioms/inline-dict-lookup, idioms/loop-invariant-collection, idioms/prefer-explicit-else, idioms/prefer-match-type-dispatch, idioms/redundant-getattr, idioms/redundant-name-alias, layout/callee-before-caller, layout/definition-order, layout/duplicate-module-prefix, layout/excess-module-name-parts, layout/forbidden-comment, layout/forbidden-docstring, layout/forbidden-nested-class, layout/import-style-convention, layout/misplaced-local-helper, layout/misplaced-module-logger, layout/misplaced-private-constant, layout/misplaced-static-helper, layout/module-docstring-convention, layout/module-logger-name-convention, layout/module-name-convention, layout/redundant-comment, layout/redundant-module-name, meta/missing-tool-suppression-reason, modeling/anonymous-dict-return, modeling/anonymous-tuple-record, modeling/dataclass-field-mutation, modeling/discriminator-name-convention, modeling/duplicate-class-name, modeling/duplicate-str-enum, modeling/excess-literal-key-lookups, modeling/forbidden-class-affix, modeling/implicit-duration-unit, modeling/misplaced-discriminator, modeling/missing-dataclass-option, modeling/mutable-field-in-frozen-dataclass, modeling/mutually-exclusive-boolean-parameters, modeling/parallel-mapping-fields, modeling/parallel-record-fields, modeling/prefer-domain-exception, modeling/prefer-error-name, modeling/prefer-project-base-class, modeling/prefer-str-enum-alias, modeling/prefer-str-enum-discriminator, modeling/prefer-str-enum-dispatch, modeling/redundant-str-enum-value, modeling/str-enum-value-convention, pydantic/mutable-field-in-frozen-model, pydantic/prefer-copy-replace, pydantic/prefer-model, pydantic/prefer-secret-type, pydantic/prefer-settings, pydantic/type-adapter-naming-convention, typing/deprecated-async-contextmanager-return, typing/duplicate-annotated-type, typing/duplicate-literal-type, typing/forbidden-future-annotations, typing/implicit-keyword-contract, typing/literal-duplicates-enum, typing/prefer-inline-type-parameters, typing/prefer-named-mapping-key, typing/prefer-narrow-string-parameter, typing/prefer-self-return, typing/prefer-type-statement, typing/prefer-unquoted-annotations, typing/redundant-future-annotations, typing/redundant-optional-collection, typing/untyped-dict-field, typing/untyped-dict-return, visibility/foreign-private-access, visibility/prefer-private-symbol, visibility/redundant-private-delegate. Disable rules; individual entries take precedence.",
+          "description": "ALL: every source rule in the catalog. Members: api/deep-reexport, api/excess-package-import-paths, api/forbidden-module-import, api/forbidden-symbol-import, api/foreign-reexport, api/misplaced-dunder-all, api/missing-facade-export, api/missing-required-module, api/prefer-facade-import, api/reexport-convention, api/reexport-only-module, architecture/composition-root-leak, architecture/cross-feature-import, architecture/eager-optional-import, architecture/forbidden-importer, architecture/forbidden-layer-dependency, architecture/import-cycle, architecture/member-boundary, architecture/shared-imports-feature, architecture/unclassified-module, architecture/undeclared-member-dependency, architecture/unknown-layer, complexity/duplicate-function, complexity/duplicate-parameter-group, complexity/excess-attribute-depth, complexity/excess-boolean-nesting, complexity/excess-boolean-terms, complexity/excess-branch-statements, complexity/excess-comprehension-steps, complexity/excess-constructor-decisions, complexity/excess-constructor-parameters, complexity/excess-module-imports, complexity/excess-positional-parameters, complexity/excess-private-definitions, complexity/forbidden-generator-unpacking, complexity/forbidden-nested-conditional, complexity/inline-aggregate-argument, complexity/inline-await-argument, complexity/inline-comprehension-argument, complexity/inline-conditional-argument, complexity/inline-constructor-receiver, complexity/repeated-numeric-factor, complexity/unused-definition, idioms/bundled-instance-assignment, idioms/conditional-dict-unpacking, idioms/duplicate-narrowing-assert, idioms/fallback-on-falsy-value, idioms/forbidden-broad-suppress, idioms/inline-dict-lookup, idioms/loop-invariant-collection, idioms/prefer-explicit-else, idioms/prefer-match-type-dispatch, idioms/redundant-getattr, idioms/redundant-name-alias, layout/callee-before-caller, layout/definition-order, layout/duplicate-module-prefix, layout/excess-module-name-parts, layout/forbidden-comment, layout/forbidden-docstring, layout/forbidden-nested-class, layout/import-style-convention, layout/misplaced-local-helper, layout/misplaced-module-logger, layout/misplaced-private-constant, layout/misplaced-static-helper, layout/module-docstring-convention, layout/module-logger-name-convention, layout/module-name-convention, layout/redundant-comment, layout/redundant-module-name, meta/missing-tool-suppression-reason, modeling/anonymous-dict-return, modeling/anonymous-tuple-record, modeling/dataclass-field-mutation, modeling/discriminator-name-convention, modeling/duplicate-class-name, modeling/duplicate-str-enum, modeling/excess-literal-key-lookups, modeling/forbidden-class-affix, modeling/implicit-duration-unit, modeling/misplaced-discriminator, modeling/missing-dataclass-option, modeling/mutable-field-in-frozen-dataclass, modeling/mutually-exclusive-boolean-parameters, modeling/parallel-mapping-fields, modeling/parallel-record-fields, modeling/prefer-domain-exception, modeling/prefer-error-name, modeling/prefer-project-base-class, modeling/prefer-str-enum-alias, modeling/prefer-str-enum-discriminator, modeling/prefer-str-enum-dispatch, modeling/redundant-str-enum-value, modeling/str-enum-value-convention, pydantic/mutable-field-in-frozen-model, pydantic/prefer-copy-replace, pydantic/prefer-model, pydantic/prefer-secret-type, pydantic/prefer-settings, pydantic/type-adapter-naming-convention, typing/deprecated-async-contextmanager-return, typing/duplicate-annotated-type, typing/duplicate-literal-type, typing/forbidden-future-annotations, typing/implicit-keyword-contract, typing/literal-duplicates-enum, typing/prefer-inline-type-parameters, typing/prefer-named-mapping-key, typing/prefer-narrow-string-parameter, typing/prefer-self-return, typing/prefer-type-statement, typing/prefer-unquoted-annotations, typing/redundant-future-annotations, typing/redundant-optional-collection, typing/untyped-dict-field, typing/untyped-dict-return, visibility/foreign-private-access, visibility/prefer-private-symbol, visibility/redundant-private-delegate. Disable rules; individual entries take precedence.",
           "examples": [
             "off"
           ]
         }
       },
       "patternProperties": {
-        "^project/[a-z][a-z0-9]*(?:-[a-z0-9]+)*$": {
+        "^(?!(?:architecture|api|layout|visibility|modeling|typing|complexity|idioms|pydantic|tests|docs|meta|project)(?:/|$))[a-z][a-z0-9]*(?:-[a-z0-9]+)*$": {
+          "$ref": "#/$defs/BroadRuleSetting"
+        },
+        "^(?:project|(?!(?:architecture|api|layout|visibility|modeling|typing|complexity|idioms|pydantic|tests|docs|meta|project)(?:/|$))[a-z][a-z0-9]*(?:-[a-z0-9]+)*)/[a-z][a-z0-9]*(?:-[a-z0-9]+)*$": {
           "$ref": "#/$defs/RuleSetting",
           "properties": {
             "max": false,
@@ -9064,7 +8840,7 @@
       "$ref": "#/$defs/ConfigVersion"
     },
     "extensions": {
-      "description": "Static rule files under .smelt, e.g. .smelt/rules/*.py. Each rule is enabled separately.",
+      "description": "Static .smelt/rules/*.py files, .smelt/ packs (.json) or package:distribution/pack snapshots. Enable each rule separately.",
       "items": {
         "type": "string"
       },

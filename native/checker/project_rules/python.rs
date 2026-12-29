@@ -8,7 +8,8 @@ use ruff_python_parser::parse_module;
 use ruff_text_size::Ranged;
 use std::collections::HashSet;
 
-const SDK: [&str; 10] = [
+const SDK: [&str; 11] = [
+    "instances",
     "imports",
     "forbid",
     "require",
@@ -21,61 +22,61 @@ const SDK: [&str; 10] = [
     "strings",
 ];
 
-pub fn compile(files: &[(String, String)]) -> Result<Vec<Plan>, String> {
-    let mut plans = Vec::new();
-    let mut codes = HashSet::new();
-    for (path, text) in files {
-        let parsed = parse_module(text).map_err(|error| format!("{path}: {error}"))?;
-        let mut imports = HashSet::new();
-        let before = plans.len();
-        let mut lines = text.match_indices('\n').peekable();
-        let (mut line, mut start) = (1, 0);
-        for stmt in &parsed.syntax().body {
-            let offset = usize::from(stmt.start());
-            while let Some((index, _)) = lines.next_if(|(index, _)| *index < offset) {
-                line += 1;
-                start = index + 1;
-            }
-            let at = |error: String| format!("{path}:{line}: {error}");
-            match stmt {
-                Stmt::ImportFrom(node)
-                    if node.level == 0 && node.module.as_deref() == Some("smelt.rules") =>
-                {
-                    for alias in &node.names {
-                        let name = alias.name.as_str();
-                        if alias.asname.is_some() || !SDK.contains(&name) {
-                            return Err(at(format!(
-                                "import a supported smelt.rules name without an alias: {name}"
-                            )));
-                        }
-                        imports.insert(name);
-                    }
-                }
-                Stmt::Expr(node) => {
-                    let origin = Origin {
-                        path: path.clone(),
-                        line,
-                        column: offset - start + 1,
-                    };
-                    let plan = declaration(&node.value, &imports, origin).map_err(at)?;
-                    if !codes.insert(plan.code.clone()) {
-                        return Err(at(format!("duplicate rule {}", plan.code)));
-                    }
-                    plans.push(plan);
-                }
-                _ => {
-                    return Err(at(
-                        "expected a smelt.rules import or a static forbid/require declaration"
-                            .into(),
-                    ));
-                }
-            }
+pub(super) fn compile(
+    path: &str,
+    text: &str,
+    plans: &mut Vec<Plan>,
+    codes: &mut HashSet<String>,
+) -> Result<(), String> {
+    let parsed = parse_module(text).map_err(|error| format!("{path}: {error}"))?;
+    let mut imports = HashSet::new();
+    let before = plans.len();
+    let mut lines = text.match_indices('\n').peekable();
+    let (mut line, mut start) = (1, 0);
+    for stmt in &parsed.syntax().body {
+        let offset = usize::from(stmt.start());
+        while let Some((index, _)) = lines.next_if(|(index, _)| *index < offset) {
+            line += 1;
+            start = index + 1;
         }
-        if plans.len() == before {
-            return Err(format!("{path}: expected at least one rule"));
+        let at = |error: String| format!("{path}:{line}: {error}");
+        match stmt {
+            Stmt::ImportFrom(node)
+                if node.level == 0 && node.module.as_deref() == Some("smelt.rules") =>
+            {
+                for alias in &node.names {
+                    let name = alias.name.as_str();
+                    if alias.asname.is_some() || !SDK.contains(&name) {
+                        return Err(at(format!(
+                            "import a supported smelt.rules name without an alias: {name}"
+                        )));
+                    }
+                    imports.insert(name);
+                }
+            }
+            Stmt::Expr(node) => {
+                let origin = Origin {
+                    path: path.to_owned(),
+                    line,
+                    column: offset - start + 1,
+                };
+                let plan = declaration(&node.value, &imports, origin).map_err(at)?;
+                if !codes.insert(plan.code.clone()) {
+                    return Err(at(format!("duplicate rule {}", plan.code)));
+                }
+                plans.push(plan);
+            }
+            _ => {
+                return Err(at(
+                    "expected a smelt.rules import or a static forbid/require declaration".into(),
+                ));
+            }
         }
     }
-    Ok(plans)
+    if plans.len() == before {
+        return Err(format!("{path}: expected at least one rule"));
+    }
+    Ok(())
 }
 
 fn literal(expr: &Expr) -> Result<&str, String> {
@@ -269,6 +270,23 @@ fn selector_query(
             };
             Query::Words(kind, Vocabulary::new(words)?)
         }
+        (
+            "require",
+            "instances",
+            [
+                ("of", [constructor]),
+                ("when_unique", []),
+                ("named", [name]),
+            ],
+        ) if constructor.contains('.')
+            && constructor.split('.').all(is_identifier)
+            && is_identifier(name) =>
+        {
+            Query::InstanceName {
+                constructor: (*constructor).to_owned(),
+                name: (*name).to_owned(),
+            }
+        }
         (_, "calls", [("to", [name]), rest @ ..])
             if name.contains('.') && name.split('.').all(identifier) =>
         {
@@ -346,8 +364,10 @@ mod tests {
     #[test]
     fn sdk_lowers_to_a_syntax_independent_plan() {
         let text = "from smelt.rules import classes, require\nrequire('project/handler', classes.name_ends_with('Handler').in_layer('app').method('handle').is_async(), hint='Use async def.')";
+        let mut plans = Vec::new();
+        compile("rules.py", text, &mut plans, &mut HashSet::new()).unwrap();
         assert_eq!(
-            compile(&[("rules.py".into(), text.into())]).unwrap(),
+            plans,
             vec![Plan {
                 origin: Origin {
                     path: "rules.py".into(),

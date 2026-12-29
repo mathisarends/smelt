@@ -81,6 +81,11 @@ pub struct Plan {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Query {
+    InstanceName {
+        constructor: String,
+        name: String,
+    },
+    Packed(std::sync::Arc<super::pack::PackedRule>),
     CommentWords(Vec<String>),
     Words(Subject, Vocabulary),
     Class {
@@ -174,6 +179,16 @@ impl Query {
 }
 
 impl Plan {
+    pub fn structure_selector(&self) -> Option<&super::pack::Selector> {
+        if let Query::Packed(rule) = &self.query
+            && rule.declaration.selector.structure()
+        {
+            Some(&rule.declaration.selector)
+        } else {
+            None
+        }
+    }
+
     pub fn new(
         code: &str,
         hint: String,
@@ -205,6 +220,10 @@ impl Plan {
 
     pub fn summary(&self) -> String {
         let subject = match &self.query {
+            Query::Packed(rule) => rule.declaration.doc.summary.clone(),
+            Query::InstanceName { constructor, name } => {
+                format!("Name the only module-level {constructor} instance {name}")
+            }
             Query::Words(subject, words) => format!(
                 "Avoid these words in {}s: {}",
                 subject.label(),

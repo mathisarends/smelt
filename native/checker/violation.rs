@@ -7,7 +7,10 @@ use std::fmt::Write;
 const DOCS_BASE_URL: &str = "https://github.com/mathisarends/smelt/blob/main/docs/rules";
 
 pub(crate) fn docs_url(code: &str) -> String {
-    if code.starts_with("project/") {
+    if code
+        .split_once('/')
+        .is_some_and(|(family, _)| !super::rules::builtin_family(family))
+    {
         return format!(
             "{}/project-rules.md",
             DOCS_BASE_URL.trim_end_matches("/rules")

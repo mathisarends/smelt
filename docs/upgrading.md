@@ -1,5 +1,35 @@
 # Upgrading Smelt
 
+## Move library checks to project rules
+
+After 0.40, FastAPI, FastAPI Canon and Dishka checks move to
+[optional packs](project-rules.md#load-a-rule-pack). Their rule IDs stay
+the same. An old configuration that names one of them needs its pack.
+Syncing Smelt Policy removes five checks from the shared base. To keep
+all five, merge these entries into the root settings before updating the
+base. Preserve any project-specific overrides and local extension files.
+
+```yaml
+extensions:
+  - package:smelt-cli/fastapi
+  - package:smelt-cli/fastapi-canon
+  - package:smelt-cli/dishka
+rules:
+  dishka/redundant-provider: on
+  fastapi-canon/contract-in-router: on
+  fastapi-canon/prefer-empty-response: on
+  fastapi/missing-route-contract: on
+  fastapi/redundant-router-name: on
+```
+
+Run `smelt extensions sync`, then `smelt policy sync` if you use the
+managed base. Run `smelt extensions check` and a full `smelt check`.
+Commit the snapshots with the policy changes. Projects that only rely on
+handler or injection exemptions in structure checks should still load the
+corresponding pack. Keep the compatibility pack for projects using
+`fastapi-canon/redundant-channel-name` or `fastapi-canon/redundant-server-name`
+unless the library ships those checks. Pydantic remains built in.
+
 ## Upgrade from 0.39 to 0.40
 
 Keep YAML version 5. Pin `smelt-cli==0.40.0` in your project,
@@ -1617,7 +1647,7 @@ SMT321 debt identities need review. See the
    debt explicitly; pruning does not accept current findings.
 
 3. Adopt new rules deliberately through `rules` or `--select`: [SMT324](rules/modeling/prefer-str-enum-discriminator.md),
-   [SMT326](https://github.com/mathisarends/smelt/blob/v0.5.0/docs/rules/SMT326.md), [SMT327](rules/pydantic/prefer-secret-type.md), [SMT328](rules/dishka/redundant-provider.md),
+   [SMT326](https://github.com/mathisarends/smelt/blob/v0.5.0/docs/rules/SMT326.md), [SMT327](rules/pydantic/prefer-secret-type.md), [SMT328](https://github.com/mathisarends/smelt/blob/v0.40.0/docs/rules/dishka/redundant-provider.md),
    [SMT329](rules/layout/callee-before-caller.md), [SMT330](rules/api/misplaced-dunder-all.md) and [SMT431](rules/tests/nondeterministic-data.md).
    Activate [SMT325](https://github.com/mathisarends/smelt/blob/v0.5.0/docs/rules/SMT325.md) with a package contract's
    `module_docstrings: require`. These new checks do not rewrite code.

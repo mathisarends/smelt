@@ -13,9 +13,21 @@ pub fn load(
 ) -> Result<Vec<Plan>, String> {
     let mut files = Vec::new();
     for pattern in string_list(config.get("extensions")) {
+        let package = pattern.strip_prefix("package:");
+        let from_package = package.is_some();
+        let pattern = if let Some(spec) = package {
+            let (distribution, name) = spec.split_once('/').unwrap_or((spec, spec));
+            let valid = project_rules::pack::valid_part;
+            if !valid(distribution) || !valid(name) {
+                return Err(format!("invalid package source {pattern}"));
+            }
+            format!(".smelt/extensions/{name}.json")
+        } else {
+            pattern
+        };
         let path = pattern.strip_suffix("*.py").unwrap_or(&pattern);
         if !pattern.starts_with(".smelt/")
-            || !pattern.ends_with(".py")
+            || !(pattern.ends_with(".py") || pattern.ends_with(".json"))
             || path.contains(['*', '?', '[', '\\', ':'])
             || pattern
                 .split('/')
@@ -23,14 +35,19 @@ pub fn load(
             || (path != pattern && !path.ends_with('/'))
         {
             return Err(format!(
-                "expected .smelt/path.py or .smelt/directory/*.py, got {pattern}"
+                "expected .smelt/path.py or .smelt/directory/*.py, a .smelt/ JSON file or a package source, got {pattern}"
             ));
         }
         let mut matches = paths::glob(root, &pattern);
         matches.retain(|file| vfs::is_file(file));
         matches.sort();
         if matches.is_empty() {
-            return Err(format!("no rule files matched {pattern}"));
+            let hint = if from_package {
+                "; run smelt extensions sync"
+            } else {
+                ""
+            };
+            return Err(format!("no rule files matched {pattern}{hint}"));
         }
         for file in matches {
             let name = paths::posix(

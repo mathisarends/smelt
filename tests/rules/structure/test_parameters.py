@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from smelt.engine.check import CheckOptions
-from tests.helpers import violations, write_project
+from tests.helpers import add_packs, violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -407,7 +407,9 @@ def helper(day, user, service): ...
 @other.put("/days")
 def unknown(day, user, service): ...
 """
-    found = violations(_project(tmp_path, source), SELECT)
+    root = _project(tmp_path, source)
+    add_packs(root, "fastapi", "fastapi-canon")
+    found = violations(root, SELECT)
     assert [item.expected["function"] for item in found if item.expected] == [
         "helper",
         "unknown",

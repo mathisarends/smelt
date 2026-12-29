@@ -1,7 +1,7 @@
 //! A Git snapshot mounted in memory, so the core checks the staged index or a
 //! base revision like any other working tree without writing it to disk.
 //!
-//! Only the files the core reads (Python sources, YAML, TOML and Markdown) carry their
+//! Only the files the core reads (Python sources, YAML, TOML, Markdown and rule packs) carry their
 //! content; every other file is empty, so its directory still exists without
 //! the cost of large assets.
 use super::vfs::{Mount, Overlay};
@@ -132,6 +132,7 @@ impl Snapshot {
 /// Whether the core reads the content of the file at `path`.
 fn is_read(path: &str) -> bool {
     READ_SUFFIXES.iter().any(|suffix| path.ends_with(suffix))
+        || (path.ends_with(".json") && path.split('/').any(|part| part == ".smelt"))
 }
 
 /// The content of a file the core reads, else nothing.

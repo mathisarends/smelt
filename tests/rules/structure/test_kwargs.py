@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 from smelt.engine.check import CheckOptions
-from tests.helpers import codes_at, violations, write_project
+from tests.helpers import add_packs, codes_at, violations, write_project
 
 _RULE = "typing/implicit-keyword-contract"
 _SELECTED = CheckOptions(select=(_RULE,))
@@ -517,6 +517,7 @@ def test_only_stable_typed_parameters_expose_project_methods(tmp_path: Path) -> 
             """,
         },
     )
+    add_packs(root, "fastapi-canon")
     found = violations(root, _SELECTED)
     assert [(v.path, v.line) for v in found] == [("app/use.py", 8), ("app/use.py", 12)]
 

@@ -54,7 +54,7 @@ class TestBuiltins:
                 assert ".integrations." not in module
                 assert not rule.import_roots
                 continue
-            package = rule.integration.value.replace("-", "_")
+            package = str(rule.integration).replace("-", "_")
             assert module.startswith(f"smelt.rules.integrations.{package}.")
             assert rule.import_roots
 

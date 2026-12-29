@@ -7,7 +7,7 @@ import pytest
 from smelt.analysis import AnalysisError
 from smelt.config import load_config
 from smelt.engine.guide import write_guide
-from tests.helpers import add_rules, guide, write_project
+from tests.helpers import add_packs, add_rules, guide, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -82,6 +82,7 @@ def test_planned_module_guide_renders_the_governing_policy(project: Path) -> Non
 
 
 def test_route_guidance_distinguishes_plain_fastapi_and_canon(project: Path) -> None:
+    add_packs(project, "fastapi", "fastapi-canon")
     add_rules(
         project,
         {

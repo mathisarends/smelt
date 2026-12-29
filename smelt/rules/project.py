@@ -7,7 +7,8 @@ from smelt.analysis.native import request
 from smelt.config import ConfigError, ConfigIssue
 from smelt.diagnostics.violation import Category
 
-from .base import Integration, RuleDoc
+from .base import RuleDoc
+from .packs import PackedRule
 
 if TYPE_CHECKING:
     from smelt.config import LoadedConfig
@@ -32,24 +33,43 @@ def project_rules(loaded: LoadedConfig) -> list[RuleContract]:
     )
     if error := result.get("error"):
         raise ConfigError([ConfigIssue("extensions", error)], loaded.path.name)
-    return [
-        ProjectRule(
-            code=entry["code"],
-            hint=entry["hint"],
-            summary=entry["summary"],
-            imports=entry["imports"],
-        )
-        for entry in result["rules"]
-    ]
+    rules: list[RuleContract] = []
+    for entry in result["rules"]:
+        if pack := entry["pack"]:
+            rules.append(
+                PackedRule(
+                    entry["code"],
+                    doc=pack["doc"],
+                    roots=pack["roots"],
+                    structure=pack["structure"],
+                )
+            )
+        else:
+            rules.append(
+                ProjectRule(
+                    code=entry["code"],
+                    hint=entry["hint"],
+                    summary=entry["summary"],
+                    imports=entry["imports"],
+                )
+            )
+    return rules
 
 
 class ProjectRule:
     enabled_by_default = False
     category = Category.PROJECT
-    integration: Integration | None = None
+    integration: str | None = None
     import_roots: frozenset[str] = frozenset()
 
-    def __init__(self, *, code: str, hint: str, summary: str, imports: bool) -> None:
+    def __init__(
+        self,
+        *,
+        code: str,
+        hint: str,
+        summary: str,
+        imports: bool,
+    ) -> None:
         self.requires = frozenset(
             {Index.SYNTAX, Index.IMPORTS} if imports else {Index.SYNTAX}
         )

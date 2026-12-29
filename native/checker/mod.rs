@@ -813,9 +813,11 @@ fn check_files(
     if let Some(rule) = meta_rule("meta/unused-allowance") {
         import_rules.push(rule);
     }
-    let (structure_rules, file_rules): (Vec<&CatalogRule>, Vec<&CatalogRule>) = other_rules
-        .into_iter()
-        .partition(|rule| STRUCTURE_RULES.contains(&rule.code.as_str()));
+    let (structure_rules, file_rules): (Vec<&CatalogRule>, Vec<&CatalogRule>) =
+        other_rules.into_iter().partition(|rule| {
+            STRUCTURE_RULES.contains(&rule.code.as_str())
+                || (rule.category == "project" && rule.requires.iter().any(|fact| fact == "files"))
+        });
     let (project_rules, file_rules): (Vec<_>, Vec<_>) = file_rules
         .into_iter()
         .partition(|rule| rule.category == "project");
@@ -1075,6 +1077,7 @@ fn check_files(
                         return Ok(Vec::new());
                     }
                     let context = StructureContext {
+                        plans: &request.plans,
                         files: &files,
                         model,
                         contracts: &contracts,

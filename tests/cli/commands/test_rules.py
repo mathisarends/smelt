@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 
 from smelt.cli import main
 from smelt.diagnostics.violation import Category
-from tests.helpers import write_project
+from tests.helpers import add_packs, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -54,9 +54,6 @@ def test_family_index_is_short_and_shows_core_by_default(
     rows = index.split("\n\n")[0].splitlines()
     hidden = {
         Category.PROJECT,
-        Category.DISHKA,
-        Category.FASTAPI,
-        Category.FASTAPI_CANON,
         Category.PYDANTIC,
     }
     assert [row.split()[0] for row in rows] == [
@@ -164,6 +161,7 @@ def test_counts_do_not_recommend_rules_for_libraries_the_project_does_not_import
             "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
         },
     )
+    add_packs(tmp_path, "fastapi", "fastapi-canon", "dishka")
     monkeypatch.chdir(tmp_path)
 
     assert main(["rules", "--unconfigured", "--counts"]) == 0
@@ -190,6 +188,7 @@ def test_canon_import_alone_does_not_recommend_plain_route_contracts(
             "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
         },
     )
+    add_packs(tmp_path, "fastapi", "fastapi-canon", "dishka")
     monkeypatch.chdir(tmp_path)
 
     assert main(["rules", "--unconfigured", "--counts", "--format", "json"]) == 0
@@ -210,6 +209,14 @@ def test_counts_require_the_unconfigured_listing(
 def test_integration_listing_preserves_rule_families(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
+            "app/__init__.py": "",
+        },
+    )
+    add_packs(tmp_path, "fastapi", "fastapi-canon", "dishka")
     monkeypatch.chdir(tmp_path)
     assert main(["rules", "--integrations"]) == 0
     listing = capsys.readouterr().out
@@ -249,6 +256,7 @@ def test_discovery_uses_source_and_test_imports_without_enabling_rules(
             "smelt.yml": "version: 5\nproject: {root_packages: [app]}\nrules: {pydantic/prefer-model: on}\n",
         },
     )
+    add_packs(tmp_path, "fastapi", "fastapi-canon", "dishka")
     monkeypatch.chdir(tmp_path)
     assert main(["rules"]) == 0
     default = capsys.readouterr().out

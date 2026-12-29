@@ -47,7 +47,10 @@ def test_editor_rule_completion_uses_the_runtime_catalog_and_examples() -> None:
         | {"ALL"}
     )
     assert settings["additionalProperties"] is False
-    (pattern,) = settings["patternProperties"]
+    family, pattern = settings["patternProperties"]
+    assert re.fullmatch(family, "example-sdk")
+    assert re.fullmatch(pattern, "example-sdk/runner-name")
+    assert not re.fullmatch(pattern, "example-sdk/bad_name")
     assert re.fullmatch(pattern, "project/forbidden-comment-language")
     assert not re.fullmatch(pattern, "project/bad_name")
     assert not re.fullmatch(pattern, "api/typo")

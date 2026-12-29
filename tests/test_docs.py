@@ -213,7 +213,7 @@ class TestRulePages:
                 assert f"| [{rule.code}]({rule.code}.md) |" in index
                 continue
             assert rule.code not in index
-            folder = ROOT / INTEGRATIONS_DIR / rule.integration.value
+            folder = ROOT / INTEGRATIONS_DIR / str(rule.integration)
             overview = (folder / "README.md").read_text(encoding="utf-8")
             filename = rule.code.split("/", 1)[1] + ".md"
             assert f"| [{rule.code}]({filename}) |" in overview
@@ -222,6 +222,6 @@ class TestRulePages:
             )
             legacy = ROOT / DOCS_DIR / f"{rule.code}.md"
             assert (
-                f"../../integrations/{rule.integration.value}/{filename}"
+                f"../../integrations/{rule.integration!s}/{filename}"
                 in legacy.read_text(encoding="utf-8")
             )

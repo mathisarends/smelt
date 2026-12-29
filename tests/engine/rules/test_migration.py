@@ -10,6 +10,7 @@ import pytest
 from smelt.config import load_config
 from smelt.diagnostics.legacy_codes import V2_NAMES
 from smelt.engine.rules.migration import RuleReview, review_rules
+from smelt.rules.packs import legacy_pack_rules
 from smelt.rules.registry import build_rule_set
 from smelt.rules.renames import (
     migration_catalog,
@@ -31,7 +32,7 @@ def test_catalog_decision_covers_every_builtin_once() -> None:
         r"\| \[([A-Z]+\d+)\]\([^)]+\) \| .([^| ]+?). \| .([^| ]+?). \|",
         document.read_text(encoding="utf-8"),
     )
-    rules = build_rule_set().rules
+    rules = (*build_rule_set().rules, *legacy_pack_rules())
     actual = [(code, name, v3_rule_name(name)) for code, name in V2_NAMES.items()]
     assert {target for _, _, target in actual} - RULES_REMOVED_SINCE_V3 == {
         rule.name for rule in rules
