@@ -10,6 +10,10 @@ current configuration and complete rule contracts, see the [README](README.md),
 - [Project call rules](docs/project-rules.md#restrict-where-a-call-is-allowed)
   now follow function-local imports and aliases. A local assignment or
   parameter no longer hides a matching call in another function.
+- [Direct importer policies](docs/architecture.md#restrict-direct-importers)
+  accept a whole-segment `*` in `only`. For example, `app.features.*.feature`
+  covers the declaration module of every feature. A trailing `.**` still
+  includes the matched module and its descendants.
 
 ## [0.40.0] - 2026-12-28
 

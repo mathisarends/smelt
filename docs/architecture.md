@@ -130,13 +130,28 @@ architecture:
   importers:
     yaml:
       only: [app.skills.files, app.adapters.**]
+    fastapi_canon.Feature:
+      only: ["app.features.*.feature"]
 ```
 
 This activates [architecture/forbidden-importer](rules/architecture/forbidden-importer.md). In a uv workspace declare it at
 the root. The dependency includes dotted descendants (`yaml.events`, but
-not `yaml_tools`). An importer is exact unless it ends in `.**`, which
-includes the named module and its descendants. An empty list denies all
-direct production imports. Function-local imports and aliases count.
+not `yaml_tools`).
+
+Each entry in `only` matches a full module name. A whole-segment `*` matches
+exactly one segment. For example, `app.features.*.feature` allows
+`app.features.orders.feature` and `app.features.alerts.feature`. It excludes
+`app.features.feature` and `app.features.orders.api.feature`. A trailing
+`.**` also allows descendants, so `app.features.*.jobs.**` covers both
+`app.features.orders.jobs` and `app.features.orders.jobs.send`.
+
+The `fastapi_canon.Feature` policy checks `from fastapi_canon import Feature`,
+including aliases. It allows `import fastapi_canon as canon` because that
+statement imports the module. To restrict `canon.Feature()` itself while
+allowing type annotations, use a [call rule](project-rules.md#restrict-where-a-call-is-allowed).
+
+An empty list denies all direct production imports. Function-local imports
+and aliases count.
 Type-only imports follow the graph setting. Indirect consumers can call
 the adapter even with transitive checking on. All other boundaries still
 apply to the adapter.
@@ -297,7 +312,8 @@ architecture:
 ```
 
 The key must occur literally in `public` (use `.` for the package).
-Selectors use the direct importer syntax. Every matching list applies.
+Each selector names an exact module or a subtree ending in `.**`.
+Every matching list applies.
 Unlisted consumers retain their existing access. The rule checks directly
 resolved names before local aliasing, so `from app.auth.api import
 CookieSettings as Settings` still requests `CookieSettings`. It follows

@@ -1,6 +1,6 @@
 //! The `architecture` section the dependency rules read.
 use super::schema::string_list;
-use crate::checker::patterns::{ModulePattern, is_within, selects};
+use crate::checker::patterns::{ModulePattern, is_within};
 use serde_json::Value;
 
 const DEFAULT_CYCLE_SCOPES: [&str; 3] = ["features", "layers", "siblings"];
@@ -9,7 +9,7 @@ pub struct ImporterPolicy {
     /// The key: the dependency itself, or the name of a group of dependencies.
     pub name: String,
     pub dependencies: Vec<String>,
-    pub only: Vec<String>,
+    only: Vec<ModulePattern>,
     pub reason: Option<String>,
     /// `indirect: allow`: reaching a dependency through an allowed importer needs no
     /// third-party grant.
@@ -17,6 +17,23 @@ pub struct ImporterPolicy {
 }
 
 impl ImporterPolicy {
+    fn from_config(name: &str, policy: &Value) -> Result<Self, String> {
+        Ok(Self {
+            name: name.to_owned(),
+            dependencies: if policy["dependencies"].is_array() {
+                string_list(policy.get("dependencies"))
+            } else {
+                vec![name.to_owned()]
+            },
+            only: string_list(policy.get("only"))
+                .iter()
+                .map(|pattern| ModulePattern::new(pattern))
+                .collect::<Result<_, _>>()?,
+            reason: policy["reason"].as_str().map(str::to_owned),
+            indirect_allowed: policy["indirect"] == "allow",
+        })
+    }
+
     /// The dependency of this policy that `name` lies within.
     pub fn governs(&self, name: &str) -> Option<&str> {
         self.dependencies
@@ -27,7 +44,14 @@ impl ImporterPolicy {
 
     /// Whether `module` is one of the allowed direct importers.
     pub fn allows(&self, module: &str) -> bool {
-        self.only.iter().any(|selector| selects(selector, module))
+        self.only.iter().any(|pattern| pattern.matches(module))
+    }
+
+    pub fn patterns(&self) -> Vec<String> {
+        self.only
+            .iter()
+            .map(|pattern| pattern.pattern().to_owned())
+            .collect()
     }
 }
 
@@ -88,18 +112,8 @@ impl Architecture {
                 .as_object()
                 .into_iter()
                 .flatten()
-                .map(|(name, policy)| ImporterPolicy {
-                    name: name.clone(),
-                    dependencies: if policy["dependencies"].is_array() {
-                        string_list(policy.get("dependencies"))
-                    } else {
-                        vec![name.clone()]
-                    },
-                    only: string_list(policy.get("only")),
-                    reason: policy["reason"].as_str().map(str::to_owned),
-                    indirect_allowed: policy["indirect"] == "allow",
-                })
-                .collect(),
+                .map(|(name, policy)| ImporterPolicy::from_config(name, policy))
+                .collect::<Result<_, _>>()?,
             features: Features::from_config(&section["features"]),
             shared: string_list(section.get("shared")),
             composition_root: string_list(section.get("composition_root")),

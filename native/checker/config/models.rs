@@ -766,11 +766,15 @@ fn wiring_patterns(value: &mut Value) -> Result<(), String> {
 }
 
 fn importer_selectors(value: &mut Value) -> Result<(), String> {
-    check_dotted(
-        strings(value)
-            .into_iter()
-            .map(|name| name.strip_suffix(".**").unwrap_or(name)),
-    )
+    for entry in strings(value) {
+        let pattern = entry.strip_suffix(".**").unwrap_or(entry);
+        if !pattern.split('.').all(is_pattern_segment) {
+            return Err(format!(
+                "\"{entry}\" must be a dotted module pattern with whole-segment * wildcards and an optional trailing .**"
+            ));
+        }
+    }
+    Ok(())
 }
 
 static POLICY_NAME: LazyLock<Regex> = LazyLock::new(|| {

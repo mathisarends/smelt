@@ -12,10 +12,27 @@ class ForbiddenImporter(Rule):
     requires = frozenset({Index.IMPORTS})
     doc = RuleDoc(
         summary="A module imports a dependency reserved for other direct importers.",
-        rationale="A shared layer can contain an adapter and its clients. Only the adapter needs to know the SDK. Match a dependency and its descendants by whole dotted segments on direct production imports, including local imports and resolved literal loaders. With only, a module name is exact and a trailing .** includes its subtree. An empty list forbids all direct callers. A named policy can govern several dependencies listed under dependencies. All matching policies apply independently of other boundaries; with indirect: allow, layers that reach the dependency only through an allowed importer need no third-party grant.",
+        rationale=(
+            "A shared layer can contain an adapter and its clients. Only the adapter "
+            "needs to know the SDK. Match a dependency and its descendants by whole "
+            "dotted segments on direct production imports, including local imports "
+            "and resolved literal loaders. In `only`, a module name is exact. A "
+            "whole-segment `*` matches one segment, as in `app.features.*.feature`. "
+            "A trailing `.**` includes the matched module and all its descendants. "
+            "An empty list forbids all direct callers. A named policy can govern "
+            "several dependencies listed under dependencies. All matching policies "
+            "apply independently of other boundaries. With `indirect: allow`, layers "
+            "that reach the dependency only through an allowed importer need no "
+            "third-party grant."
+        ),
         bad="# app/skills/other.py\nfrom yaml import safe_load",
         good="# app/skills/other.py\nfrom app.skills.files import read_document",
-        fix="Route the operation through a permitted module, or move the dependency-specific code into that module.",
+        fix=(
+            "Route the operation through a permitted module, or move the "
+            "dependency-specific code there. If every feature owns an adapter, "
+            "list `app.features.*.adapter` in `only`. The `*` matches one segment. "
+            "Append `.**` to include descendants."
+        ),
         canonical="Import restricted dependencies directly only in their declared adapters",
         config=("architecture.importers", "architecture.import_graph.type_checking"),
         smell="A caller bypasses the module that owns the dependency.",

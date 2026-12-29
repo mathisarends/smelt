@@ -12,7 +12,7 @@ A module imports a dependency reserved for other direct importers.
 
 ## Why
 
-A shared layer can contain an adapter and its clients. Only the adapter needs to know the SDK. Match a dependency and its descendants by whole dotted segments on direct production imports, including local imports and resolved literal loaders. With only, a module name is exact and a trailing .** includes its subtree. An empty list forbids all direct callers. A named policy can govern several dependencies listed under dependencies. All matching policies apply independently of other boundaries; with indirect: allow, layers that reach the dependency only through an allowed importer need no third-party grant.
+A shared layer can contain an adapter and its clients. Only the adapter needs to know the SDK. Match a dependency and its descendants by whole dotted segments on direct production imports, including local imports and resolved literal loaders. In `only`, a module name is exact. A whole-segment `*` matches one segment, as in `app.features.*.feature`. A trailing `.**` includes the matched module and all its descendants. An empty list forbids all direct callers. A named policy can govern several dependencies listed under dependencies. All matching policies apply independently of other boundaries. With `indirect: allow`, layers that reach the dependency only through an allowed importer need no third-party grant.
 
 ## Bad
 
@@ -30,7 +30,7 @@ from app.skills.files import read_document
 
 ## How to fix
 
-Route the operation through a permitted module, or move the dependency-specific code into that module.
+Route the operation through a permitted module, or move the dependency-specific code there. If every feature owns an adapter, list `app.features.*.adapter` in `only`. The `*` matches one segment. Append `.**` to include descendants.
 
 ## Config
 

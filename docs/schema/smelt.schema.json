@@ -452,7 +452,13 @@
           "title": "Dependencies"
         },
         "only": {
-          "description": "Exact importer modules or explicit subtrees ending in .**.",
+          "description": "Importer module patterns. A whole-segment * matches exactly one segment. A trailing .** includes the matched module and all its descendants.",
+          "examples": [
+            [
+              "app.features.*.feature",
+              "app.adapters.**"
+            ]
+          ],
           "items": {
             "type": "string"
           },
@@ -4757,7 +4763,7 @@
       },
       "title": "architecture/forbidden-importer",
       "description": "A module imports a dependency reserved for other direct importers. Run `smelt explain architecture/forbidden-importer --verbose` for the rationale and analysis limits.",
-      "markdownDescription": "A module imports a dependency reserved for other direct importers.\n\n**Problem**\n```python\n# app/skills/other.py\nfrom yaml import safe_load\n```\n\n**Preferred**\n```python\n# app/skills/other.py\nfrom app.skills.files import read_document\n```\n\nRoute the operation through a permitted module, or move the dependency-specific code into that module.\n\nRun `smelt explain architecture/forbidden-importer --verbose` for the rationale and analysis limits.",
+      "markdownDescription": "A module imports a dependency reserved for other direct importers.\n\n**Problem**\n```python\n# app/skills/other.py\nfrom yaml import safe_load\n```\n\n**Preferred**\n```python\n# app/skills/other.py\nfrom app.skills.files import read_document\n```\n\nRoute the operation through a permitted module, or move the dependency-specific code there. If every feature owns an adapter, list `app.features.*.adapter` in `only`. The `*` matches one segment. Append `.**` to include descendants.\n\nRun `smelt explain architecture/forbidden-importer --verbose` for the rationale and analysis limits.",
       "examples": [
         "on"
       ]

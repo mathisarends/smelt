@@ -287,6 +287,13 @@ class MemberBoundaryConfig(FrozenInputModel):
         return tuple(dict.fromkeys(_member_pattern(value) for value in values))
 
 
+def _is_module_pattern(value: str) -> bool:
+    return all(
+        segment == "*" or DOTTED_NAME.fullmatch(segment) is not None
+        for segment in value.split(".")
+    )
+
+
 class PackageTarget(FrozenInputModel):
     match: str = Field(
         description="Dotted package pattern; a whole-segment * matches one package segment."
@@ -295,10 +302,7 @@ class PackageTarget(FrozenInputModel):
     @field_validator("match")
     @classmethod
     def _package_pattern(cls, value: str) -> str:
-        if any(
-            segment != "*" and not DOTTED_NAME.fullmatch(segment)
-            for segment in value.split(".")
-        ):
+        if not _is_module_pattern(value):
             raise ValueError(
                 "must be a dotted package pattern with whole-segment * wildcards"
             )
@@ -449,7 +453,8 @@ class ImporterPolicy(FrozenInputModel):
         description="Import roots this policy governs; the key then names the policy. Omitted: the key is the one dependency.",
     )
     only: tuple[str, ...] = Field(
-        description="Exact importer modules or explicit subtrees ending in .**."
+        description="Importer module patterns. A whole-segment * matches exactly one segment. A trailing .** includes the matched module and all its descendants.",
+        examples=[["app.features.*.feature", "app.adapters.**"]],
     )
     reason: (
         Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)] | None
@@ -471,8 +476,10 @@ class ImporterPolicy(FrozenInputModel):
     @field_validator("only")
     @classmethod
     def _selectors(cls, values: tuple[str, ...]) -> tuple[str, ...]:
-        module_names = [value.removesuffix(".**") for value in values]
-        check_dotted(module_names)
+        for value in values:
+            if not _is_module_pattern(value.removesuffix(".**")):
+                msg = f'"{value}" must be a dotted module pattern with whole-segment * wildcards and an optional trailing .**'
+                raise ValueError(msg)
         return values
 
 
@@ -648,10 +655,7 @@ class ArchitectureConfig(FrozenInputModel):
     @classmethod
     def _wiring_patterns(cls, values: tuple[str, ...]) -> tuple[str, ...]:
         for value in values:
-            if any(
-                segment != "*" and not DOTTED_NAME.fullmatch(segment)
-                for segment in value.split(".")
-            ):
+            if not _is_module_pattern(value):
                 msg = f'"{value}" must be a dotted module pattern with whole-segment * wildcards'
                 raise ValueError(msg)
         return values

@@ -19,9 +19,10 @@ pub fn check_importers(rule: &CatalogRule, context: &GraphContext<'_>) -> Vec<Vi
             let Some(dependency) = detail.names.iter().find_map(|name| policy.governs(name)) else {
                 continue;
             };
-            let allowed = super::join(&policy.only);
+            let only = policy.patterns();
+            let allowed = super::join(&only);
             let reason = policy.reason.as_deref().unwrap_or_default();
-            let mut expected = json!({"dependency":dependency,"only":policy.only,"reason":policy.reason,"source":source,"key":key});
+            let mut expected = json!({"dependency":dependency,"only":only,"reason":policy.reason,"source":source,"key":key});
             if policy.name != dependency {
                 expected["policy"] = json!(policy.name);
             }
