@@ -27,14 +27,15 @@ project:
 
 architecture:
   default_third_party: allow
+  root_paths: {domain: domain, application: application, infrastructure: infrastructure}
   layers:
-    domain: {root_path: domain, may_depend_on: []}
-    application: {root_path: application, may_depend_on: [domain]}
-    infrastructure: {root_path: infrastructure, may_depend_on: [domain, application]}
+    domain: []
+    application: [domain]
+    infrastructure: [domain, application]
 ```
 
 The layer declarations activate `architecture/forbidden-layer-dependency`.
-An empty `may_depend_on` list keeps the domain independent of other layers.
+An empty target list keeps the domain independent of other layers.
 
 ## Add conventions
 

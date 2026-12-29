@@ -492,7 +492,7 @@ def cyclic_layer_policy(tmp_path: Path) -> Path:
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\narchitecture:\n  layers:\n    application: {root_path: application, may_depend_on: [infrastructure]}\n    infrastructure: {root_path: infrastructure, may_depend_on: [application]}",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\narchitecture:\n  layers: {application: [infrastructure], infrastructure: [application]}\n  root_paths: {application: application, infrastructure: infrastructure}",
             "app/__init__.py": "",
         },
     )
@@ -519,7 +519,7 @@ def test_retired_keys_selectors_and_unknown_layers_share_one_report(
 ) -> None:
     policy = tmp_path / "smelt.yml"
     policy.write_text(
-        "version: 5\nproject: {root_packages: [app]}\nstructure: {}\nrules: {import-cycle: on}\narchitecture:\n  layers: {api: {root_path: api, may_depend_on: [missing]}}\n",
+        "version: 5\nproject: {root_packages: [app]}\nstructure: {}\nrules: {import-cycle: on}\narchitecture:\n  layers: {api: [missing]}\n  root_paths: {api: api}\n",
         encoding="utf-8",
     )
     code, out, _ = _run(capsys, "--config", str(policy), "check", "--format", "json")
@@ -528,7 +528,7 @@ def test_retired_keys_selectors_and_unknown_layers_share_one_report(
     assert [issue["location"] for issue in issues] == [
         "structure",
         "rules.import-cycle",
-        "architecture.layers.api.may_depend_on[0]",
+        "architecture.layers.api[0]",
     ]
     assert 'unknown layer "missing"' in issues[-1]["message"]
 
@@ -538,7 +538,7 @@ def test_missing_version_skips_dependent_config_errors(
 ) -> None:
     path = tmp_path / "smelt.yml"
     path.write_text(
-        "rules: {import-cycle: on}\narchitecture: {layers: {one: {may_depend_on: [missing]}}}\n",
+        "rules: {import-cycle: on}\narchitecture: {layers: {one: [missing]}}\n",
         encoding="utf-8",
     )
     code, out, _ = _run(capsys, "--config", str(path), "check", "--format", "json")
@@ -595,7 +595,7 @@ class TestCheckCommand:
             "meta/unused-suppression",
         )
         assert code == 1
-        assert "cyclic may_depend_on" in out
+        assert "cyclic layer dependencies" in out
         assert not err
 
     def test_json_counts_configuration_diagnostics_separately_from_violations(

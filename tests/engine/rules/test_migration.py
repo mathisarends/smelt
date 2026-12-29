@@ -112,7 +112,8 @@ def test_internal_layer_policy_does_not_invent_external_restrictions(
         tmp_path,
         """architecture:
   layers:
-    domain: {modules: [app], may_depend_on: []}
+    domain: []
+  layer_modules: {domain: [app]}
 style: {forbidden_names: [utils]}
 """,
     )
@@ -287,7 +288,9 @@ def test_same_state_on_internal_and_external_dependencies_is_one_choice(
         tmp_path,
         """architecture:
   layers:
-    domain: {modules: [app], may_depend_on: [], third_party: {default: deny}}
+    domain: []
+  layer_modules: {domain: [app]}
+  third_party: {domain: {default: deny}}
 rules: {ARC001: on, ARC003: on}
 """,
     )
@@ -302,7 +305,9 @@ def test_layer_states_cannot_be_collapsed_when_both_policies_apply(
         tmp_path,
         """architecture:
   layers:
-    domain: {modules: [app], may_depend_on: [], third_party: {default: deny}}
+    domain: []
+  layer_modules: {domain: [app]}
+  third_party: {domain: {default: deny}}
 rules: {ARC001: on, ARC003: off}
 """,
     )

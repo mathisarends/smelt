@@ -84,7 +84,7 @@ def test_effective_layer_paths_and_optional_imports_are_loadable(
         tmp_path,
         "version: 5\nproject: {root_packages: [app]}\n"
         "architecture:\n"
-        "  layers: {api: {root_path: api}}\n"
+        "  layers: {api: []}\n  root_paths: {api: api}\n"
         "  optional_imports:\n"
         "    default_entries: [app]\n"
         "    extras: {web: {add_entries: [app.api], imports: [fastapi]}}\n",
@@ -92,6 +92,28 @@ def test_effective_layer_paths_and_optional_imports_are_loadable(
     (tmp_path / "smelt.yml").write_text(policy.to_yaml(), encoding="utf-8")
 
     assert effective_policy(_settings(tmp_path)).config == policy.config
+
+
+def test_layer_origins_distinguish_inferred_paths_and_explicit_settings(
+    tmp_path: Path,
+) -> None:
+    policy = _policy(
+        tmp_path,
+        "version: 5\nextends: base.yml\nproject: {root_packages: [app]}\n"
+        "architecture:\n  layers: {api: [core], core: []}\n"
+        "  feature_paths: {api: web}\n  third_party: {api: allow}\n",
+        "architecture:\n  features: {root: app.features, layer_paths: by_name}\n"
+        "  default_third_party: deny\n  layer_modules: {api: [app.platform]}\n",
+    )
+    settings = _settings(tmp_path)
+    origins = declared_origins(settings.loaded, policy.rule_sources)
+    assert origins["architecture.feature_paths.core"].endswith("base.yml")
+    assert origins["architecture.feature_paths.api"].endswith("smelt.yml")
+    assert origins["architecture.third_party.core.default"].endswith("base.yml")
+    assert origins["architecture.third_party.api"].endswith("smelt.yml")
+    assert origins["architecture.layer_modules.api"].endswith("base.yml")
+    (tmp_path / "smelt.yml").write_text(policy.to_yaml(), encoding="utf-8")
+    assert _settings(tmp_path).config.architecture == settings.config.architecture
 
 
 def _rules(policy: EffectivePolicy) -> dict[str, Any]:

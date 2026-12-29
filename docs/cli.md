@@ -281,7 +281,7 @@ additional helper bodies are inferred. architecture/import-cycle includes `graph
 `witness_edges` with each selected import's phase.
 
 Valid configurations can produce diagnostics, such as a cycle in
-`may_depend_on`. These count as findings and cause exit `1`. JSON lists them
+`architecture.layers`. These count as findings and cause exit `1`. JSON lists them
 under `configuration_diagnostics` with a path, key and message. SARIF uses
 `toolConfigurationNotifications`. GitHub and SARIF mark every finding as
 `error`. Current policy diagnostics also apply to scoped and changed checks.

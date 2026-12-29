@@ -7,6 +7,14 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- **Breaking change.** [Layer declarations](docs/architecture.md#layer-placement-and-permissions)
+  now map each importing layer directly to its allowed targets. Inline layer
+  mappings no longer load. Run `smelt config migrate` to preview the split into
+  `layers`, `third_party`, `layer_modules`, `feature_paths` and `root_paths`.
+  Apply it with `smelt config migrate --write`. `smelt init` and `config show`
+  emit the new format. Set `features.layer_paths: by_name` to reuse layer
+  names as feature paths. Workspace member boundaries still use `may_depend_on`.
+
 - [Write library rules in Python](docs/project-rules.md#ship-rules-with-a-library)
   with `RulePack`. Run `smelt extensions build` to generate the JSON for
   your wheel and add `--check` to verify it in CI.

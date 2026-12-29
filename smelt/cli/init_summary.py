@@ -70,7 +70,7 @@ def violation_summary(path: Path) -> str:
 
 def _architecture_summary(inferred: InferredConfig) -> list[str]:
     lines = [
-        "boundary coverage: direct imports only; third-party packages allowed (review layers.*.third_party and imports.transitive)"
+        "boundary coverage: direct imports only; third-party packages allowed (review architecture.third_party and import_graph.transitive)"
     ]
     if inferred.features:
         lines.append(f"features: {', '.join(inferred.features)}")
@@ -94,7 +94,7 @@ def _architecture_summary(inferred: InferredConfig) -> list[str]:
     if inferred.unclassified_roots:
         lines.append(
             f"no layer yet: {', '.join(inferred.unclassified_roots)} "
-            "(use the intended layer's modules list)"
+            "(use layer_modules for the intended layer)"
         )
     return lines
 

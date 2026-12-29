@@ -47,9 +47,10 @@ class TestRenderConfig:
         rendered = render_config(inferred)
 
         assert "version: 5" in rendered
-        assert "feature_path: domain" in rendered
+        assert "layer_paths: by_name" in rendered
+        assert "    domain: []" in rendered
         assert "default_third_party: allow" in rendered
-        assert "third_party: {default: deny" in rendered
+        assert "#   domain: {default: deny" in rendered
         assert "transitive: false  # direct imports only" in rendered
         assert "    allow: {}" in rendered
         assert "pair applies to ALL features" not in rendered

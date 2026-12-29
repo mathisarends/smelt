@@ -5,6 +5,31 @@ use regex::Regex;
 use serde_json::{Map, Number, Value};
 use std::sync::LazyLock;
 
+fn public_location(location: &[Segment]) -> String {
+    use Segment::Key;
+    let offset = if matches!(location.first(), Some(Key(name)) if name == "members") {
+        2
+    } else {
+        0
+    };
+    if let Some([Key(arch), Key(layers), Key(name), Key(field), tail @ ..]) = location.get(offset..)
+        && arch == "architecture"
+        && layers == "layers"
+    {
+        let section = match field.as_str() {
+            "may_depend_on" => "layers",
+            "modules" => "layer_modules",
+            "third_party" => "third_party",
+            _ => return format_loc(location),
+        };
+        let mut path = location[..=offset].to_vec();
+        path.extend([Key(section.to_owned()), Key(name.clone())]);
+        path.extend_from_slice(tail);
+        return format_loc(&path);
+    }
+    format_loc(location)
+}
+
 pub type Out = Map<String, Value>;
 pub type ModelRef = &'static LazyLock<ModelDef>;
 pub type Check = fn(&mut Value) -> Result<(), String>;
@@ -217,7 +242,7 @@ impl Validator {
 
     fn error(&mut self, message: impl Into<String>) {
         self.issues
-            .push(Issue::new(format_loc(&self.location), message));
+            .push(Issue::new(public_location(&self.location), message));
     }
 
     fn within<R>(&mut self, segment: Segment, run: impl FnOnce(&mut Self) -> R) -> R {
@@ -607,7 +632,7 @@ fn retired_message(path: &[String]) -> Option<String> {
     let joined: Vec<&str> = path.iter().map(String::as_str).collect();
     let fixed = match joined.as_slice() {
         ["architecture", "modules"] => Some(
-            "architecture.modules was removed; run smelt config migrate to move the assignments to architecture.layers.<layer>.modules",
+            "architecture.modules was removed; run smelt config migrate to move the assignments to architecture.layer_modules.<layer>",
         ),
         ["architecture", "imports"] => {
             Some("architecture.imports was renamed to architecture.import_graph")

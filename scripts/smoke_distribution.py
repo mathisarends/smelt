@@ -76,7 +76,7 @@ def check_caller(binary: Path, distribution: Path, root: Path) -> None:
     caller.write_text("from .browser import Browser\nBrowser().emit()\n")
     (project / "smelt.yml").write_text(
         "version: 5\nproject: {root_packages: [app]}\n"
-        "architecture:\n  layers:\n    domain: {root_path: domain}\n"
+        "architecture:\n  layers: {domain: []}\n  root_paths: {domain: domain}\n"
         "  import_graph: {transitive: true}\n"
         "overrides:\n"
         "    api:\n"

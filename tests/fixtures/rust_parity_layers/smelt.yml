@@ -10,18 +10,18 @@ architecture:
   composition_root: [core.boot, extras.boot]
   wiring: ["core.*.wiring", "wired.*.providers"]
   layers:
-    model:
-      root_path: model
-      third_party: {default: deny, allow: [attrs]}
-    logic:
-      root_path: logic
-      may_depend_on: [model]
-    kernel:
-      modules: [core.kernel, extras.kernel.deep]
-      may_depend_on: [model]
-    web:
-      root_path: web.api
-      may_depend_on: [logic]
+    model: []
+    logic: [model]
+    kernel: [model]
+    web: [logic]
+  root_paths:
+    model: model
+    logic: logic
+    web: web.api
+  third_party:
+    model: {default: deny, allow: [attrs]}
+  layer_modules:
+    kernel: [core.kernel, extras.kernel.deep]
   import_graph:
     type_checking: include
 

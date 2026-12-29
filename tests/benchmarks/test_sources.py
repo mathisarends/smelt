@@ -16,7 +16,7 @@ def _revision(root: Path, *, layer: str, rule: str, modules: int) -> Path:
     (root / "smelt.yml").write_text(
         "version: 5\n"
         "project: {root_packages: [shop]}\n"
-        f"architecture: {{layer_root: shop, layers: {{{layer}: {{may_depend_on: []}}}}}}\n"
+        f"architecture: {{layer_root: shop, layers: {{{layer}: []}}}}\n"
         f"rules: {{{rule}: on}}\n",
         encoding="utf-8",
     )

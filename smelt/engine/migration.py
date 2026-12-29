@@ -22,7 +22,7 @@ from smelt.rules.renames import (
     v2_rule_names,
 )
 
-from .layer_migration import migrate_architecture
+from .layer_migration import migrate_architecture, split_layer_settings
 from .legacy_bindings import legacy_level
 from .limit_migration import (
     configured_rules,
@@ -126,7 +126,12 @@ def enable_rules(text: str, entries: Sequence[RuleEnablement]) -> Migration:
     return write_migration(yaml, root, original, notes=notes)
 
 
-def binding_policy(text: str, *, legacy_path: str | None = None) -> Migration:
+def binding_policy(
+    text: str,
+    *,
+    legacy_path: str | None = None,
+    inherited_layers: set[str] | None = None,
+) -> Migration:
     yaml, root = load_policy(text)
     original = begin_migration(text, root)
     notes: list[str] = []
@@ -141,6 +146,7 @@ def binding_policy(text: str, *, legacy_path: str | None = None) -> Migration:
             notes.append(
                 "Review overlapping overrides. The later entry now wins tied matches."
             )
+    split_layer_settings(root, inherited_layers, notes=notes)
     catalog = build_rule_set(lazy=True)
     for location, rules in rule_maps(root):
         _convert(rules, location, notes, catalog=catalog)

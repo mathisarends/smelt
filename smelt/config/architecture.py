@@ -579,7 +579,7 @@ class ArchitectureConfig(FrozenInputModel):
         bindings: list[LayerBinding] = []
         for layer, spec in self.layers.items():
             bindings.extend(
-                LayerBinding(prefix, layer, f"layers.{layer}.modules[{index}]")
+                LayerBinding(prefix, layer, f"layer_modules.{layer}[{index}]")
                 for index, prefix in enumerate(spec.modules)
             )
         return bindings

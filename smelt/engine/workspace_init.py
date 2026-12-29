@@ -106,7 +106,15 @@ def _member_draft(inferred: InferredConfig, *, schema: str, versioned: bool) -> 
     architecture.pop("import_graph", None)
     architecture.pop("default_third_party", None)
     if inferred.layer_gaps:
-        for key in ("layers", "features", "modules", "cross_feature"):
+        for key in (
+            "layers",
+            "features",
+            "layer_modules",
+            "root_paths",
+            "feature_paths",
+            "third_party",
+            "cross_feature",
+        ):
             architecture.pop(key, None)
     local = {"version": data["version"]} if versioned else {}
     policy = (

@@ -329,8 +329,7 @@ def test_installed_pack_resolves_scopes_in_the_consuming_workspace(
             tmp_path,
             {
                 f"services/{name}/smelt.yml": (
-                    f"architecture:\n  layer_root: {name}\n  layers:\n"
-                    "    core: {may_depend_on: []}\n"
+                    f"architecture:\n  layer_root: {name}\n  layers:\n    core: []\n"
                 ),
                 f"services/{name}/src/{name}/__init__.py": "class Helper: ...",
                 f"services/{name}/src/{name}/core/__init__.py": "class Helper: ...",

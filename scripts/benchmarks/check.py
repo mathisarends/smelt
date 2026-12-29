@@ -123,7 +123,8 @@ def _policy(smelt: Path) -> tuple[int, str]:
         field = schema["$defs"][reference.rsplit("/", 1)[-1]]
     version = field["const"] if "const" in field else min(field["enum"])
     rules = schema["$defs"]["RuleSettings"]["properties"]
-    policy = _CONFIG
+    split = "layer_modules" in schema["$defs"]["ArchitectureConfig"]["properties"]
+    policy = _CONFIG.replace("{layers}", _layer_rows(version, split=split))
     if "layout/module-name-convention" not in rules:
         policy = (
             policy.replace(
@@ -244,14 +245,7 @@ def main() -> None:
 
 def write_corpus(root: Path, modules: int, *, version: int, policy: str) -> None:
     chooser = random.Random(modules)  # noqa: S311 -- A reproducible layout, not a secret.
-    placement = "root_path" if version >= _NAMED_PLACEMENTS else "path"
-    layers = "\n".join(
-        f"    {layer}:\n      {placement}: {layer}\n      may_depend_on: [{', '.join(_LAYERS[:i])}]"
-        for i, layer in enumerate(_LAYERS)
-    )
-    (root / "smelt.yml").write_text(
-        policy.format(layers=layers, version=version), encoding="utf-8"
-    )
+    (root / "smelt.yml").write_text(policy.format(version=version), encoding="utf-8")
     (root / "pyproject.toml").write_text(
         '[project]\nname = "corpus"\nversion = "0"\nrequires-python = ">=3.12"\n',
         encoding="utf-8",
@@ -404,6 +398,23 @@ def run_command(
         output = (completed.stdout + completed.stderr).decode(errors="replace")
         raise RuntimeError(f"{smelt} {args} failed in {cwd}:\n{output}")
     return elapsed, completed.stderr.decode(errors="replace")
+
+
+def _layer_rows(version: int, *, split: bool) -> str:
+    placement = "root_path" if version >= _NAMED_PLACEMENTS else "path"
+    rows = []
+    for index, layer in enumerate(_LAYERS):
+        targets = ", ".join(_LAYERS[:index])
+        if split:
+            rows.append(f"    {layer}: [{targets}]")
+        else:
+            rows.append(
+                f"    {layer}:\n      {placement}: {layer}\n      may_depend_on: [{targets}]"
+            )
+    if split:
+        rows.append("  root_paths:")
+        rows.extend(f"    {layer}: {layer}" for layer in _LAYERS)
+    return "\n".join(rows)
 
 
 def _edit_corpora(corpora: dict[str, Path], sample: int, *, staged: bool) -> None:

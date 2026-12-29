@@ -320,7 +320,7 @@ pub fn check_third_party(
                 ),
                 expected,
                 format!(
-                    "For an open outer layer set third_party: allow on {layer}. For a closed layer, grant only the needed packages with third_party: {{allow: [{package}]}} or move the import to an allowed layer."
+                    "For an open outer layer set third_party: {{{layer}: allow}}. For a closed layer, grant only the needed packages with third_party: {{{layer}: {{allow: [{package}]}}}} or move the import to an allowed layer."
                 ),
             )
         } else {

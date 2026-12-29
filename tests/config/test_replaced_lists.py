@@ -88,14 +88,14 @@ def test_a_list_that_no_longer_exists_drops_nothing(tmp_path: Path) -> None:
 
 
 def test_dropped_entries_name_the_base_and_nested_keys(tmp_path: Path) -> None:
-    base = "architecture: {layers: {app: {modules: [app], third_party: {deny: [jinja2, flask]}}}}\nignore: [{rule: docs, paths: [notes/**]}]\n"
-    policy = "version: 5\nextends: base.yml\nproject: {root_packages: [app]}\narchitecture: {layers: {app: {third_party: {deny: [flask]}}}}\nignore: []\n"
+    base = "architecture: {layers: {app: []}, layer_modules: {app: [app]}, third_party: {app: {deny: [jinja2, flask]}}}\nignore: [{rule: docs, paths: [notes/**]}]\n"
+    policy = "version: 5\nextends: base.yml\nproject: {root_packages: [app]}\narchitecture: {third_party: {app: {deny: [flask]}}}\nignore: []\n"
     write_project(tmp_path, {"base.yml": base, "smelt.yml": policy})
 
     found = load_config(tmp_path / "smelt.yml").dropped_entries()
 
     assert [item.summary() for item in found] == [
-        "architecture.layers.app.third_party.deny in smelt.yml drops jinja2 from base.yml",
+        "architecture.third_party.app.deny in smelt.yml drops jinja2 from base.yml",
         'ignore in smelt.yml drops {"rule": "docs", "paths": ["notes/**"]} from base.yml',
     ]
     assert found[1].to_json() == {

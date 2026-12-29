@@ -303,52 +303,62 @@ class TestPackageContracts:
             )
 
 
-def _layers(**layers: dict[str, object]) -> dict[str, object]:
-    return {**MINIMAL, "architecture": {"layers": layers}}
-
-
 class TestLayerReferences:
     def test_unknown_dependency_suggests_prefix_match(self) -> None:
-        raw = _layers(
-            infrastructure={"root_path": "infra"},
-            application={
-                "root_path": "application",
-                "may_depend_on": ["domain", "infra"],
+        raw = {
+            **MINIMAL,
+            "architecture": {
+                "layer_root": "gateway",
+                "layers": {
+                    "infrastructure": [],
+                    "application": ["domain", "infra"],
+                    "domain": [],
+                },
+                "root_paths": {"infrastructure": "infra"},
             },
-            domain={"root_path": "domain"},
-        )
+        }
 
         with pytest.raises(ConfigError) as caught:
             parse_config(raw)
 
         assert str(caught.value.issues[0]) == (
-            'architecture.layers.application.may_depend_on[1]: unknown layer "infra" '
+            'architecture.layers.application[1]: unknown layer "infra" '
             '(did you mean "infrastructure"?)'
         )
 
     def test_duplicate_layer_paths(self) -> None:
-        raw = _layers(a={"root_path": "core"}, b={"root_path": "core"})
+        raw = {
+            **MINIMAL,
+            "architecture": {
+                "layers": {"a": [], "b": []},
+                "root_paths": {"a": "core", "b": "core"},
+            },
+        }
 
         with pytest.raises(ConfigError, match='duplicate layer path "core"'):
             parse_config(raw)
 
     def test_cyclic_dependencies_are_diagnostics(self) -> None:
-        raw = _layers(
-            a={"root_path": "a", "may_depend_on": ["b"]},
-            b={"root_path": "b", "may_depend_on": ["a"]},
-        )
+        raw = {
+            **MINIMAL,
+            "architecture": {
+                "layer_root": "gateway",
+                "layers": {"a": ["b"], "b": ["a"]},
+            },
+        }
 
         _, warnings = parse_config(raw)
 
         assert [str(w) for w in warnings] == [
-            "architecture.layers: cyclic may_depend_on: a -> b -> a"
+            "architecture.layers: cyclic layer dependencies: a -> b -> a"
         ]
 
     def test_cross_feature_pair_with_unknown_layer(self) -> None:
         raw = {
             **MINIMAL,
             "architecture": {
-                "layers": {"application": {"root_path": "application"}},
+                "layers": {"application": []},
+                "root_paths": {"application": "application"},
                 "cross_feature": {"allow": ["application -> domain"]},
             },
         }
@@ -362,7 +372,8 @@ class TestLayerReferences:
         raw = {
             **MINIMAL,
             "architecture": {
-                "layers": {"application": {"root_path": "application"}},
+                "layers": {"application": []},
+                "root_paths": {"application": "application"},
                 "cross_feature": {
                     "allow": [{"from": "billing.application", "to": "voice.domian"}]
                 },
@@ -401,12 +412,9 @@ class TestCentralModules:
             **MINIMAL,
             "architecture": {
                 "features": {"root": "gateway.features"},
-                "layers": {
-                    "domain": {
-                        "feature_path": "domain",
-                        "modules": ["gateway.features.voice"],
-                    }
-                },
+                "layers": {"domain": []},
+                "feature_paths": {"domain": "domain"},
+                "layer_modules": {"domain": ["gateway.features.voice"]},
             },
         }
 
@@ -419,7 +427,8 @@ class TestCentralModules:
             **MINIMAL,
             "architecture": {
                 "features": {"root": "gateway.features", "include_modules": True},
-                "layers": {"plugins": {"modules": [module]}},
+                "layers": {"plugins": []},
+                "layer_modules": {"plugins": [module]},
             },
         }
 

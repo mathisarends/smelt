@@ -1,5 +1,20 @@
 # Upgrading Smelt
 
+## Split inline layer settings
+
+Run `smelt config migrate` and review the diff before `smelt config migrate --write`.
+The file still uses `version: 5`. Each old `may_depend_on` list becomes the layer
+row itself. Missing lists become `[]` unless a base supplies the row.
+The migration moves `modules` and `third_party` to `architecture.layer_modules`
+and `architecture.third_party` keyed by layer. It keeps explicit `feature_path`
+and `root_path` values in `feature_paths` and `root_paths`.
+
+For a repeated [feature layout](architecture.md#layer-placement-and-permissions),
+you can then set `features.layer_paths: by_name` and drop matching paths.
+This assigns a feature path to every layer, including layers with central modules.
+Keep explicit paths if some layers belong only to central packages. Review
+`smelt config show --sources` and run `smelt check --strict-coverage`.
+
 ## Move library checks to project rules
 
 After 0.40, FastAPI, FastAPI Canon and Dishka checks move to

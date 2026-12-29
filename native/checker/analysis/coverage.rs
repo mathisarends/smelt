@@ -413,9 +413,9 @@ fn policies(info: &ModuleInfo) -> Vec<String> {
     let mut found = Vec::new();
     if let Some(layer) = &info.layer {
         found.push(format!("architecture.layers.{layer}"));
-        // A central module is bound by an entry of its layer's `modules`.
+        // Central bindings are listed by layer.
         if info.central {
-            found.push(format!("architecture.layers.{layer}.modules"));
+            found.push(format!("architecture.layer_modules.{layer}"));
         }
     }
     if info.feature.is_some() {

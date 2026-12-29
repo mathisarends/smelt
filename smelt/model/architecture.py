@@ -290,12 +290,13 @@ class _Classifier:
             and self._feature_root_layer is not None
         ):
             name = self._feature_root_layer
-            return LayerBinding(module, name, f"layers.{name}.feature_path")
+            return LayerBinding(module, name, f"feature_paths.{name}")
         for path, name in self._layer_paths:
             if rest[: len(path)] == path:
                 suffix = ".".join(rest[len(path) :])
                 prefix = module.removesuffix(f".{suffix}") if suffix else module
-                return LayerBinding(prefix, name, f"layers.{name}.path")
+                paths = "feature_paths" if self._features is not None else "root_paths"
+                return LayerBinding(prefix, name, f"{paths}.{name}")
         return None
 
 

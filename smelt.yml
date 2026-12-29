@@ -18,30 +18,19 @@ architecture:
 
   layer_root: smelt
   layers:
-    config:
-      third_party: {allow: [pydantic, pydantic_core, yaml]}
-      may_depend_on: []
+    config: []
+    model: [config]
+    analysis: [config, model]
+    diagnostics: [config]
+    rules: [analysis, config, diagnostics, model]
+    engine: [analysis, config, diagnostics, model, rules]
+    cli: [analysis, config, diagnostics, engine, model, rules]
 
-    model:
-      may_depend_on: [config]
-
-    analysis:
-      third_party: {allow: [packaging]}
-      may_depend_on: [config, model]
-
-    diagnostics:
-      third_party: {allow: [pydantic]}
-      may_depend_on: [config]
-
-    rules:
-      may_depend_on: [analysis, config, diagnostics, model]
-
-    engine:
-      third_party: {allow: [pydantic, ruamel, yaml]}
-      may_depend_on: [analysis, config, diagnostics, model, rules]
-
-    cli:
-      may_depend_on: [analysis, config, diagnostics, engine, model, rules]
+  third_party:
+    config: {allow: [pydantic, pydantic_core, yaml]}
+    analysis: {allow: [packaging]}
+    diagnostics: {allow: [pydantic]}
+    engine: {allow: [pydantic, ruamel, yaml]}
 
   # Other layers may reach these packages through their owners, not import them.
   importers:

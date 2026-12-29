@@ -66,6 +66,7 @@ def convert_bindings(path: Path, files: dict[Path, MigratedFile]) -> LegacyRoot:
     inputs = config_files(path, store=store)
     previous = LegacyRoot(inputs.project[-1], store)
     project = previous.raw
+    inherited_layers: set[str] = set()
     for source, file in files.items():
         raw = raw_config(source, store=store) if source in inputs.members else project
         legacy_path = None
@@ -76,8 +77,13 @@ def convert_bindings(path: Path, files: dict[Path, MigratedFile]) -> LegacyRoot:
                 if isinstance(arch, dict) and arch.get("features") is not None
                 else "root_path"
             )
+        project_layers = inherited_layers if source in inputs.project else None
         try:
-            file.apply(binding_policy(file.after, legacy_path=legacy_path))
+            file.apply(
+                binding_policy(
+                    file.after, legacy_path=legacy_path, inherited_layers=project_layers
+                )
+            )
             file.update_schema()
         except ConfigError as exc:
             raise ConfigError(exc.issues, shown_path(source, path.parent)) from exc

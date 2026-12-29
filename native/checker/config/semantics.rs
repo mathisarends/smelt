@@ -286,15 +286,25 @@ impl<'a> Checker<'a> {
         for (name, layer) in architecture["layers"].as_object().into_iter().flatten() {
             let base = format!("{}.layers.{name}", self.location);
             for (index, dependency) in string_list(layer.get("may_depend_on")).iter().enumerate() {
-                self.check_layer(&format!("{base}.may_depend_on[{index}]"), dependency);
+                self.check_layer(&format!("{base}[{index}]"), dependency);
             }
             let Some(path) = layer["path"].as_str() else {
                 continue;
             };
             if let Some(first_owner) = seen.get(path) {
+                let paths = if architecture["features"].is_null() {
+                    "root_paths"
+                } else {
+                    "feature_paths"
+                };
+                let (overridden, owner) = if name == path {
+                    (first_owner, name)
+                } else {
+                    (name, first_owner)
+                };
                 self.errors.push(Issue::new(
-                    format!("{base}.path"),
-                    format!("duplicate layer path \"{path}\" (already used by \"{first_owner}\")"),
+                    format!("{}.{paths}.{overridden}", self.location),
+                    format!("duplicate layer path \"{path}\" (already used by \"{owner}\")"),
                 ));
             }
             seen.entry(path.to_owned()).or_insert_with(|| name.clone());
@@ -302,7 +312,7 @@ impl<'a> Checker<'a> {
         if let Some(cycle) = find_layer_cycle(&architecture["layers"]) {
             self.diagnostics.push(Issue::new(
                 format!("{}.layers", self.location),
-                format!("cyclic may_depend_on: {}", cycle.join(" -> ")),
+                format!("cyclic layer dependencies: {}", cycle.join(" -> ")),
             ));
         }
     }
@@ -351,7 +361,7 @@ impl<'a> Checker<'a> {
                 bindings.push(Binding {
                     prefix,
                     layer: layer.clone(),
-                    key: format!("layers.{layer}.modules[{index}]"),
+                    key: format!("layer_modules.{layer}[{index}]"),
                 });
             }
         }

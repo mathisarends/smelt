@@ -450,7 +450,7 @@ fn module_names(_: &CatalogRule, site: &Site<'_>) -> Option<String> {
     let names = &site.request.forbidden_names;
     if !names.is_empty() {
         instructions.push(format!(
-            "Avoid the names {} except for packages explicitly listed in architecture.shared or a layer's modules",
+            "Avoid the names {} except for packages explicitly listed in architecture.shared or architecture.layer_modules",
             listed(names, "or")
         ));
     }

@@ -6,8 +6,11 @@ project:
 
 architecture:
   layers:
-    domain: {root_path: domain}
-    infrastructure: {root_path: infra, may_depend_on: [domain]}
+    domain: []
+    infrastructure: [domain]
+  root_paths:
+    domain: domain
+    infrastructure: infra
 
 style:
   file_naming: {yaml_extension: yaml}
