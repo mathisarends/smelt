@@ -9,6 +9,7 @@ use ruff_python_ast::{
 };
 use ruff_text_size::{Ranged, TextSize};
 use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
 
 /// `module.attribute` read through a stable import binding.
 pub struct ModuleRead<'a> {
@@ -78,8 +79,8 @@ fn visit_accesses<'a>(
         parsed,
         package,
         ignored,
-        env: HashMap::new(),
-        closure: HashMap::new(),
+        env: Rc::default(),
+        closure: Rc::default(),
         in_class: false,
         globals: None,
         shared: HashSet::new(),
@@ -87,7 +88,7 @@ fn visit_accesses<'a>(
     };
     accesses.scope(
         Body::Statements(&parsed.module().body),
-        HashMap::new(),
+        Rc::default(),
         HashSet::new(),
         false,
     );
@@ -104,6 +105,18 @@ struct Binding {
 
 type Env = HashMap<String, Binding>;
 
+// Most functions bind parameters and locals without hiding any imports.
+// Share the enclosing map until a binding actually changes.
+fn unshadowed<'a>(outer: &Rc<Env>, bound: impl IntoIterator<Item = &'a String>) -> Rc<Env> {
+    let mut env = Rc::clone(outer);
+    for name in bound {
+        if env.contains_key(name) {
+            Rc::make_mut(&mut env).remove(name);
+        }
+    }
+    env
+}
+
 fn binding<'a>(expr: &Expr, env: &'a Env) -> Option<&'a Binding> {
     env.get(root_name(expr)?)
 }
@@ -118,24 +131,24 @@ struct Accesses<'a, 'c, F> {
     parsed: &'a ParsedSource,
     package: Option<(&'c str, bool)>,
     ignored: &'c HashSet<usize>,
-    env: Env,
-    closure: Env,
+    env: Rc<Env>,
+    closure: Rc<Env>,
     in_class: bool,
-    globals: Option<Env>,
+    globals: Option<Rc<Env>>,
     shared: HashSet<TextSize>,
     visit: F,
 }
 
 impl<'a, F: FnMut(&'a Expr, &Env)> Accesses<'a, '_, F> {
-    fn outer(&self) -> Env {
+    fn outer(&self) -> Rc<Env> {
         if self.in_class {
-            self.closure.clone()
+            Rc::clone(&self.closure)
         } else {
-            self.env.clone()
+            Rc::clone(&self.env)
         }
     }
 
-    fn scope(&mut self, body: Body<'a>, outer: Env, bound: HashSet<String>, in_class: bool) {
+    fn scope(&mut self, body: Body<'a>, outer: Rc<Env>, bound: HashSet<String>, in_class: bool) {
         let mut bindings = Bindings {
             parsed: self.parsed,
             package: self.package,
@@ -155,24 +168,9 @@ impl<'a, F: FnMut(&'a Expr, &Env)> Accesses<'a, '_, F> {
             }
             Body::Expression(expression) => bindings.visit_expr(expression),
         }
-        let mut env: Env = if bindings.star {
-            HashMap::new()
-        } else {
-            outer
-                .iter()
-                .filter(|(name, _)| !bindings.counts.contains_key(*name))
-                .map(|(name, value)| (name.clone(), value.clone()))
-                .collect()
-        };
-        if !bindings.star {
-            for (name, value) in bindings.imports {
-                if bindings.counts.get(&name) == Some(&1) {
-                    env.insert(name, value);
-                }
-            }
-        }
+        let env = bindings.resolve(&outer);
         if self.package.is_none() && self.globals.is_none() {
-            self.globals = Some(env.clone());
+            self.globals = Some(Rc::clone(&env));
         }
         let previous_env = std::mem::replace(&mut self.env, env);
         let previous_closure = std::mem::replace(&mut self.closure, outer);
@@ -199,11 +197,7 @@ impl<'a, F: FnMut(&'a Expr, &Env)> Accesses<'a, '_, F> {
         for generator in generators {
             collect_names(&generator.target, &mut bound);
         }
-        let outer = self.outer();
-        let env = outer
-            .into_iter()
-            .filter(|(name, _)| !bound.contains(name.as_str()))
-            .collect();
+        let env = unshadowed(&self.outer(), &bound);
         let previous = std::mem::replace(&mut self.env, env);
         for (index, generator) in generators.iter().enumerate() {
             if index > 0 {
@@ -357,6 +351,19 @@ struct Bindings<'a, 'c> {
 }
 
 impl Bindings<'_, '_> {
+    fn resolve(self, outer: &Rc<Env>) -> Rc<Env> {
+        if self.star {
+            return Rc::default();
+        }
+        let mut env = unshadowed(outer, self.counts.keys());
+        for (name, value) in self.imports {
+            if self.counts.get(&name) == Some(&1) {
+                Rc::make_mut(&mut env).insert(name, value);
+            }
+        }
+        env
+    }
+
     fn count(&mut self, name: &str) {
         *self.counts.entry(name.to_owned()).or_insert(0) += 1;
     }
