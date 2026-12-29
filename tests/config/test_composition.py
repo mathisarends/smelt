@@ -21,8 +21,8 @@ def test_shared_policy_is_composed_before_defaults_and_workspace_discovery(
         tmp_path,
         {
             "policy/base.yml": "version: 5\nrules: {architecture/import-cycle: on, tests/unbounded-wait: on, tests/duplicate-test-double: {min_modules: 5}}\nproject: {source_roots: [src], test_roots: [tests]}\n",
-            "first/smelt.yml": "extends: ../policy/base.yml\nrules: {architecture/uncovered-source: on}\narchitecture: {layers: {domain: {root_path: domain, modules: [first]}}}\n",
-            "second/smelt.yml": "extends: ../policy/base.yml\nrules: {tests/unbounded-wait: on}\narchitecture: {layers: {domain: {root_path: domain, modules: [second]}}}\n",
+            "first/smelt.yml": "extends: ../policy/base.yml\nrules: {architecture/uncovered-source: on}\narchitecture: {layers: {domain: []}, root_paths: {domain: domain}, layer_modules: {domain: [first]}}\n",
+            "second/smelt.yml": "extends: ../policy/base.yml\nrules: {tests/unbounded-wait: on}\narchitecture: {layers: {domain: []}, root_paths: {domain: domain}, layer_modules: {domain: [second]}}\n",
             "first/src/first/__init__.py": "",
             "second/src/second/__init__.py": "",
         },
@@ -59,8 +59,8 @@ def test_nested_parent_paths_and_explicit_empty_lists_replace(tmp_path: Path) ->
     write_project(
         tmp_path,
         {
-            "base.yml": "version: 5\nproject: {root_packages: [app], exclude: [generated/**]}\narchitecture:\n  layers:\n    domain: {root_path: domain, may_depend_on: [application]}\n    application: {root_path: application}\ntests: {quality_exclude: [tests/generated/**]}\nignore: [{rule: architecture/forbidden-layer-dependency, paths: ['**']}]\n",
-            "policy/team.yml": "extends: ../base.yml\narchitecture: {layers: {domain: {may_depend_on: []}}}\n",
+            "base.yml": "version: 5\nproject: {root_packages: [app], exclude: [generated/**]}\narchitecture:\n  layers: {domain: [application], application: []}\n  root_paths: {domain: domain, application: application}\ntests: {quality_exclude: [tests/generated/**]}\nignore: [{rule: architecture/forbidden-layer-dependency, paths: ['**']}]\n",
+            "policy/team.yml": "extends: ../base.yml\narchitecture: {layers: {domain: []}}\n",
             "smelt.yml": "extends: policy/team.yml\nproject: {exclude: []}\ntests: {quality_exclude: []}\nignore: []\n",
         },
     )
@@ -72,9 +72,7 @@ def test_nested_parent_paths_and_explicit_empty_lists_replace(tmp_path: Path) ->
     assert loaded.config.tests.quality_exclude == ()
     assert loaded.config.ignore == ()
     assert len(loaded.inputs) == 3
-    assert loaded.origins["architecture.layers.domain.may_depend_on"].endswith(
-        "policy/team.yml"
-    )
+    assert loaded.origins["architecture.layers.domain"].endswith("policy/team.yml")
     assert "project.exclude[0]" not in loaded.origins
 
 
@@ -434,7 +432,7 @@ def test_smelt_policy_allows_schema_descriptions_but_reports_model_prose(
                 version: 5
                 extends: .smelt/base.yml
                 project: {root_packages: [app]}
-                architecture: {layers: {inputs: {modules: [app], third_party: {allow: [pydantic]}}}}
+                architecture: {layers: {inputs: []}, layer_modules: {inputs: [app]}, third_party: {inputs: {allow: [pydantic]}}}
                 """,
             "app/__init__.py": '''\
                 from pydantic import BaseModel, ConfigDict, Field

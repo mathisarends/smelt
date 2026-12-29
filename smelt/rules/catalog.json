@@ -390,9 +390,13 @@
     "fix_availability": "none",
     "summary": "A layer imports a forbidden internal or third-party dependency.",
     "config": [
-      "architecture.layers.<layer>.may_depend_on",
-      "architecture.layers.<layer>.modules",
-      "architecture.layers.<layer>.third_party",
+      "architecture.layers.<layer>",
+      "architecture.features.layer_paths",
+      "architecture.feature_paths.<layer>",
+      "architecture.root_paths.<layer>",
+      "architecture.layer_root",
+      "architecture.layer_modules.<layer>",
+      "architecture.third_party.<layer>",
       "architecture.default_third_party",
       "architecture.import_graph.transitive",
       "architecture.import_graph.type_checking"
@@ -470,7 +474,7 @@
     "config": [
       "architecture.features.root",
       "architecture.shared",
-      "architecture.layers.<layer>.modules",
+      "architecture.layer_modules.<layer>",
       "architecture.import_graph.transitive",
       "architecture.import_graph.type_checking"
     ],
@@ -496,7 +500,7 @@
     "fix_availability": "none",
     "summary": "A module maps to no feature, layer, shared set or composition root.",
     "config": [
-      "architecture.layers.<layer>.modules",
+      "architecture.layer_modules.<layer>",
       "architecture.shared",
       "architecture.composition_root"
     ],
@@ -521,7 +525,7 @@
       "project.root_packages",
       "project.source_roots",
       "project.exclude",
-      "architecture.layers.<layer>.modules"
+      "architecture.layer_modules.<layer>"
     ],
     "before_edit": false,
     "instruction": "Keep new source inside the architecture policy, or exclude it with a reason",
@@ -569,7 +573,7 @@
     "summary": "A feature contains a package or module outside the declared layers.",
     "config": [
       "architecture.layers",
-      "architecture.layers.<layer>.modules"
+      "architecture.layer_modules.<layer>"
     ],
     "before_edit": false,
     "instruction": "Place feature code inside one of the declared layers",

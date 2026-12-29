@@ -324,8 +324,13 @@ def test_show_distinguishes_dropped_options_and_extendable_lists(
         project: {root_packages: [app]}
         architecture:
           layers:
-            web: {modules: [app]}
-            data: {modules: [app.data], third_party: allow}
+            web: []
+            data: []
+          layer_modules:
+            web: [app]
+            data: [app.data]
+          third_party:
+            data: allow
         style:
           forbidden_class_affixes: [Base, Abstract, Impl, Api]
           forbidden_names: [helpers, util, extras]
@@ -362,11 +367,13 @@ def test_show_explains_member_defaults(
             architecture:
               default_third_party: deny
               layers:
-                domain: {modules: [shop]}
+                domain: []
+              layer_modules:
+                domain: [shop]
             """,
             "libs/billing/src/billing/__init__.py": "",
             "libs/billing/pyproject.toml": '[project]\nname = "billing"\n',
-            "libs/billing/smelt.yml": "architecture: {layers: {web: {modules: [billing]}}}\n",
+            "libs/billing/smelt.yml": "architecture: {layers: {web: []}, layer_modules: {web: [billing]}}\n",
         },
     )
     assert main(["policy", "sync"]) == 0

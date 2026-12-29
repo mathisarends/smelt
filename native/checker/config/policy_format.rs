@@ -90,21 +90,7 @@ fn architecture(arch: &mut Fields, prefix: &str) -> Result<(), Issue> {
             "expected allow or deny",
         ));
     }
-    let features = !matches!(field(arch, "features"), None | Some(Yaml::Null));
-    if let Some(Yaml::Map(layers)) = field(arch, "layers") {
-        for (name, item) in layers {
-            if let (Some(name), Yaml::Map(spec)) = (name.as_str(), item) {
-                layer(
-                    spec,
-                    name,
-                    prefix,
-                    root.as_ref().and_then(Yaml::as_str),
-                    &default,
-                    features,
-                )?;
-            }
-        }
-    }
+    expand_layers(arch, prefix, root.as_ref().and_then(Yaml::as_str), &default)?;
     if let Some(rows) = field(arch, "packages") {
         targets(rows, &format!("{prefix}packages"))?;
     }
@@ -154,50 +140,117 @@ fn dotted(value: &Yaml) -> bool {
     value.as_str().is_some_and(|s| DOTTED_LINE.is_match(s))
 }
 
-fn layer(
-    spec: &mut Fields,
-    name: &str,
+fn expand_layers(
+    arch: &mut Fields,
     prefix: &str,
     root: Option<&str>,
     default: &Yaml,
-    features: bool,
 ) -> Result<(), Issue> {
-    let path = if features {
-        "feature_path"
-    } else {
-        "root_path"
+    let features = !matches!(field(arch, "features"), None | Some(Yaml::Null));
+    let by_name = match field(arch, "features") {
+        Some(Yaml::Map(options)) => match take(options, "layer_paths") {
+            Some(mode) if mode.as_str() == Some("by_name") => true,
+            Some(_) => {
+                return Err(Issue::new(
+                    format!("{prefix}features.layer_paths"),
+                    "expected by_name",
+                ));
+            }
+            None => false,
+        },
+        _ => false,
     };
-    for candidate in ["path", "feature_path", "root_path"] {
-        if candidate != path && field(spec, candidate).is_some() {
-            return Err(Issue::new(
-                format!("{prefix}layers.{name}.{candidate}"),
-                format!("use {path} in this architecture"),
-            ));
-        }
-    }
-    if let Some(relative) = take(spec, path) {
-        if !features && relative.as_str() == Some(".") {
-            return Err(Issue::new(
-                format!("{prefix}layers.{name}.root_path"),
-                "'.' requires feature_path",
-            ));
-        }
-        spec.push((key("path"), relative));
-    } else if let Some(root) = root
-        && field(spec, "modules").is_none()
-    {
-        spec.push((
-            key("modules"),
-            Yaml::Seq(vec![key(&format!("{root}.{name}"))]),
-        ));
-    } else if field(spec, "modules").is_none() {
+    let (paths_key, other) = if features {
+        ("feature_paths", "root_paths")
+    } else {
+        ("root_paths", "feature_paths")
+    };
+    if field(arch, other).is_some() {
         return Err(Issue::new(
-            format!("{prefix}layers.{name}"),
-            format!("set {path}, modules or architecture.layer_root"),
+            format!("{prefix}{other}"),
+            format!("use {paths_key} in this architecture"),
         ));
     }
-    apply_default(spec, default);
+    let declared = field(arch, "layers").is_some();
+    let Yaml::Map(mut layers) = take(arch, "layers").unwrap_or_else(|| Yaml::Map(Vec::new()))
+    else {
+        return Err(Issue::new(
+            format!("{prefix}layers"),
+            "expected a mapping of layers to target lists",
+        ));
+    };
+    let paths = settings(arch, paths_key, prefix, &layers)?;
+    let modules = settings(arch, "layer_modules", prefix, &layers)?;
+    let policies = settings(arch, "third_party", prefix, &layers)?;
+    for (name, targets) in &mut layers {
+        let Some(name) = name.as_str() else { continue };
+        let location = format!("{prefix}layers.{name}");
+        if !matches!(targets, Yaml::Seq(_)) {
+            return Err(Issue::new(
+                location,
+                "expected a list of layer names. Run smelt config migrate --write to split inline settings",
+            ));
+        }
+        let mut spec = vec![(key("may_depend_on"), std::mem::replace(targets, Yaml::Null))];
+        if let Some(entries) = modules.get(name) {
+            spec.push((key("modules"), entries.clone()));
+        }
+        if let Some(path) = paths
+            .get(name)
+            .cloned()
+            .or_else(|| by_name.then(|| key(name)))
+        {
+            if !(dotted(&path) || features && path.as_str() == Some(".")) {
+                let source = if paths.get(name).is_some() {
+                    format!("{prefix}{paths_key}.{name}")
+                } else {
+                    location
+                };
+                return Err(Issue::new(source, "expected a dotted layer path"));
+            }
+            spec.push((key("path"), path));
+        } else if modules.get(name).is_none() {
+            let Some(root) = root else {
+                return Err(Issue::new(
+                    location,
+                    format!("set {paths_key}, layer_modules or architecture.layer_root"),
+                ));
+            };
+            spec.push((
+                key("modules"),
+                Yaml::Seq(vec![key(&format!("{root}.{name}"))]),
+            ));
+        }
+        if let Some(policy) = policies.get(name) {
+            spec.push((key("third_party"), policy.clone()));
+        }
+        apply_default(&mut spec, default);
+        *targets = Yaml::Map(spec);
+    }
+    if declared {
+        arch.push((key("layers"), Yaml::Map(layers)));
+    }
     Ok(())
+}
+
+fn settings(arch: &mut Fields, name: &str, prefix: &str, layers: &Fields) -> Result<Yaml, Issue> {
+    let entries = take(arch, name).unwrap_or_else(|| Yaml::Map(Vec::new()));
+    let Some(values) = entries.as_map() else {
+        return Err(Issue::new(
+            format!("{prefix}{name}"),
+            "expected a mapping keyed by layer",
+        ));
+    };
+    for (layer, _) in values {
+        if !layers.iter().any(|(key, _)| key == layer) {
+            let layer = layer.as_str().map_or_else(|| layer.repr(), str::to_owned);
+            return Err(Issue::new(
+                format!("{prefix}{name}.{layer}"),
+                format!("unknown layer \"{layer}\""),
+            ));
+        }
+    }
+    Ok(entries)
 }
 
 fn apply_default(spec: &mut Fields, default: &Yaml) {

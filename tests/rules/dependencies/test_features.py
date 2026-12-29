@@ -27,8 +27,11 @@ architecture:
     root: gw.features
   shared: [gw.shared]
   layers:
-    domain: {feature_path: domain}
-    application: {feature_path: application, may_depend_on: [domain]}
+    domain: []
+    application: [domain]
+  feature_paths:
+    domain: domain
+    application: application
   cross_feature:
     allow: ["application -> application"]
 """
@@ -417,12 +420,15 @@ architecture:
   features:
     root: gw.features
   layers:
-    domain: {feature_path: domain}
-    application: {feature_path: application, may_depend_on: [domain]}
-    infrastructure:
-      feature_path: infrastructure
-      may_depend_on: [domain, application]
-      modules: [gw.platform]
+    domain: []
+    application: [domain]
+    infrastructure: [domain, application]
+  feature_paths:
+    domain: domain
+    application: application
+    infrastructure: infrastructure
+  layer_modules:
+    infrastructure: [gw.platform]
 """
 
 
@@ -666,9 +672,13 @@ project: {root_packages: [app]}
 architecture:
   features: {root: app.plugins, include_modules: INCLUDE}
   layers:
-    sdk: {modules: [app], may_depend_on: [plugins, core]}
-    plugins: {modules: [app.plugins], may_depend_on: [core]}
-    core: {modules: [app.core]}
+    sdk: [plugins, core]
+    plugins: [core]
+    core: []
+  layer_modules:
+    sdk: [app]
+    plugins: [app.plugins]
+    core: [app.core]
 """
 
 _PLUGIN_FILES = {

@@ -12,26 +12,24 @@ architecture:
   composition_root: [shop.main]
   wiring: ["shop.features.*.providers"]
   layers:
-    domain:
-      feature_path: domain
-      third_party: {default: deny, allow: [pydantic, attrs.validators]}
-    application:
-      feature_path: application
-      may_depend_on: [domain]
-      third_party: {default: allow, deny: [sqlalchemy]}
-    infra:
-      feature_path: infra
-      may_depend_on: [domain, application]
-    alpha:
-      feature_path: alpha
-      may_depend_on: [beta]
-    beta:
-      feature_path: nested.beta
-      may_depend_on: [alpha]
-    platform:
-      modules: [shop.platform]
-      may_depend_on: [domain]
-      third_party: deny
+    domain: []
+    application: [domain]
+    infra: [domain, application]
+    alpha: [beta]
+    beta: [alpha]
+    platform: [domain]
+  feature_paths:
+    domain: domain
+    application: application
+    infra: infra
+    alpha: alpha
+    beta: nested.beta
+  third_party:
+    domain: {default: deny, allow: [pydantic, attrs.validators]}
+    application: {default: allow, deny: [sqlalchemy]}
+    platform: deny
+  layer_modules:
+    platform: [shop.platform]
   cross_feature:
     default: deny
     allow:

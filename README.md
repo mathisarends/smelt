@@ -22,10 +22,11 @@ Application code must not depend on infrastructure. Use a port.
 
 ```yaml
 architecture:
+  layer_root: shop
   layers:
-    domain: {root_path: domain, may_depend_on: []}
-    application: {root_path: application, may_depend_on: [domain]}
-    infrastructure: {root_path: infrastructure, may_depend_on: [domain, application]}
+    domain: []
+    application: [domain]
+    infrastructure: [domain, application]
 ```
 
 **And what an agent sees when it breaks it:**

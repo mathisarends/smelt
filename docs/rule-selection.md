@@ -127,9 +127,10 @@ the layout available for test path suggestions.
 
 ```yaml
 architecture:
+  layer_root: app
   layers:                                # enables architecture/forbidden-layer-dependency
-    domain: {modules: [app.domain]}
-    adapters: {modules: [app.adapters], may_depend_on: [domain]}
+    domain: []
+    adapters: [domain]
 tests:
   layout: mirror                         # enables tests/misplaced-test
 rules:

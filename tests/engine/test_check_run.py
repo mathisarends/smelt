@@ -225,7 +225,7 @@ class TestRuleSelection:
 
         [issue] = caught.value.issues
         assert issue.path == "architecture.modules"
-        assert "architecture.layers.<layer>.modules" in issue.message
+        assert "architecture.layer_modules.<layer>" in issue.message
         assert "docs/upgrading.md" in str(caught.value)
 
     def test_rule_turned_off(self, tmp_path: Path) -> None:

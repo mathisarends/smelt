@@ -24,7 +24,7 @@ class TestStrictYaml:
         [
             "architecture: {}\narchitecture: {}\n",
             "rules:\n  architecture/forbidden-layer-dependency: on\n  architecture/forbidden-layer-dependency: off\n",
-            "architecture:\n  layers:\n    domain: {root_path: domain, root_path: other}\n",
+            "architecture:\n  root_paths:\n    domain: domain\n    domain: other\n",
         ],
     )
     def test_duplicate_yaml_keys_are_config_errors(
@@ -44,9 +44,10 @@ class TestStrictYaml:
         config = _loaded(
             tmp_path,
             "version: 5\nproject: {root_packages: [app]}\n"
-            "architecture:\n  layers:\n"
-            "    domain: &base {root_path: domain}\n"
-            "    application: {<<: *base, root_path: application}\n",
+            "architecture:\n  layers: {domain: [], application: []}\n"
+            "  root_paths:\n"
+            "    <<: {domain: domain, application: other}\n"
+            "    application: application\n",
         )
 
         assert config.architecture.layers["application"].path == "application"

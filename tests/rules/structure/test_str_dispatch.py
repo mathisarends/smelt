@@ -556,12 +556,11 @@ def test_existing_enum_import_respects_layer_permissions_even_when_only_dispatch
         + f"""
 architecture:
   layers:
-    infrastructure:
-      modules: [app.decoder]
-      may_depend_on: {dependencies}
-    presentation:
-      modules: [app.protocol]
-      may_depend_on: []
+    infrastructure: {dependencies}
+    presentation: []
+  layer_modules:
+    infrastructure: [app.decoder]
+    presentation: [app.protocol]
 """
     )
     root = _project(
@@ -667,7 +666,9 @@ architecture:
   features: {root: app.features}
   shared: [app.shared]
   layers:
-    domain: {feature_path: domain}
+    domain: []
+  feature_paths:
+    domain: domain
   cross_feature: {default: deny}
 """
     )

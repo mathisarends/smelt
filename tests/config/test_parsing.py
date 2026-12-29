@@ -23,22 +23,21 @@ class TestParsing:
         _, warnings = parse_config(
             _with(
                 architecture={
-                    "layers": {
-                        "adapters": {
-                            "modules": [
-                                "app.api.routes",
-                                "app.api",
-                                "app.api.types.codec",
-                            ]
-                        },
-                        "values": {"modules": ["app.api.types"]},
+                    "layers": {"adapters": [], "values": []},
+                    "layer_modules": {
+                        "adapters": [
+                            "app.api.routes",
+                            "app.api",
+                            "app.api.types.codec",
+                        ],
+                        "values": ["app.api.types"],
                     },
                 }
             )
         )
 
         [warning] = warnings
-        assert warning.path == "architecture.layers.adapters.modules[0]"
+        assert warning.path == "architecture.layer_modules.adapters[0]"
         assert 'inherits "adapters" from "app.api"' in warning.message
 
     def test_conflicting_layer_bindings_are_config_errors(self) -> None:
@@ -46,15 +45,16 @@ class TestParsing:
             parse_config(
                 _with(
                     architecture={
-                        "layers": {
-                            "adapters": {"modules": ["app.api"]},
-                            "values": {"modules": ["app.api"]},
+                        "layers": {"adapters": [], "values": []},
+                        "layer_modules": {
+                            "adapters": ["app.api"],
+                            "values": ["app.api"],
                         },
                     }
                 )
             )
 
-        assert "architecture.layers.values.modules[0]" in str(caught.value)
+        assert "architecture.layer_modules.values[0]" in str(caught.value)
 
     def test_reasoned_exclusions_reject_empty_reasons_at_public_locations(self) -> None:
         with pytest.raises(ConfigError) as caught:
@@ -74,7 +74,8 @@ class TestParsing:
     def test_allowance_errors_use_public_yaml_paths(self) -> None:
         raw = _with(
             architecture={
-                "layers": {"domain": {"root_path": "domain"}},
+                "layers": {"domain": []},
+                "root_paths": {"domain": "domain"},
                 "cross_feature": {"allow": [{"source": "a.domain", "to": "b.domain"}]},
             }
         )
@@ -107,14 +108,11 @@ class TestParsing:
         ):
             parse_config(raw)
 
-    def test_unknown_nested_key_inside_layer(self) -> None:
-        raw = _with(
-            architecture={"layers": {"domain": {"root_path": "domain", "pathh": "x"}}}
-        )
+    def test_inline_layer_settings_require_migration(self) -> None:
+        raw = _with(architecture={"layers": {"domain": {"root_path": "domain"}}})
 
         with pytest.raises(
-            ConfigError,
-            match=r'architecture.layers.domain.pathh: unknown key "pathh" \(did you mean "path"\?\)',
+            ConfigError, match=r"architecture.layers.domain: .*smelt config migrate"
         ):
             parse_config(raw)
 
@@ -207,7 +205,9 @@ class TestThirdPartyPolicy:
     def test_short_form_expands_to_default(self) -> None:
         raw = _with(
             architecture={
-                "layers": {"domain": {"root_path": "domain", "third_party": "deny"}}
+                "layers": {"domain": []},
+                "root_paths": {"domain": "domain"},
+                "third_party": {"domain": "deny"},
             }
         )
 
@@ -218,7 +218,12 @@ class TestThirdPartyPolicy:
 
     def test_default_is_allow(self) -> None:
         config, _ = parse_config(
-            _with(architecture={"layers": {"domain": {"root_path": "domain"}}})
+            _with(
+                architecture={
+                    "layers": {"domain": []},
+                    "root_paths": {"domain": "domain"},
+                }
+            )
         )
 
         assert config.architecture.layers["domain"].third_party.default == "allow"
@@ -226,9 +231,9 @@ class TestThirdPartyPolicy:
     def test_allow_list_requires_default_deny(self) -> None:
         raw = _with(
             architecture={
-                "layers": {
-                    "domain": {"root_path": "domain", "third_party": {"allow": ["x"]}}
-                }
+                "layers": {"domain": []},
+                "root_paths": {"domain": "domain"},
+                "third_party": {"domain": {"allow": ["x"]}},
             }
         )
 
@@ -240,12 +245,9 @@ class TestThirdPartyPolicy:
     def test_deny_list_requires_default_allow(self) -> None:
         raw = _with(
             architecture={
-                "layers": {
-                    "domain": {
-                        "root_path": "domain",
-                        "third_party": {"default": "deny", "deny": ["x"]},
-                    }
-                }
+                "layers": {"domain": []},
+                "root_paths": {"domain": "domain"},
+                "third_party": {"domain": {"default": "deny", "deny": ["x"]}},
             }
         )
 

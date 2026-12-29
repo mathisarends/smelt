@@ -26,8 +26,11 @@ version: 5
 project: {root_packages: [app]}
 architecture:
   layers:
-    adapters: {modules: [app.api]}
-    values: {modules: [app.api.types]}
+    adapters: []
+    values: []
+  layer_modules:
+    adapters: [app.api]
+    values: [app.api.types]
 """,
             "app/__init__.py": "",
             "app/api/__init__.py": "",
@@ -44,13 +47,36 @@ architecture:
     result = briefing.to_json()
     assert result["layer"] == "values"
     assert result["layer_assignment"] == {
-        "key": "architecture.layers.values.modules[0]",
+        "key": "architecture.layer_modules.values[0]",
         "source": "layer-policy.yml",
         "prefix": "app.api.types",
         "inherited": True,
     }
     result["layer_assignment"]["prefix"] = "changed"
     assert briefing.to_json()["layer_assignment"]["prefix"] == "app.api.types"
+
+
+def test_inferred_feature_path_points_to_the_declaring_base(tmp_path: Path) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": "extends: base.yml\narchitecture: {layers: {domain: []}}\n",
+            "base.yml": "version: 5\nproject: {root_packages: [app]}\narchitecture: {features: {root: app.features, layer_paths: by_name}}\n",
+            "app/features/orders/__init__.py": "",
+            "app/features/orders/domain/__init__.py": "",
+        },
+    )
+    result = check(root)
+    target = resolve_target(result.context, "app/features/orders/domain/model.py")
+    briefing = build_briefing(
+        result.context, target, result.report, loaded=load_config(root / "smelt.yml")
+    )
+    assert briefing.to_json()["layer_assignment"] == {
+        "key": "architecture.features.layer_paths",
+        "source": "base.yml",
+        "prefix": "app.features.orders.domain",
+        "inherited": True,
+    }
 
 
 def test_briefing_exposes_canonical_file_naming(tmp_path: Path) -> None:
@@ -543,7 +569,7 @@ class TestResolveTarget:
         root = write_project(
             tmp_path,
             {
-                "smelt.yml": "version: 5\nproject: {root_packages: [app], source_roots: [src]}\narchitecture:\n  layers:\n    domain: {root_path: domain}\n",
+                "smelt.yml": "version: 5\nproject: {root_packages: [app], source_roots: [src]}\narchitecture:\n  layers: {domain: []}\n  root_paths: {domain: domain}\n",
                 "src/app/__init__.py": "",
                 "src/app/domain/model.py": "",
                 "src/client/api.py": "VALUE = 1\n",
@@ -620,7 +646,8 @@ class TestResolveTarget:
                 "services/api/smelt.yml": """
                     architecture:
                       features: {pattern: "api.features.{feature}"}
-                      layers: {domain: {feature_path: domain}}
+                      layers: {domain: []}
+                      feature_paths: {domain: domain}
                     """,
                 "services/api/src/api/__init__.py": "",
                 "services/api/src/api/features/__init__.py": "",
@@ -704,8 +731,13 @@ MIRRORED = {
           features: {root: app.features}
           wiring: [app.features.*.infra.di]
           layers:
-            domain: {feature_path: domain}
-            infra: {feature_path: infra, may_depend_on: [domain], modules: [app.platform]}
+            domain: []
+            infra: [domain]
+          feature_paths:
+            domain: domain
+            infra: infra
+          layer_modules:
+            infra: [app.platform]
         tests:
           layout: mirror
           mirror: "{root}/{path}/test_{module}.py"

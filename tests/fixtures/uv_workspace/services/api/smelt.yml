@@ -1,8 +1,8 @@
 architecture:
-  features: {root: api.features}
+  features: {root: api.features, layer_paths: by_name}
   layers:
-    domain: {feature_path: domain}
-    application: {feature_path: application, may_depend_on: [domain]}
+    domain: []
+    application: [domain]
 rules:
   tests/missing-outcome-check:
     state: on

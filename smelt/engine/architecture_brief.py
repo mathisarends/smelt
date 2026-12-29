@@ -167,7 +167,7 @@ def _boundary_policy(info: ModuleInfo | None) -> str:  # noqa: PLR0911 -- Each a
         return (
             "Layer and feature boundaries are not enforced for this module. "
             "Composition-root/wiring import restrictions (architecture/composition-root-leak) and configured cycle checks (architecture/import-cycle) still apply. "
-            "Add its package to the intended layer's modules list, or list it in shared or composition_root."
+            "Add its package to layer_modules for the intended layer, or list it in shared or composition_root."
         )
     if info.central:
         return "The assigned layer's boundaries apply; central modules must not import features."

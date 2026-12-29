@@ -33,7 +33,7 @@ Move the needed concept into shared, or move the shared code into the feature.
 
 - `architecture.features.root`
 - `architecture.shared`
-- `architecture.layers.<layer>.modules`
+- `architecture.layer_modules.<layer>`
 - `architecture.import_graph.transitive`
 - `architecture.import_graph.type_checking`
 

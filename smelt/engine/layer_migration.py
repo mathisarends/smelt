@@ -89,6 +89,57 @@ def migrate_architecture(root: CommentedMap, path_key: str) -> None:
     arch["optional_imports"] = optional
 
 
+def split_layer_settings(
+    root: CommentedMap, inherited: set[str] | None, *, notes: list[str]
+) -> None:
+    arch = root.get("architecture")
+    if not isinstance(arch, CommentedMap):
+        return
+    layers = arch.get("layers")
+    if not isinstance(layers, CommentedMap):
+        return
+    inline = [
+        (name, row) for name, row in layers.items() if isinstance(row, CommentedMap)
+    ]
+    for name, row in inline:
+        spec = _split_layer(arch, name, row=row)
+        if "may_depend_on" in spec:
+            layers[name] = spec["may_depend_on"]
+            if comment := spec.ca.items.get("may_depend_on"):
+                layers.ca.items.setdefault(name, comment)
+        elif inherited is not None and name in inherited:
+            del layers[name]
+        else:
+            layers[name] = CommentedSeq()
+    if inherited is not None:
+        inherited.update(layers)
+    if inline:
+        if not layers:
+            del arch["layers"]
+        notes.append(
+            "Separated layer dependencies from paths, module bindings and third-party policies."
+        )
+
+
+def _split_layer(arch: CommentedMap, name: str, *, row: CommentedMap) -> CommentedMap:
+    sections = {
+        "feature_path": "feature_paths",
+        "root_path": "root_paths",
+        "modules": "layer_modules",
+        "third_party": "third_party",
+    }
+    spec = deepcopy(row)
+    for key, section in sections.items():
+        if key in spec:
+            move_entry(spec, key, child_mapping(arch, section), new=name)
+    if unknown := spec.keys() - {"may_depend_on"}:
+        key = next(iter(unknown))
+        raise ConfigError(
+            [ConfigIssue(f"architecture.layers.{name}.{key}", "unknown layer setting")]
+        )
+    return spec
+
+
 def _detach_merged_modules(
     root: CommentedMap, architecture: CommentedMap
 ) -> CommentedMap:

@@ -78,6 +78,7 @@ def declared_origins(
     loaded: LoadedConfig, rule_sources: Mapping[str, RuleOrigin]
 ) -> dict[str, str]:
     origins = {key: file for key, file in loaded.origins.items() if "[" not in key}
+    _layer_origins(loaded, origins)
     files = {
         loaded.display_source(path.as_posix()): path.as_posix()
         for path in loaded.inputs
@@ -95,6 +96,27 @@ def declared_origins(
 
 def dump_yaml(data: object) -> str:
     return yaml.safe_dump(data, sort_keys=False, allow_unicode=True)
+
+
+def _layer_origins(loaded: LoadedConfig, origins: dict[str, str]) -> None:
+    scopes = {"architecture": loaded.config.architecture}
+    for path, member in loaded.config.members.items():
+        if member.architecture is not None:
+            scopes[f"members.{path}.architecture"] = member.architecture
+    for prefix, arch in scopes.items():
+        by_name = origins.get(f"{prefix}.features.layer_paths")
+        root = origins.get(f"{prefix}.layer_root")
+        default = origins.get(f"{prefix}.default_third_party") or origins.get(
+            "architecture.default_third_party"
+        )
+        for name, layer in arch.layers.items():
+            if by_name and layer.path:
+                origins.setdefault(f"{prefix}.feature_paths.{name}", by_name)
+            if root and layer.modules:
+                origins.setdefault(f"{prefix}.layer_modules.{name}", root)
+            policy = f"{prefix}.third_party.{name}"
+            if default and policy not in origins:
+                origins[f"{policy}.default"] = default
 
 
 def _effective_rules(

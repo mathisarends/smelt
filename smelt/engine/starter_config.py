@@ -140,6 +140,8 @@ def _architecture(inferred: InferredConfig) -> list[str]:
         out.append(
             "  #   root: myapp.features  # every direct child package is a feature"
         )
+    if inferred.has_features and inferred.layers:
+        out.append("    layer_paths: by_name")
     if inferred.shared:
         out.append(
             f"  shared: {_list(inferred.shared)}  # importable everywhere; must not import features"
@@ -149,40 +151,11 @@ def _architecture(inferred: InferredConfig) -> list[str]:
     out.extend(_composition_lines(inferred))
     out.extend(_wiring_lines(inferred.wiring, inferred.evidence))
     out.extend(
-        f"  # Assign {package} to the modules list of its intended layer."
+        f"  # Assign {package} under layer_modules for its intended layer."
         for package in inferred.unclassified_roots
     )
     out.append("")
-    placement = "feature_path" if inferred.has_features else "root_path"
-    if inferred.layers:
-        out.extend(["  default_third_party: allow", "  layers:"])
-        for layer in inferred.layers:
-            out.extend(
-                [
-                    f"    {layer.name}:",
-                    f"      {placement}: {layer.path}",
-                    f"      may_depend_on: {_list(layer.may_depend_on)}",
-                ]
-            )
-            modules = _layer_modules(inferred.modules, layer.name)
-            if modules:
-                out.append(f"      modules: {_list(modules)}")
-            if layer.name in ("domain", "application"):
-                out.append(
-                    "      # For a framework-free core: third_party: {default: deny, allow: [pydantic]}"
-                )
-    else:
-        out.extend(
-            [
-                "  # layers:",
-                "  #   domain:",
-                f"  #     {placement}: domain",
-                "  #     may_depend_on: []",
-                "  #   application:",
-                f"  #     {placement}: application",
-                "  #     may_depend_on: [domain]",
-            ]
-        )
+    out.extend(_layer_lines(inferred))
     if inferred.has_features:
         out.extend(["  cross_feature:", "    default: deny", *_allow_lines(inferred)])
     out.extend(
@@ -193,6 +166,40 @@ def _architecture(inferred: InferredConfig) -> list[str]:
         ]
     )
     return out
+
+
+def _layer_lines(inferred: InferredConfig) -> list[str]:
+    if not inferred.layers:
+        paths_key = "feature_paths" if inferred.has_features else "root_paths"
+        return [
+            "  # layers:",
+            "  #   domain: []",
+            "  #   application: [domain]",
+            f"  # {paths_key}: {{domain: domain, application: application}}",
+        ]
+    lines = ["  default_third_party: allow", "  layers:"]
+    lines.extend(
+        f"    {layer.name}: {_list(layer.may_depend_on)}" for layer in inferred.layers
+    )
+    paths = [
+        f"    {layer.name}: {layer.path}"
+        for layer in inferred.layers
+        if not inferred.has_features or layer.name != layer.path
+    ]
+    if paths:
+        lines.extend(
+            ["  feature_paths:" if inferred.has_features else "  root_paths:", *paths]
+        )
+    if inferred.modules:
+        lines.append("  layer_modules:")
+        for layer in inferred.layers:
+            if modules := _layer_modules(inferred.modules, layer.name):
+                lines.append(f"    {layer.name}: {_list(modules)}")
+    if any(layer.name == "domain" for layer in inferred.layers):
+        lines.extend(
+            ["  # third_party:", "  #   domain: {default: deny, allow: [pydantic]}"]
+        )
+    return lines
 
 
 def _allow_lines(inferred: InferredConfig) -> list[str]:

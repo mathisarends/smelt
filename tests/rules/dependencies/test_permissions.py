@@ -120,8 +120,11 @@ def test_relative_import_and_independent_layer_policy(tmp_path: Path) -> None:
             project: {root_packages: [app]}
             architecture:
               layers:
-                domain: {root_path: domain}
-                infra: {root_path: infra}
+                domain: []
+                infra: []
+              root_paths:
+                domain: domain
+                infra: infra
               importers:
                 app.infra: {only: [app.domain.adapter]}
         """,
@@ -390,9 +393,17 @@ project: {root_packages: [app]}
 architecture:
   import_graph: {transitive: true}
   layers:
-    cli: {modules: [app.cli], may_depend_on: [skills, core], third_party: {default: deny}}
-    skills: {modules: [app.skills], may_depend_on: [core], third_party: {default: deny, allow: [yaml]}}
-    core: {modules: [app.core], third_party: {default: deny}}
+    cli: [skills, core]
+    skills: [core]
+    core: []
+  layer_modules:
+    cli: [app.cli]
+    skills: [app.skills]
+    core: [app.core]
+  third_party:
+    cli: {default: deny}
+    skills: {default: deny, allow: [yaml]}
+    core: {default: deny}
   importers:
     yaml: {only: [app.*.files], indirect: INDIRECT}
 """
@@ -586,8 +597,11 @@ def test_feature_root_is_a_cross_feature_target(tmp_path: Path) -> None:
             architecture:
               features: {root: app.features}
               layers:
-                contracts: {feature_path: "."}
-                application: {feature_path: application, may_depend_on: [contracts]}
+                contracts: []
+                application: [contracts]
+              feature_paths:
+                contracts: .
+                application: application
               cross_feature:
                 allow:
                   reminders.application: [accounts.contracts]
@@ -609,7 +623,7 @@ def test_feature_root_is_a_cross_feature_target(tmp_path: Path) -> None:
     ).to_json()
     assert brief["layer"] == "contracts"
     assert brief["layer_assignment"] == {
-        "key": "architecture.layers.contracts.feature_path",
+        "key": "architecture.feature_paths.contracts",
         "prefix": "app.features.accounts",
         "source": "smelt.yml",
         "inherited": False,

@@ -67,7 +67,7 @@ class SharedImportsFeature(Rule):
         config=(
             "architecture.features.root",
             "architecture.shared",
-            "architecture.layers.<layer>.modules",
+            "architecture.layer_modules.<layer>",
             "architecture.import_graph.transitive",
             "architecture.import_graph.type_checking",
         ),

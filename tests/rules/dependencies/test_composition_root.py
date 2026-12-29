@@ -18,9 +18,11 @@ project:
 architecture:
   composition_root: [app.bootstrap]
   layers:
-    application:
-      root_path: application
-      third_party: {default: allow, deny: [dishka]}
+    application: []
+  root_paths:
+    application: application
+  third_party:
+    application: {default: allow, deny: [dishka]}
 """
 
 
@@ -252,10 +254,15 @@ class TestCompositionRootLeak:
                       composition_root: [app.bootstrap]
                       wiring: [app.features.*.infrastructure.di]
                       layers:
-                        domain: {feature_path: domain}
-                        application: {feature_path: application, may_depend_on: [domain]}
-                        infrastructure: {feature_path: infrastructure, may_depend_on: [application, domain]}
-                        presentation: {feature_path: presentation, may_depend_on: [application]}
+                        domain: []
+                        application: [domain]
+                        infrastructure: [application, domain]
+                        presentation: [application]
+                      feature_paths:
+                        domain: domain
+                        application: application
+                        infrastructure: infrastructure
+                        presentation: presentation
                 """,
                 "app/__init__.py": "",
                 "app/bootstrap.py": "from app.features.auth.infrastructure import di\n",
@@ -310,8 +317,11 @@ class TestCompositionRootLeak:
                       composition_root: [app.bootstrap]
                       wiring: [app.features.auth.infrastructure.di]
                       layers:
-                        application: {feature_path: application}
-                        infrastructure: {feature_path: infrastructure}
+                        application: []
+                        infrastructure: []
+                      feature_paths:
+                        application: application
+                        infrastructure: infrastructure
                 """,
                 "app/__init__.py": "",
                 "app/bootstrap.py": "",

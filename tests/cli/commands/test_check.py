@@ -829,8 +829,11 @@ def test_native_import_rules_match_python(tmp_path: Path) -> None:
                 architecture:
                   features: {root: app.features}
                   layers:
-                    contract: {feature_path: "."}
-                    service: {feature_path: service}
+                    contract: []
+                    service: []
+                  feature_paths:
+                    contract: .
+                    service: service
                   packages:
                     accounts:
                       match: app.features.accounts
@@ -993,9 +996,16 @@ def test_native_check_applies_workspace_default_to_member_layers(
             + """\
 architecture:
   layers:
-    domain: {modules: [api.domain]}
-    web: {modules: [api.web], third_party: {allow: [httpx]}}
-    cli: {modules: [api.cli], third_party: allow}
+    domain: []
+    web: []
+    cli: []
+  layer_modules:
+    domain: [api.domain]
+    web: [api.web]
+    cli: [api.cli]
+  third_party:
+    web: {allow: [httpx]}
+    cli: allow
 """,
             "api/src/api/__init__.py": "",
             "api/src/api/domain.py": "import httpx\n",
@@ -1121,13 +1131,12 @@ architecture:
   layer_root: app
   default_third_party: deny
   layers:
-    domain: {may_depend_on: []}
-    application:
-      may_depend_on: [domain]
-      third_party: {allow: [pydantic]}
-    presentation:
-      may_depend_on: [application]
-      third_party: {default: allow, deny: [sqlalchemy]}
+    domain: []
+    application: [domain]
+    presentation: [application]
+  third_party:
+    application: {allow: [pydantic]}
+    presentation: {default: allow, deny: [sqlalchemy]}
 overrides:
   - match: [app.application, app.presentation]
     rules: {complexity/excess-positional-parameters: {state: on, max: 1}}
@@ -1227,7 +1236,8 @@ def test_partial_checks_leave_allowances_unassessed(
             project: {root_packages: [app]}
             architecture:
               features: {root: app}
-              layers: {domain: {feature_path: domain}}
+              layers: {domain: []}
+              feature_paths: {domain: domain}
               cross_feature: {allow: ["domain -> domain"]}
             rules: {meta/unused-allowance: on}
         """,

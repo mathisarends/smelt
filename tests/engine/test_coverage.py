@@ -24,8 +24,13 @@ architecture:
   composition_root: [app.main]
   wiring: [app.features.*.di]
   layers:
-    domain: {feature_path: domain, third_party: deny}
-    application: {feature_path: application, may_depend_on: [domain]}
+    domain: []
+    application: [domain]
+  feature_paths:
+    domain: domain
+    application: application
+  third_party:
+    domain: deny
   cross_feature:
     allow:
       - "application -> application"
@@ -40,7 +45,7 @@ def test_unused_additive_options_preserve_released_policy_hashes(
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\narchitecture: {layers: {domain: {root_path: domain}}}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\narchitecture: {layers: {domain: []}, root_paths: {domain: domain}}\n",
             "app/__init__.py": "",
         },
     )

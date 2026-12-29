@@ -10,20 +10,17 @@ if TYPE_CHECKING:
 
     from smelt.config.models import SmeltConfig
 
-ROOT_LAYERS = {
-    "domain": {"root_path": "domain"},
-    "application": {"root_path": "application", "may_depend_on": ["domain"]},
-    "infrastructure": {"root_path": "infra.adapters", "may_depend_on": ["application"]},
+LAYERS = {
+    "domain": [],
+    "application": ["domain"],
+    "infrastructure": ["application"],
 }
-
-FEATURE_LAYERS = {
-    "domain": {"feature_path": "domain"},
-    "application": {"feature_path": "application", "may_depend_on": ["domain"]},
-    "infrastructure": {
-        "feature_path": "infra.adapters",
-        "may_depend_on": ["application"],
-    },
+PATHS = {
+    "domain": "domain",
+    "application": "application",
+    "infrastructure": "infra.adapters",
 }
+ROOT_LAYOUT = {"layers": LAYERS, "root_paths": PATHS}
 
 
 def _config(
@@ -62,7 +59,8 @@ ARCHITECTURE: Mapping[str, object] = {
     "features": {"root": "gw.features"},
     "shared": ["gw.shared"],
     "composition_root": ["gw.bootstrap"],
-    "layers": FEATURE_LAYERS,
+    "layers": LAYERS,
+    "feature_paths": PATHS,
 }
 
 
@@ -123,7 +121,8 @@ class TestFeaturePattern:
             {
                 "features": {"pattern": "gw.{feature}"},
                 "shared": ["gw.shared"],
-                "layers": FEATURE_LAYERS,
+                "layers": LAYERS,
+                "feature_paths": PATHS,
             },
             ["gw.billing.domain.money", "gw.shared.x"],
             ["gw", "gw.billing", "gw.shared"],
@@ -136,9 +135,7 @@ class TestFeaturePattern:
 
 class TestWithoutFeatures:
     def test_layers_apply_to_root_package(self) -> None:
-        model = _model(
-            {"layers": ROOT_LAYERS}, ["gw.domain.user", "gw.cli"], ["gw", "gw.domain"]
-        )
+        model = _model(ROOT_LAYOUT, ["gw.domain.user", "gw.cli"], ["gw", "gw.domain"])
 
         user = model.modules["gw.domain.user"]
         assert (user.kind, user.feature, user.layer) == (
@@ -149,7 +146,7 @@ class TestWithoutFeatures:
         assert model.modules["gw.cli"].kind is ModuleKind.UNCLASSIFIED
 
     def test_layer_package_for_root(self) -> None:
-        model = _model({"layers": ROOT_LAYERS}, [], ["gw"])
+        model = _model(ROOT_LAYOUT, [], ["gw"])
 
         assert model.layer_package(None, "infrastructure") == "gw.infra.adapters"
 
@@ -158,9 +155,10 @@ class TestCombinedScopes:
     def test_each_module_is_answered_by_the_architecture_owning_its_package(
         self,
     ) -> None:
-        root = _config({"layers": ROOT_LAYERS}, roots=["gw", "lib"])
+        root = _config(ROOT_LAYOUT, roots=["gw", "lib"])
         member = _config(
-            {"layers": {"core": {"root_path": "core"}}}, roots=["gw", "lib"]
+            {"layers": {"core": []}, "root_paths": {"core": "core"}},
+            roots=["gw", "lib"],
         )
         modules = ["gw.domain.session", "lib.core.clock", "lib.domain.thing"]
         parts = (
@@ -186,7 +184,8 @@ def test_feature_root_layer_only_matches_feature_packages() -> None:
     model = _model(
         {
             "features": {"root": "gw.features", "include_modules": True},
-            "layers": {**FEATURE_LAYERS, "contracts": {"feature_path": "."}},
+            "layers": {**LAYERS, "contracts": []},
+            "feature_paths": {**PATHS, "contracts": "."},
         },
         MODULES,
         PACKAGES,

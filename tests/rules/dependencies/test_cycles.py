@@ -89,7 +89,7 @@ def test_excluding_annotation_cycles_keeps_annotation_layer_checks(
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\narchitecture:\n  layers:\n    domain: {root_path: domain}\n    infra: {root_path: infra}\n  import_graph: {cycles: [modules], type_checking: include, type_checking_cycles: ignore}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\narchitecture:\n  layers: {domain: [], infra: []}\n  root_paths: {domain: domain, infra: infra}\n  import_graph: {cycles: [modules], type_checking: include, type_checking_cycles: ignore}\n",
             "app/__init__.py": "",
             "app/domain/__init__.py": "",
             "app/infra/__init__.py": "",
@@ -381,9 +381,13 @@ class TestLayerCycles:
                       root_packages: [app]
                     architecture:
                       layers:
-                        a: {root_path: a, may_depend_on: [b]}
-                        b: {root_path: b, may_depend_on: [a]}
-                        c: {root_path: c}
+                        a: [b]
+                        b: [a]
+                        c: []
+                      root_paths:
+                        a: a
+                        b: b
+                        c: c
                 """,
                 "app/__init__.py": "",
                 "app/a/__init__.py": "from app.b import x\n",
@@ -410,8 +414,11 @@ class TestFeatureCycles:
                       features: {root: app.features}
                       wiring: [app.features.b.infrastructure.di]
                       layers:
-                        application: {feature_path: application}
-                        infrastructure: {feature_path: infrastructure}
+                        application: []
+                        infrastructure: []
+                      feature_paths:
+                        application: application
+                        infrastructure: infrastructure
                       cross_feature:
                         allow: ["application -> application"]
                 """,

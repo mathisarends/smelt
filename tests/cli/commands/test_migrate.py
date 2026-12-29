@@ -126,10 +126,56 @@ architecture:
     after = path.read_text(encoding="utf-8")
     assert "# command entry points" in after
     assert _document(after)["architecture"] == {
-        "layers": {
-            "adapters": {"root_path": "adapters", "modules": ["app.http", "app.cli"]}
-        }
+        "layers": {"adapters": []},
+        "root_paths": {"adapters": "adapters"},
+        "layer_modules": {"adapters": ["app.http", "app.cli"]},
     }
+    assert main([*args, "--write"]) == 0
+    assert path.read_text(encoding="utf-8") == after
+
+
+def test_split_layer_settings_preserves_inherited_targets(tmp_path: Path) -> None:
+    path = tmp_path / "smelt.yml"
+    before = """version: 5
+extends: base.yml
+project: {root_packages: [app]}
+architecture:
+  layers:
+    api: {third_party: {allow: [httpx]}}
+"""
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": before,
+            "app/__init__.py": "",
+            "app/web/__init__.py": "",
+            "app/features/__init__.py": "",
+            "base.yml": """architecture:
+  features: {root: app.features}
+  default_third_party: deny
+  layers:
+    domain: {feature_path: domain}
+    api:
+      feature_path: presentation
+      modules: [app.web]
+      may_depend_on: [domain]  # import direction
+""",
+        },
+    )
+    args = ["--config", str(path), "config", "migrate"]
+    assert main(args) == 0
+    assert path.read_text(encoding="utf-8") == before
+    assert main([*args, "--write"]) == 0
+    after = path.read_text(encoding="utf-8")
+    assert _document(after)["architecture"] == {
+        "third_party": {"api": {"allow": ["httpx"]}}
+    }
+    assert "# import direction" in (tmp_path / "base.yml").read_text(encoding="utf-8")
+    api = load_config(path).config.architecture.layers["api"]
+    assert api.may_depend_on == ("domain",)
+    assert api.modules == ("app.web",)
+    assert api.path == "presentation"
+    assert api.third_party.allow == ("httpx",)
     assert main([*args, "--write"]) == 0
     assert path.read_text(encoding="utf-8") == after
 
@@ -207,7 +253,7 @@ def test_migrate_preserves_layer_bindings_across_extends(tmp_path: Path) -> None
     }
     assert _document((tmp_path / "base.yml").read_text(encoding="utf-8"))[
         "architecture"
-    ]["layers"]["domain"]["modules"] == [
+    ]["layer_modules"]["domain"] == [
         "app.base_only",
         "app.retained",
         "app.reassigned",
@@ -1274,7 +1320,9 @@ def test_migration_uses_the_feature_policy_inherited_from_the_base(
     )
     path = root / "smelt.yml"
     assert main(["config", "migrate", "--config", str(path), "--write"]) == 0
-    assert b"feature_path: interfaces" in path.read_bytes()
+    assert _document(path.read_text(encoding="utf-8"))["architecture"][
+        "feature_paths"
+    ] == {"api": "interfaces"}
     assert b"version: 5" in (root / "base.yml").read_bytes()
 
 
@@ -1510,7 +1558,8 @@ def test_preview_converts_inherited_paths_and_optional_imports(
     )
     assert _review_v5(root) in (0, 1)
     report = capsys.readouterr().out
-    assert "root_path: api" in report
+    assert "root_paths:" in report
+    assert "api: api" in report
     assert "add_entries: [app.api]" in report
     assert "default_entries: [app]" in report
 

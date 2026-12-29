@@ -317,12 +317,14 @@ def test_wiring_does_not_inherit_the_framework_of_another_layer(tmp_path: Path) 
                   import_graph: {transitive: true}
                   wiring: [app.adapters.provider]
                   layers:
-                    adapters:
-                      root_path: adapters
-                      third_party: deny
-                    web:
-                      root_path: web
-                      third_party: {default: deny, allow: [fastapi]}
+                    adapters: []
+                    web: []
+                  root_paths:
+                    adapters: adapters
+                    web: web
+                  third_party:
+                    adapters: deny
+                    web: {default: deny, allow: [fastapi]}
             """,
             "app/__init__.py": "",
             "app/adapters/__init__.py": "",
@@ -361,13 +363,11 @@ def test_allowed_layer_does_not_hide_a_helper_of_the_wiring_layer(
                 architecture:
                   import_graph: {{transitive: true}}
                   wiring: [app.adapters.provider]
-                  layers:
-                    adapters:
-                      root_path: adapters
-                      third_party: deny
-                    web:
-                      root_path: {web}
-                      third_party: {{default: deny, allow: [fastapi]}}
+                  layers: {{adapters: [], web: []}}
+                  root_paths: {{adapters: adapters, web: {web}}}
+                  third_party:
+                    adapters: deny
+                    web: {{default: deny, allow: [fastapi]}}
             """,
             "app/__init__.py": "",
             "app/adapters/__init__.py": "",
@@ -400,8 +400,11 @@ version: 5
 project: {root_packages: [app]}
 architecture:
   layers:
-    values: {modules: [app.core]}
-    adapters: {modules: [app.api], may_depend_on: [values]}
+    values: []
+    adapters: [values]
+  layer_modules:
+    values: [app.core]
+    adapters: [app.api]
 """
     root = write_project(
         tmp_path,
@@ -513,9 +516,8 @@ def test_unresolved_loads_are_coverage_evidence_only(tmp_path: Path) -> None:
 
 def test_literal_third_party_path_uses_one_shortest_witness(tmp_path: Path) -> None:
     config = (
-        LAYERED_CONFIG.replace(
-            "root_path: domain", "root_path: domain\n      third_party: deny"
-        )
+        LAYERED_CONFIG
+        + "  third_party: {domain: deny}\n"
         + "  import_graph: {transitive: true}\n"
     )
     root = _project(
@@ -572,10 +574,10 @@ project:
   root_packages: [app]
 architecture:
   import_graph: {{transitive: {str(transitive).lower()}}}
-  layers:
-    domain:
-      root_path: domain
-      third_party: {third_party}
+  layers: {{domain: []}}
+  root_paths: {{domain: domain}}
+  third_party:
+    domain: {third_party}
 """
     return write_project(
         tmp_path,
@@ -870,7 +872,9 @@ project: {root_packages: [app]}
 architecture:
   default_third_party: deny
   layers:
-    core: {modules: [app], may_depend_on: []}
+    core: []
+  layer_modules:
+    core: [app]
 """
 
 
@@ -924,8 +928,13 @@ def test_imports_explain_inherited_denials_without_reopening_explicit_layers(
             project: {root_packages: [app]}
             architecture:
               layers:
-                outer: {modules: [app.client]}
-                inner: {modules: [app.domain], third_party: deny}
+                outer: []
+                inner: []
+              layer_modules:
+                outer: [app.client]
+                inner: [app.domain]
+              third_party:
+                inner: deny
             """,
             "app/__init__.py": "",
             "app/client.py": "import requests\n",
@@ -937,11 +946,11 @@ def test_imports_explain_inherited_denials_without_reopening_explicit_layers(
     assert outer.expected is not None
     assert outer.expected["default_source"] == "base.yml"
     assert outer.hint is not None
-    assert "third_party: allow" in outer.hint
-    assert "third_party: {allow: [requests]}" in outer.hint
+    assert "third_party: {outer: allow}" in outer.hint
+    assert "third_party: {outer: {allow: [requests]}}" in outer.hint
     assert "base.yml" not in inner.message
     assert inner.hint is not None
-    assert "third_party: allow" not in inner.hint
+    assert "third_party: {inner: allow}" not in inner.hint
 
 
 def test_relative_and_third_party_imports_beside_it_keep_their_result(
@@ -980,11 +989,13 @@ def test_an_indirect_import_beyond_the_top_level_package_names_its_module(
             architecture:
               import_graph: {transitive: true}
               layers:
-                core:
-                  modules: [app.core]
-                  may_depend_on: [db]
-                  third_party: deny
-                db: {modules: [app.db]}
+                core: [db]
+                db: []
+              layer_modules:
+                core: [app.core]
+                db: [app.db]
+              third_party:
+                core: deny
             """,
             "app/__init__.py": "",
             "app/core.py": "from app import db\n",

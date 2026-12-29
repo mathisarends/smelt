@@ -325,7 +325,7 @@ def test_root_project_participates_as_dot(tmp_path: Path) -> None:
     [
         "",
         "architecture: {packages: {api: {match: api, public: ['.']}}}",
-        "architecture: {layers: {infra: {root_path: infra}}}",
+        "architecture: {layers: {infra: []}, root_paths: {infra: infra}}",
     ],
 )
 def test_local_layer_checks_do_not_cross_member_boundaries(
@@ -335,7 +335,7 @@ def test_local_layer_checks_do_not_cross_member_boundaries(
         tmp_path,
         {
             "smelt.yml": MEMBER_BOUNDARIES["smelt.yml"]
-            + "  layers: {domain: {root_path: domain}, infra: {root_path: infra}}\n",
+            + "  layers: {domain: [], infra: []}\n          root_paths: {domain: domain, infra: infra}\n",
             "pyproject.toml": '[project]\nname = "root-app"\n'
             + MEMBER_BOUNDARIES["pyproject.toml"],
             "src/root_app/__init__.py": "",
@@ -365,7 +365,7 @@ def test_explicit_namespace_package_uses_its_member_layers(
         {
             "smelt.yml": "version: 5\nproject:\n  workspace: uv\n  root_packages: [core, plugins]\n"
             + source_roots,
-            "services/api/smelt.yml": "architecture: {layers: {domain: {root_path: domain}, infra: {root_path: infra}}}\n",
+            "services/api/smelt.yml": "architecture: {layers: {domain: [], infra: []}, root_paths: {domain: domain, infra: infra}}\n",
             "services/api/src/plugins/domain/handlers/service.py": "import plugins.infra.adapters.storage\n",
             "services/api/src/plugins/infra/adapters/storage.py": "",
         },
@@ -391,8 +391,13 @@ def test_transitive_third_party_check_uses_only_paths_inside_the_owner(
             "services/api/smelt.yml": """
                 architecture:
                   layers:
-                    domain: {root_path: domain, may_depend_on: [infra], third_party: {default: deny}}
-                    infra: {root_path: infra}
+                    domain: [infra]
+                    infra: []
+                  root_paths:
+                    domain: domain
+                    infra: infra
+                  third_party:
+                    domain: {default: deny}
                 """,
             "services/api/src/api/domain/remote.py": "import core.model\n",
             "services/api/src/api/domain/local.py": "import core.model\nimport api.infra.bridge\n",

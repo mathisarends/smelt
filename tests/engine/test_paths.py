@@ -115,12 +115,12 @@ def _override(pattern: str) -> str:
 
 
 def _issues(tmp_path: Path, architecture: str, tests: str = "") -> list[str]:
-    key = "feature_path" if "features:" in architecture else "root_path"
+    key = "feature_paths" if "features:" in architecture else "root_paths"
     config = (
         "version: 5\n"
         "project: {root_packages: [app]}\n"
         f"architecture:\n{architecture}"
-        f"  layers: {{domain: {{{key}: domain}}}}\n"
+        f"  layers: {{domain: []}}\n  {key}: {{domain: domain}}\n"
         f"{tests}"
     )
     write_project(tmp_path, {**SOURCES, "smelt.yml": config})
@@ -210,7 +210,7 @@ class TestMissingPaths:
                     "  features: {root: app.features}\n"
                     "  shared: [app.shared]\n"
                     "  composition_root: [app.main]\n"
-                    "  layers: {domain: {feature_path: domain}}\n"
+                    "  layers: {domain: []}\n  feature_paths: {domain: domain}\n"
                     "tests: {layout: mirror}\n"
                 ),
             },

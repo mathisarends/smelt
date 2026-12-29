@@ -29,13 +29,17 @@ from gateway.features.voice.application.ports import VoiceSessionRepository
 
 ## How to fix
 
-Depend on an abstraction (a port) owned by the importing layer or an allowed layer, and wire the concrete implementation in the composition root. For external packages, inspect the default with smelt policy show. An open outer layer can declare third_party: allow. A closed layer can grant specific packages with third_party: {default: deny, allow: [httpx]}.
+Depend on an abstraction (a port) owned by the importing layer or an allowed layer, and wire the concrete implementation in the composition root. For external packages, inspect the default with smelt policy show. An open outer layer can declare third_party: {api: allow}. A closed layer can grant specific packages with third_party: {api: {default: deny, allow: [httpx]}}.
 
 ## Config
 
-- `architecture.layers.<layer>.may_depend_on`
-- `architecture.layers.<layer>.modules`
-- `architecture.layers.<layer>.third_party`
+- `architecture.layers.<layer>`
+- `architecture.features.layer_paths`
+- `architecture.feature_paths.<layer>`
+- `architecture.root_paths.<layer>`
+- `architecture.layer_root`
+- `architecture.layer_modules.<layer>`
+- `architecture.third_party.<layer>`
 - `architecture.default_third_party`
 - `architecture.import_graph.transitive`
 - `architecture.import_graph.type_checking`
