@@ -50,40 +50,6 @@ class ArchitectureScope:
         return f"members.{self.member}.architecture"
 
 
-@dataclass(frozen=True, slots=True)
-class DebtScope:
-    path: str
-    member: str | None = None
-
-
-def debt_scopes(config: SmeltConfig) -> tuple[DebtScope, ...]:
-    members = tuple(
-        DebtScope(posixpath.join(path, member.debt), path)
-        for path, member in sorted(
-            config.members.items(), key=lambda item: -len(item[0])
-        )
-        if member.debt is not None
-    )
-    return (*members, *((DebtScope(config.debt),) if config.debt else ()))
-
-
-def debt_scope_for_path(
-    scopes: tuple[DebtScope, ...], path: str | None
-) -> DebtScope | None:
-    return next(
-        (
-            scope
-            for scope in scopes
-            if scope.member is None
-            or (
-                path is not None
-                and (path == scope.member or path.startswith(scope.member + "/"))
-            )
-        ),
-        None,
-    )
-
-
 def architecture_scopes(config: SmeltConfig) -> tuple[ArchitectureScope, ...]:
     if not config.workspace_packages:
         return ()

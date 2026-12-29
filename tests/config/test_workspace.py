@@ -142,7 +142,7 @@ def test_member_style_rejects_blank_reasons(tmp_path: Path, reason: str) -> None
             "set once in the workspace root",
         ),
         ("project: {source_roots: [lib]}\n", "project.source_roots", "only add"),
-        ("debt: ../debt.json\n", "debt", "member-relative"),
+        ("debt: debt.json\n", "debt", "0.40.0"),
         ("rules: {Nope: on}\n", "rules", "not a rule name"),
         (
             "architecture:\n  packages:\n    x: {match: core, public: ['.']}\n",

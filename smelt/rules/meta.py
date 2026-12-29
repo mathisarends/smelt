@@ -124,23 +124,6 @@ class MissingToolSuppressionReason(Rule):
     )
 
 
-class ResolvedDebt(_EngineRule):
-    name = "meta/resolved-debt"
-    code = name
-    doc = RuleDoc(
-        summary="A debt entry that no longer matches any violation.",
-        rationale=(
-            "Fixed violations should leave the debt file, otherwise they could silently "
-            "come back."
-        ),
-        bad='{"code": "architecture/forbidden-layer-dependency", "path": "app/application/old.py", ...}',
-        good="(entry removed after the violation was fixed)",
-        fix="Run `smelt debt --prune`.",
-        canonical="Prune resolved debt with smelt debt --prune",
-        config=("debt",),
-    )
-
-
 class MissingRulePolicy(_EngineRule):
     name = "meta/missing-rule-policy"
     code = name

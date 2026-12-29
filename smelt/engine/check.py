@@ -9,9 +9,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from smelt.analysis.context import AnalysisContext
-    from smelt.diagnostics.debt import DebtEntry
     from smelt.diagnostics.report import Comparison, Report
-    from smelt.diagnostics.violation import Violation
     from smelt.rules.base import RuleContract, RuleSet
 
 
@@ -21,8 +19,6 @@ class CheckOptions:
     changed: bool = False
     base: str | None = None
     select: tuple[str, ...] = ()
-    ignore: tuple[str, ...] = ()
-    use_debt: bool = True
     strict_coverage: bool = False
     show_coverage: bool = False
     comparison_root: Path | None = None
@@ -40,5 +36,3 @@ class CheckOutcome:
     context: AnalysisContext
     rules: RuleSet
     active: tuple[RuleContract, ...]
-    unfiltered: tuple[Violation, ...] = ()
-    resolved_debt: tuple[DebtEntry, ...] = ()

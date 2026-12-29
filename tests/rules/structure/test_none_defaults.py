@@ -2,31 +2,31 @@ from pathlib import Path
 
 import pytest
 
-from smelt.diagnostics.debt import Debt, DebtEntry, fingerprint
 from smelt.engine.check import CheckOptions
 from smelt.engine.snippets import snippet_reader
-from tests.helpers import check, violations, write_project
+from tests.helpers import check, comparison_keys, introduced, violations, write_project
 
 CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
 OPTIONS = CheckOptions(select=("idioms/fallback-on-falsy-value",))
 
 
-def test_optional_debt_does_not_hide_a_new_function_after_an_old_one_is_fixed(
+def test_optional_comparison_does_not_hide_a_new_function_after_an_old_one_is_fixed(
     tmp_path: Path,
 ) -> None:
     before = (
         "def upload(content_type: str | None = None):\n    return content_type or 'default'\n"
         "def download(content_type: str | None = None):\n    return content_type or 'default'\n"
     )
-    root = _project(tmp_path, before, CONFIG + "debt: debt.json\n")
+    root = _project(tmp_path, before, CONFIG)
     options = OPTIONS
     original = check(root, options)
-    debt = Debt.from_violations(original.unfiltered, snippet_reader(original.context))
-    debt.write(root / "debt.json")
-    assert len({entry.fingerprint for entry in debt.entries}) == 2
-    assert check(root, options).report.violations == ()
+    baseline = comparison_keys(
+        original.report.violations, snippet_reader(original.context)
+    )
+    assert len(set(baseline)) == 2
+    assert not introduced(baseline, check(root, options))
     write_project(root, {"app/service.py": "\n\n" + before})
-    assert check(root, options).report.violations == ()
+    assert not introduced(baseline, check(root, options))
     write_project(
         root,
         {
@@ -35,31 +35,10 @@ def test_optional_debt_does_not_hide_a_new_function_after_an_old_one_is_fixed(
             "def new_operation(content_type: str | None = None):\n    return content_type or 'default'\n"
         },
     )
-    changed = check(root, options)
-    assert len(changed.report.violations) == 1
-    assert changed.report.violations[0].expected is not None
-    assert changed.report.violations[0].expected["scope"] == "new_operation"
-    assert changed.report.in_debt == 1
-    assert len(changed.resolved_debt) == 1
-    assert changed.resolved_debt[0].scope == "download"
-
-
-def test_unscoped_optional_debt_requires_review_instead_of_hiding_a_function(
-    tmp_path: Path,
-) -> None:
-    source = "def create(value: int | None = None):\n    return value or 7\n"
-    root = _project(tmp_path, source, CONFIG + "debt: debt.json\n")
-    [finding] = violations(root, OPTIONS)
-    old_key = fingerprint(finding, "    return value or 7", legacy=True)
-    path = root / "debt.json"
-    entry = DebtEntry(old_key, finding.code, finding.path, finding.message)
-    Debt((entry,)).write(path)
-    current = check(root, OPTIONS)
-    assert [item.code for item in current.report.violations] == [
-        "idioms/fallback-on-falsy-value"
-    ]
-    assert current.report.in_debt == 0
-    assert len(current.resolved_debt) == 1
+    changed = introduced(baseline, check(root, options))
+    assert len(changed) == 1
+    assert changed[0].expected is not None
+    assert changed[0].expected["scope"] == "new_operation"
 
 
 def test_optional_scopes_distinguish_same_named_methods_and_nested_functions(
@@ -72,13 +51,17 @@ def test_optional_scopes_distinguish_same_named_methods_and_nested_functions(
     )
     root = _project(tmp_path, source)
     outcome = check(root, OPTIONS)
-    assert {item.expected["scope"] for item in outcome.unfiltered if item.expected} == {
+    assert {
+        item.expected["scope"] for item in outcome.report.violations if item.expected
+    } == {
         "First.create",
         "Second.create",
         "outer.create",
     }
-    debt = Debt.from_violations(outcome.unfiltered, snippet_reader(outcome.context))
-    assert len({entry.fingerprint for entry in debt.entries}) == 3
+    baseline = comparison_keys(
+        outcome.report.violations, snippet_reader(outcome.context)
+    )
+    assert len(set(baseline)) == 3
 
 
 def _project(tmp_path: Path, source: str, config: str = CONFIG) -> Path:

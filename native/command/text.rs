@@ -723,7 +723,7 @@ fn expected_lines(violation: &Finding, expected: &Map<String, Value>) -> Vec<Str
 /// Evidence that JSON carries and the text report leaves out.
 ///
 /// `automatic_*` flags state a constant fact. `*_edges` keys hold the hashes and
-/// witnesses that keep debt fingerprints stable.
+/// witnesses that keep finding fingerprints stable.
 fn machine_only(key: &str, expected: &Map<String, Value>) -> bool {
     MACHINE_ONLY.contains(&key)
         || key.starts_with("automatic_")
@@ -898,9 +898,6 @@ fn summary(report: &Report, style: &Style) -> String {
     }
     if report.ignored > 0 {
         tail.push(format!("{} ignored by policy{scope}", report.ignored));
-    }
-    if report.in_debt > 0 {
-        tail.push(format!("{} in debt{scope}", report.in_debt));
     }
     tail.push(plural(report.modules as usize, "module") + scope);
     if style.compact

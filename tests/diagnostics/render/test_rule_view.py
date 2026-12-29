@@ -206,10 +206,9 @@ class TestClosing:
         assert "0 findings" not in out
         assert "Enable it" not in out
 
-    def test_counts_name_hidden_debt_scope_and_comparison(self) -> None:
+    def test_counts_name_scope_and_comparison(self) -> None:
         report = replace(
             _report(_finding("app/exceptions.py", 4, "ParseException")),
-            in_debt=3,
             suppressed=1,
             ignored=4,
             scope=("app",),
@@ -218,10 +217,7 @@ class TestClosing:
 
         out = render_rule_view(report, BRIEF, read_line)
 
-        assert (
-            "1 finding · 1 file · 3 in debt (--no-debt lists them) · 1 suppressed"
-            " · 4 ignored by policy" in out
-        )
+        assert "1 finding · 1 file · 1 suppressed · 4 ignored by policy" in out
         assert "Scope: app\nScope: findings new since the compared commit.\n" in out
 
     def test_findings_of_other_rules_keep_their_detail(self) -> None:

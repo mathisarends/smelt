@@ -7,7 +7,7 @@ big-bang cleanup.
 
 ```bash
 smelt init
-smelt check --statistics   # counts per rule
+smelt check --statistics rule   # counts per rule
 ```
 
 Enable few rules first. Then list the rules you have not decided on, ordered
@@ -17,11 +17,11 @@ by how many findings each would report:
 smelt rules --unconfigured --counts
 ```
 
-Enable clean rules together. Adopt the others individually by fixing findings
-or recording them with `smelt debt`. For `needs policy`, declare the policy first.
+Enable clean rules together. Fix outstanding findings before enabling each
+remaining rule. For `needs policy`, declare the policy first.
 
 The list shows library rules only for matching source or test imports.
-Use `smelt rules --integrations` for all libraries. For automation,
+Use `smelt rules --all` for all libraries. For automation,
 `--unconfigured --counts --format json` includes every undecided rule and
 reports `framework_imported` for library rules.
 
@@ -32,16 +32,15 @@ edges behind them, and `--format json` groups findings by `edge`, `cycle`,
 `facade` and `test_move`. Settle each group once: fix the code or allow the
 dependency in `smelt.yml`.
 
-## 3. Accept the rest as debt
+## 3. Check each change against Git
 
 ```bash
-smelt debt            # writes .smelt/debt.json and sets debt: in smelt.yml
-smelt check           # now fails only on new violations
-smelt debt --prune    # drop entries that were fixed (meta/resolved-debt reports them)
+smelt check --changed
+smelt check --staged
 ```
 
-Fingerprints survive formatting and line shifts. Debt is for the past, never
-for getting a new change through.
+Use `smelt check --changed --base origin/main` for a branch review.
+Run a full `smelt check` after every policy change.
 
 ## 4. Leave nothing unplaced
 
@@ -59,7 +58,7 @@ project:
     - {path: "src/shop/generated/**", reason: "Generated client."}
 ```
 
-architecture/uncovered-source cannot be suppressed or recorded as debt. Details:
-[adoption and debt](adoption.md), [strict coverage](architecture.md#strict-policy-coverage).
+architecture/uncovered-source cannot be suppressed. Details:
+[incremental adoption](adoption.md), [strict coverage](architecture.md#strict-policy-coverage).
 
 **Next:** [Level 6: Scaling the policy](06-scaling-the-policy.md)

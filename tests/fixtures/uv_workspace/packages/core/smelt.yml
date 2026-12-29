@@ -5,4 +5,3 @@ architecture:
   root_paths:
     domain: domain
     infrastructure: infra
-debt: .smelt/debt.json

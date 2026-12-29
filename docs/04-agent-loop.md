@@ -27,7 +27,7 @@ and address new findings.
 Use `smelt explain <rule>` for the rule's intent and repair advice.
 Run focused tests, stage your changes, then run `prek run --all-files`.
 Inspect and stage any hook fixes, and rerun until the checks pass.
-Do not disable rules or record debt just to pass a check.
+Do not disable rules just to pass a check.
 ```
 
 ## 3. Check only what the edit introduced

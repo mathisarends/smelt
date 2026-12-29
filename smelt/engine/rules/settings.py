@@ -241,29 +241,6 @@ class RuleSettings:
             if (setting := settings.get(code)) is not None
         )
 
-    def enabled_for_path(
-        self,
-        rule: RuleContract,
-        ctx: AnalysisContext,
-        path: str | None,
-        *,
-        selected: bool = False,
-    ) -> bool:
-        source = ctx.files.source_for_path(path) if path else None
-        module = source.module if source else None
-        if module is None and path:
-            absolute = ctx.files.resolve_path(ctx.root / path)
-            for source_root in self.config.project.source_roots:
-                base = ctx.files.resolve_path(ctx.root / source_root)
-                if absolute.is_relative_to(base):
-                    parts = list(absolute.relative_to(base).with_suffix("").parts)
-                    if parts and parts[0] in self.config.project.root_packages:
-                        if parts[-1] == "__init__":
-                            parts.pop()
-                        module = ".".join(parts)
-                        break
-        return self.enabled(rule, ctx, module, path=path, selected=selected)
-
     def enabled(
         self,
         rule: RuleContract,

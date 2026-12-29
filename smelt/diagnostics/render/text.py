@@ -36,14 +36,13 @@ def render_text(  # noqa: PLR0913 - CLI rendering options
     *,
     color: bool = False,
     compact: bool = False,
-    statistics: bool = False,
-    by: str = "rule",
+    statistics: str | None = None,
     verbose: bool = False,
 ) -> str:
     return _render(
         report,
         read_line,
-        TextStyle(color=color, compact=compact, statistics_by=by, verbose=verbose),
+        TextStyle(color=color, compact=compact, verbose=verbose),
         statistics=statistics,
     )
 
@@ -51,14 +50,13 @@ def render_text(  # noqa: PLR0913 - CLI rendering options
 def render_concise(
     report: Report,
     *,
-    statistics: bool = False,
-    by: str = "rule",
+    statistics: str | None = None,
     verbose: bool = False,
 ) -> str:
     return _render(
         report,
         lambda _path, _line: "",
-        TextStyle(color=False, concise=True, statistics_by=by, verbose=verbose),
+        TextStyle(color=False, concise=True, verbose=verbose),
         statistics=statistics,
     )
 
@@ -68,7 +66,7 @@ def _render(
     read_line: LineReader,
     style: TextStyle,
     *,
-    statistics: bool,
+    statistics: str | None,
 ) -> str:
     shown = list(report.violations)
     listed, caused = collapse_indirect(shown, verbose=style.verbose)
@@ -97,7 +95,7 @@ def _render(
         lines.extend(
             [
                 _member_statistics(report.violations)
-                if style.statistics_by == "member"
+                if statistics == "member"
                 else _statistics(report.violations, style),
                 "",
             ]

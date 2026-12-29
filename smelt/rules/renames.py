@@ -6,7 +6,6 @@ from smelt.diagnostics.legacy_codes import (
     LEGACY_CODES,
     RENAMED_RULES,
     V2_NAMES,
-    published_rule_name,
 )
 
 from .packs import legacy_pack_rules
@@ -155,6 +154,7 @@ _CURRENT_RENAMES = {
 }
 
 _REMOVED_RULES = {
+    "meta/resolved-debt": "persistent debt baselines were removed",
     "idioms/missing-broad-except-reason": (
         "a comment does not make a swallowed error visible"
     ),
@@ -186,7 +186,7 @@ _MERGED_CODES: dict[str, str] = {
 
 _SPLIT_FAMILY = "frameworks"
 
-SPLIT_RULES = {
+_SPLIT_RULES = {
     "complexity/inline-call-argument": (
         "complexity/inline-aggregate-argument",
         "complexity/inline-await-argument",
@@ -208,7 +208,7 @@ def removal_catalog() -> dict[str, str]:
     return {
         key: _REMOVED_RULES[name]
         for key in sorted(_retired_selectors())
-        if (name := removed_rule(key))
+        if (name := _removed_rule(key))
     }
 
 
@@ -221,14 +221,14 @@ def _retired_selectors() -> set[str]:
         *_CURRENT_RENAMES,
         *_V3_TARGETS,
         *RENAMED_RULES,
-        *SPLIT_RULES,
+        *_SPLIT_RULES,
         *_REMOVED_RULES,
         _INFORMATION_HIDING,
     }
 
 
 def removal_reason(key: str) -> str | None:
-    name = removed_rule(key)
+    name = _removed_rule(key)
     return _REMOVED_RULES[name] if name else None
 
 
@@ -278,14 +278,14 @@ def _legacy_hint(key: str) -> str:
 def replacement_selectors(key: str) -> tuple[str, ...]:
     if key.lower() == _INFORMATION_HIDING:
         return (_INFORMATION_HIDING_TARGET,)
-    target = v3_rule_name(v2_rule_name(key))
-    if target in SPLIT_RULES:
-        return SPLIT_RULES[target]
-    return (target,) if target not in (key, removed_rule(key)) else ()
+    target = _v3_rule_name(_v2_rule_name(key))
+    if target in _SPLIT_RULES:
+        return _SPLIT_RULES[target]
+    return (target,) if target not in (key, _removed_rule(key)) else ()
 
 
-def removed_rule(key: str) -> str | None:
-    name = v3_rule_name(v2_rule_name(key))
+def _removed_rule(key: str) -> str | None:
+    name = _v3_rule_name(_v2_rule_name(key))
     return name if name in _REMOVED_RULES else None
 
 
@@ -300,21 +300,13 @@ def _removal_hint(key: str) -> str:
     )
 
 
-def v2_rule_names(name: str) -> tuple[str, ...]:
-    if name.lower() == _INFORMATION_HIDING:
-        name = _INFORMATION_HIDING_TARGET
-    published = published_rule_name(name)
-    merged = tuple(old for old, new in _V3_TARGETS.items() if new == published)
-    return merged or ((published,) if published != name else ())
-
-
-def v2_rule_name(key: str) -> str:
+def _v2_rule_name(key: str) -> str:
     wanted = key.strip().upper()
     code = _MERGED_CODES.get(wanted) or LEGACY_CODES.get(wanted, wanted)
     previous = V2_NAMES.get(code) or _RENAMED_RULES.get(key) or key
     return _CURRENT_RENAMES.get(previous, previous)
 
 
-def v3_rule_name(name: str) -> str:
+def _v3_rule_name(name: str) -> str:
     target = _V3_TARGETS.get(name, name)
     return RENAMED_RULES.get(target, target)

@@ -4,9 +4,9 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from smelt.diagnostics.debt import Debt
+from smelt.diagnostics.comparison import new_findings
 from smelt.engine.check import CheckOptions
-from tests.helpers import violations, write_project
+from tests.helpers import comparison_keys, violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -179,7 +179,7 @@ def test_old_field_group_cannot_hide_a_replacement_behind_same_zip_aliases(
     """
     root = _project(tmp_path, source)
     original = violations(root, SELECT)
-    debt = Debt.from_violations(original, lambda _: "return zip(models, self.fields)")
+    baseline = comparison_keys(original, lambda _: "return zip(models, self.fields)")
     write_project(
         root,
         {
@@ -190,10 +190,6 @@ def test_old_field_group_cannot_hide_a_replacement_behind_same_zip_aliases(
     )
     current = violations(root, SELECT)
 
-    new, known, resolved = debt.match(
-        current, lambda _: "return zip(models, self.fields)"
-    )
+    new = new_findings(baseline, current, lambda _: "return zip(models, self.fields)")
 
     assert [item.code for item in new] == ["modeling/parallel-record-fields"]
-    assert known == []
-    assert len(resolved) == 1

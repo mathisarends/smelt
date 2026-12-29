@@ -77,8 +77,8 @@ rules:
 
 The mock path list activates `tests/forbidden-mock`. A patch limit of `0` is valid. Globs are relative to the
 configuration root, not each test root. `quality_exclude` does not disable mirror
-checks or exclude production code. Rule selection, package overrides, inline
-suppressions and debt work normally. Plain checks remain read-only.
+checks or exclude production code. Rule selection, package overrides and inline
+suppressions work normally. Plain checks remain read-only.
 
 The shared analysis recognizes unittest.mock import aliases and the standard
 pytest-mock fixtures (`mocker`, `class_mocker`, `module_mocker`, `package_mocker`,
@@ -396,7 +396,7 @@ literal check. A passing static report is not evidence that tests ran or protect
 their intended behavior.
 
 Patch-count comparisons track individual syntactic calls, including multiplicity,
-so accepted debt cannot hide an added or replaced patch. JSON includes policy,
+so an added or replaced patch appears in a Git comparison. JSON includes policy,
 operation locations and a test-quality coverage summary; `smelt context TARGET --format json` exposes
 the test policy before files are written. No automatic patch or test rewrites occur.
 

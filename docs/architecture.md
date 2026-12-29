@@ -520,9 +520,8 @@ while JSON retains every path. The text summary also reports incomplete policy
 assignment in `configured` mode, which preserves the existing exit behavior.
 
 Strict coverage findings (`architecture/uncovered-source`) remain errors even in `--changed`, path-scoped
-and `--select` runs. Inline/config ignores and debt cannot hide them; disabling or
-demoting architecture/uncovered-source in strict mode is rejected. Recording or pruning debt requires
-complete coverage first. Resolve the placement or document a deliberate exclusion.
+and `--select` runs. Inline and configuration ignores cannot hide them.
+Resolve the placement or document a deliberate project exclusion.
 
 `smelt context <path> --format json` includes the file's coverage status and policy.
 It also explains uncovered source discovered outside `root_packages`. A planned

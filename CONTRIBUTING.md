@@ -21,7 +21,7 @@ uv run prek install
 | What a rule detects | `native/checker/rules/`, shared source facts in `native/checker/analysis/` |
 | A rule's name, activation and documentation | `smelt/rules/<category>/`, registered in `smelt/rules/registry.py` |
 | Configuration | `smelt/config/` and `native/checker/config/` |
-| Rule selection, debt, reports and CLI | `smelt/engine/`, `smelt/diagnostics/`, `smelt/cli/` |
+| Rule selection, Git comparisons, reports and CLI | `smelt/engine/`, `smelt/diagnostics/`, `smelt/cli/` |
 | `smelt check` and `smelt context` without Python | `native/command/` |
 | The instructions of `smelt context` | `native/checker/guide.rs`, `native/checker/rules/guidance.rs` |
 

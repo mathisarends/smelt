@@ -1,6 +1,6 @@
 //! `ast.dump` with default options, as Python 3.13 and later print it.
 //!
-//! Debt entries of several rules key on a digest of this text, so it has to stay
+//! Findings of several rules key on a digest of this text, so it has to stay
 //! byte-identical to CPython's.
 use super::repr::{bytes_repr, float_repr, imaginary_repr, int_repr, str_repr};
 use super::unparse::template_text;

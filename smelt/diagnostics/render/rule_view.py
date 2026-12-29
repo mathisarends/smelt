@@ -81,8 +81,6 @@ def _counts(report: Report, findings: list[Violation], brief: RuleBrief) -> str:
     if len(groups) > 1:
         parts.append(f"{len(groups)} groups")
     parts.extend(fixable_summary(findings))
-    if report.in_debt:
-        parts.append(f"{report.in_debt} in debt (--no-debt lists them)")
     if report.suppressed:
         parts.append(f"{report.suppressed} suppressed")
     if report.ignored:

@@ -8,13 +8,15 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from smelt.config import load_config
+from smelt.diagnostics.comparison import fingerprints, new_findings
 from smelt.engine.check import CheckOptions, CheckOutcome
 from smelt.engine.check_run import run_check
 from smelt.engine.guide import write_guide
-from smelt.engine.policy_document import child_mapping, load_policy
+from smelt.engine.policy_document import load_policy
+from smelt.engine.snippets import snippet_reader
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Callable, Sequence
 
     from smelt.diagnostics.report import Report
     from smelt.diagnostics.violation import Violation
@@ -127,7 +129,7 @@ def pack_project(root: Path, files: dict[str, str], *, packs: tuple[str, ...]) -
 def add_rules(root: Path, rules: dict[str, str]) -> None:
     path = root / "smelt.yml"
     yaml, policy = load_policy(path.read_text(encoding="utf-8"))
-    child_mapping(policy, "rules").update(rules)
+    policy.setdefault("rules", {}).update(rules)
     with path.open("w", encoding="utf-8") as stream:
         yaml.dump(policy, stream)
 
@@ -251,3 +253,15 @@ def assert_imports_sorted(directory: Path) -> None:
         check=False,
     )
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+def comparison_keys(
+    findings: Sequence[Violation], snippet: Callable[[Violation], str]
+) -> tuple[str, ...]:
+    return tuple(key for item in findings for key in fingerprints(item, snippet(item)))
+
+
+def introduced(baseline: tuple[str, ...], current: CheckOutcome) -> list[Violation]:
+    return new_findings(
+        baseline, current.report.violations, snippet_reader(current.context)
+    )

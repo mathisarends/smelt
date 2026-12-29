@@ -12,7 +12,7 @@ the [README](../README.md).
 | 2 | [Architecture boundaries](02-architecture-boundaries.md) | enforce layers, features and third-party imports |
 | 3 | [Tests that mirror the source](03-test-layout.md) | enforce test layout and test conventions |
 | 4 | [The agent loop](04-agent-loop.md) | have agents check their own work before a commit |
-| 5 | [Existing codebases](05-existing-codebases.md) | adopt Smelt with a debt baseline |
+| 5 | [Existing codebases](05-existing-codebases.md) | introduce checks incrementally |
 | 6 | [Scaling the policy](06-scaling-the-policy.md) | add package APIs, shared configs and workspaces |
 
 ## Reference
@@ -29,7 +29,7 @@ the [README](../README.md).
 | Test rules | [Test policies](testing.md) |
 | Commands and report formats | [CLI and reports](cli.md) |
 | Hooks and CI | [Agents, hooks and CI](integrations.md) |
-| Debt baselines | [Adoption and debt](adoption.md) |
+| Git comparisons | [Incremental adoption](adoption.md) |
 | Migration | [Upgrading](upgrading.md), [changelog](../CHANGELOG.md) |
 
 ## Project

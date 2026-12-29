@@ -4,13 +4,9 @@ See the [changelog](../CHANGELOG.md) for new capabilities, fixes and migration n
 by release, including changes to agent workflows and rule defaults.
 See the [upgrade guide](upgrading.md#upgrade-to-yaml-version-5) for JSON report changes.
 
-Use `smelt version --format json` to compare installations that report the same
-release with `smelt --version`. It needs no project. The report includes
-`version`, the SHA-256 of the native executable (`native_sha256`), and hashes
-of the bundled base and rule catalog (`policy_sha256` and `catalog_sha256`).
-Text resources use UTF-8 with LF line endings. Native hashes can differ across
-platforms or builds of the same revision. The check report's `policy_hash`
-describes the resolved project configuration separately.
+Use `smelt --version` to identify the installed release. The JSON check
+report's `policy_hash` identifies the resolved project configuration.
+Set `NO_COLOR=1` to disable terminal colors.
 
 Smelt runs default checks and checks the constraints you declare. For example,
 `tests.layout: mirror` activates `tests/misplaced-test`. Use `rules` to add
@@ -23,7 +19,6 @@ checks by full name, such as `visibility/prefer-private-symbol`.
 
 ```bash
 smelt init                           # draft smelt.yml from the code (also uv workspaces)
-smelt init --maintainability         # write source/test reviews by individual name
 smelt init --member packages/new    # draft one member under an existing uv workspace root
 smelt init --config other.yml       # write the config in that directory
 smelt init --schema-file            # also write .smelt.schema.json for offline editors
@@ -40,8 +35,8 @@ smelt check --changed                # only what the working tree introduced sin
 smelt check --staged                 # check the actual commit
 smelt check --changed --base origin/main --format json
 smelt check --changed --format concise  # path:line:col family/finding message -> repair
-smelt check --statistics             # findings per rule
-smelt check --statistics --by member # findings per uv workspace member
+smelt check --statistics rule        # findings per rule
+smelt check --statistics member      # findings per uv workspace member
 smelt check --strict-coverage         # enable architecture/uncovered-source for this run
 smelt check --show-coverage --format json  # include the per-file policy inventory
 smelt check --select complexity/excess-attribute-depth           # one rule: its brief, then its findings by decision
@@ -53,20 +48,17 @@ smelt context app/orders/refund.py app/orders/pay.py  # shared conventions and d
 smelt context app/orders/refund.py --guide   # one instruction per active rule
 smelt context app/orders/refund.py --verbose # architecture and current findings
 smelt rules                          # core and configured rules by family
-smelt rules --integrations           # every library rule, grouped by library
 smelt explain pytest                 # list pytest rules with their tests/ names
-smelt rules --all                    # every rule and its status
+smelt rules --all                    # rule status and library integration
 smelt explain architecture           # what each rule detects
 smelt explain architecture/forbidden-layer-dependency  # status, smell and repair
 smelt explain architecture/forbidden-layer-dependency --verbose  # examples and rationale
 smelt rules --unconfigured --counts  # undecided rules, fewest findings first
-smelt debt                           # record today's violations as known debt
-smelt debt --prune                   # drop debt entries that were fixed
-smelt debt --show src/app            # inspect stored debt for a file/directory
-smelt debt --show --format json      # inspect the grouped version-3 baseline
 smelt config show                    # the resolved config with every active rule
 smelt config show --sources --format json  # policy inputs, value origins and rule sources
 smelt config schema                  # the JSON schema of smelt.yml
+smelt config migrate                 # preview v5 layer, rule and schema updates
+smelt config migrate --write         # validate and apply the updates
 smelt skill install                  # install the release's official skill in this project
 smelt skill install --force          # replace an older installed skill completely
 ```
@@ -76,16 +68,10 @@ draft in every Python member. `init --member PATH` writes just that member's
 draft. Paths are workspace-relative; `--force` authorizes overwriting the selected
 config targets. All targets are checked before any write.
 
-`debt` from a workspace root maintains one baseline per member plus root debt;
-from a member it maintains only that member's baseline. `--prune` never creates a
-new member scope. Workspace-wide `debt --show --format json` returns one object
-with a `files` map when several baselines are selected; one selected file retains
-the normal version-3 document. Stored paths remain workspace-relative.
-
 Normal checks are read-only. The report shows the location, rule, message and
 repair. Use `--format text` for source excerpts, import chains and evidence.
 `--verbose` expands indirect findings. Clean summaries distinguish a full run
-from a comparison and retain suppression and debt counts.
+from a comparison and retain suppression counts.
 
 A finding can carry a fix: concrete text edits
 with an applicability. `--fix` applies the `safe` fixes of visible findings,
@@ -100,7 +86,7 @@ positions as in the finding). An agent can apply an edit as a string
 replacement of `original`. `smelt rules --format json` reports per rule whether
 its findings carry a fix (`fix`: `always`, `sometimes` or `none`).
 
-Fixes respect selection, scope, suppressions and accepted debt. Each fix is
+Fixes respect selection, scope and suppressions. Each fix is
 applied completely or not at all; a fix whose source changed since the check is
 skipped, and the result must parse. A fix that overlaps another one is applied
 after the next check, then Smelt checks again. JSON reports include `fixes` with
@@ -159,8 +145,8 @@ Done when this command reports no findings. Then enable it: rules: {modeling/pre
 Details: smelt explain modeling/prefer-error-name · evidence per finding: --verbose
 ```
 
-A single selected rule that lacks its required policy, is explicitly disabled
-or is excluded by `--ignore` reports `Not evaluated` with the reason in this view.
+A selected rule that lacks its required policy or is explicitly disabled
+reports `Not evaluated` with the reason in this view.
 An unconfigured rule that can run with defaults is evaluated for this invocation.
 For a skipped single-rule selection, JSON adds `scope.not_evaluated` with
 `rule` and `reason` (`missing_policy`, `disabled` or `ignored`). Exit codes
@@ -168,8 +154,7 @@ still reflect findings and configuration errors.
 
 Findings that share a decision form a group. Each file
 is named once, and the number before a finding is its line. Advice that every
-finding repeats is printed once as `Fix`. Accepted debt stays hidden; the counts
-name it and `--no-debt` lists it.
+finding repeats is printed once as `Fix`.
 
 A rule without `Smell` and `No smell` text shows its summary and each finding's
 message. `--verbose` prints the usual report with the evidence of every finding
@@ -182,7 +167,7 @@ for invalid options, a broken configuration or failed analysis. An explicitly
 skipped rule can therefore exit with `0`. A mistyped package or missing test
 root is a configuration error.
 Explicit check paths must exist and contain analyzed source or test files; unknown
-`--select`/`--ignore` selectors are usage errors. JSON includes the reporting scope, file
+`--select` selectors are usage errors. JSON includes the reporting scope, file
 count and active rule names. `--config PATH` works before or after a subcommand.
 A stored JSON report explains itself: `scope.mode` is `full`, `changed` or `staged`, and
 `comparison` names the requested `base`, the resolved `merge_base`, the
@@ -190,6 +175,7 @@ A stored JSON report explains itself: `scope.mode` is `full`, `changed` or `stag
 that commit". A full run checks the whole project. JSON check reports use
 `schema_version: 4`. `summary.findings` counts both `violations` and
 `configuration_diagnostics`. The `hint` of a violation is repair text.
+For compatibility, `summary.in_debt` is always zero in schema 4.
 By default `coverage` contains only the mode, completeness, counts, policy hash,
 architecture presence, discovery errors and omitted workspace members. Use
 `--show-coverage` for the full policy, the per-file inventory and the findings each
@@ -205,9 +191,9 @@ finding paths are project-relative; SARIF and GitHub annotation paths are rebase
 to the repository root, including when using a nested `--config`.
 Findings also carry `member`: a uv workspace member directory, `.` for workspace
 root files, or `null` outside a workspace or for findings without a file location.
-In text and concise output, `--statistics --by member` counts every finding
+In text and concise output, `--statistics member` counts every finding
 under its member. Unattributed findings use `<project>`.
-`--by member` requires `--statistics`; the default is `--by rule`.
+Use `--statistics rule` for counts per rule. Both forms require the grouping.
 `smelt context TARGET [TARGET ...]` shows placement, the mirrored test path
 and selected instructions for decisions before writing. It resolves policy
 without running a check. A target can be a feature, module, existing file or
@@ -250,12 +236,12 @@ One target still returns an object. With `--format json`, an exit `2` prints a J
 text parser: `{"schema_version": 4, "status": "error", "error": {...}}` with `kind`
 (`usage`, `config` or `analysis`), `message`, the rejected `input` (`option`, `value`)
 and, for config errors, the `config` file with each issue's YAML `location`. That covers
-argument errors (`--by bogus`, an unknown flag) whenever `--format json` is on the
+argument errors (`--statistics bogus`, an unknown flag) whenever `--format json` is on the
 command line; an invalid `--format` value itself is reported as argparse text.
 
 Schema 2 moves repeated visibility-analysis boundaries from each finding's
 `expected.usage_scope` into the report's `usage_scopes` array; findings reference
-it with `expected.usage_scope_index`. Finding identities and debt fingerprints are
+it with `expected.usage_scope_index`. Finding identities are
 unchanged by presentation grouping. Text groups related late-import layout/definition-order
 findings with their affected lines; JSON retains every finding and adds an
 `ordering` group. Text and GitHub output show usage limits once; SARIF retains
@@ -270,7 +256,7 @@ coverage is incomplete.
 Shared tests/unbounded-wait helper findings add `shared_helper` groups with the helper identity,
 the exact operation location, one repair and every affected test/call line. Text
 and concise output show the repair once. JSON retains the individual findings;
-totals, exit behavior, debt identities and suppression scope do not change.
+totals, exit behavior and suppression scope do not change.
 Only visible, compatible findings form a group. Distinct operations in one helper
 remain separate, including operations on the same physical line.
 
@@ -285,7 +271,7 @@ Valid configurations can produce diagnostics, such as a cycle in
 under `configuration_diagnostics` with a path, key and message. SARIF uses
 `toolConfigurationNotifications`. GitHub and SARIF mark every finding as
 `error`. Current policy diagnostics also apply to scoped and changed checks.
-Rule selection, source suppressions and accepted debt do not remove them.
+Rule selection and source suppressions do not remove them.
 
 `--changed` checks the base commit (HEAD, or the merge-base with `--base`) with today's
 config and reports only violations that are new, wherever they show up. Old violations in
@@ -297,9 +283,9 @@ violation new; an additional identical violating import still counts as new.
 
 The bundled skill uses the project's CLI for rule discovery. `smelt rules`
 shows core families, configured integrations and loaded project rules. Totals
-cover the visible rules. `smelt rules --integrations` groups the library catalog
-by integration. `smelt rules --all` and `smelt rules --format json` keep the full
-catalog. Library entries include `integration` and `import_roots` in JSON. `smelt explain <family>` lists what each rule detects.
+cover the visible rules. `smelt rules --all` labels library rules by integration.
+`smelt rules --format json` includes the full catalog, with `integration` and
+`import_roots` on library entries. `smelt explain <family>` lists what each rule detects.
 `smelt explain <rule>` gives the project status, smell and repair. For active
 limits and style policies it shows project values (`project_options` in JSON).
 An enabled rule can be quiet for a project's minimum Python version. For example,

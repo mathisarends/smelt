@@ -47,15 +47,13 @@ def init(args: argparse.Namespace, console: Console, cwd: Path) -> int:
     if args.schema_file:
         write_schema(root)
     target.write_text(
-        render_config(inferred, maintainability=args.maintainability, schema=schema),
+        render_config(inferred, schema=schema),
         encoding="utf-8",
         newline="\n",
     )
     console.print(f"Wrote {shown}")
     console.print(f"  {schema_note(schema)}")
-    for line in inference_summary(
-        inferred, architecture=not args.maintainability or bool(inferred.layers)
-    ):
+    for line in inference_summary(inferred):
         console.print(f"  {line}")
     console.print(violation_summary(target))
     if target.name not in CONFIG_FILENAMES:
@@ -79,7 +77,6 @@ def _init_workspace(
         drafts = workspace_drafts(
             target,
             schema=schema,
-            maintainability=args.maintainability,
             member=args.member,
             workspace=inferred,
         )

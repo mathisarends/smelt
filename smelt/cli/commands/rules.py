@@ -30,7 +30,7 @@ def rules(args: argparse.Namespace, console: Console, cwd: Path) -> int:
     selected, unused = _selected_rules(args, settings, rule_set)
     status_of = settings.status if settings else catalog_status
     statuses = {rule.code: status_of(rule) for rule in selected}
-    lists_rules = args.all or args.unconfigured or args.integrations
+    lists_rules = args.all or args.unconfigured
     if args.format == "text" and not lists_rules:
         families = {rule.category for rule in selected}
         print_families(console, statuses, settings, families=families)
@@ -62,7 +62,6 @@ def rules(args: argparse.Namespace, console: Console, cwd: Path) -> int:
         console,
         metas,
         statuses,
-        integrations=args.integrations,
         source=settings.source if settings else None,
     )
     return EXIT_OK
@@ -77,9 +76,6 @@ def _selected_rules(
     args: argparse.Namespace, settings: RuleSettings | None, rule_set: RuleSet
 ) -> _Selection:
     catalog = rule_set.rules
-    if args.integrations:
-        selected = [rule for rule in catalog if rule.integration is not None]
-        return _Selection(selected, set())
     if args.unconfigured and settings is not None:
         undecided = settings.unconfigured_codes()
         selected = [rule for rule in catalog if rule.code in undecided]

@@ -20,7 +20,7 @@ class ExcessDocumentWords(Rule):
             "The lowest matching limit applies once per file. Smelt counts whitespace-separated "
             "words in the file itself, including examples and front matter. It does not follow "
             "links or @imports. Use docs/excess-instruction-words to budget imported instructions "
-            "separately. Changed checks and debt track each started block of 50 excess words. "
+            "separately. Changed checks track each started block of 50 excess words. "
             "An unchanged copy of the bundled skill at .agents/skills/smelt/SKILL.md is exempt."
         ),
         bad='docs:\n  budgets:\n    "**/SKILL.md": 500\n# A 1,600-word skill repeats the rule catalog.',

@@ -25,7 +25,6 @@ DEFAULTS = {
     "architecture/unknown-layer": "on",
     "meta/missing-rule-policy": "on",
     "meta/missing-suppression-reason": "on",
-    "meta/resolved-debt": "on",
     "meta/uncovered-package-facade": "on",
     "meta/unused-suppression": "on",
 }

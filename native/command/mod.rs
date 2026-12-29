@@ -7,9 +7,9 @@
 //! always runs the Python CLI.
 mod args;
 mod changes;
+mod comparison;
 mod context;
 mod coverage;
-mod debt;
 mod finding;
 mod policy;
 mod pyjson;
@@ -41,7 +41,6 @@ use std::path::{Path, PathBuf};
 
 const CONFIG_FILENAMES: [&str; 2] = ["smelt.yml", "smelt.yaml"];
 const COVERAGE: &str = "architecture/uncovered-source";
-const RESOLVED_DEBT: &str = "meta/resolved-debt";
 /// The rule that imports installed packages from the interpreter's search path.
 const INSTALLED_PACKAGES: &str = "api/prefer-facade-import";
 /// The report's category order; meta findings judge the run, not a category.
@@ -206,170 +205,6 @@ fn decoded_lines(path: &Path) -> Option<Vec<String>> {
     Some(lines)
 }
 
-struct Debt {
-    in_debt: usize,
-    findings: Vec<Finding>,
-}
-
-/// A debt file and the workspace member whose findings it may accept.
-#[derive(PartialEq)]
-struct DebtScope {
-    path: String,
-    member: Option<String>,
-}
-
-/// `debt_scopes`: each member's debt file, the deepest member first, then the root's.
-fn debt_scopes(config: &Value) -> Vec<DebtScope> {
-    let mut members: Vec<(&String, &str)> = config["members"]
-        .as_object()
-        .into_iter()
-        .flatten()
-        .filter_map(|(path, member)| member["debt"].as_str().map(|debt| (path, debt)))
-        .collect();
-    members.sort_by_key(|(path, _)| std::cmp::Reverse(path.len()));
-    let mut scopes: Vec<DebtScope> = members
-        .into_iter()
-        .map(|(path, debt)| DebtScope {
-            path: if debt.starts_with('/') {
-                debt.to_owned()
-            } else if path.is_empty() || path.ends_with('/') {
-                format!("{path}{debt}")
-            } else {
-                format!("{path}/{debt}")
-            },
-            member: Some(path.clone()),
-        })
-        .collect();
-    if let Some(debt) = config["debt"].as_str().filter(|debt| !debt.is_empty()) {
-        scopes.push(DebtScope {
-            path: debt.to_owned(),
-            member: None,
-        });
-    }
-    scopes
-}
-
-/// `debt_scope_for_path`: the closest member's debt file, else the root's.
-fn debt_scope_for_path<'s>(scopes: &'s [DebtScope], path: Option<&str>) -> Option<&'s DebtScope> {
-    scopes.iter().find(|scope| match (&scope.member, path) {
-        (None, _) => true,
-        (Some(member), Some(path)) => {
-            path == member
-                || path
-                    .strip_prefix(member.as_str())
-                    .is_some_and(|rest| rest.starts_with('/'))
-        }
-        (Some(_), None) => false,
-    })
-}
-
-/// What matching findings against the debt files reads.
-struct DebtInputs<'a> {
-    loaded: &'a LoadedConfig,
-    policy: &'a Policy<'a>,
-    catalog: &'a Catalog,
-    resolved: &'a [Resolved],
-    sources: &'a HashMap<String, String>,
-    active: &'a HashSet<&'a str>,
-    args: &'a Args,
-    /// Whether the check covers only part of the project.
-    partial: bool,
-    staged: Option<&'a Staged>,
-}
-
-fn match_debt(
-    inputs: &DebtInputs<'_>,
-    mut findings: Vec<Finding>,
-    lines: &mut Lines,
-) -> Option<Debt> {
-    let DebtInputs {
-        loaded,
-        policy,
-        catalog,
-        resolved,
-        sources,
-        active,
-        args,
-        partial,
-        staged,
-    } = *inputs;
-    let scopes = if args.no_debt {
-        Vec::new()
-    } else {
-        debt_scopes(&loaded.config)
-    };
-    let root = loaded.path.parent()?;
-    let selected = !selectors(&args.select).is_empty();
-    let mut in_debt = 0;
-    for scope in &scopes {
-        let file = root.join(&scope.path);
-        // A staged check reads the debt the index stages.
-        let bytes = match staged {
-            Some(staged) => staged.read(&file).transpose().ok()?,
-            None => vfs::is_file(&file)
-                .then(|| vfs::read(&file))
-                .transpose()
-                .ok()?,
-        };
-        let entries = match bytes {
-            Some(bytes) => debt::parse(std::str::from_utf8(&bytes).ok()?).ok()?,
-            None => Vec::new(),
-        };
-        let mut kept = Vec::new();
-        for entry in entries {
-            // Inactive rules have not been checked; their debt is not resolved.
-            if debt_scope_for_path(&scopes, entry.path.as_deref()) != Some(scope)
-                || !active.contains(entry.code.as_str())
-            {
-                continue;
-            }
-            let rule = catalog.by_code(&entry.code)?;
-            if policy
-                .enabled_for_path(rule, resolved, sources, entry.path.as_deref(), selected)
-                .ok()?
-            {
-                kept.push(entry);
-            }
-        }
-        let matched =
-            debt::match_findings(kept, findings, &mut |finding| lines.snippet(finding)).ok()?;
-        findings = matched.new;
-        in_debt += matched.known;
-        // A scoped or `--changed` check cannot tell what the rest resolved.
-        if active.contains(RESOLVED_DEBT) && !partial {
-            let rule = catalog.by_code(RESOLVED_DEBT)?;
-            findings.extend(matched.resolved.iter().map(|entry| Finding {
-                code: rule.code.clone(),
-                rule: rule.name.clone(),
-                message: format!(
-                    "resolved debt entry: {} {} ({})",
-                    entry.code,
-                    entry.path.as_deref().unwrap_or(""),
-                    entry.message
-                ),
-                path: Some(scope.path.clone()),
-                line: None,
-                column: None,
-                end_line: None,
-                end_column: None,
-                source_module: None,
-                target_module: None,
-                import_chain: Vec::new(),
-                feature: None,
-                layer: None,
-                expected: None,
-                hint: Some("Run `smelt debt --prune` to remove resolved entries.".to_owned()),
-                edge: None,
-                docs_url: Some(finding::docs_url(&rule.code)),
-                category: Some(rule.category.clone()),
-                member: scope.member.clone(),
-                fix: None,
-            }));
-        }
-    }
-    Some(Debt { in_debt, findings })
-}
-
 fn trace(reason: &str) {
     if env::var_os("SMELT_TRACE").is_some() {
         eprintln!("smelt trace: the Python CLI runs: {reason}");
@@ -435,11 +270,7 @@ fn run(args: &Args) -> Result<(String, i32), &'static str> {
     let scope =
         scope(&loaded, &root, &here, &args.paths).ok_or("a check path outside the project")?;
     if let Some(staged) = &staged {
-        let debt: Vec<String> = debt_scopes(&loaded.config)
-            .into_iter()
-            .map(|scope| scope.path)
-            .collect();
-        staged.validate(&loaded, &debt)?;
+        staged.validate(&loaded)?;
     }
     let mut layers: Vec<Value> = rule_layers(&loaded.config).into_iter().cloned().collect();
     let configured_strict = policy::strict_coverage(&layers);
@@ -455,11 +286,8 @@ fn run(args: &Args) -> Result<(String, i32), &'static str> {
     if args.rule_view(distinct.len()) {
         return Err("the rule view of one selected rule");
     }
-    let ignore = policy
-        .selected_codes(&selectors(&args.ignore))
-        .map_err(|()| "an unknown --ignore prefix")?;
     let active = policy
-        .active(&select, &ignore)
+        .active(&select)
         .map_err(|()| "invalid strict coverage")?;
     // Python startup can modify sys.path through .pth files and sitecustomize,
     // so the interpreter names the path the installed packages are read from.
@@ -521,7 +349,6 @@ fn run(args: &Args) -> Result<(String, i32), &'static str> {
     let outcome = check_loaded(
         &loaded,
         owned(&select),
-        &owned(&ignore),
         args.strict_coverage,
         scope.is_empty() && comparison.is_none(),
         baseline,
@@ -563,28 +390,13 @@ fn run(args: &Args) -> Result<(String, i32), &'static str> {
         .map(Finding::from_core)
         .collect::<Option<_>>()
         .ok_or("a finding the report model rejects")?;
-    let (gaps, findings): (Vec<Finding>, Vec<Finding>) = findings
+    let (gaps, mut findings): (Vec<Finding>, Vec<Finding>) = findings
         .into_iter()
         .partition(|finding| finding.code == COVERAGE);
-    let active_codes: HashSet<&str> = active.iter().map(|rule| rule.code.as_str()).collect();
     let mut lines = Lines {
         root: &root,
         files: HashMap::new(),
     };
-    let inputs = DebtInputs {
-        loaded: &loaded,
-        policy: &policy,
-        catalog: &catalog,
-        resolved: &resolved,
-        sources: &inventory.sources,
-        active: &active_codes,
-        args,
-        partial: !scope.is_empty() || comparison.is_some(),
-        staged: staged.as_ref(),
-    };
-    let debt =
-        match_debt(&inputs, findings, &mut lines).ok_or("a debt file the Python engine reports")?;
-    let mut findings = debt.findings;
     if let Some(before) = outcome.baseline {
         // Only the findings the compared commit did not have are reported.
         let known: Vec<(Finding, String)> = before
@@ -599,11 +411,8 @@ fn run(args: &Args) -> Result<(String, i32), &'static str> {
             })
             .collect::<Option<_>>()
             .ok_or("a baseline finding the report model rejects")?;
-        findings = debt::match_findings(debt::from_findings(&known), findings, &mut |finding| {
-            lines.snippet(finding)
-        })
-        .map_err(|()| "an unreadable source")?
-        .new;
+        findings = comparison::new_findings(&known, findings, |finding| lines.snippet(finding))
+            .map_err(|()| "an unreadable source")?;
     }
     let in_scope = |finding: &Finding| {
         scope.is_empty() || validate::under_any(finding.path.as_deref(), &scope)
@@ -673,7 +482,6 @@ fn run(args: &Args) -> Result<(String, i32), &'static str> {
         rules: active,
         suppressed: outcome.suppressed as u64,
         ignored: outcome.ignored as u64,
-        in_debt: debt.in_debt,
         scope,
         checked_files,
         comparison: comparison.map(|(_, comparison)| comparison.to_json()),
@@ -698,8 +506,7 @@ fn run(args: &Args) -> Result<(String, i32), &'static str> {
         )
         .map_err(|()| "an unreadable source")?,
         Format::Text => {
-            let color = !args.no_color
-                && env::var_os("NO_COLOR").is_none_or(|value| value.is_empty())
+            let color = env::var_os("NO_COLOR").is_none_or(|value| value.is_empty())
                 && stdout_is_terminal();
             let mut text = text::render(
                 &report,

@@ -42,7 +42,6 @@ def print_report(
                 render_concise(
                     report,
                     statistics=args.statistics,
-                    by=args.by,
                     verbose=args.verbose,
                 ),
                 end="",
@@ -68,10 +67,9 @@ def _print_text(
         text = render_text(
             report,
             read_line,
-            color=use_color(console.out, disabled=args.no_color),
+            color=use_color(console.out),
             compact=args.format is None and not args.verbose and not args.show_coverage,
             statistics=args.statistics,
-            by=args.by,
             verbose=args.verbose,
         )
     console.print(text, end="")
@@ -107,8 +105,6 @@ def _rule_brief(
         match outcome.report.skipped.reason:
             case "disabled":
                 skipped = f"Disabled explicitly {settings.status_origin(rule)}".rstrip()
-            case "ignored":
-                skipped = "Excluded by --ignore"
             case "missing_policy":
                 skipped = f"Missing policy. Requires: {usage.requires}"
     return RuleBrief(

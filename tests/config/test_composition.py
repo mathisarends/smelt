@@ -216,7 +216,6 @@ def test_smelt_policy_inherits_remaining_defaults_and_style_checks(
         "api/reexport-convention",
         "idioms/prefer-match-type-dispatch",
         "meta/missing-rule-policy",
-        "meta/resolved-debt",
         "meta/unused-suppression",
         "modeling/forbidden-class-affix",
         "modeling/missing-dataclass-option",

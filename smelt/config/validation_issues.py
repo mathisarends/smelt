@@ -146,9 +146,12 @@ def _unknown_key_message(key: str, known: list[str], loc: tuple[str | int, ...])
 
 _RETIRED_POLICY_KEYS: dict[tuple[str, ...], str] = {
     (
+        "debt",
+    ): "debt was removed. Use Smelt 0.40.0 to review the baseline with smelt debt --show and smelt check --no-debt before removing this key",
+    (
         "architecture",
         "modules",
-    ): "architecture.modules was removed; run smelt config migrate to move the assignments to architecture.layer_modules.<layer>",
+    ): "architecture.modules was removed; use Smelt 0.40.0 for legacy configs, then run smelt config migrate to move layer assignments to architecture.layer_modules.<layer>",
     ("structure",): "structure was replaced by style and architecture.packages",
     (
         "plugins",
@@ -178,11 +181,10 @@ _RETIRED_POLICY_KEYS: dict[tuple[str, ...], str] = {
     (
         "project",
         "coverage",
-    ): "project.coverage was replaced by the rule; set rules.architecture/uncovered-source to error (smelt config migrate does this)",
+    ): "project.coverage was replaced by the rule; set rules.architecture/uncovered-source to on",
     **{
         (option,): f"{option} moved into the rule entry; write "
-        f"rules: {{{name}: {{state: on, max: ...}}}} in the same scope "
-        "(smelt config migrate does this)"
+        f"rules: {{{name}: {{state: on, max: ...}}}} in the same scope"
         for option, name in LIMIT_RULES.items()
     },
 }

@@ -1,8 +1,5 @@
 from __future__ import annotations
 
-import hashlib
-import json
-from importlib.resources import files
 from typing import TYPE_CHECKING
 
 import pytest
@@ -51,7 +48,6 @@ class TestCommands:
         "argv",
         [
             pytest.param(["check"], id="check"),
-            pytest.param(["version"], id="version"),
             pytest.param(["policy", "sync"], id="policy-sync"),
             pytest.param(["extensions", "build"], id="extensions-build"),
             pytest.param(["extensions", "sync"], id="extensions-sync"),
@@ -62,7 +58,6 @@ class TestCommands:
             pytest.param(["rules"], id="rules"),
             pytest.param(["context", "app"], id="context"),
             pytest.param(["init"], id="init"),
-            pytest.param(["debt"], id="debt"),
             pytest.param(["config", "show"], id="config-show"),
             pytest.param(["config", "migrate"], id="config-migrate"),
             pytest.param(["config", "schema"], id="config-schema"),
@@ -91,16 +86,12 @@ class TestCommands:
         parser = build_parser()
 
         args = parser.parse_args(
-            [
-                *("check", "--select", "typing,layout", "--ignore", "idioms"),
-                *("--select=modeling", "--ignore=api,tests"),
-            ]
+            ["check", "--select", "typing,layout", "--select=modeling"]
         )
         assert args.select == ["typing,layout", "modeling"]
-        assert args.ignore == ["idioms", "api,tests"]
 
         later = parser.parse_args(["check"])
-        assert (later.select, later.ignore) == ([], [])
+        assert later.select == []
 
 
 class TestParseError:
@@ -126,24 +117,23 @@ class TestParseError:
         assert (caught.value.option, caught.value.value) == (None, None)
 
 
-def test_version_identifies_the_selected_binary_and_bundled_resources(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    monkeypatch.chdir(tmp_path)
-    binary = tmp_path / "checker"
-    binary.write_bytes(b"first build")
-    monkeypatch.setenv("SMELT_NATIVE_CLIENT", str(binary))
-    code, out, _ = run_cli(capsys, "version", "--format", "json")
-    assert code == 0
-    info = json.loads(out)
-    assert info["version"] == smelt.__version__
-    assert info["native_sha256"] == hashlib.sha256(b"first build").hexdigest()
-    bundled = files("smelt")
-    for key, path in (("policy", "policy/base.yml"), ("catalog", "rules/catalog.json")):
-        text = bundled.joinpath(path).read_text(encoding="utf-8")
-        assert info[f"{key}_sha256"] == hashlib.sha256(text.encode()).hexdigest()
-    binary.write_bytes(b"second build")
-    code, out, _ = run_cli(capsys, "version")
-    assert code == 0
-    assert hashlib.sha256(b"second build").hexdigest() in out
-    assert info["policy_sha256"] in out
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        "debt",
+        "version",
+        "check --no-cache",
+        "check --no-debt",
+        "check --ignore ALL",
+        "check --no-color",
+        "check --by rule",
+        "check --statistics",
+        "init --maintainability",
+        "rules --integrations",
+        "config migrate --review-v3",
+        "config migrate --review-v5",
+    ],
+)
+def test_retired_arguments_are_usage_errors(arguments: str) -> None:
+    with pytest.raises(ParseError):
+        build_parser().parse_args(arguments.split())

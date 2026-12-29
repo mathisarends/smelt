@@ -27,10 +27,6 @@ if TYPE_CHECKING:
 
 
 def check(args: argparse.Namespace, console: Console, cwd: Path) -> int:
-    if args.by != "rule" and not args.statistics:
-        raise CliError(
-            "--by member requires --statistics", option="--by", value=args.by
-        )
     if args.fix and args.diff:
         raise CliError(
             "--diff previews the fixes without writing; use either --fix or --diff",
@@ -80,8 +76,6 @@ def _check_loaded(
         changed=args.changed or args.staged or args.base is not None,
         base=args.base,
         select=_split_selectors(args.select),
-        ignore=_split_selectors(args.ignore),
-        use_debt=not args.no_debt,
         comparison_root=origin.root if args.staged else None,
         staged=args.staged,
         repository_root=staged.repository if staged else None,

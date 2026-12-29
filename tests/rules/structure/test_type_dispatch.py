@@ -4,10 +4,10 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from smelt.diagnostics.debt import Debt
+from smelt.diagnostics.comparison import new_findings
 from smelt.engine.check import CheckOptions
 from smelt.engine.snippets import snippet_reader
-from tests.helpers import check, violations, write_project
+from tests.helpers import check, comparison_keys, violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -104,22 +104,19 @@ def test_suppression_and_rule_settings_are_supported(tmp_path: Path) -> None:
     assert check(root, OPTIONS).report.failed
 
 
-def test_an_added_dispatch_branch_is_not_hidden_by_existing_debt(
+def test_an_added_dispatch_branch_is_not_hidden_by_existing_comparison(
     tmp_path: Path,
 ) -> None:
     root = _project(tmp_path)
     initial = check(root, OPTIONS)
-    debt = Debt.from_violations(
+    baseline = comparison_keys(
         initial.report.violations, snippet_reader(initial.context)
     )
     source = root / "app/events.py"
     source.write_text(SOURCE + "elif isinstance(event, Cancelled): cancel(event)\n")
     after = check(root, OPTIONS)
-    new, known, _ = debt.match(after.report.violations, snippet_reader(after.context))
+    new = new_findings(baseline, after.report.violations, snippet_reader(after.context))
     assert len(new) == 1
-    assert len(known) == 1
-    assert known[0].expected is not None
-    assert len(known[0].expected["dispatch_edges"]) == 3
 
 
 GUARDS = """def convert(event):

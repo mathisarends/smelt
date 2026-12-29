@@ -59,7 +59,6 @@ def test_family_index_is_short_and_shows_core_by_default(
     assert [row.split()[0] for row in rows] == [
         family.value for family in Category if family not in hidden
     ]
-    assert "smelt rules --integrations" in index
     assert "catalog defaults" in index
     assert "smelt explain FAMILY" in index
     assert "smelt rules --all" in index
@@ -218,14 +217,16 @@ def test_integration_listing_preserves_rule_families(
     )
     add_packs(tmp_path, "fastapi", "fastapi-canon", "dishka")
     monkeypatch.chdir(tmp_path)
-    assert main(["rules", "--integrations"]) == 0
+    assert main(["rules", "--all"]) == 0
     listing = capsys.readouterr().out
-    assert "pytest:" in listing
+    assert "fastapi-canon/contract-in-router" in listing
+    assert "tests/independent-case-loop" in listing
+    assert "[pytest]" in listing
     assert "tests/missing-case-id" in listing
-    assert "tests/missing-skip-reason" not in listing
-    assert main(["rules", "--integrations", "--format", "json"]) == 0
+    assert "tests/missing-skip-reason" in listing
+    assert main(["rules", "--all", "--format", "json"]) == 0
     catalog = json.loads(capsys.readouterr().out)
-    assert {row["integration"] for row in catalog} == {
+    assert {row["integration"] for row in catalog if row.get("integration")} == {
         "dishka",
         "pytest",
         "fastapi",
@@ -238,10 +239,6 @@ def test_integration_listing_preserves_rule_families(
     assert case["import_roots"] == ["pytest"]
     assert main(["explain", "pytest"]) == 0
     assert "tests/missing-case-id" in capsys.readouterr().out
-    assert main(["rules", "--all"]) == 0
-    full = capsys.readouterr().out
-    assert "fastapi-canon/contract-in-router" in full
-    assert "tests/independent-case-loop" in full
 
 
 def test_discovery_uses_source_and_test_imports_without_enabling_rules(

@@ -46,7 +46,7 @@ def test_init_writes_shared_root_and_independent_member_drafts(
         (root / name).unlink()
     monkeypatch.chdir(root)
 
-    assert main(["init", "--maintainability"]) == 0
+    assert main(["init"]) == 0
     output = capsys.readouterr()
     assert output.err == ""
     assert "independent drafts" in output.out
@@ -77,7 +77,7 @@ def test_init_writes_shared_root_and_independent_member_drafts(
         "domain",
         "infrastructure",
     }
-    assert "layout/definition-order" in config.rules
+    assert not config.rules
     assert "architecture/forbidden-layer-dependency" not in config.rules
     assert "rules:" not in (root / "services/api/smelt.yml").read_text(encoding="utf-8")
     write_project(root, {"packages/new/src/new/__init__.py": ""})

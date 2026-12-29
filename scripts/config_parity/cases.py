@@ -262,7 +262,6 @@ SINGLE: JsonObject = {
             "reason": "scheduled for removal",
         }
     ],
-    "debt": ".smelt/debt.json",
 }
 DORMANT_BASE: JsonObject = {
     "rules": {
@@ -385,7 +384,6 @@ WORKSPACE_MEMBER: JsonObject = {
         "layer_modules": {"domain": ["a.domain"], "app": ["a.app"]},
         "packages": {"inner": {"match": "a.core", "public": ["."]}},
     },
-    "debt": "debt.json",
 }
 
 
@@ -406,6 +404,7 @@ def single_cases(generator: random.Random, limit: int) -> Iterator[Case]:
     yield Case("valid single project", "smelt.yml", dump(SINGLE))
     minimal = {"version": 5, "project": {"root_packages": ["app"]}}
     yield Case("minimal project", "smelt.yml", dump(minimal))
+    yield Case("removed baseline", "smelt.yml", dump(minimal | {"debt": "debt.json"}))
     yield Case("discovered packages", "smelt.yml", dump({"version": 5, "project": {}}))
     for text in _STRUCTURES:
         yield Case(f"structure {text!r}", "smelt.yml", text)
@@ -450,6 +449,11 @@ def workspace_cases(generator: random.Random, limit: int) -> Iterator[Case]:
     yield Case("v4 member", "packages/a/smelt.yml", dump(member))
     yield Case("valid workspace", "smelt.yml", dump(WORKSPACE_ROOT))
     yield Case("selected member", "packages/a/smelt.yml", dump(WORKSPACE_MEMBER))
+    yield Case(
+        "removed member baseline",
+        "packages/a/smelt.yml",
+        dump(WORKSPACE_MEMBER | {"debt": "debt.json"}),
+    )
     root_cases = (
         Case(f"root {label}", "smelt.yml", dump(document))
         for label, document in _mutations(WORKSPACE_ROOT)

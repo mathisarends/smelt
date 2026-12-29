@@ -19,15 +19,12 @@ def _active(
     extra: dict[str, object],
     *,
     select: tuple[str, ...] = (),
-    ignore: tuple[str, ...] = (),
 ) -> set[str]:
     config = SmeltConfig.model_validate(
         {"version": 5, "project": {"root_packages": ["app"]}, **extra}
     )
     loaded = LoadedConfig(config, Path("smelt.yml"))
-    return {
-        rule.code for rule in active_rules(RULES, loaded, select=select, ignore=ignore)
-    }
+    return {rule.code for rule in active_rules(RULES, loaded, select=select)}
 
 
 class TestSelectors:
@@ -53,22 +50,19 @@ class TestSelectors:
     def test_all_selects_every_supported_rule(self) -> None:
         assert set(_active({}, select=("ALL",))) == {rule.code for rule in RULES.rules}
 
-    def test_off_and_ignore_win_over_explicit_selection(self) -> None:
+    def test_off_wins_over_explicit_selection(self) -> None:
         active = _active(
             {"rules": {"architecture/import-cycle": "off"}},
             select=("ALL",),
-            ignore=("layout",),
         )
 
         assert "architecture/import-cycle" not in active
-        assert not any(code.startswith("layout/") for code in active)
-        assert not _active({}, ignore=("ALL",))
 
     def test_an_unknown_selector_names_its_option_and_a_close_match(self) -> None:
         with pytest.raises(
-            InvalidOptionError, match=r"--ignore.*layout/definition-order"
+            InvalidOptionError, match=r"--select.*layout/definition-order"
         ):
-            _active({}, ignore=("layout/definition-ordr",))
+            _active({}, select=("layout/definition-ordr",))
 
     def test_retired_smt_prefix_is_rejected_with_the_upgrade_hint(self) -> None:
         with pytest.raises(InvalidOptionError, match="code prefixes"):
@@ -83,10 +77,6 @@ class TestSelectors:
 
 
 class TestStrictCoverage:
-    def test_ignore_all_cannot_silence_the_coverage_guard(self) -> None:
-        with pytest.raises(InvalidOptionError, match="strict coverage"):
-            _active({"rules": {COVERAGE: "on"}}, ignore=("ALL",))
-
     @pytest.mark.parametrize("value", ["error", "warning", "hint"])
     def test_coverage_rejects_the_old_levels(self, value: str) -> None:
         with pytest.raises(ValueError, match="uncovered-source"):

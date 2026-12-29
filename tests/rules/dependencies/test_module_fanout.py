@@ -196,10 +196,6 @@ def test_rule_selection_uses_the_default_limit_and_zero_is_supported(
     [finding] = violations(root)
     assert finding.expected is not None
     assert finding.expected["max_module_imports"] == 0
-    assert (
-        violations(root, CheckOptions(ignore=("complexity/excess-module-imports",)))
-        == []
-    )
 
 
 def test_off_override_suppression_and_tests_are_respected(tmp_path: Path) -> None:

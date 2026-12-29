@@ -15,10 +15,8 @@ class TextStyle:
         color: bool,
         concise: bool = False,
         compact: bool = False,
-        statistics_by: str = "rule",
         verbose: bool = False,
     ) -> None:
-        self.statistics_by = statistics_by
         self._color = color
         self.concise = concise
         self.compact = compact

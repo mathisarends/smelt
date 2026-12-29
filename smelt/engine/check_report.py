@@ -15,7 +15,6 @@ if TYPE_CHECKING:
     from smelt.rules.base import RuleContract
 
     from .check import CheckOptions
-    from .known_findings import DebtComparison
     from .project_analysis import ProjectAnalysis
     from .rules.settings import RuleSettings
 
@@ -27,7 +26,7 @@ def build_report(
     options: CheckOptions,
     project: ProjectAnalysis,
     *,
-    findings: DebtComparison,
+    findings: tuple[Violation, ...],
     active: list[RuleContract],
 ) -> Report:
     analyzed = project.result.analysis
@@ -37,14 +36,13 @@ def build_report(
     if not options.show_coverage:
         coverage = coverage.without_inventory()
     return Report(
-        violations=tuple(sorted(findings.violations, key=Violation.sort_key)),
+        violations=tuple(sorted(findings, key=Violation.sort_key)),
         modules=analyzed.modules,
         categories=tuple(c for c in _CATEGORY_ORDER if c in categories),
         rules=tuple(rule_meta(rule) for rule in active),
         skipped=skipped_rule(settings, options.select, active),
         suppressed=analyzed.suppressed,
         ignored=analyzed.ignored,
-        in_debt=findings.in_debt,
         scope=options.paths,
         checked_files=checked_files,
         comparison=project.comparison,

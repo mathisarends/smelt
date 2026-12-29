@@ -883,15 +883,6 @@ class TestRedundantModuleName:
         assert codes_at(violations(root, CheckOptions(select=(selector,)))) == [
             ("layout/redundant-module-name", REDUNDANT_PATH, None)
         ]
-        assert (
-            violations(
-                root,
-                CheckOptions(
-                    select=(selector,), ignore=("layout/redundant-module-name",)
-                ),
-            )
-            == []
-        )
 
     def test_closest_package_override_and_file_suppression(
         self, tmp_path: Path

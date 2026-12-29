@@ -23,7 +23,7 @@ _FAMILIES = {
     Category.PYDANTIC: "Models, settings and secrets",
     Category.TESTS: "Test layout, isolation and assertions",
     Category.DOCS: "Document and instruction budgets",
-    Category.META: "Policy gaps, suppressions and debt",
+    Category.META: "Policy gaps and suppressions",
     Category.PROJECT: "Project conventions declared in extensions",
 }
 _STATUS_LEGEND = (
@@ -45,28 +45,20 @@ def print_listing(
     metas: list[RuleMeta],
     statuses: dict[str, RuleStatus],
     *,
-    integrations: bool,
     source: str | None,
 ) -> None:
     width = max((len(meta.name) for meta in metas), default=0)
     console.print(f"  {'rule':<{width}} status")
-    groups = (
-        sorted({meta.integration for meta in metas if meta.integration})
-        if integrations
-        else [family.value for family in Category]
-    )
-    for group in groups:
-        members = [
-            meta
-            for meta in metas
-            if (meta.integration if integrations else meta.category) == group
-        ]
+    for family in Category:
+        group = family.value
+        members = [meta for meta in metas if meta.category == group]
         if not members:
             continue
         console.print(f"{group}:")
         for meta in members:
             status = statuses[meta.code]
-            console.print(f"  {meta.name:<{width}} {status.state}")
+            integration = f" [{meta.integration}]" if meta.integration else ""
+            console.print(f"  {meta.name:<{width}} {status.state}{integration}")
     states = {status.state for status in statuses.values()}
     scope = f"in {source}" if source else "without a smelt.yml"
     legend = [text for state, text in _STATUS_LEGEND if state in states]
@@ -91,9 +83,7 @@ def print_families(
         f"\n{source} · {len(statuses)} rules · {counts['on']} active · "
         f"{counts['scoped']} scoped · {counts['off']} off · {counts['needs policy']} need policy"
     )
-    console.print(
-        "smelt explain FAMILY · smelt rules --integrations · smelt rules --all"
-    )
+    console.print("smelt explain FAMILY · smelt rules --all")
 
 
 def print_queue(
@@ -116,6 +106,5 @@ def print_queue(
     clean = sum(findings[meta.code] == 0 for meta in ready)
     console.print(
         f"\n{clean} of {len(ready)} rules have no findings and can be enabled as they are. "
-        "Review one with `smelt check --select RULE`. "
-        "Counts ignore recorded debt."
+        "Review one with `smelt check --select RULE`."
     )

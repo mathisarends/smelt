@@ -28,7 +28,7 @@ def test_import():
 
 ## How to fix
 
-Use a timeout at the blocking process boundary or around a known async wait. When replacing the scheduler clock, retain an independent real-time guard such as a parent-process timeout. For a polling loop, await a public completion signal within a deadline chosen for the test, or put the loop inside that deadline. Do not expose private state to get a signal. Preserve bounded polling at real external boundaries. Findings sharing the same helper operation and diagnosis form a shared_helper presentation group with one repair and every affected test call site. JSON retains individual findings and identities; grouping does not change suppression, debt, finding totals or changed/staged scope.
+Use a timeout at the blocking process boundary or around a known async wait. When replacing the scheduler clock, retain an independent real-time guard such as a parent-process timeout. For a polling loop, await a public completion signal within a deadline chosen for the test, or put the loop inside that deadline. Do not expose private state to get a signal. Preserve bounded polling at real external boundaries. Findings sharing the same helper operation and diagnosis form a shared_helper presentation group with one repair and every affected test call site. JSON retains individual findings and identities; grouping does not change suppression, finding totals or changed/staged scope.
 
 ## Config
 

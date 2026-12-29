@@ -8,10 +8,8 @@ import pytest
 from smelt.analysis.files import FileIndex
 from smelt.config import ConfigError, load_config, parse_config
 from smelt.config.errors import UPGRADE_GUIDE_URL
-from smelt.diagnostics.debt import Debt
 from smelt.engine.briefing import build_briefing
 from smelt.engine.check import CheckOptions
-from smelt.engine.migration import binding_policy
 from smelt.engine.rules.settings import (
     RuleSettings,
     RuleStatus,
@@ -20,7 +18,6 @@ from smelt.engine.rules.settings import (
     rule_usage,
     unknown_selectors,
 )
-from smelt.engine.snippets import snippet_reader
 from smelt.engine.targets import resolve_target
 from smelt.rules.registry import build_rule_set
 from tests.helpers import (
@@ -286,12 +283,6 @@ overrides:
         outcome.report,
     )
     assert briefing.to_json()["rules"]["visibility/prefer-private-symbol"] == "off"
-    assert (
-        check(
-            root, CheckOptions(ignore=("visibility/prefer-private-symbol",))
-        ).report.violations
-        == ()
-    )
 
 
 @pytest.mark.parametrize(
@@ -325,23 +316,6 @@ def test_duplicate_aliases_and_typos_are_config_errors(
     )
     with pytest.raises(ConfigError, match=r"duplicate key|unknown rule"):
         check(_project(tmp_path, policy))
-
-
-def test_scoped_off_does_not_report_old_debt_as_fixed(tmp_path: Path) -> None:
-    root = _project(tmp_path, "rules: {visibility/prefer-private-symbol: on}\n")
-    original = check(root)
-    Debt.from_violations(
-        original.report.violations, snippet_reader(original.context)
-    ).write(root / "debt.json")
-    with (root / "smelt.yml").open("a", encoding="utf-8") as target:
-        target.write(
-            "debt: debt.json\noverrides:\n  legacy:\n    match: app.legacy\n    rules: {visibility/prefer-private-symbol: off}\n"
-        )
-
-    outcome = check(root)
-
-    assert outcome.report.violations == ()
-    assert outcome.resolved_debt == ()
 
 
 @pytest.mark.parametrize(
@@ -517,7 +491,7 @@ def test_cli_group_selection_needs_no_yaml_activation(
     } == _VISIBILITY_CODES
 
 
-def test_cli_group_selection_respects_off_and_ignore(tmp_path: Path) -> None:
+def test_cli_group_selection_respects_off(tmp_path: Path) -> None:
     root = _visibility_project(
         tmp_path,
         _INDIVIDUAL_VISIBILITY.replace(
@@ -528,7 +502,6 @@ def test_cli_group_selection_respects_off_and_ignore(tmp_path: Path) -> None:
     assert {
         v.code for v in violations(root, CheckOptions(select=("visibility",)))
     } == _VISIBILITY_CODES - {"visibility/prefer-private-symbol"}
-    assert violations(root, CheckOptions(ignore=("visibility",))) == []
     _visibility_project(tmp_path, "visibility: off")
     assert violations(root, CheckOptions(select=("visibility",))) == []
 
@@ -586,27 +559,6 @@ def test_group_configuration_preserves_stable_suppressions(tmp_path: Path) -> No
     assert len(outcome.report.violations) == 4
     assert {v.code for v in outcome.report.violations} == _VISIBILITY_CODES
     assert outcome.report.suppressed == 1
-
-
-def test_debt_survives_group_adoption_and_disable_is_unassessed(tmp_path: Path) -> None:
-    root = _visibility_project(
-        tmp_path, ", ".join(f"{code}: on" for code in sorted(_VISIBILITY_CODES))
-    )
-    previous = check(root)
-    Debt.from_violations(
-        previous.report.violations, snippet_reader(previous.context)
-    ).write(root / "debt.json")
-    _visibility_project(tmp_path)
-    with (root / "smelt.yml").open("a", encoding="utf-8") as config:
-        config.write("debt: debt.json\n")
-    adopted = check(root)
-    assert adopted.report.violations == ()
-    assert adopted.report.in_debt == 5
-    assert adopted.resolved_debt == ()
-    _visibility_project(tmp_path, "visibility: off")
-    with (root / "smelt.yml").open("a", encoding="utf-8") as config:
-        config.write("debt: debt.json\n")
-    assert check(root).resolved_debt == ()
 
 
 def test_group_selection_cannot_bypass_strict_coverage(tmp_path: Path) -> None:
@@ -1114,13 +1066,11 @@ def test_rule_usage_names_the_entry_options_and_required_policy(
 def test_billing_example_activates_declared_policies_without_leaking_scoped_rules(
     tmp_path: Path, pytestconfig: pytest.Config
 ) -> None:
-    example = pytestconfig.rootpath / "docs/proposals/billing-v3.yml"
+    example = pytestconfig.rootpath / "docs/billing.yml"
     write_project(
         tmp_path,
         {
-            "smelt.yml": binding_policy(
-                example.read_text(encoding="utf-8"), legacy_path="root_path"
-            ).text,
+            "smelt.yml": example.read_text(encoding="utf-8"),
             "tests/domain/test_customer.py": "",
             "src/billing/__init__.py": "",
             "src/billing/domain/__init__.py": "",

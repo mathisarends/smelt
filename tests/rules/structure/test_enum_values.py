@@ -2,8 +2,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import pytest
-
 from smelt.engine.check import CheckOptions
 from tests.helpers import check, violations, write_project
 
@@ -66,23 +64,9 @@ def test_explicit_rule_setting_enables_the_check(tmp_path: Path) -> None:
     assert finding.code == "modeling/redundant-str-enum-value"
 
 
-@pytest.mark.parametrize(
-    ("config", "options"),
-    [
-        (CONFIG + "rules: {modeling/redundant-str-enum-value: off}\n", OPTIONS),
-        (
-            CONFIG,
-            CheckOptions(
-                select=("modeling/redundant-str-enum-value",),
-                ignore=("modeling/redundant-str-enum-value",),
-            ),
-        ),
-    ],
-)
-def test_explicit_disable_and_ignore_are_respected(
-    tmp_path: Path, config: str, options: CheckOptions
-) -> None:
-    assert violations(_project(tmp_path, config), options) == []
+def test_explicit_disable_is_respected(tmp_path: Path) -> None:
+    config = CONFIG + "rules: {modeling/redundant-str-enum-value: off}\n"
+    assert violations(_project(tmp_path, config), OPTIONS) == []
 
 
 def test_exact_string_boundary_can_be_suppressed_with_a_reason(tmp_path: Path) -> None:

@@ -1,0 +1,78 @@
+# Smelt v5 example for a layered Python project.
+version: 5
+
+project:
+  source_roots: [src]
+  root_packages: [billing]
+  test_roots: [tests]
+
+architecture:
+  layers:
+    domain: []
+    application: [domain]
+    adapters: [domain, application]
+  layer_modules:
+    domain: [billing.domain]
+    application: [billing.application]
+    adapters: [billing.adapters]
+  third_party:
+    domain: {default: deny}
+
+  packages:
+    domain-api:
+      match: billing.domain
+      public: ["."]
+      test_access: mirrored
+
+style:
+  imports: absolute
+  private_modules: forbid
+  forbidden_names: [utils, helpers]
+  future_annotations: when-needed
+  reexports: all
+  dataclass_options: [slots]
+  str_enum_values: explicit
+
+tests:
+  layout: mirror
+  forbidden_mock_paths: ["tests/domain/**"]
+
+rules:
+  architecture/uncovered-source: on
+  architecture/import-cycle: on
+
+  api/prefer-facade-import: on
+  api/foreign-reexport: on
+
+  visibility/prefer-private-symbol: on
+  visibility/foreign-private-access: on
+
+  complexity/excess-positional-parameters:
+    max: 3
+    state: on
+
+  modeling/anonymous-dict-return:
+    min_keys: 4
+    state: on
+
+  typing/implicit-keyword-contract: on
+  idioms/conditional-dict-unpacking: on
+
+  tests/missing-outcome-check: on
+  tests/unbounded-wait: on
+
+overrides:
+  domain:
+    match: billing.domain
+    style:
+      dataclass_options: [slots, frozen]
+
+  api-inputs:
+    match: billing.adapters.http
+    rules:
+      pydantic/prefer-model: on
+
+ignore:
+  - rule: typing/implicit-keyword-contract
+    paths: [src/billing/adapters/stripe.py]
+    reason: The adapter forwards the options of the Stripe client, which that library documents.

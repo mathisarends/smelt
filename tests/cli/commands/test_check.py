@@ -38,7 +38,7 @@ VARIANTS = {
         "--strict-coverage",
         "--show-coverage",
     ),
-    "github": ("--format", "github", "--no-debt"),
+    "github": ("--format", "github"),
 }
 PYTHON_ONLY = {
     ("rust_parity_syntax_error", "concise"),
@@ -72,6 +72,31 @@ def exceptions_project(tmp_path: Path) -> Path:
             "app/errors.py": "class SaveException(Exception): ...\n",
         },
     )
+
+
+@pytest.mark.parametrize("native", [True, False], ids=["native", "python"])
+def test_retired_baselines_never_filter_findings_or_change_files(
+    exceptions_project: Path, *, native: bool
+) -> None:
+    config = exceptions_project / "smelt.yml"
+    policy = config.read_text(encoding="utf-8")
+    stored = write_project(
+        exceptions_project, {".smelt/debt.json": "unreadable baseline"}
+    )
+    baseline = stored / ".smelt/debt.json"
+    config.write_text(policy + "debt: .smelt/debt.json\n", encoding="utf-8")
+    args = ("--select", "modeling/prefer-error-name", "--format", "json")
+    code, error, _ = _check(exceptions_project, args, native=native)
+    assert code == 2
+    assert b"debt was removed" in error
+    assert b"0.40.0" in error
+    config.write_text(policy, encoding="utf-8")
+    code, report, _ = _check(exceptions_project, args, native=native)
+    assert code == 1
+    data = json.loads(report)
+    assert data["summary"]["in_debt"] == 0
+    assert len(data["violations"]) == 4
+    assert baseline.read_text(encoding="utf-8") == "unreadable baseline"
 
 
 def test_one_selected_rule_reports_its_brief_and_grouped_findings(
@@ -210,7 +235,6 @@ def test_an_enabled_rule_without_findings_names_no_entry_to_add(
     [
         ("layout/module-logger-name-convention", "missing_policy"),
         ("modeling/prefer-error-name", "disabled"),
-        ("layout/definition-order", "ignored"),
     ],
 )
 def test_native_and_python_name_the_skipped_rule_in_json(
@@ -222,7 +246,7 @@ def test_native_and_python_name_the_skipped_rule_in_json(
         "rules: {modeling/prefer-error-name: off}\n",
         encoding="utf-8",
     )
-    args = ("--select", rule, "--ignore", "layout/definition-order", "--format", "json")
+    args = ("--select", rule, "--format", "json")
     code, report, fell_back = _check(exceptions_project, args, native=True)
     assert not fell_back
     assert (code, report) == _check(exceptions_project, args, native=False)[:2]
@@ -239,12 +263,10 @@ def test_repeated_selectors_equal_one_comma_separated_list(
 ) -> None:
     repeated = (
         *("--select", "modeling/prefer-error-name", "--select", "layout,typing"),
-        *("--ignore", "layout/definition-order", "--ignore", "typing"),
         *("--format", "json"),
     )
     joined = (
         *("--select", "modeling/prefer-error-name,layout,typing"),
-        *("--ignore", "layout/definition-order,typing"),
         *("--format", "json"),
     )
 
@@ -256,8 +278,8 @@ def test_repeated_selectors_equal_one_comma_separated_list(
     rules = json.loads(report)["scope"]["rules"]
     assert "modeling/prefer-error-name" in rules
     assert "layout/duplicate-module-prefix" in rules
-    assert "layout/definition-order" not in rules
-    assert not any(rule.startswith("typing/") for rule in rules)
+    assert "layout/definition-order" in rules
+    assert any(rule.startswith("typing/") for rule in rules)
 
 
 def test_redirected_suggestions_apply_to_lf_and_crlf_files(tmp_path: Path) -> None:
@@ -1362,38 +1384,6 @@ def test_native_check_reports_unmatched_policy_names_like_python(
             "declared dependency; did you mean yaml?",
         }
     ]
-
-
-def test_debt_recorded_before_a_rename_still_matches(tmp_path: Path) -> None:
-    if not NATIVE.is_file():
-        pytest.skip("install the native client")
-    recorded = {
-        "rule": "frameworks/prefer-secret-type",
-        "path": "app/settings.py",
-        "message": "review secret settings field Settings.api_key; use a masked secret type",
-        "fingerprints": ["31a3a936b5f092e9b2350ac90a94544c"],
-    }
-    write_project(
-        tmp_path,
-        {
-            "smelt.yml": (
-                "version: 5\nproject: {root_packages: [app]}\ndebt: debt.json\n"
-                "rules: {pydantic/prefer-secret-type: on}\n"
-            ),
-            "debt.json": json.dumps({"version": 3, "violations": [recorded]}),
-            "app/__init__.py": "",
-            "app/settings.py": (
-                "from pydantic_settings import BaseSettings\n\n\n"
-                "class Settings(BaseSettings):\n    api_key: str\n"
-            ),
-        },
-    )
-    code, report, fell_back = _check(tmp_path, (), native=True)
-
-    assert (code, report) == _check(tmp_path, (), native=False)[:2]
-    assert not fell_back
-    assert code == 0
-    assert "· 1 in debt ·" in report.decode()
 
 
 def test_native_check_lets_a_child_off_cancel_a_base_rule_without_its_policy(

@@ -4,10 +4,9 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from smelt.diagnostics.debt import Debt
 from smelt.engine.check import CheckOptions
 from smelt.engine.snippets import snippet_reader
-from tests.helpers import check, violations, write_project
+from tests.helpers import check, comparison_keys, introduced, violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -176,27 +175,27 @@ def test_opt_in_package_overrides_and_suppressions(tmp_path: Path) -> None:
     assert not violations(root)
 
 
-def test_debt_detects_growth_and_replacement_inside_an_existing_group(
+def test_comparison_detects_growth_and_replacement_inside_an_existing_group(
     tmp_path: Path,
 ) -> None:
-    root = _project(tmp_path, config=CONFIG + "debt: debt.json\n")
+    root = _project(tmp_path, config=CONFIG)
     outcome = check(root, OPTIONS)
-    Debt.from_violations(outcome.unfiltered, snippet_reader(outcome.context)).write(
-        root / "debt.json"
+    baseline = comparison_keys(
+        outcome.report.violations, snippet_reader(outcome.context)
     )
-    assert not violations(root, OPTIONS)
+    assert not introduced(baseline, check(root, OPTIONS))
     (root / "app/pointer.py").write_text("\n\n" + SOURCE, encoding="utf-8")
-    assert not violations(root, OPTIONS)
+    assert not introduced(baseline, check(root, OPTIONS))
     for changed in (
         SOURCE + 'def third(button: Literal["left", "right"]): pass\n',
         SOURCE.replace("def second", "def replacement"),
     ):
         (root / "app/pointer.py").write_text(changed, encoding="utf-8")
-        assert len(violations(root, OPTIONS)) == 1
+        assert len(introduced(baseline, check(root, OPTIONS))) == 1
     (root / "app/pointer.py").write_text(
         SOURCE.split("def second", maxsplit=1)[0], encoding="utf-8"
     )
-    assert not violations(root, OPTIONS)
+    assert not introduced(baseline, check(root, OPTIONS))
 
 
 def test_related_locations_are_bounded_for_large_groups(tmp_path: Path) -> None:

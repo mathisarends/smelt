@@ -93,7 +93,7 @@ def _sync(config: Path, console: Console, copy: PolicyCopy, *, force: bool) -> N
             raise CliError(
                 "Move the old House Policy file smelt.base.yml aside. "
                 "Extend .smelt/base.yml, then run `smelt policy sync` "
-                "before `smelt config migrate --review-v5`."
+                "before upgrading a legacy config with Smelt 0.40.0."
             )
         raise CliError(
             f"{copy.name} has no policy header. "

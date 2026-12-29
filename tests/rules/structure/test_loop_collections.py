@@ -5,9 +5,9 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from smelt.diagnostics.debt import Debt
+from smelt.diagnostics.comparison import new_findings
 from smelt.engine.check import CheckOptions
-from tests.helpers import violations, write_project
+from tests.helpers import comparison_keys, violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -290,7 +290,7 @@ def test_keeps_unsupported_or_non_membership_patterns_quiet(
     assert violations(_project(tmp_path, source), SELECT) == []
 
 
-def test_multiline_projection_replacement_is_not_hidden_by_old_debt(
+def test_multiline_projection_replacement_is_not_hidden_by_old_comparison(
     tmp_path: Path,
 ) -> None:
     source = SNAPSHOT.replace("id: str", "id: str\n    external_id: str", 1)
@@ -299,7 +299,7 @@ def test_multiline_projection_replacement_is_not_hidden_by_old_debt(
         "{\n                    turn.id for turn in self.turns\n                }",
     )
     root = _project(tmp_path, source)
-    baseline = Debt.from_violations(
+    baseline = comparison_keys(
         violations(root, SELECT), lambda _: "if step.turn_id not in {"
     )
     write_project(
@@ -310,12 +310,10 @@ def test_multiline_projection_replacement_is_not_hidden_by_old_debt(
             )
         },
     )
-    new, known, resolved = baseline.match(
-        violations(root, SELECT), lambda _: "if step.turn_id not in {"
+    new = new_findings(
+        baseline, violations(root, SELECT), lambda _: "if step.turn_id not in {"
     )
     assert [item.code for item in new] == ["idioms/loop-invariant-collection"]
-    assert known == []
-    assert len(resolved) == 1
 
 
 def _project(tmp_path: Path, source: str) -> Path:

@@ -36,8 +36,6 @@ def unused_integrations(
 def finding_counts(loaded: LoadedConfig, codes: set[str]) -> dict[str, int]:
     if not codes:
         return {}
-    outcome = run_check(
-        loaded, CheckOptions(select=tuple(sorted(codes)), use_debt=False)
-    )
-    found = Counter(v.code for v in outcome.unfiltered if v.code in codes)
+    outcome = run_check(loaded, CheckOptions(select=tuple(sorted(codes))))
+    found = Counter(v.code for v in outcome.report.violations if v.code in codes)
     return {code: found[code] for code in codes}

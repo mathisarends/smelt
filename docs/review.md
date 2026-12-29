@@ -72,12 +72,11 @@ agent guidance, rather than duplicating a language linter or test runner.
 
 `--changed` analyzes historical source under today's configuration. Changing
 rules, exclusions, wiring, composition roots, feature allowances, contracts,
-suppressions or debt can remove findings. A policy hash identifies a configuration
+or suppressions can remove findings. A policy hash identifies a configuration
 but does not explain whether it broadened permissions relative to a trusted base.
-Debt contents and the CLI failure threshold are not part of that config hash.
 
 Add a policy-change report covering newly exempt code, wider allowances, disabled
-rules, removed contracts and increased debt or suppressions. Have CI review those
+rules, removed contracts and increased suppressions. Have CI review those
 changes explicitly. This is workflow integrity, not a claim that a local linter is
 a security boundary against an agent controlling its environment.
 
@@ -187,7 +186,7 @@ Python project will have the same precision or defaults.
 ## Next priorities and acceptance criteria
 
 1. **Policy-change reporting:** disabling a rule, removing an interface, widening
-   an exception or increasing debt produces an attributable policy delta.
+   an exception produces an attributable policy delta.
 2. **Dynamic loading:** supported literal forms enforce the same boundaries as
    static imports; unresolved forms are visible without claiming completeness.
 3. **Multi-config CI and output schema:** one failing project does not skip others;

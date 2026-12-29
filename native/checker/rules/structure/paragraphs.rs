@@ -78,7 +78,7 @@ fn record(
         return;
     }
     let line = lines.partition_point(|&start| start < offset) + 1;
-    // A rewrap or an edit to a preceding paragraph preserves the debt identity.
+    // A rewrap or an edit to a preceding paragraph preserves the finding identity.
     let normalized = prose.split_whitespace().collect::<Vec<_>>().join(" ");
     let key = format!("{:x}", Sha256::digest(normalized.as_bytes()));
     found.push(StructureFinding {

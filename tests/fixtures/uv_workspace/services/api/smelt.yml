@@ -7,4 +7,3 @@ rules:
   tests/missing-outcome-check:
     state: on
     reason: Review API smoke checks before requiring outcome assertions.
-debt: .smelt/debt.json

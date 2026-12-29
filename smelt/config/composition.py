@@ -192,7 +192,7 @@ def _bases(raw: dict[str, Any], source: str) -> list[str]:
             [
                 ConfigIssue(
                     "extends",
-                    "built-in presets were removed; list rules individually (smelt init --maintainability writes a starting list) or extend a base file",
+                    "built-in presets were removed; list rules individually or extend a base file",
                 )
             ],
             source,

@@ -631,8 +631,11 @@ fn literal_message(options: &[&str]) -> String {
 fn retired_message(path: &[String]) -> Option<String> {
     let joined: Vec<&str> = path.iter().map(String::as_str).collect();
     let fixed = match joined.as_slice() {
+        ["debt"] => Some(
+            "debt was removed. Use Smelt 0.40.0 to review the baseline with smelt debt --show and smelt check --no-debt before removing this key",
+        ),
         ["architecture", "modules"] => Some(
-            "architecture.modules was removed; run smelt config migrate to move the assignments to architecture.layer_modules.<layer>",
+            "architecture.modules was removed; use Smelt 0.40.0 for legacy configs, then run smelt config migrate to move layer assignments to architecture.layer_modules.<layer>",
         ),
         ["architecture", "imports"] => {
             Some("architecture.imports was renamed to architecture.import_graph")
@@ -644,7 +647,7 @@ fn retired_message(path: &[String]) -> Option<String> {
             Some("canonical_exports moved to architecture.canonical_exports")
         }
         ["project", "coverage"] => Some(
-            "project.coverage was replaced by the rule; set rules.architecture/uncovered-source to error (smelt config migrate does this)",
+            "project.coverage was replaced by the rule; set rules.architecture/uncovered-source to on",
         ),
         ["structure"] => Some("structure was replaced by style and architecture.packages"),
         ["plugins"] => Some(
@@ -673,7 +676,7 @@ fn retired_message(path: &[String]) -> Option<String> {
             .find(|(limit, _)| limit == option)
             .map_or("", |(_, name)| *name);
         return Some(format!(
-            "{option} moved into the rule entry; write rules: {{{name}: {{state: on, max: ...}}}} in the same scope (smelt config migrate does this)"
+            "{option} moved into the rule entry; write rules: {{{name}: {{state: on, max: ...}}}} in the same scope"
         ));
     }
     None

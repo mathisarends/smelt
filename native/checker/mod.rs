@@ -107,15 +107,9 @@ const SYNTAX_FREE: [&str; 3] = ["files", "model", "workspace"];
 #[derive(Deserialize)]
 pub struct Options {
     config: PathBuf,
-    /// Proposed policy files for a read-only migration review.
-    #[serde(default)]
-    preview: BTreeMap<PathBuf, String>,
     /// Rule codes the run is narrowed to; empty runs the configured rules.
     #[serde(default)]
     select: Vec<String>,
-    /// Rule codes the run leaves out.
-    #[serde(default)]
-    ignore: Vec<String>,
     /// Enable architecture/uncovered-source for this run.
     #[serde(default)]
     strict_coverage: bool,
@@ -197,7 +191,6 @@ pub(crate) struct Compared<'a> {
 pub(crate) fn check_loaded(
     loaded: &config::load::LoadedConfig,
     select: Vec<String>,
-    ignore: &[String],
     strict_coverage: bool,
     configuration_findings: bool,
     baseline: Option<Compared>,
@@ -211,7 +204,7 @@ pub(crate) fn check_loaded(
     };
     let request = load().ok()?;
     let Some(compared) = baseline else {
-        return check(&request, ignore, configuration_findings, true).ok();
+        return check(&request, configuration_findings, true).ok();
     };
     let top = compared.top;
     let baseline = Baseline {
@@ -226,12 +219,10 @@ pub(crate) fn check_loaded(
             .name("baseline".to_owned())
             .stack_size(ANALYSIS_STACK_BYTES)
             .spawn_scoped(scope, || {
-                baseline_findings(&baseline, &top, index, ignore, || {
-                    load().map_err(Failure::from)
-                })
+                baseline_findings(&baseline, &top, index, || load().map_err(Failure::from))
             })
             .ok()?;
-        let outcome = check(&request, ignore, configuration_findings, true);
+        let outcome = check(&request, configuration_findings, true);
         let findings = before.join().ok()?.ok()?;
         let mut outcome = outcome.ok()?;
         outcome.baseline = Some(findings.unwrap_or_else(|| outcome.as_baseline(&request.root)));
@@ -473,11 +464,6 @@ impl From<String> for Failure {
 }
 
 fn run(options: Options) -> Result<Outcome, Failure> {
-    let _preview: Vec<_> = options
-        .preview
-        .into_iter()
-        .map(|(path, text)| vfs::Mount::file(path, text.into_bytes()))
-        .collect();
     if let Some(entries) = &options.search_path {
         analysis::installed::use_search_path(entries.clone());
     }
@@ -527,19 +513,12 @@ fn run(options: Options) -> Result<Outcome, Failure> {
                     .name("baseline".to_owned())
                     .stack_size(ANALYSIS_STACK_BYTES)
                     .spawn_scoped(scope, || {
-                        baseline_findings(baseline, top, staged, &options.ignore, || {
-                            load().map_err(Failure::from)
-                        })
+                        baseline_findings(baseline, top, staged, || load().map_err(Failure::from))
                     })
                     .map_err(|error| Failure::from(error.to_string()))
             })
             .transpose()?;
-        let mut outcome = check(
-            &request,
-            &options.ignore,
-            options.configuration_findings,
-            options.rules,
-        )?;
+        let mut outcome = check(&request, options.configuration_findings, options.rules)?;
         if let Some(before) = before {
             let findings = before
                 .join()
@@ -570,7 +549,6 @@ fn baseline_findings(
     baseline: &Baseline,
     top: &Path,
     index: Option<&BTreeMap<String, String>>,
-    ignore: &[String],
     load: impl FnOnce() -> Result<Request, Failure>,
 ) -> Result<Option<Vec<Value>>, Failure> {
     let Some(snapshot) = profile::time("mount base revision", || {
@@ -590,7 +568,7 @@ fn baseline_findings(
         if holds_nothing(&request, &files) {
             return Ok(Vec::new());
         }
-        Ok(check_files(&request, files, ignore, false, true)?.violations)
+        Ok(check_files(&request, files, false, true)?.violations)
     })?;
     Ok(Some(with_lines(&request.root, findings)))
 }
@@ -644,19 +622,18 @@ fn python_lines(path: &Path) -> Vec<String> {
     lines
 }
 
-/// Check the project `request` describes, leaving out the `ignore` rules, or
+/// Check the project `request` describes, or
 /// without rules only describe its files and coverage.
 ///
 /// The whole check runs on an analysis pool, so discovery lists directories in
 /// parallel too, and every walk of the check shares their listings.
 fn check(
     request: &Request,
-    ignore: &[String],
     configuration_findings: bool,
     with_rules: bool,
 ) -> Result<Outcome, Failure> {
     with_files(request, |files| {
-        check_files(request, files, ignore, configuration_findings, with_rules)
+        check_files(request, files, configuration_findings, with_rules)
     })
 }
 
@@ -720,19 +697,17 @@ fn feature_names(request: &Request, model: &ArchitectureModel<'_>) -> Vec<(Strin
 fn check_files(
     request: &Request,
     mut files: FileIndex,
-    ignore: &[String],
     configuration_findings: bool,
     with_rules: bool,
 ) -> Result<Outcome, Failure> {
     let empty = holds_nothing(request, &files);
     let catalog = catalog(&request.plans)?;
     let settings = Settings::new(&catalog, request);
-    let ignored = |rule: &&CatalogRule| !with_rules || ignore.contains(&rule.code);
     // The meta rules judge the run after filtering instead of checking sources.
     let (meta_rules, mut active): (Vec<&CatalogRule>, Vec<&CatalogRule>) = settings
         .active(&request.select)
         .into_iter()
-        .filter(|rule| !ignored(rule))
+        .filter(|_| with_rules)
         .partition(|rule| META_RULES.contains(&rule.code.as_str()));
     // A standalone audit needs the same inline evidence as a configured run. A
     // combined selection intentionally scopes that evidence to the other rules.
@@ -744,14 +719,14 @@ fn check_files(
         active = settings
             .active(&[])
             .into_iter()
-            .filter(|rule| !ignored(rule) && !META_RULES.contains(&rule.code.as_str()))
+            .filter(|rule| !META_RULES.contains(&rule.code.as_str()))
             .collect();
     }
     // The rules a full run with this configuration executes, as meta/missing-rule-policy and meta/uncovered-package-facade judge it.
     let configured: HashSet<&str> = settings
         .active(&[])
         .into_iter()
-        .filter(|rule| !ignored(rule))
+        .filter(|_| with_rules)
         .map(|rule| rule.code.as_str())
         .collect();
     let find_active = |code: &str| active.iter().find(|rule| rule.code == code);
@@ -1359,7 +1334,7 @@ fn check_files(
                 .collect(),
             executed: settings
                 .selected(&request.select)
-                .filter(|rule| !ignored(rule))
+                .filter(|_| with_rules)
                 .map(|rule| rule.code.as_str())
                 .collect(),
             omitted: &omitted,
