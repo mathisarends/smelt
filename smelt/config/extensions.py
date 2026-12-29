@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from typing import TYPE_CHECKING, NamedTuple
 
 from .errors import ConfigError, ConfigIssue
@@ -21,13 +22,15 @@ def extension_files(
 ) -> dict[Path, str]:
     root = path.parent
     files: dict[Path, str] = {}
-    for pattern in patterns:
+    for spec in patterns:
+        package = pack_source(spec)
+        pattern = package.path if package else spec
         if not _valid_pattern(pattern):
             raise ConfigError(
                 [
                     ConfigIssue(
                         "extensions",
-                        f"expected .smelt/path.py or .smelt/directory/*.py, got {pattern}",
+                        f"expected .smelt/path.py or .smelt/directory/*.py, a .smelt/ JSON file or a package source, got {pattern}",
                     )
                 ],
                 path.name,
@@ -37,7 +40,13 @@ def extension_files(
         )
         if not matches:
             raise ConfigError(
-                [ConfigIssue("extensions", f"no rule files matched {pattern}")],
+                [
+                    ConfigIssue(
+                        "extensions",
+                        f"no rule files matched {pattern}"
+                        + ("; run smelt extensions sync" if package else ""),
+                    )
+                ],
                 path.name,
             )
         for file in matches:
@@ -62,7 +71,7 @@ def extension_files(
 
 
 def _valid_pattern(pattern: str) -> bool:
-    if not pattern.startswith(".smelt/") or not pattern.endswith(".py"):
+    if not pattern.startswith(".smelt/") or not pattern.endswith((".py", ".json")):
         return False
     path = pattern.removesuffix("*.py")
     if any(char in path for char in "*?[\\:"):
@@ -70,3 +79,23 @@ def _valid_pattern(pattern: str) -> bool:
     if any(part in ("", ".", "..") for part in pattern.split("/")):
         return False
     return path == pattern or path.endswith("/")
+
+
+class PackSource(NamedTuple):
+    distribution: str
+    name: str
+
+    @property
+    def path(self) -> str:
+        return f".smelt/extensions/{self.name}.json"
+
+
+def pack_source(pattern: str) -> PackSource | None:
+    match = re.fullmatch(
+        r"package:([a-z][a-z0-9]*(?:-[a-z0-9]+)*)(?:/([a-z][a-z0-9]*(?:-[a-z0-9]+)*))?",
+        pattern,
+    )
+    if not match:
+        return None
+    distribution, name = match.groups()
+    return PackSource(distribution, name or distribution)

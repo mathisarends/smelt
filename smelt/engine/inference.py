@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import json
 import re
 from collections import Counter
+from importlib.resources import files
 from itertools import chain, product
 from typing import TYPE_CHECKING
 
@@ -305,15 +307,34 @@ def _all_modules(packages: list[Path]) -> set[str]:
 
 
 def _infer_wiring(inferred: InferredConfig, packages: list[Path]) -> None:
+    providers = _wiring_bases()
     for package in packages:
         for path in package.rglob("*.py"):
             relative = path.relative_to(package.parent)
             if any(part in IGNORED_DIRS for part in relative.parts):
                 continue
             content = path.read_text(encoding="utf-8", errors="replace")
-            if "from dishka import" not in content or not re.search(
-                r"class\s+\w+\s*\(\s*Provider\b", content
+            if not any(
+                prefix in content and pattern.search(content)
+                for prefix, pattern in providers
             ):
                 continue
             inferred.wiring.append(".".join(relative.with_suffix("").parts))
     inferred.wiring.sort()
+
+
+def _wiring_bases() -> list[tuple[str, re.Pattern[str]]]:
+    bases = []
+    for pack in files("smelt").joinpath("packs").iterdir():
+        if pack.name.endswith(".json"):
+            for name in json.loads(pack.read_text(encoding="utf-8")).get(
+                "wiring_bases", ()
+            ):
+                module, _, symbol = name.rpartition(".")
+                bases.append(
+                    (
+                        f"from {module} import",
+                        re.compile(rf"class\s+\w+\s*\(\s*{re.escape(symbol)}\b"),
+                    )
+                )
+    return bases

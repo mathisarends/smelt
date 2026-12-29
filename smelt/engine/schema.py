@@ -84,15 +84,18 @@ def config_json_schema() -> JsonObject:
             },
         ],
     }
+    builtins = "|".join(family.value for family in Category)
+    pack = rf"(?!(?:{builtins})(?:/|$))[a-z][a-z0-9]*(?:-[a-z0-9]+)*"
     rule_settings = {
         "type": "object",
         "description": "Enable individual checks by name. Families and ALL can only disable rules.",
         "properties": properties,
         "patternProperties": {
-            r"^project/[a-z][a-z0-9]*(?:-[a-z0-9]+)*$": {
+            rf"^{pack}$": {"$ref": "#/$defs/BroadRuleSetting"},
+            rf"^(?:project|{pack})/[a-z][a-z0-9]*(?:-[a-z0-9]+)*$": {
                 "$ref": "#/$defs/RuleSetting",
                 "properties": _exclude_parameters(),
-            }
+            },
         },
         "additionalProperties": False,
     }

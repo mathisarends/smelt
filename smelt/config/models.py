@@ -1076,7 +1076,7 @@ class SmeltConfig(FrozenInputModel):
     version: ConfigVersion
     extensions: tuple[str, ...] = Field(
         default_factory=tuple,
-        description="Static rule files under .smelt, e.g. .smelt/rules/*.py. Each rule is enabled separately.",
+        description="Static .smelt/rules/*.py files, .smelt/ packs (.json) or package:distribution/pack snapshots. Enable each rule separately.",
     )
     project: ProjectConfig
     architecture: ArchitectureConfig = Field(default_factory=ArchitectureConfig)

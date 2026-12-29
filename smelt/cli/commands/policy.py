@@ -18,6 +18,7 @@ from smelt.config import load_config
 from smelt.config.source import SourceStore
 from smelt.engine.migrated_files import shown_path
 from smelt.engine.redundant_settings import review_settings
+from smelt.rules.packs import legacy_pack_rules
 
 if TYPE_CHECKING:
     import argparse
@@ -101,6 +102,7 @@ def _sync(config: Path, console: Console, copy: PolicyCopy, *, force: bool) -> N
     if copy.current:
         console.print(f"  {copy.name}  up to date")
     else:
+        _show_pack_migration(copy, console)
         copy.write()
         console.print(f"  Wrote {copy.name}")
     for schema in outdated_schemas(config):
@@ -112,6 +114,21 @@ def _sync(config: Path, console: Console, copy: PolicyCopy, *, force: bool) -> N
             f"To adopt the settings, set extends: [{copy.name}] in {config.name}."
         )
     console.print("Run `smelt policy show` to review the project settings.")
+
+
+def _show_pack_migration(copy: PolicyCopy, console: Console) -> None:
+    if copy.installed is None:
+        return
+    entries = {line.strip() for line in copy.installed.splitlines()}
+    moved = sorted(
+        rule.code for rule in legacy_pack_rules() if f"{rule.code}: on" in entries
+    )
+    if moved:
+        console.print(
+            "These checks are now optional. To keep them, add their sources to extensions, run smelt extensions sync and enable the rules in smelt.yml."
+        )
+        for code in moved:
+            console.print(f"  {code}  package:smelt-cli/{code.partition('/')[0]}")
 
 
 def _show_smelt(config: Path, console: Console, copy: PolicyCopy) -> None:

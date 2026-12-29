@@ -17,7 +17,8 @@ rules:
 ## Library integrations
 
 `smelt rules` shows the core catalog and rules configured in this project.
-`smelt rules --integrations` lists every [library rule](integrations/README.md).
+`smelt rules --integrations` lists [built-in library rules](integrations/README.md)
+and loaded [rule packs](project-rules.md#load-a-rule-pack).
 `smelt rules --all` also includes the core rules and loaded project rules.
 An integration groups rules for discovery. Use the same rule names in YAML
 and on the command line. For example, `smelt explain pytest` lists pytest

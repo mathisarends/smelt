@@ -1230,3 +1230,35 @@ def test_each_boundary_reports_a_submodule_once(tmp_path: Path, statement: str) 
         ("api/forbidden-module-import", 2, "app.accounts.internal"),
         ("project/entry", 2, "app.accounts.internal"),
     ]
+
+
+def test_instance_rule_matches_imports_in_scope_with_one_free_name(
+    tmp_path: Path,
+) -> None:
+    config = """version: 5
+project: {root_packages: [app]}
+extensions: [.smelt/rules/jobs.py]
+rules: {project/jobs-name: on}
+"""
+    declaration = """from smelt.rules import instances, require
+require("project/jobs-name", instances.of("jobs.Group").in_package("app.tasks").when_unique().named("jobs"),hint="Use jobs here.")
+"""
+    header = "from jobs import Group as G\n"
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": config,
+            ".smelt/rules/jobs.py": declaration,
+            "app/__init__.py": header + "other = G()",
+            "app/tasks/__init__.py": header + "jobs = G()",
+            "app/tasks/one.py": header + "_my_jobs: G = G()",
+            "app/tasks/many.py": header + "one = G()\ntwo = G()",
+            "app/tasks/conflict.py": header + "jobs = 1\nextra = G()",
+            "app/tasks/local.py": header + "def run():\n    other = G()",
+            "app/tasks/shadow.py": header + "G = other\nother = G()",
+        },
+    )
+    [finding] = violations(root)
+    assert (finding.path, finding.hint) == ("app/tasks/one.py", "Use jobs here.")
+    assert finding.expected is not None
+    assert finding.expected["suggested_name"] == "_jobs"

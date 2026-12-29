@@ -39,9 +39,6 @@ class RuleDoc:
 
 
 class Integration(StrEnum):
-    DISHKA = "dishka"
-    FASTAPI = "fastapi"
-    FASTAPI_CANON = "fastapi-canon"
     PYDANTIC = "pydantic"
     PYTEST = "pytest"
 
@@ -57,8 +54,12 @@ class RuleContract(Protocol):
     name: str
     category: Category
     requires: frozenset[Index]
-    integration: Integration | None
+
     import_roots: frozenset[str]
+
+    @property
+    def integration(self) -> str | None:
+        """The name of a library integration or a loaded rule pack."""
 
     @property
     def enabled_by_default(self) -> bool:
@@ -167,9 +168,12 @@ class RuleSet:
 
     def family_codes(self, selector: str) -> tuple[str, ...] | None:
         wanted = selector.strip().lower().removesuffix("/")
-        if wanted not in Category:
-            return None
-        return tuple(rule.code for rule in self.rules if rule.category == wanted)
+        codes = tuple(
+            rule.code
+            for rule in self.rules
+            if rule.category == wanted or rule.code.partition("/")[0] == wanted
+        )
+        return codes if codes or wanted in Category else None
 
     def matching_codes(self, selector: str) -> tuple[str, ...]:
         wanted = selector.strip()

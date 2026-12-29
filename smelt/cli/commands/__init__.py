@@ -15,6 +15,7 @@ if TYPE_CHECKING:
     from .debt import debt
     from .discover import context
     from .explain import explain
+    from .extensions import extensions
     from .init import init
     from .migrate import config_migrate
     from .policy import policy
@@ -31,6 +32,7 @@ __all__ = [
     "context",
     "debt",
     "explain",
+    "extensions",
     "handler",
     "init",
     "policy",
@@ -47,6 +49,7 @@ _MODULES = {
     "context": "discover",
     "debt": "debt",
     "explain": "explain",
+    "extensions": "extensions",
     "init": "init",
     "policy": "policy",
     "rules": "rules",

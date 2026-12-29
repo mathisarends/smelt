@@ -1,6 +1,6 @@
 //! complexity/excess-positional-parameters: `complexity/excess-positional-parameters`.
 use super::structure::{StructureContext, StructureFinding};
-use crate::checker::analysis::fastapi_routes;
+use crate::checker::analysis::routes;
 use crate::checker::files::SourceFile;
 use crate::checker::source::ParsedSource;
 use rayon::prelude::*;
@@ -45,7 +45,7 @@ fn check_file(
     let mut signatures = Vec::new();
     walk(&parsed.module().body, false, &mut signatures);
     let mut found = Vec::new();
-    let handlers = fastapi_routes::handlers(source, parsed);
+    let handlers = routes::handlers(source, parsed, context.plans);
     for function in signatures {
         if function.positional.len() <= limit || handlers.contains(&function.node.start()) {
             continue;

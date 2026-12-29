@@ -33,9 +33,6 @@ class Category(StrEnum):
     TYPING = "typing"
     COMPLEXITY = "complexity"
     IDIOMS = "idioms"
-    DISHKA = "dishka"
-    FASTAPI = "fastapi"
-    FASTAPI_CANON = "fastapi-canon"
     PYDANTIC = "pydantic"
     TESTS = "tests"
     DOCS = "docs"
@@ -134,6 +131,8 @@ class Violation:
 
 
 def docs_url(code: str) -> str:
-    if code.startswith("project/"):
+    if code.startswith("project/") or (
+        "/" in code and code.partition("/")[0] not in Category
+    ):
         return f"{DOCS_BASE_URL.removesuffix('/rules')}/project-rules.md"
     return f"{DOCS_BASE_URL}/{code}.md"

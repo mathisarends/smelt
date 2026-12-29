@@ -16,7 +16,7 @@ class ExcessPositionalParameters(Rule):
         before_edit=True,
         summary="A function accepts more positional parameters than its package allows.",
         smell="A call passes several bare positional values, so it does not show which value is which.",
-        no_smell="Dunder methods, overloads, overrides, recognized FastAPI routes and test code are exempt. self and cls do not count.",
+        no_smell="Dunder methods, overloads, overrides, pack-declared HTTP handlers and test code are exempt. self and cls do not count.",
         repair="Make parameters beyond the limit keyword-only with * and update all callers.",
         rationale=(
             "Call sites such as connect(user, run, tab, True) do not say which "
@@ -27,7 +27,7 @@ class ExcessPositionalParameters(Rule):
             "them. self and cls are not counted, nor are *args and **kwargs. "
             "Dunder methods, @overload and @override definitions are exempt "
             "because their signatures are dictated elsewhere, and tests are not "
-            "checked. FastAPI and fastapi-canon supply HTTP route arguments by name. "
+            "checked. A rule pack can declare HTTP handlers whose arguments are supplied by name. "
             "Smelt recognizes module-level handlers on a directly constructed application or router assigned once. "
             "Positional-only parameters count like any other positional "
             "parameter. When every method of a project Protocol matches, including "

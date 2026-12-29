@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from smelt.engine.check import CheckOptions
-from tests.helpers import violations, write_project
+from tests.helpers import add_packs, violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -225,4 +225,8 @@ async def create({GROUP}): ...
 
 def helper({GROUP}): ...
 """
-    assert _check(tmp_path, {"app/routes.py": source}) == []
+    root = write_project(
+        tmp_path, {"smelt.yml": CONFIG, "app/__init__.py": "", "app/routes.py": source}
+    )
+    add_packs(root, "fastapi", "fastapi-canon")
+    assert violations(root, OPTIONS) == []

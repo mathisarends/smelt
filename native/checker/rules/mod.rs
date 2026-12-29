@@ -47,6 +47,7 @@ mod private_definitions;
 mod project_bases;
 mod redundant_comments;
 mod reexport_convention;
+pub(in crate::checker) mod selectors;
 mod self_returns;
 mod stateful_dataclasses;
 pub mod structure;
@@ -65,15 +66,11 @@ use super::meta::META_RULES;
 use super::settings::CatalogRule;
 use super::source::ParsedSource;
 use super::violation::Violation;
-use integrations::{
-    fastapi::{route_contracts, router_names},
-    fastapi_canon::empty_response,
-    pydantic::{adapter_names, settings},
-};
+use integrations::pydantic::{adapter_names, settings};
 use ruff_text_size::TextSize;
 use serde_json::Value;
 
-pub const PORTED: [&str; 169] = [
+pub const PORTED: [&str; 162] = [
     "docs/excess-document-words",
     "docs/excess-instruction-words",
     "docs/excess-paragraph-words",
@@ -114,16 +111,9 @@ pub const PORTED: [&str; 169] = [
     "complexity/excess-constructor-parameters",
     "pydantic/prefer-copy-replace",
     "pydantic/prefer-secret-type",
-    "dishka/redundant-provider",
-    "fastapi-canon/contract-in-router",
-    "fastapi-canon/prefer-empty-response",
-    "fastapi/missing-route-contract",
-    "fastapi/redundant-router-name",
     "pydantic/prefer-model",
     "pydantic/prefer-settings",
     "pydantic/mutable-field-in-frozen-model",
-    "fastapi-canon/redundant-server-name",
-    "fastapi-canon/redundant-channel-name",
     "typing/duplicate-annotated-type",
     "modeling/duplicate-str-enum",
     "modeling/discriminator-name-convention",
@@ -244,6 +234,13 @@ pub const PORTED: [&str; 169] = [
     "api/deep-reexport",
     "api/foreign-reexport",
 ];
+
+pub fn builtin_family(namespace: &str) -> bool {
+    PORTED.iter().any(|id| {
+        id.split_once('/')
+            .is_some_and(|(family, _)| family == namespace)
+    })
+}
 
 /// Rules that take exceptions only from scoped `ignore` entries: an inline suppression,
 /// itself a comment, would excuse the code where the reason belongs in the configuration.
@@ -401,14 +398,9 @@ pub fn check<'a>(
         "complexity/excess-constructor-decisions" => constructors::check(&input),
         "complexity/inline-constructor-receiver" => call_receivers::check(&input),
         "pydantic/prefer-secret-type" => settings::check(&input),
-        "fastapi-canon/redundant-server-name" => integrations::fastapi_canon::names::check(&input),
-        "fastapi-canon/redundant-channel-name" => integrations::fastapi_canon::names::check(&input),
         "typing/duplicate-annotated-type" => annotated::check(&input),
         "modeling/mutually-exclusive-boolean-parameters" => exclusive_flags::check(&input),
         "pydantic/type-adapter-naming-convention" => adapter_names::check(&input),
-        "fastapi-canon/prefer-empty-response" => empty_response::check(&input),
-        "fastapi/missing-route-contract" => route_contracts::check(&input),
-        "fastapi/redundant-router-name" => router_names::check(&input),
         "idioms/bundled-instance-assignment" => assignments::check(&input),
         "idioms/prefer-explicit-else" => explicit_else::check(&input),
         "idioms/prefer-match-type-dispatch" => type_dispatch::check(&input),

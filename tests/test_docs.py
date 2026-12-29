@@ -100,6 +100,8 @@ class TestGeneratedFiles:
         assert check_generated_files(tmp_path) == []
         edited = tmp_path / "docs/rules/README.md"
         edited.write_text("incorrect rule advice", encoding="utf-8")
+        manifest = tmp_path / "smelt/packs/dishka.json"
+        manifest.write_text("{}", encoding="utf-8")
         missing = tmp_path / "docs/rules/architecture/forbidden-layer-dependency.md"
         missing.unlink()
         extra = tmp_path / "docs/rules/evaluation.json"
@@ -109,9 +111,10 @@ class TestGeneratedFiles:
 
         assert check_generated_files(tmp_path) == sorted(
             path.relative_to(tmp_path).as_posix()
-            for path in (edited, missing, extra, retired)
+            for path in (edited, missing, extra, retired, manifest)
         )
         assert edited.read_text(encoding="utf-8") == "incorrect rule advice"
+        assert manifest.read_text(encoding="utf-8") == "{}"
         assert not missing.exists()
         assert extra.exists()
         assert retired.exists()
@@ -213,7 +216,7 @@ class TestRulePages:
                 assert f"| [{rule.code}]({rule.code}.md) |" in index
                 continue
             assert rule.code not in index
-            folder = ROOT / INTEGRATIONS_DIR / rule.integration.value
+            folder = ROOT / INTEGRATIONS_DIR / str(rule.integration)
             overview = (folder / "README.md").read_text(encoding="utf-8")
             filename = rule.code.split("/", 1)[1] + ".md"
             assert f"| [{rule.code}]({filename}) |" in overview
@@ -222,6 +225,6 @@ class TestRulePages:
             )
             legacy = ROOT / DOCS_DIR / f"{rule.code}.md"
             assert (
-                f"../../integrations/{rule.integration.value}/{filename}"
+                f"../../integrations/{rule.integration!s}/{filename}"
                 in legacy.read_text(encoding="utf-8")
             )

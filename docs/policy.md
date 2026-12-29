@@ -5,6 +5,10 @@ for projects that share Python conventions. Each repository commits a copy,
 extends it in `smelt.yml` and keeps local choices there. Updating the CLI
 alone leaves the copy unchanged. Smelt itself extends the packaged base directly.
 
+Projects that enforce FastAPI, FastAPI Canon or Dishka conventions should
+[load the corresponding packs](upgrading.md#move-library-checks-to-project-rules)
+and keep rule activations in their own settings.
+
 If you used `smelt verify`, follow the [upgrade guide](upgrading.md#run-ruff-separately)
 to keep your project's Ruff configuration and checks. See
 [Using Smelt with Ruff](ruff.md) for examples where a proposed change can

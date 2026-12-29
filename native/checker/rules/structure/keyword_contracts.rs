@@ -41,7 +41,7 @@ pub(super) fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
             let known: HashSet<TextSize> = single_use.iter().map(|item| item.start).collect();
             reported.extend(single_use);
             reported.extend(
-                callees::hidden_keywords(definitions, module, parsed)
+                callees::hidden_keywords(definitions, module, parsed, context.plans)
                     .into_iter()
                     .filter(|item| !known.contains(&item.start)),
             );

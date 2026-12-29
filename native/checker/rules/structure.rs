@@ -43,11 +43,7 @@ mod untyped_returns;
 mod words;
 mod workspace_layout;
 
-use super::integrations::{
-    dishka::providers,
-    fastapi_canon::contract_in_router,
-    pydantic::{environment_reads, frozen, models},
-};
+use super::integrations::pydantic::{environment_reads, frozen, models};
 use super::{dataclass_options, dict_returns, self_returns};
 use crate::checker::analysis::architecture::ArchitectureModel;
 use crate::checker::analysis::coverage::Coverage;
@@ -74,11 +70,10 @@ use rayon::prelude::*;
 use serde_json::Value;
 use std::sync::OnceLock;
 
-pub const STRUCTURE_RULES: [&str; 56] = [
+pub const STRUCTURE_RULES: [&str; 54] = [
     "modeling/anonymous-dict-return",
     "complexity/excess-constructor-parameters",
     "complexity/excess-positional-parameters",
-    "dishka/redundant-provider",
     "visibility/redundant-private-delegate",
     "docs/excess-document-words",
     "docs/excess-instruction-words",
@@ -96,7 +91,6 @@ pub const STRUCTURE_RULES: [&str; 56] = [
     "complexity/duplicate-function",
     "complexity/duplicate-parameter-group",
     "complexity/unused-definition",
-    "fastapi-canon/contract-in-router",
     "pydantic/mutable-field-in-frozen-model",
     "pydantic/prefer-model",
     "pydantic/prefer-settings",
@@ -165,6 +159,7 @@ pub const SINGLE_FILE_RULES: [&str; 10] = [
 
 /// The project-wide facts the structure rules read.
 pub struct StructureContext<'a> {
+    pub plans: &'a [crate::checker::project_rules::Plan],
     pub files: &'a FileIndex,
     pub model: &'a ArchitectureModel<'a>,
     pub contracts: &'a Contracts<'a>,
@@ -202,12 +197,11 @@ const MEMBER_USAGE_RULES: [&str; 3] = [
     "visibility/prefer-private-symbol",
 ];
 const TEST_MODULE_RULES: [&str; 1] = ["visibility/prefer-private-symbol"];
-const DEFINITION_RULES: [&str; 18] = [
+const DEFINITION_RULES: [&str; 17] = [
     "modeling/anonymous-dict-return",
     "complexity/excess-constructor-parameters",
     "complexity/excess-positional-parameters",
     "modeling/missing-dataclass-option",
-    "dishka/redundant-provider",
     "pydantic/prefer-model",
     "visibility/redundant-private-delegate",
     "modeling/discriminator-name-convention",
@@ -337,7 +331,6 @@ fn rule_findings<'r>(
     {
         let raised = match rule.code.as_str() {
             "modeling/anonymous-dict-return" => dict_returns::check(context),
-            "dishka/redundant-provider" => providers::check(context),
             "visibility/redundant-private-delegate" => delegates::check(context),
             "architecture/unknown-layer" => layout::check_unknown_layers(context),
             "architecture/unclassified-module" => layout::check_unclassified(context),
@@ -358,11 +351,6 @@ fn rule_findings<'r>(
             "docs/missing-document-budget" => documents::missing(context),
             "docs/excess-paragraph-words" => paragraphs::check(context),
             "docs/excess-instruction-words" => instructions::check(context),
-            "fastapi-canon/contract-in-router" => {
-                let mut findings = contract_in_router::check_models(context);
-                findings.extend(contract_in_router::check_errors(context));
-                findings
-            }
             "pydantic/mutable-field-in-frozen-model" => frozen::check(context),
             "pydantic/prefer-model" => models::check(context),
             "pydantic/prefer-settings" => environment_reads::check(context),
@@ -421,6 +409,7 @@ fn rule_findings<'r>(
             "api/deep-reexport" => deep_reexports::check(context),
             "api/foreign-reexport" => foreign_reexports::check(context),
             "layout/forbidden-docstring" => docstrings::check(context),
+            _ if rule.category == "project" => super::selectors::structure(context, &rule.code),
             _ => Vec::new(),
         };
         for finding in raised {

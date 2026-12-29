@@ -7,6 +7,17 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- [Write library rules in Python](docs/project-rules.md#ship-rules-with-a-library)
+  with `RulePack`. Run `smelt extensions build` to generate the JSON for
+  your wheel and add `--check` to verify it in CI.
+- [Load static rule packs](docs/project-rules.md#load-a-rule-pack) from installed
+  wheels and commit the snapshots for offline and staged checks. Libraries
+  can ship their own checks without executable plugins.
+- **Migration required.** FastAPI, FastAPI Canon and Dishka are optional
+  packs. [Move the five previous policy defaults](docs/upgrading.md#move-library-checks-to-project-rules)
+  into project settings to keep enforcing them.
+- [Require a name for a unique instance](docs/project-rules.md#name-a-unique-instance)
+  with `instances.of(...).when_unique().named(...)`.
 - [Project call rules](docs/project-rules.md#restrict-where-a-call-is-allowed)
   now follow function-local imports and aliases. A local assignment or
   parameter no longer hides a matching call in another function.
@@ -1239,12 +1250,12 @@ Entries marked **Compatibility** can change findings under an existing policy.
 - Set `expected_values: true` on [tests/parameter-dependent-branch](docs/rules/tests/parameter-dependent-branch.md)
   to review conditional literal expectations in parametrized assertions.
   Existing policies keep their current behavior.
-- New opt-in [`fastapi-canon/prefer-empty-response`](docs/rules/fastapi-canon/prefer-empty-response.md)
+- New opt-in [`fastapi-canon/prefer-empty-response`](https://github.com/mathisarends/smelt/blob/v0.40.0/docs/rules/fastapi-canon/prefer-empty-response.md)
   warns when a handler returns a bare HTTP 204 response. Declare
   `response=CanonResponse.empty()` once on the route and let the handler
   return `None`. Mixed returns and responses with extra arguments stay quiet.
   [#570](https://github.com/mathisarends/smelt/issues/570)
-- **Compatibility** [`fastapi/missing-route-contract`](docs/rules/fastapi/missing-route-contract.md)
+- **Compatibility** [`fastapi/missing-route-contract`](https://github.com/mathisarends/smelt/blob/v0.40.0/docs/rules/fastapi/missing-route-contract.md)
   now checks only plain FastAPI routers and applications. FastAPI Canon routes
   may rely on inferred values or override them explicitly. The independent
   `fastapi-canon/contract-in-router` check is unchanged.
@@ -1424,10 +1435,10 @@ Entries marked **Compatibility** can change findings under an existing policy.
   reports the same types in the fields of dataclasses, attrs classes, Pydantic
   models, `NamedTuple`, `TypedDict` and `msgspec.Struct`. Give the content a
   record of its own, or declare JSON with foreign keys as `dict[str, JsonValue]`.
-- New opt-in [`fastapi/redundant-router-name`](docs/rules/fastapi/redundant-router-name.md)
+- New opt-in [`fastapi/redundant-router-name`](https://github.com/mathisarends/smelt/blob/v0.40.0/docs/rules/fastapi/redundant-router-name.md)
   reports a module's only FastAPI router when it is not named `router`. The
   module path already says which router it is, as in `changes.router`.
-- New opt-in [`fastapi/missing-route-contract`](docs/rules/fastapi/missing-route-contract.md)
+- New opt-in [`fastapi/missing-route-contract`](https://github.com/mathisarends/smelt/blob/v0.40.0/docs/rules/fastapi/missing-route-contract.md)
   reports FastAPI routes whose decorator does not declare `operation_id`,
   `status_code` and `response_model`. `response_model=None` counts as declared,
   FastAPI Canon's `response=` covers the status and the model, and routes with
@@ -1897,7 +1908,7 @@ how to opt into the new rules.
 See [upgrading from 0.20.0](docs/upgrading.md#0200-to-0210) for hook pins,
 the MOD002 rename and the expanded TST007 check.
 
-- Enable [FWK003](docs/rules/fastapi-canon/contract-in-router.md) and [FWK004](docs/rules/fastapi-canon/contract-in-router.md) to flag
+- Enable [FWK003](https://github.com/mathisarends/smelt/blob/v0.40.0/docs/rules/fastapi-canon/contract-in-router.md) and [FWK004](https://github.com/mathisarends/smelt/blob/v0.40.0/docs/rules/fastapi-canon/contract-in-router.md) to flag
   wire models and HTTP error values defined in FastAPI Canon router modules.
 - Enable [CPX010](docs/rules/complexity/excess-constructor-parameters.md) to review constructors with too many
   named parameters, including keyword-only parameters. The default limit is eight.

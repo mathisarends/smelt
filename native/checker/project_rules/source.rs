@@ -202,6 +202,23 @@ pub(in crate::checker) fn check(
         };
         let target = Target { input, plan };
         match &plan.query {
+            Query::InstanceName { constructor, name } => {
+                let mut hits = crate::checker::rules::selectors::instances::check(
+                    &target.input,
+                    std::slice::from_ref(constructor),
+                    name,
+                    false,
+                    false,
+                );
+                for hit in &mut hits {
+                    hit.hint = Some(plan.hint.clone());
+                }
+                scan.found.extend(hits);
+            }
+            Query::Packed(selector) => scan.found.extend(crate::checker::rules::selectors::check(
+                &target.input,
+                selector,
+            )),
             Query::Class { .. } => scan.classes.push(target),
             Query::CommentWords(_) => scan.comments.push(target),
             Query::Words(Subject::Identifier, _) => scan.identifiers.push(target),

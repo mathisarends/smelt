@@ -8,7 +8,7 @@ discovery picks `smelt.yml`.
 | --- | --- | --- | --- | --- |
 | `version` | Required after composition | Optional | Optional | Use `5` in every file that declares a version. |
 | `extends` | Local files | Local files | Unavailable | Bases apply first, in the listed order. A path is relative to the file declaring it. |
-| [`extensions`](project-rules.md) | Static rule files | List replaces earlier lists | Unavailable | Paths resolve under the project's `.smelt/`. Enable each rule in `rules`. |
+| [`extensions`](project-rules.md) | Static declarations and [rule packs](project-rules.md#load-a-rule-pack) | List replaces earlier lists | Unavailable | Local files live under `.smelt/`. Sync `package:` sources and enable each rule in `rules`. |
 | `project` | Roots, package selection, workspace, exclusions | Optional defaults | `exclude` only | Root source/test roots apply inside each member. Member exclusions add to the root exclusions. |
 | `rules` | Shared rule settings | Optional layer | Member settings | Base, root, member, then closest applicable `overrides` entry. A member gives a reason to disable an inherited rule. |
 | `style` | Shared source conventions | Optional defaults | Member conventions | A member inherits root values option by option. Changing an inherited value requires a reason. |

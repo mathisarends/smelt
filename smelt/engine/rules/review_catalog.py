@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 from smelt.diagnostics.legacy_codes import V2_NAMES
 from smelt.rules.activation import PolicyActivation, option_policy
 from smelt.rules.base import RuleSet
+from smelt.rules.packs import legacy_pack_rules
 from smelt.rules.registry import build_rule_set
 from smelt.rules.renames import (
     SPLIT_RULES,
@@ -56,6 +57,7 @@ _V2_POLICY = {
 
 def review_catalog() -> RuleSet:
     current = {rule.name: rule for rule in build_rule_set(lazy=True).rules}
+    current.update((rule.name, rule) for rule in legacy_pack_rules())
     rules: list[RuleContract] = []
     for code, name in V2_NAMES.items():
         if removed_rule(name):

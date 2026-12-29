@@ -34,6 +34,8 @@ module-name = "smelt"
 python-source = "."
 python-packages = ["smelt"]
 include = [
+    { path = ".smelt/packs/*.py", format = ["sdist"] },
+    { path = "smelt/packs/*.json", format = ["sdist", "wheel"] },
     { path = "smelt/policy/*.yml", format = ["sdist", "wheel"] },
     { path = "smelt/rules/catalog.json", format = ["sdist", "wheel"] },
     { path = "smelt/skills/smelt/SKILL.md", format = ["sdist", "wheel"] },
@@ -48,6 +50,7 @@ cache-keys = [
     { file = "smelt/rules/catalog.json" },
     { file = "smelt/skills/smelt/SKILL.md" },
     { file = "smelt/policy/*" },
+    { file = "smelt/packs/*" },
 ]
 
 [dependency-groups]
@@ -141,7 +144,7 @@ python_version = "3.12"
 strict = true
 warn_unreachable = true
 pretty = true
-files = ["smelt", "scripts", "tests"]
+files = ["smelt", "scripts", "tests", ".smelt/packs"]
 exclude = ["^tests/fixtures/"]
 
 # --------------------------------------------------------------------------- #

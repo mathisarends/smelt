@@ -13,7 +13,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 
 pub const STRICT_COVERAGE: &str = "architecture/uncovered-source";
 const ALL_RULES: &str = "ALL";
-const CATEGORIES: [&str; 16] = [
+const CATEGORIES: [&str; 13] = [
     "architecture",
     "api",
     "layout",
@@ -22,9 +22,6 @@ const CATEGORIES: [&str; 16] = [
     "typing",
     "complexity",
     "idioms",
-    "dishka",
-    "fastapi",
-    "fastapi-canon",
     "pydantic",
     "tests",
     "docs",
@@ -138,13 +135,25 @@ impl Catalog {
     pub fn family_codes(&self, selector: &str) -> Option<Vec<&str>> {
         let lowered = selector.trim().to_lowercase();
         let wanted = lowered.strip_suffix('/').unwrap_or(&lowered);
-        if !CATEGORIES.contains(&wanted) {
+        if !CATEGORIES.contains(&wanted)
+            && !self.rules.iter().any(|rule| {
+                rule.code
+                    .split_once('/')
+                    .is_some_and(|(family, _)| family == wanted)
+            })
+        {
             return None;
         }
         Some(
             self.rules
                 .iter()
-                .filter(|rule| rule.category == wanted)
+                .filter(|rule| {
+                    rule.category == wanted
+                        || rule
+                            .code
+                            .split_once('/')
+                            .is_some_and(|(family, _)| family == wanted)
+                })
                 .map(|rule| rule.code.as_str())
                 .collect(),
         )

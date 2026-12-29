@@ -63,6 +63,24 @@ def test_sync_and_check_only_manage_the_smelt_base(
     assert b"\r\n" in smelt.read_bytes()
 
 
+def test_sync_reports_checks_moved_to_optional_packs(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(["policy", "sync"]) == 0
+    base = project / ".smelt/base.yml"
+    with base.open("a", encoding="utf-8") as file:
+        file.write(
+            "\n  fastapi/missing-route-contract: on\n  dishka/redundant-provider: off\n"
+        )
+    code, out, err = run_cli(capsys, "policy", "sync")
+    assert code == 0, err
+    assert "fastapi/missing-route-contract" in out
+    assert "package:smelt-cli/fastapi" in out
+    assert "smelt extensions sync" in out
+    assert "dishka/redundant-provider" not in out
+    assert "fastapi/" not in base.read_text(encoding="utf-8")
+
+
 def test_projects_choose_export_layout_and_alias_syntax(
     project: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

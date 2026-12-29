@@ -183,14 +183,7 @@ _IMPLEMENTATIONS = (
     "smelt.rules.testing.awaits:AsyncMockWithoutAwaitCheck",
     "smelt.rules.testing.randomness:NondeterministicTestData",
     "smelt.rules.testing.skips:MissingSkipReason",
-    "smelt.rules.integrations.dishka.providers:RedundantDishkaProvider",
-    "smelt.rules.integrations.fastapi.route_contracts:MissingRouteContract",
-    "smelt.rules.integrations.fastapi.router_names:RedundantRouterName",
-    "smelt.rules.integrations.fastapi_canon.router_contracts:FastapiCanonContractInRouter",
-    "smelt.rules.integrations.fastapi_canon.empty_response:PreferEmptyResponse",
     "smelt.rules.integrations.pydantic.frozen:MutableFieldInFrozenModel",
-    "smelt.rules.integrations.fastapi_canon.names:RedundantServerName",
-    "smelt.rules.integrations.fastapi_canon.names:RedundantChannelName",
     "smelt.rules.annotated:DuplicateAnnotatedType",
     "smelt.rules.structure.duplicate_enums:DuplicateStrEnum",
     "smelt.rules.structure.discriminator_names:DiscriminatorNameConvention",
@@ -242,7 +235,7 @@ def catalog_metadata() -> list[CatalogEntry]:
             "activation": _activation_metadata(POLICIES.get(rule.code)),
         }
         if rule.integration is not None:
-            entry["integration"] = rule.integration.value
+            entry["integration"] = str(rule.integration)
             entry["import_roots"] = sorted(rule.import_roots)
         entries.append(entry)
     return entries

@@ -14,7 +14,13 @@ from smelt.diagnostics.debt import Debt
 from smelt.engine import staged
 from smelt.engine.changes import GitIndex, capture_index
 from smelt.engine.snippets import snippet_reader
-from tests.helpers import LAYERED_CONFIG, MEMBER_BOUNDARIES, check, write_project
+from tests.helpers import (
+    LAYERED_CONFIG,
+    MEMBER_BOUNDARIES,
+    add_packs,
+    check,
+    write_project,
+)
 
 pytestmark = pytest.mark.skipif(shutil.which("git") is None, reason="needs git")
 
@@ -49,19 +55,24 @@ def test_staged_constructor_change_exposes_an_unchanged_provider(
             ),
         },
     )
+    add_packs(repo, "dishka")
     _git(repo, "add", ".")
     _git(repo, "commit", "-qm", "different dependency types")
     (repo / "app/service.py").write_text(signature, encoding="utf-8")
     _git(repo, "add", "app/service.py")
     (repo / "app/service.py").write_text(original, encoding="utf-8")
 
+    snapshot = repo / ".smelt/extensions/dishka.json"
+    original_pack = snapshot.read_text(encoding="utf-8")
+    snapshot.write_text("invalid working copy", encoding="utf-8")
     rule = "dishka/redundant-provider"
     monkeypatch.chdir(repo)
     status, data = _check(repo, capsys, "--select", rule)
 
-    assert status == 1
+    assert status == 1, data
     (finding,) = data["violations"]
     assert (finding["path"], finding["line"]) == ("app/wiring.py", 5)
+    snapshot.write_text(original_pack, encoding="utf-8")
     assert main(["check", "--changed", "--select", rule]) == 0
 
 

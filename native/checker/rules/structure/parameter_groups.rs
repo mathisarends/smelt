@@ -1,8 +1,8 @@
 //! complexity/duplicate-parameter-group: a group of parameter names that several functions share.
 use super::{StructureContext, StructureFinding};
 use crate::checker::analysis::bindings::{Names, import_bindings, qualified_name};
-use crate::checker::analysis::fastapi_routes;
 use crate::checker::analysis::namespace::{Namespace, project_namespaces, resolve_export};
+use crate::checker::analysis::routes;
 use crate::checker::analysis::unparse::unparse;
 use crate::checker::files::SourceFile;
 use crate::checker::source::ParsedSource;
@@ -57,7 +57,9 @@ pub fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
     };
     let signatures: Vec<Signature<'_>> = sources
         .par_iter()
-        .flat_map_iter(|&&(source, parsed)| signatures(source, parsed, &namespaces, &definitions))
+        .flat_map_iter(|&&(source, parsed)| {
+            signatures(source, parsed, &namespaces, &definitions, context.plans)
+        })
         .collect();
     let families = Families::of(&signatures);
     let mut groups = BTreeMap::new();
@@ -117,6 +119,7 @@ fn signatures<'a>(
     parsed: &'a ParsedSource,
     namespaces: &HashMap<&str, Namespace>,
     definitions: &Definitions<'_>,
+    plans: &[crate::checker::project_rules::Plan],
 ) -> Vec<Signature<'a>> {
     let module = parsed.module();
     let mut collector = Collector {
@@ -128,7 +131,7 @@ fn signatures<'a>(
             namespaces,
             definitions,
         },
-        handlers: fastapi_routes::handlers(source, parsed),
+        handlers: routes::handlers(source, parsed, plans),
         scope: Vec::new(),
         in_class: false,
         found: Vec::new(),

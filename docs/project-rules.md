@@ -4,6 +4,9 @@ A project rule gives a local convention its own name and repair
 instruction. Use the built-in settings in [the configuration guide](configuration.md)
 when they already express the convention.
 
+You can also [load a rule pack](#load-a-rule-pack) from a library or
+share a static JSON file across repositories.
+
 ## First rule
 
 Add a file called `.smelt/rules/language.py`.
@@ -36,6 +39,127 @@ case-insensitive sequences of letters, digits and underscores.
 Use `smelt rules --all` to see the loaded rules, `smelt explain project/comment-language`
 to read the convention and `smelt context app/service.py --guide` to see
 instructions for a file. A hint should tell the author how to fix the finding.
+
+## Load a rule pack
+
+Choose the sources in the root `smelt.yml`. Keep existing local rule files
+in the same list. Each project decides which rules to enforce.
+
+```yaml
+version: 5
+project: {root_packages: [app]}
+extensions:
+  - package:smelt-cli/fastapi
+  - package:smelt-cli/fastapi-canon
+  - package:smelt-cli/dishka
+rules:
+  fastapi/missing-route-contract: on
+  fastapi-canon/contract-in-router: on
+  dishka/redundant-provider: on
+```
+
+Run `smelt extensions sync` and commit `.smelt/extensions/*.json` with
+`smelt.yml`. Inspect the result with `smelt rules --all` or
+`smelt explain fastapi-canon`. A normal `smelt check` reads the local
+snapshots. A staged check reads the Git index. Missing snapshots fail
+configuration. Smelt never downloads or imports the library to load rules.
+
+After a dependency update, sync again and review the diff. In CI,
+`smelt extensions check` compares snapshots against installed packages
+without writing. It exits with 1 for missing or stale snapshots and 2 for
+invalid sources or missing distributions. Install those distributions in
+the environment running Smelt for both extension commands. A standalone
+hook only needs the snapshots to run `smelt check`.
+
+The [FastAPI](../smelt/packs/fastapi.json),
+[FastAPI Canon](../smelt/packs/fastapi-canon.json) and
+[Dishka](../smelt/packs/dishka.json) compatibility packs ship with
+`smelt-cli`. See the [migration guide](upgrading.md#move-library-checks-to-project-rules)
+to keep the previous policy. A pack can identify decorated handlers and
+annotation wrappers for general structure checks. Loading the pack supplies
+that context even when its individual checks are off.
+
+## Ship rules with a library
+
+Write the rules in `.smelt/pack.py` at the library root. For example, an
+`example-sdk` distribution can require a short name for its only runner.
+
+```python
+from smelt.rules import RulePack, instances
+
+sdk = RulePack("example-sdk")
+
+sdk.require(
+    "runner-name",
+    instances.of("example_sdk.Runner").when_unique().named("runner"),
+    hint="Rename the only Runner in this module to runner.",
+)
+```
+
+Run these commands from the library root. No `smelt.yml` is needed.
+
+```console
+smelt extensions build
+smelt extensions build --check
+uv build
+```
+
+The first command writes `src/example_sdk/smelt/example-sdk.json` or
+`example_sdk/smelt/example-sdk.json`. Smelt looks for one package directory
+matching the namespace with hyphens replaced by underscores. For a different
+layout, specify the paths explicitly.
+
+```console
+smelt extensions build definitions.py --output src/other/smelt/example-sdk.json
+```
+
+Include the generated file as package data in the wheel. The Python source can
+stay in the library repository. If you commit the JSON, run the same command
+with `--check` in CI. It leaves files untouched and returns 0 for current
+output, 1 for missing or stale output and 2 for invalid input.
+
+### Write a pack
+
+Smelt parses the file without importing the library or running the declarations.
+Use the [typed declarations](../smelt/rules/__init__.pyi) for editor completion.
+Import names directly from `smelt.rules`, assign one `RulePack` and add
+`.require(...)` or `.forbid(...)` calls to it. Use literal arguments. Helper
+functions, aliases and computed values are unsupported.
+
+Use lowercase names beginning with a letter, with digits and single hyphens
+between words allowed. Built-in families, `project` and `all` are reserved
+namespaces. Give each rule a short name. Smelt adds the namespace to produce
+`example-sdk/runner-name`. The required `hint` supplies the instruction and
+defaults for `summary` and `fix`. Set `imports=("example_sdk",)` to specify
+top-level Python packages for discovery. By default Smelt infers them from
+the selector or falls back to the namespace with underscores.
+
+Use the same selector chains as [local rules](#names-calls-and-package-structure).
+Smelt resolves `in_member` and `in_layer` when the consuming project loads
+its policy. Use names declared by that project.
+For more specialized checks, see the complete sources for
+[FastAPI](../.smelt/packs/fastapi.py) (`decorator_keywords` and `instance_name`),
+[FastAPI Canon](../.smelt/packs/fastapi_canon.py) (`separate_declarations` and
+`redundant_response`) and [Dishka](../.smelt/packs/dishka.py) (`forwarding_factory`).
+
+### Use the published pack
+
+Install the wheel in the environment running Smelt. Add
+`extensions: [package:example-sdk]` to the consuming project's `smelt.yml`
+and run `smelt extensions sync`. Try `smelt check --select example-sdk/runner-name`
+on a module with `from example_sdk import Runner as R` and `task_runner = R()`.
+It should report the assignment. Enable `example-sdk/runner-name: on` in
+`rules` to keep it.
+
+Use `package:other-distribution/example-sdk` if the distribution and rule
+namespace differ. A library publishing `fastapi_canon/smelt/fastapi-canon.json`
+can supply `package:fastapi-canon` in place of `package:smelt-cli/fastapi-canon`.
+Choose one source per namespace. To use a local JSON file, list an exact path
+such as `.smelt/rules/example-sdk.json` directly and skip the sync step.
+
+The distribution format is UTF-8 JSON. You can also write a
+[format 1 manifest](../native/checker/project_rules/pack.rs) directly.
+Smelt rejects unknown formats, fields, selectors and duplicate rule IDs.
 
 ## Names, calls and package structure
 
@@ -135,6 +259,28 @@ Apply these methods directly after the selector, before `.method(...)` or
 For a package requirement, start with `packages.in_member(...)`,
 `packages.in_package(...)` or `packages.in_layer(...)`, then add any other
 conditions before `.files(...)`. Use each positive condition at most once.
+
+## Name a unique instance
+
+Use a Python declaration for a naming convention specific to one repository.
+Put optional scope conditions before `when_unique()`.
+
+```python
+from smelt.rules import instances, require
+
+require(
+    "project/jobs-name",
+    instances.of("fastapi_canon.Background")
+    .in_package("app.features")
+    .when_unique()
+    .named("jobs"),
+    hint="Name the only background registry jobs.",
+)
+```
+
+Smelt resolves imports and aliases for module-level constructor calls.
+It skips ambiguous assignments, multiple instances and an occupied target
+name. The declaration works independently of the library packs.
 
 ## Restrict where a call is allowed
 
@@ -286,15 +432,15 @@ rule. Update the member path when you move the implementation.
 
 ## Loading and compatibility
 
-The SDK syntax is experimental and may change between releases. Editor
+The Python declaration syntax is experimental and may change between releases. Editor
 completion and type checking use the installed `smelt.rules` stub. Smelt reads
 the declarations as data. It never imports or executes the file. Do not run
 the declarations with Python.
 
-- List exact files or a final `*.py` under `.smelt/`, relative to the project
+- For local Python rules, list exact files or a final `*.py` under `.smelt/`, relative to the project
   root. A glob matches one directory. Unlisted files are ignored. An empty
   match, duplicate rule ID or unsupported statement fails configuration.
-- Import the names directly from `smelt.rules`. Use top-level `forbid` and
+- In local rule files, import directly from `smelt.rules`. Use top-level `forbid` and
   `require` calls with string literals. Assignments, helper functions, aliases
   and callbacks are unsupported. Start each ID with `project/` and use a
   lowercase, hyphenated finding name.
