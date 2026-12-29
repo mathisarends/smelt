@@ -7,8 +7,8 @@ An independent class is nested inside a class or function.
 - **Automatic fix:** none; repair by hand
 - **Guide:** Define independent classes at module scope. Tests may keep single-use minimal doubles, empty or one-attribute classes without a copy in their file and definitions inside pytest.raises
 - **Smell:** A nested class uses no bindings from its enclosing function or class.
-- **No smell:** A class that uses enclosing bindings; in tests also a small double, an empty or one-attribute class without a copy in its file or a class inside pytest.raises. Code under test that caches or registers per class needs a new class on every run; keep such a test class with a reasoned suppression.
-- **Fix:** Move the class to module scope and update its references.
+- **No smell:** A class that uses enclosing bindings can stay local. Tests need no suppression for a single-use minimal double, an empty or one-attribute class without a copy in the file or a class inside pytest.raises.
+- **Fix:** Move the class to module scope and update its references. Suppress a reported test class only if it must stay local, for example when a per-class cache requires a fresh type on each run.
 
 ## Why
 
@@ -38,7 +38,7 @@ class TestResponse:
 
 ## How to fix
 
-Move the class to module scope and update qualified references. Keep internal types private. Check public paths, class identity and registration order first. Preserve intentional framework nesting with a reasoned exception.
+Move the class to module scope and update qualified references. Keep internal types private. Check public paths, class identity and registration order first. If Smelt reports a test class that must be fresh on every run because the code caches or registers it, keep it local and explain why in a suppression. Preserve intentional framework nesting with a reasoned exception.
 
 ## Config
 
