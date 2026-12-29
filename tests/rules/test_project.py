@@ -82,6 +82,169 @@ def test_static_selectors_use_source_facts(project: Path) -> None:
     assert check(project).report.failed
 
 
+@pytest.mark.parametrize(
+    ("source", "lines"),
+    [
+        pytest.param(
+            """
+            import db
+            def first():
+                db.commit()
+            def second():
+                import db
+                db.commit()
+            def other():
+                db = client()
+                db.commit()
+            """,
+            [3, 6],
+            id="independent-functions",
+        ),
+        pytest.param(
+            """
+            async def save():
+                from db import commit as persist
+                persist()
+            def other():
+                persist()
+            """,
+            [3],
+            id="local-alias",
+        ),
+        pytest.param(
+            """
+            def ambiguous():
+                import db
+                import db
+                db.commit()
+            def stable():
+                import db
+                db.commit()
+            """,
+            [7],
+            id="two-imports-in-one-scope",
+        ),
+        pytest.param(
+            """
+            import db
+            def ambiguous():
+                import db
+                db = client()
+                db.commit()
+            def shadow(db):
+                db.commit()
+            def relative():
+                from . import db
+                db.commit()
+            db.commit()
+            """,
+            [11],
+            id="hidden-imports",
+        ),
+        pytest.param(
+            """
+            def outer():
+                import db as store
+                def nested():
+                    store.commit()
+                def shadow(store=store.commit()):
+                    store.commit()
+            """,
+            [4, 5],
+            id="closure-and-default",
+        ),
+        pytest.param(
+            """
+            import db
+            def outer():
+                def shadow():
+                    import other as db
+                    db.commit()
+                def sibling():
+                    db.commit()
+                db.commit()
+            db.commit()
+            """,
+            [7, 8, 9],
+            id="inner-import-stays-local",
+        ),
+        pytest.param(
+            """
+            import db
+            class Service:
+                db = client()
+                db.commit()
+                def save(self):
+                    db.commit()
+            """,
+            [6],
+            id="method-skips-class-namespace",
+        ),
+        pytest.param(
+            """
+            def save(items):
+                import db
+                callbacks = [db.commit() for db in items]
+                callback = lambda db: db.commit()
+                db.commit()
+            """,
+            [5],
+            id="expression-scopes",
+        ),
+        pytest.param(
+            """
+            import db
+            def replace():
+                global db
+                db = client()
+            db.commit()
+            """,
+            [],
+            id="reassigned-global",
+        ),
+        pytest.param(
+            """
+            def outer():
+                import db
+                def replace():
+                    nonlocal db
+                    db = client()
+                db.commit()
+            """,
+            [],
+            id="reassigned-nonlocal",
+        ),
+        pytest.param(
+            """
+            import db
+            def replace():
+                db.commit = fake
+            db.commit()
+            """,
+            [],
+            id="patched-import",
+        ),
+        pytest.param(
+            """
+            import db
+            def replace(db):
+                db.commit = fake
+            db.commit()
+            """,
+            [4],
+            id="patched-parameter",
+        ),
+    ],
+)
+def test_call_selector_uses_the_import_visible_at_the_call(
+    project: Path, source: str, lines: list[int]
+) -> None:
+    path = "app/application/service.py"
+    write_project(project, {path: source})
+    found = violations(project, CheckOptions(select=("project/commit",)))
+    assert codes_at(found) == [("project/commit", path, line) for line in lines]
+
+
 def test_call_placement_checks_resolved_calls_across_features(tmp_path: Path) -> None:
     job = "from fastapi_canon import Background as Jobs\nqueue = Jobs()"
     root = write_project(

@@ -1,14 +1,15 @@
-//! Module-qualified reads through stable lexical import bindings, like
-//! `smelt.analysis.module_access`.
+//! Module-qualified reads and calls through stable lexical import bindings.
+use super::bindings::root_name;
 use super::namespace::resolve_relative;
 use crate::checker::source::ParsedSource;
 use ruff_python_ast::visitor::{self, Visitor};
 use ruff_python_ast::{
-    Comprehension, ExceptHandler, Expr, ExprAttribute, ExprContext, Parameters, Pattern, Stmt,
-    TypeParams,
+    Comprehension, ExceptHandler, Expr, ExprAttribute, ExprCall, ExprContext, Parameters, Pattern,
+    Stmt, TypeParams,
 };
-use ruff_text_size::Ranged;
+use ruff_text_size::{Ranged, TextSize};
 use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
 
 /// `module.attribute` read through a stable import binding.
 pub struct ModuleRead<'a> {
@@ -24,26 +25,101 @@ pub fn module_attributes<'a>(
     is_package: bool,
     ignored: &HashSet<usize>,
 ) -> Vec<ModuleRead<'a>> {
-    let mut attributes = Attributes {
+    let mut reads = Vec::new();
+    visit_accesses(parsed, Some((module, is_package)), ignored, |expr, env| {
+        if let Expr::Attribute(node) = expr
+            && node.ctx == ExprContext::Load
+            && !ignored.contains(&parsed.text.line_at(usize::from(node.start())))
+            && let Some(qualified) = qualified(&node.value, env)
+            && !qualified.is_empty()
+        {
+            reads.push(ModuleRead { node, qualified });
+        }
+    });
+    reads
+}
+
+/// Project rules follow absolute imports only. A relative import still hides
+/// an outer binding of the same name.
+pub fn imported_calls(parsed: &ParsedSource) -> Vec<(&ExprCall, String)> {
+    let mut calls = Vec::new();
+    let mut writes = HashSet::new();
+    let shared = visit_accesses(parsed, None, &HashSet::new(), |expr, env| {
+        let target = match expr {
+            Expr::Call(call) => {
+                if let Some(binding) = binding(&call.func, env)
+                    && let Some(name) = qualified(&call.func, env)
+                {
+                    calls.push((binding.origin, call, name));
+                }
+                return;
+            }
+            Expr::Attribute(node) if node.ctx != ExprContext::Load => &node.value,
+            Expr::Subscript(node) if node.ctx != ExprContext::Load => &node.value,
+            _ => return,
+        };
+        if let Some(binding) = binding(target, env) {
+            writes.insert(binding.origin);
+        }
+    });
+    calls
+        .into_iter()
+        .filter(|(origin, _, _)| !writes.contains(origin) && !shared.contains(origin))
+        .map(|(_, call, name)| (call, name))
+        .collect()
+}
+
+fn visit_accesses<'a>(
+    parsed: &'a ParsedSource,
+    package: Option<(&str, bool)>,
+    ignored: &HashSet<usize>,
+    visit: impl FnMut(&'a Expr, &Env),
+) -> HashSet<TextSize> {
+    let mut accesses = Accesses {
         parsed,
-        module,
-        is_package,
+        package,
         ignored,
-        env: HashMap::new(),
-        closure: HashMap::new(),
+        env: Rc::default(),
+        closure: Rc::default(),
         in_class: false,
-        reads: Vec::new(),
+        globals: None,
+        shared: HashSet::new(),
+        visit,
     };
-    attributes.scope(
+    accesses.scope(
         Body::Statements(&parsed.module().body),
-        HashMap::new(),
+        Rc::default(),
         HashSet::new(),
         false,
     );
-    attributes.reads
+    accesses.shared
 }
 
-type Env = HashMap<String, String>;
+// A write in a nested scope can affect earlier calls through the same import.
+// The alias offset distinguishes independent imports with identical spelling.
+#[derive(Clone)]
+struct Binding {
+    target: String,
+    origin: TextSize,
+}
+
+type Env = HashMap<String, Binding>;
+
+// Most functions bind parameters and locals without hiding any imports.
+// Share the enclosing map until a binding actually changes.
+fn unshadowed<'a>(outer: &Rc<Env>, bound: impl IntoIterator<Item = &'a String>) -> Rc<Env> {
+    let mut env = Rc::clone(outer);
+    for name in bound {
+        if env.contains_key(name) {
+            Rc::make_mut(&mut env).remove(name);
+        }
+    }
+    env
+}
+
+fn binding<'a>(expr: &Expr, env: &'a Env) -> Option<&'a Binding> {
+    env.get(root_name(expr)?)
+}
 
 #[derive(Clone, Copy)]
 enum Body<'a> {
@@ -51,31 +127,31 @@ enum Body<'a> {
     Expression(&'a Expr),
 }
 
-struct Attributes<'a, 'c> {
+struct Accesses<'a, 'c, F> {
     parsed: &'a ParsedSource,
-    module: &'c str,
-    is_package: bool,
+    package: Option<(&'c str, bool)>,
     ignored: &'c HashSet<usize>,
-    env: Env,
-    closure: Env,
+    env: Rc<Env>,
+    closure: Rc<Env>,
     in_class: bool,
-    reads: Vec<ModuleRead<'a>>,
+    globals: Option<Rc<Env>>,
+    shared: HashSet<TextSize>,
+    visit: F,
 }
 
-impl<'a> Attributes<'a, '_> {
-    fn outer(&self) -> Env {
+impl<'a, F: FnMut(&'a Expr, &Env)> Accesses<'a, '_, F> {
+    fn outer(&self) -> Rc<Env> {
         if self.in_class {
-            self.closure.clone()
+            Rc::clone(&self.closure)
         } else {
-            self.env.clone()
+            Rc::clone(&self.env)
         }
     }
 
-    fn scope(&mut self, body: Body<'a>, outer: Env, bound: HashSet<String>, in_class: bool) {
+    fn scope(&mut self, body: Body<'a>, outer: Rc<Env>, bound: HashSet<String>, in_class: bool) {
         let mut bindings = Bindings {
             parsed: self.parsed,
-            module: self.module,
-            is_package: self.is_package,
+            package: self.package,
             ignored: self.ignored,
             counts: HashMap::new(),
             imports: HashMap::new(),
@@ -92,21 +168,9 @@ impl<'a> Attributes<'a, '_> {
             }
             Body::Expression(expression) => bindings.visit_expr(expression),
         }
-        let mut env: Env = if bindings.star {
-            HashMap::new()
-        } else {
-            outer
-                .iter()
-                .filter(|(name, _)| !bindings.counts.contains_key(*name))
-                .map(|(name, value)| (name.clone(), value.clone()))
-                .collect()
-        };
-        if !bindings.star {
-            for (name, value) in bindings.imports {
-                if bindings.counts.get(&name) == Some(&1) {
-                    env.insert(name, value);
-                }
-            }
+        let env = bindings.resolve(&outer);
+        if self.package.is_none() && self.globals.is_none() {
+            self.globals = Some(Rc::clone(&env));
         }
         let previous_env = std::mem::replace(&mut self.env, env);
         let previous_closure = std::mem::replace(&mut self.closure, outer);
@@ -133,11 +197,7 @@ impl<'a> Attributes<'a, '_> {
         for generator in generators {
             collect_names(&generator.target, &mut bound);
         }
-        let outer = self.outer();
-        let env = outer
-            .into_iter()
-            .filter(|(name, _)| !bound.contains(name.as_str()))
-            .collect();
+        let env = unshadowed(&self.outer(), &bound);
         let previous = std::mem::replace(&mut self.env, env);
         for (index, generator) in generators.iter().enumerate() {
             if index > 0 {
@@ -154,9 +214,23 @@ impl<'a> Attributes<'a, '_> {
     }
 }
 
-impl<'a> Visitor<'a> for Attributes<'a, '_> {
+impl<'a, F: FnMut(&'a Expr, &Env)> Visitor<'a> for Accesses<'a, '_, F> {
     fn visit_stmt(&mut self, statement: &'a Stmt) {
         match statement {
+            Stmt::Global(node) => {
+                if let Some(globals) = &self.globals {
+                    self.shared.extend(node.names.iter().filter_map(|name| {
+                        globals.get(name.as_str()).map(|binding| binding.origin)
+                    }));
+                }
+            }
+            Stmt::Nonlocal(node) => {
+                self.shared.extend(node.names.iter().filter_map(|name| {
+                    self.closure
+                        .get(name.as_str())
+                        .map(|binding| binding.origin)
+                }));
+            }
             Stmt::FunctionDef(node) => {
                 for decorator in &node.decorator_list {
                     self.visit_expr(&decorator.expression);
@@ -194,18 +268,8 @@ impl<'a> Visitor<'a> for Attributes<'a, '_> {
     }
 
     fn visit_expr(&mut self, expression: &'a Expr) {
+        (self.visit)(expression, &self.env);
         match expression {
-            Expr::Attribute(node) => {
-                let line = self.parsed.text.line_at(usize::from(node.start()));
-                if node.ctx == ExprContext::Load
-                    && !self.ignored.contains(&line)
-                    && let Some(qualified) = qualified(&node.value, &self.env)
-                    && !qualified.is_empty()
-                {
-                    self.reads.push(ModuleRead { node, qualified });
-                }
-                visitor::walk_expr(self, expression);
-            }
             Expr::Lambda(node) => {
                 if let Some(parameters) = &node.parameters {
                     self.visit_parameters(parameters);
@@ -233,7 +297,7 @@ impl<'a> Visitor<'a> for Attributes<'a, '_> {
 
 fn qualified(node: &Expr, env: &Env) -> Option<String> {
     match node {
-        Expr::Name(name) => env.get(name.id.as_str()).cloned(),
+        Expr::Name(name) => Some(env.get(name.id.as_str())?.target.clone()),
         Expr::Attribute(attribute) => {
             let base = qualified(&attribute.value, env)?;
             (!base.is_empty()).then(|| format!("{base}.{}", attribute.attr))
@@ -279,15 +343,27 @@ fn collect_names(expression: &Expr, names: &mut HashSet<String>) {
 /// The names one scope binds, and the imports among them.
 struct Bindings<'a, 'c> {
     parsed: &'a ParsedSource,
-    module: &'c str,
-    is_package: bool,
+    package: Option<(&'c str, bool)>,
     ignored: &'c HashSet<usize>,
     counts: HashMap<String, usize>,
-    imports: HashMap<String, String>,
+    imports: Env,
     star: bool,
 }
 
 impl Bindings<'_, '_> {
+    fn resolve(self, outer: &Rc<Env>) -> Rc<Env> {
+        if self.star {
+            return Rc::default();
+        }
+        let mut env = unshadowed(outer, self.counts.keys());
+        for (name, value) in self.imports {
+            if self.counts.get(&name) == Some(&1) {
+                Rc::make_mut(&mut env).insert(name, value);
+            }
+        }
+        env
+    }
+
     fn count(&mut self, name: &str) {
         *self.counts.entry(name.to_owned()).or_insert(0) += 1;
     }
@@ -315,15 +391,22 @@ impl<'a> Visitor<'a> for Bindings<'_, '_> {
                         } else {
                             name
                         };
-                        self.imports.insert(name.to_owned(), target.to_owned());
+                        self.imports.insert(
+                            name.to_owned(),
+                            Binding {
+                                target: target.to_owned(),
+                                origin: alias.start(),
+                            },
+                        );
                     }
                 }
             }
             Stmt::ImportFrom(node) => {
-                let ignored = self.ignored(statement);
+                let ignored = self.ignored(statement) || (node.level > 0 && self.package.is_none());
+                let (module, is_package) = self.package.unwrap_or_default();
                 let base = resolve_relative(
-                    self.module,
-                    self.is_package,
+                    module,
+                    is_package,
                     node.level,
                     node.module.as_ref().map(|name| name.as_str()),
                 );
@@ -334,8 +417,13 @@ impl<'a> Visitor<'a> for Bindings<'_, '_> {
                     let name = alias.asname.as_ref().unwrap_or(&alias.name).as_str();
                     self.count(name);
                     if !ignored {
-                        self.imports
-                            .insert(name.to_owned(), format!("{base}.{}", alias.name));
+                        self.imports.insert(
+                            name.to_owned(),
+                            Binding {
+                                target: format!("{base}.{}", alias.name),
+                                origin: alias.start(),
+                            },
+                        );
                     }
                 }
             }

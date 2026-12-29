@@ -177,9 +177,14 @@ class TestPackageBoundary:
 
 
 class TestImporterPolicy:
-    @pytest.mark.parametrize("selector", ["app/cli", "app.**.cli", "app.*"])
-    def test_only_a_trailing_double_star_extends_a_dotted_name(
-        self, selector: str
-    ) -> None:
-        with pytest.raises(ValidationError, match="is not a dotted module name"):
+    def test_whole_segments_can_vary_inside_an_importer(self) -> None:
+        selectors = ("app.*", "app.*.feature", "app.*.adapters.**")
+        assert ImporterPolicy(only=selectors).only == selectors
+
+    @pytest.mark.parametrize(
+        "selector",
+        ["app/cli", "app.**.cli", "app.feat*.feature", "app..cli", "**", "app.**.**"],
+    )
+    def test_wildcards_need_a_whole_segment(self, selector: str) -> None:
+        with pytest.raises(ValidationError, match="whole-segment"):
             ImporterPolicy(only=(selector,))

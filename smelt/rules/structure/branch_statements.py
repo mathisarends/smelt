@@ -47,10 +47,12 @@ class ExcessBranchStatements(Rule):
             "    return receipt"
         ),
         fix=(
-            "Move the branch into a function named after the case it handles. "
-            "When the other case is short, handle that one first with an early "
-            "exit so the long part stops being a branch. Keep the order of side "
-            "effects. Enable rules: {complexity/excess-branch-statements: on} or "
+            "Try an early exit for the shorter case first. This keeps the long "
+            "part out of the branch without adding a function. Otherwise, extract "
+            "a function named after the case it handles. If the module is at its "
+            "limit for private definitions, move related functions into their own "
+            "module. For several return values, use a named result type. Preserve "
+            "the order of side effects. Enable rules: {complexity/excess-branch-statements: on} or "
             "select complexity/excess-branch-statements. Set max on the rule or a "
             "package override (default 10, minimum 1)."
         ),
@@ -62,7 +64,8 @@ class ExcessBranchStatements(Rule):
         smell="One branch of a function holds more statements than the configured maximum.",
         no_smell="A short branch, a loop body, or a branch at module or class level.",
         repair=(
-            "Move the branch into a function named after its case, or handle the "
-            "shorter case first with an early exit."
+            "Try an early exit for the shorter case first. If you extract a "
+            "function, check the module's private definition limit and use a "
+            "named result type for multiple return values."
         ),
     )

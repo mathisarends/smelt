@@ -788,6 +788,33 @@ overrides:
     assert len(json.loads(report)["violations"]) == 2
 
 
+def test_native_importer_patterns_match_python(tmp_path: Path) -> None:
+    if not NATIVE.is_file():
+        pytest.skip("install the native client")
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": """
+                version: 5
+                project: {root_packages: [app]}
+                architecture:
+                  importers:
+                    yaml: {only: ["app.*.adapter.**"]}
+            """,
+            "app/__init__.py": "",
+            "app/orders/adapter/parse.py": "import yaml",
+            "app/orders/other.py": "import yaml",
+        },
+    )
+    args = ("--format", "json")
+    code, report, fell_back = _check(tmp_path, args, native=True)
+    assert (code, fell_back) == (1, False)
+    assert (code, report) == _check(tmp_path, args, native=False)[:2]
+    [finding] = json.loads(report)["violations"]
+    assert finding["source_module"] == "app.orders.other"
+    assert finding["expected"]["only"] == ["app.*.adapter.**"]
+
+
 def test_native_import_rules_match_python(tmp_path: Path) -> None:
     if not NATIVE.is_file():
         pytest.skip("install the native client")
@@ -868,7 +895,11 @@ def test_native_call_placement_matches_python(tmp_path: Path) -> None:
             """,
             "app/__init__.py": "",
             "app/root/__init__.py": router,
-            "app/root/other.py": router,
+            "app/root/other.py": """
+                def build():
+                    from fastapi_canon import Router as Api
+                    return Api()
+            """,
             "app/orders/presentation/router.py": router,
         },
     )

@@ -38,7 +38,8 @@ Keep YAML version 5. Pin `smelt-cli==0.40.0` in your project,
 1. If you use Smelt Policy, run `smelt policy sync` and
    `smelt policy check --active`. The updated base enables
    [a limit of 10 statements per branch](rules/complexity/excess-branch-statements.md).
-   Review longer branches before switching CI.
+   Review longer branches before switching CI. If you keep a project skill,
+   save local edits and refresh it with `smelt skill install --force`.
 2. Run `smelt check` from the project root. If you enabled either optional
    [layout rule](structure.md), review classes that call `super()` and helpers
    with quoted annotations. Small classes used in a single test can now stay

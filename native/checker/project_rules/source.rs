@@ -3,8 +3,9 @@ use super::engine::Fact;
 use super::plan::{Plan, Query};
 use super::words::{Subject, Words};
 use crate::checker::Analysis;
-use crate::checker::analysis::bindings::{FileBindings, qualified_name};
+use crate::checker::analysis::bindings::FileBindings;
 use crate::checker::analysis::edits::is_docstring;
+use crate::checker::analysis::module_access::imported_calls;
 use crate::checker::files::{FileIndex, SourceFile};
 use crate::checker::rules::{Finding, RuleInput};
 use crate::checker::settings::CatalogRule;
@@ -12,7 +13,7 @@ use crate::checker::source::ParsedSource;
 use crate::checker::violation::Violation;
 use ruff_python_ast::token::TokenKind;
 use ruff_python_ast::visitor::{self, Visitor};
-use ruff_python_ast::{Expr, InterpolatedStringElement, Stmt, StringLiteral};
+use ruff_python_ast::{InterpolatedStringElement, Stmt, StringLiteral};
 use ruff_text_size::{Ranged, TextRange, TextSize};
 use serde_json::json;
 use std::collections::{BTreeMap, HashMap};
@@ -24,7 +25,6 @@ struct Target<'a> {
 
 #[derive(Default)]
 struct Scan<'a> {
-    module: &'a str,
     layer: Option<&'a str>,
     comments: Vec<Target<'a>>,
     identifiers: Vec<Target<'a>>,
@@ -32,8 +32,6 @@ struct Scan<'a> {
     words: Words,
     docstring: Option<TextRange>,
     classes: Vec<Target<'a>>,
-    calls: HashMap<&'a str, Vec<Target<'a>>>,
-    bindings: Option<&'a HashMap<String, String>>,
     found: Vec<Violation>,
 }
 
@@ -151,26 +149,6 @@ impl<'ast> Visitor<'ast> for Scan<'_> {
         visitor::walk_stmt(self, stmt);
     }
 
-    fn visit_expr(&mut self, expr: &'ast Expr) {
-        if let Expr::Call(call) = expr
-            && let Some(bindings) = self.bindings
-            && let Some(name) = qualified_name(&call.func, bindings)
-            && let Some(targets) = self.calls.get(name.as_str())
-        {
-            evaluate(
-                targets,
-                Fact::Call {
-                    name: &name,
-                    module: self.module,
-                },
-                expr.range(),
-                self.layer,
-                &mut self.found,
-            );
-        }
-        visitor::walk_expr(self, expr);
-    }
-
     fn visit_string_literal(&mut self, literal: &'ast StringLiteral) {
         self.literal(literal.as_str(), literal.content_range());
     }
@@ -195,8 +173,8 @@ pub(in crate::checker) fn check(
 ) -> Vec<Violation> {
     let bindings = FileBindings::new(parsed);
     let mut modules = Vec::new();
+    let mut calls: HashMap<&str, Vec<Target<'_>>> = HashMap::new();
     let mut scan = Scan {
-        module: &source.module,
         layer,
         ..Scan::default()
     };
@@ -246,7 +224,7 @@ pub(in crate::checker) fn check(
             Query::Words(Subject::Identifier, _) => scan.identifiers.push(target),
             Query::Words(Subject::String, _) => scan.strings.push(target),
             Query::Words(Subject::Module, _) => modules.push(target),
-            Query::ImportedCall(call) => scan.calls.entry(&call.target).or_default().push(target),
+            Query::ImportedCall(call) => calls.entry(&call.target).or_default().push(target),
             Query::PackageFiles(_) if source.is_package => {
                 let has_file = |file: &str| {
                     let stem = file.trim_end_matches(".py");
@@ -306,13 +284,21 @@ pub(in crate::checker) fn check(
             }
         }
     }
-    if !scan.calls.is_empty() {
-        scan.bindings = Some(bindings.imports());
+    if !calls.is_empty() {
+        for (call, name) in imported_calls(parsed) {
+            if let Some(targets) = calls.get(name.as_str()) {
+                let fact = Fact::Call {
+                    name: &name,
+                    module: &source.module,
+                };
+                evaluate(targets, fact, call.range(), layer, &mut scan.found);
+            }
+        }
     }
     if !scan.strings.is_empty() {
         scan.skip_docstring(&parsed.module().body);
     }
-    if !scan.classes.is_empty() || !scan.calls.is_empty() || !scan.strings.is_empty() {
+    if !scan.classes.is_empty() || !scan.strings.is_empty() {
         scan.visit_body(&parsed.module().body);
     }
     scan.found

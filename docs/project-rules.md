@@ -209,8 +209,13 @@ rules:
   are case-sensitive and inspect class definitions. A required async method
   must be declared directly in the class body. Inherited methods do not count.
 - `calls.to("db.commit")` matches `import db; db.commit()` and
-  `from db import commit as save; save()`. Smelt skips ambiguous bindings,
-  relative imports and wildcard imports. It does not infer a receiver's type.
+  `from db import commit as save; save()`. Both forms work inside a function.
+  Smelt resolves the name in the scope of the call. A parameter or local
+  assignment can hide an outer import inside that function without affecting
+  its siblings. Smelt skips a name bound twice in one scope, an import
+  affected by a `global` or `nonlocal` declaration, and a binding used to
+  write an attribute or item. It skips relative imports and wildcard imports
+  and does not infer a receiver's type.
 - `packages.in_layer(...).files(...)` checks each source package with an
   `__init__.py` in the layer, including nested packages. Each required file
   must be a direct source module in Smelt's inventory. One finding on the

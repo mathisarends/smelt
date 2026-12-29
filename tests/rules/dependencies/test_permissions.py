@@ -11,6 +11,54 @@ from smelt.engine.targets import resolve_target
 from tests.helpers import check, violations, write_project
 
 
+def test_importer_star_matches_one_segment_before_a_module_or_subtree(
+    tmp_path: Path,
+) -> None:
+    use = "from fastapi_canon import Feature as Section"
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": """
+                version: 5
+                project: {root_packages: [app]}
+                architecture:
+                  importers:
+                    fastapi_canon.Feature:
+                      only: ["app.features.*.feature", "app.features.*.jobs.**"]
+            """,
+            "app/__init__.py": "",
+            "app/features/alerts/feature.py": use,
+            "app/features/orders/feature.py": f"def build():\n    {use}",
+            "app/features/orders/jobs/__init__.py": use,
+            "app/features/orders/jobs/send.py": use,
+            "app/features/orders/jobs_extra.py": use,
+            "app/features/feature.py": use,
+            "app/features/alerts/feature_extra.py": use,
+            "app/features/archive/feature/other.py": use,
+            "app/features/extra/nested/feature.py": use,
+            "app/features/orders/router.py": "from fastapi_canon import Router",
+            "app/features/orders/module.py": "import fastapi_canon as canon\ncanon.Feature()",
+        },
+    )
+    result = check(root)
+    found = result.report.violations
+    assert [(v.code, v.source_module) for v in found] == [
+        ("architecture/forbidden-importer", "app.features.alerts.feature_extra"),
+        ("architecture/forbidden-importer", "app.features.archive.feature.other"),
+        ("architecture/forbidden-importer", "app.features.extra.nested.feature"),
+        ("architecture/forbidden-importer", "app.features.feature"),
+        ("architecture/forbidden-importer", "app.features.orders.jobs_extra"),
+    ]
+    assert found[0].expected is not None
+    assert found[0].expected["only"] == [
+        "app.features.*.feature",
+        "app.features.*.jobs.**",
+    ]
+    target = resolve_target(result.context, "app/features/orders/feature.py")
+    brief = build_briefing(result.context, target, result.report)
+    assert "app.features.*.feature" in render_briefing(brief, result.context)
+
+
 def test_only_direct_importers_need_permission(tmp_path: Path) -> None:
     root = write_project(
         tmp_path,
@@ -346,7 +394,7 @@ architecture:
     skills: {modules: [app.skills], may_depend_on: [core], third_party: {default: deny, allow: [yaml]}}
     core: {modules: [app.core], third_party: {default: deny}}
   importers:
-    yaml: {only: [app.skills.files], indirect: INDIRECT}
+    yaml: {only: [app.*.files], indirect: INDIRECT}
 """
 
 
@@ -429,10 +477,10 @@ def test_context_shows_the_effective_rule_for_other_layers(tmp_path: Path) -> No
         return render_briefing(brief, result.context)
 
     assert (
-        "Reach yaml only through app.skills.files (smelt.yml); this layer needs no third_party grant for that"
+        "Reach yaml only through app.*.files (smelt.yml); this layer needs no third_party grant for that"
         in rendered("app/cli.py")
     )
-    assert "Direct importers of yaml (smelt.yml): app.skills.files" in rendered(
+    assert "Direct importers of yaml (smelt.yml): app.*.files" in rendered(
         "app/skills/files.py"
     )
 

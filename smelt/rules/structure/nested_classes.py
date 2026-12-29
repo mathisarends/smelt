@@ -52,7 +52,10 @@ class ForbiddenNestedClass(Rule):
         fix=(
             "Move the class to module scope and update qualified references. Keep "
             "internal types private. Check public paths, class identity and registration "
-            "order first. Preserve intentional framework nesting with a reasoned exception."
+            "order first. If Smelt reports a test class that must be fresh on "
+            "every run because the code caches or registers it, keep it local "
+            "and explain why in a suppression. Preserve intentional framework "
+            "nesting with a reasoned exception."
         ),
         canonical=(
             "Define independent classes at module scope. Tests may keep single-use "
@@ -61,7 +64,15 @@ class ForbiddenNestedClass(Rule):
         ),
         config=("rules", "overrides", "project.test_roots"),
         smell="A nested class uses no bindings from its enclosing function or class.",
-        no_smell="A class that uses enclosing bindings; in tests also a small double, an empty or one-attribute class without a copy in its file or a class inside pytest.raises. Code under test that caches or registers per class needs a new class on every run; keep such a test class with a reasoned suppression.",
-        repair="Move the class to module scope and update its references.",
+        no_smell=(
+            "A class that uses enclosing bindings can stay local. Tests need no "
+            "suppression for a single-use minimal double, an empty or one-attribute "
+            "class without a copy in the file or a class inside pytest.raises."
+        ),
+        repair=(
+            "Move the class to module scope and update its references. Suppress "
+            "a reported test class only if it must stay local, for example when "
+            "a per-class cache requires a fresh type on each run."
+        ),
         subject="{owner}.{class}",
     )
