@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, Any
 
+from .architecture_file import REFERENCE_PATTERN
 from .extended_lists import EXTENDABLE_LISTS
 from .models import TEST_PARAMETERS, PackagePolicy, SmeltConfig
 
@@ -118,6 +119,34 @@ def _describe_policy(schema: dict[str, Any]) -> None:
         additionalProperties={"type": "string", "minLength": 1},
     )
     _describe_architecture(definitions)
+    reference = {
+        "type": "string",
+        "pattern": REFERENCE_PATTERN,
+        "description": "Path to a local .smelt file relative to this policy, using forward slashes.",
+    }
+    definitions["ArchitectureConfig"]["properties"]["file"] = reference
+    definitions["ArchitectureConfig"]["if"] = {"required": ["file"]}
+    definitions["ArchitectureConfig"]["then"] = {
+        "not": {
+            "anyOf": [
+                {"required": [name]}
+                for name in (
+                    "layers",
+                    "layer_root",
+                    "feature_paths",
+                    "root_paths",
+                    "third_party",
+                    "cross_feature",
+                )
+            ]
+        }
+    }
+    schema["properties"]["architecture"] = {
+        "anyOf": [
+            schema["properties"]["architecture"],
+            reference,
+        ]
+    }
     schema["properties"]["overrides"] = _targets_schema(definitions, "StyleOverride")
 
 

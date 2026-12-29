@@ -11,6 +11,7 @@ from .errors import ConfigError
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
+    from .architecture_file import ArchitectureReference
     from .errors import ConfigIssue
     from .extended_lists import ExtendedList
     from .extensions import ExtensionSource
@@ -28,6 +29,9 @@ class LoadedConfig:
     inputs: tuple[Path, ...] = ()
     extensions: tuple[ExtensionSource, ...] = ()
     origins: Mapping[str, str] = field(
+        default_factory=lambda: types.MappingProxyType({})
+    )
+    architecture_files: Mapping[str, ArchitectureReference] = field(
         default_factory=lambda: types.MappingProxyType({})
     )
     member: str | None = None
@@ -84,7 +88,7 @@ def with_origins(error: ConfigError, composed: ConfigComposition) -> ConfigError
         replace(
             issue,
             path=_member_relative(issue.path, composed),
-            source=composed.source_for(issue.path),
+            source=issue.source or composed.source_for(issue.path),
         )
         for issue in error.issues
     ]

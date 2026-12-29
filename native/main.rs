@@ -104,6 +104,9 @@ fn run() -> io::Result<i32> {
     if arguments == [OsString::from("--internal-files")] {
         return Ok(checker::serve_files());
     }
+    if arguments == [OsString::from("--internal-architecture")] {
+        return Ok(checker::serve_architecture());
+    }
     if arguments == [OsString::from("--internal-project-rules")] {
         return Ok(checker::serve_project_rules());
     }

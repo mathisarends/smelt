@@ -117,6 +117,15 @@ def rule_maps(root: CommentedMap) -> Iterator[tuple[str, CommentedMap]]:
                 yield f"overrides.{name}.rules", rules
 
 
+def child_mapping(parent: CommentedMap, name: str) -> CommentedMap:
+    value = parent.setdefault(name, CommentedMap())
+    if not isinstance(value, CommentedMap):
+        raise ConfigError(
+            [ConfigIssue(name, "expected a mapping; migrate this section manually")]
+        )
+    return value
+
+
 def move_entry(
     source: CommentedMap, old: str, target: CommentedMap, *, new: str
 ) -> None:

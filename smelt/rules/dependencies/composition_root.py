@@ -22,6 +22,9 @@ class CompositionRootLeak(Rule):
             "qualified read through a stable package binding is checked at the "
             "consumer, even with transitive checks off. Callers of other exports do "
             "not inherit what the composition root imports. "
+            "With wiring_scope: feature, exact composition modules can register "
+            "marked wiring. Providers can wire their own feature while foreign "
+            "imports still require explicit feature and layer grants. "
             "With architecture.import_graph.transitive, paths through arbitrary project "
             "modules are checked and reported with a shortest import chain."
         ),
@@ -42,6 +45,7 @@ class CompositionRootLeak(Rule):
         config=(
             "architecture.composition_root",
             "architecture.wiring",
+            "architecture.wiring_scope",
             "architecture.import_graph.transitive",
             "architecture.import_graph.type_checking",
         ),

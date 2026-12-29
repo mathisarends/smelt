@@ -184,6 +184,11 @@ pub(super) fn composition_leak(
     source: &ModuleInfo,
     target: &ModuleInfo,
 ) -> bool {
+    if model.config.feature_wiring {
+        return source.kind != ModuleKind::CompositionRoot
+            && (target.kind == ModuleKind::CompositionRoot
+                || target.wiring && !(source.wiring && source.feature == target.feature));
+    }
     source.kind != ModuleKind::CompositionRoot
         && !source.wiring
         && (target.kind == ModuleKind::CompositionRoot || target.wiring)
@@ -253,6 +258,18 @@ pub fn check_composition_root(
                 chain[index - 1].imported = chain[index].importer.clone();
             }
         }
+        let mut expected = json!({"composition_root": model.config.composition_root});
+        let mut hint = if model.config.feature_wiring {
+            "Receive the dependency from the composition module. Only that module or wiring in the same feature may register a provider.".to_owned()
+        } else {
+            "The composition root depends on everything; nothing depends on it. Pass \
+             what you need in from the root instead."
+                .to_owned()
+        };
+        if let Some(location) = model.config.assembly_location(&target.name) {
+            expected["source"] = json!(location);
+            hint.push_str(&format!(" See {location}."));
+        }
         found.push(import_violation(
             rule,
             context,
@@ -262,12 +279,8 @@ pub fn check_composition_root(
                     "{} must not import the {label} {}",
                     detail.importer, detail.imported
                 ),
-                expected: json!({"composition_root": model.config.composition_root}),
-                hint: Some(
-                    "The composition root depends on everything; nothing depends on it. Pass \
-                     what you need in from the root instead."
-                        .to_owned(),
-                ),
+                expected,
+                hint: Some(hint),
                 chain,
                 edge: None,
             },

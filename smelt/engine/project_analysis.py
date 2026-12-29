@@ -44,7 +44,7 @@ def analyze_project(
     ctx.startup_loads = result.startup_loads
     if result.ownership_issues:
         raise ConfigError(result.ownership_issues, loaded.path.name)
-    if issues := missing_paths(ctx):
+    if issues := missing_paths(ctx, loaded):
         raise ConfigError(issues, loaded.path.name)
     ctx.files.observe(result.digests)
     return ProjectAnalysis(ctx, result, compared[1] if compared else None)

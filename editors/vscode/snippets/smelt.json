@@ -1,0 +1,59 @@
+{
+  "Feature architecture": {
+    "prefix": "smelt-features",
+    "description": "Start a feature policy with a public entry and a directed dependency.",
+    "body": [
+      "root ${1:app}",
+      "features ${2:features}",
+      "",
+      "layers {",
+      "    ${3:api} -> []",
+      "    ${4:service} -> $3",
+      "}",
+      "",
+      "between features {",
+      "    $4 -> $3",
+      "}",
+      "",
+      "dependencies {",
+      "    ${5:orders} -> ${6:inventory}",
+      "}",
+      "",
+      "public {",
+      "    feature * -> $3",
+      "}",
+      "$0"
+    ]
+  },
+  "Flat architecture": {
+    "prefix": "smelt-layers",
+    "description": "Start with a root package and named module groups.",
+    "body": [
+      "root ${1:app}",
+      "",
+      "groups {",
+      "    ${2:core} = ${3:errors, models}",
+      "}",
+      "",
+      "layers {",
+      "    $2 -> []",
+      "    ${4:service} -> $2",
+      "}",
+      "$0"
+    ]
+  },
+  "Permission": {
+    "prefix": "smelt-row",
+    "description": "Add one directed permission.",
+    "body": [
+      "${1:source} -> ${2:target}"
+    ]
+  },
+  "Feature exception": {
+    "prefix": "smelt-exception",
+    "description": "Change a single layer pair for a declared feature dependency.",
+    "body": [
+      "${1|allow,deny|} ${2:orders}.${3:service} -> ${4:inventory}.${5:api}"
+    ]
+  }
+}

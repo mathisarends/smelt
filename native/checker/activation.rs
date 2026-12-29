@@ -278,6 +278,8 @@ static POLICIES: [(&str, Activation); 53] = [
         config(|config| {
             truthy(&config["architecture"]["shared"])
                 || layers(config).any(|layer| truthy(&layer["modules"]))
+                || config["architecture"]["wiring_scope"] == "feature"
+                    && truthy(&config["architecture"]["wiring"])
         }),
     ),
     (
@@ -333,8 +335,10 @@ static POLICIES: [(&str, Activation); 53] = [
     (
         "api/missing-required-module",
         config(|config| {
-            contracts(config)
-                .any(|(_, contract)| truthy(&contract["required"]) || truthy(&contract["public"]))
+            contracts(config).any(|(_, contract)| {
+                truthy(&contract["required"])
+                    || contract["require_public"] != false && truthy(&contract["public"])
+            })
         }),
     ),
     ("layout/import-style-convention", option("imports", is_set)),

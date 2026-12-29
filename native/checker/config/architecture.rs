@@ -62,6 +62,8 @@ pub struct OptionalImports {
 }
 
 pub struct Architecture {
+    pub source: Option<super::architecture_file::SourceMap>,
+    pub feature_wiring: bool,
     pub optional_imports: Vec<OptionalImports>,
     pub importers: Vec<ImporterPolicy>,
     pub features: Option<Features>,
@@ -76,6 +78,21 @@ pub struct Architecture {
 }
 
 impl Architecture {
+    pub fn assembly_location(&self, module: &str) -> Option<String> {
+        let source = self.source.as_ref()?;
+        if let Some(location) = source.row_location("composition", module) {
+            return Some(location);
+        }
+        if let Some(pattern) = self.wiring.iter().find(|pattern| pattern.matches(module)) {
+            return source.row_location("wiring", pattern.pattern());
+        }
+        let prefix = self
+            .shared
+            .iter()
+            .find(|prefix| is_within(module, prefix))?;
+        source.row_location("shared", prefix)
+    }
+
     pub fn from_config(section: &Value) -> Result<Self, String> {
         let wiring = string_list(section.get("wiring"))
             .iter()
@@ -89,6 +106,8 @@ impl Architecture {
             .collect();
         let shared = string_list(section.get("optional_import_entries"));
         Ok(Self {
+            source: None,
+            feature_wiring: section["wiring_scope"] == "feature",
             optional_imports: section["optional_imports"]
                 .as_object()
                 .into_iter()

@@ -9,7 +9,7 @@ A module imports the composition root or a declared wiring module.
 
 ## Why
 
-Wiring belongs in one place. When features reach for the container or the bootstrap module, construction logic spreads and dependencies become hidden. A root package can re-export names from its own composition root in a literal __all__ without using them itself. A named import or a qualified read through a stable package binding is checked at the consumer, even with transitive checks off. Callers of other exports do not inherit what the composition root imports. With architecture.import_graph.transitive, paths through arbitrary project modules are checked and reported with a shortest import chain.
+Wiring belongs in one place. When features reach for the container or the bootstrap module, construction logic spreads and dependencies become hidden. A root package can re-export names from its own composition root in a literal __all__ without using them itself. A named import or a qualified read through a stable package binding is checked at the consumer, even with transitive checks off. Callers of other exports do not inherit what the composition root imports. With wiring_scope: feature, exact composition modules can register marked wiring. Providers can wire their own feature while foreign imports still require explicit feature and layer grants. With architecture.import_graph.transitive, paths through arbitrary project modules are checked and reported with a shortest import chain.
 
 ## Bad
 
@@ -34,6 +34,7 @@ Receive dependencies through constructor parameters and register them in the com
 
 - `architecture.composition_root`
 - `architecture.wiring`
+- `architecture.wiring_scope`
 - `architecture.import_graph.transitive`
 - `architecture.import_graph.type_checking`
 

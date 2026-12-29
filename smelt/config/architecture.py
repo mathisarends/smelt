@@ -343,7 +343,11 @@ class PackageBoundary(PackageTarget):
     )
     public: tuple[str, ...] | None = Field(
         default=None,
-        description="Relative public module patterns (api/forbidden-module-import). '.' exposes the package facade; * matches one segment, ** any depth. Omitted: no interface restriction; []: private package. Each pattern must match analyzed code.",
+        description="Relative public module patterns (api/forbidden-module-import). '.' exposes the package facade, * matches one segment and ** any depth. Omit for unrestricted imports or use [] for a private package.",
+    )
+    require_public: bool = Field(
+        default=True,
+        description="Require every public pattern to match analyzed code. Set false to check presence only for required entries.",
     )
     public_by_consumer: Mapping[str, tuple[str, ...]] = Field(
         default_factory=dict,
@@ -518,7 +522,11 @@ class ArchitectureConfig(FrozenInputModel):
     )
     wiring: tuple[str, ...] = Field(
         default_factory=tuple,
-        description="Provider modules (whole-segment * allowed) that may import across layers and features; they keep their feature and layer.",
+        description="Provider modules (whole-segment * allowed) that may import across layers. They keep their feature and layer.",
+    )
+    wiring_scope: Literal["project", "feature"] = Field(
+        default="project",
+        description="Project wiring may cross features. Feature wiring keeps cross-feature checks, permits registration from exact composition modules and respects third-party restrictions.",
     )
     layers: Mapping[LayerName, LayerConfig] = Field(
         default_factory=dict, description="The layers and what each may import."

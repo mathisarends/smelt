@@ -1,5 +1,6 @@
 //! The configuration loader and the resolved policy the core runs with.
 pub mod architecture;
+pub(crate) mod architecture_file;
 pub(crate) mod compose;
 pub(crate) mod discovery;
 pub mod errors;
@@ -107,6 +108,7 @@ impl Request {
                     style_override: contract["__style_override__"] == Value::Bool(true),
                     style_location: contract["__style_location__"].as_str().map(str::to_owned),
                     required: string_list(contract.get("required")),
+                    require_public: contract["require_public"] != false,
                     public: contract
                         .get("public")
                         .filter(|value| !value.is_null())
@@ -271,6 +273,15 @@ fn scoped_architecture(
     member: Option<&str>,
 ) -> Result<Architecture, String> {
     let mut architecture = Architecture::from_config(section)?;
+    architecture.source = loaded
+        .architecture_sources
+        .get(member.unwrap_or_default())
+        .cloned();
+    if let Some(source) = &mut architecture.source {
+        let root = loaded.path.parent().unwrap_or(&loaded.path);
+        let file = Path::new(&source.path);
+        source.path = paths::posix(file.strip_prefix(root).unwrap_or(file));
+    }
     let Some(source) = loaded.origins.get("architecture.default_third_party") else {
         return Ok(architecture);
     };
@@ -488,6 +499,7 @@ pub struct Contract {
     pub required: Vec<String>,
     /// Public entry points relative to the package; `None` leaves it unrestricted.
     pub public: Option<Vec<String>>,
+    pub require_public: bool,
     pub min_imports_to_bundle: Option<usize>,
     pub min_importers_to_export: Option<usize>,
     pub count_tests: bool,

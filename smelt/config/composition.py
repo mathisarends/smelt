@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any
 
 import yaml
 
+from .architecture_file import expand_reference
 from .errors import ConfigError, ConfigIssue, format_loc
 from .extended_lists import extended_lists, misplaced_extensions, resolve_extensions
 from .models import PackagePolicy
@@ -19,6 +20,7 @@ from .workspace import member_raw_issues
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
+    from .architecture_file import ArchitectureReference
     from .documents import JsonObject
     from .extended_lists import ExtendedList
     from .source import SourceStore
@@ -44,6 +46,7 @@ class ConfigComposition:
         self.raw = dict(raw)
         self.files: list[Path] = []
         self.origins = dict(origins)
+        self.architecture_files: dict[str, ArchitectureReference] = {}
         self.rule_layers: list[dict[str, Any]] = []
         self.rule_sources: list[str] = []
         self.versions: dict[Path, object] = {}
@@ -55,6 +58,39 @@ class ConfigComposition:
 
     def extended_lists(self) -> tuple[ExtendedList, ...]:
         return extended_lists(self.raw, self.source_for)
+
+    def check_architecture_owner(self, value: object, *, owner: str) -> None:
+        previous = self.architecture_files.get("architecture")
+        if previous is None:
+            return
+        if isinstance(value, str) or (isinstance(value, dict) and "file" in value):
+            message = "only one architecture file is allowed per scope, including bases"
+            raise ConfigError([ConfigIssue("architecture", message)], owner)
+        if isinstance(value, dict):
+            for field in value:
+                key = f"architecture.{field}"
+                if self.origins.get(key) == previous.path.as_posix():
+                    message = "already declared in the inherited architecture file"
+                    raise ConfigError([ConfigIssue(key, message)], owner)
+
+    def record_architecture(
+        self,
+        reference: ArchitectureReference | None,
+        *,
+        owner: str,
+        key: str = "architecture",
+    ) -> None:
+        if reference is None:
+            return
+        path = reference.path.as_posix()
+        for field, source in self.origins.items():
+            if source == owner and reference.declares(field, scope=key):
+                self.origins[field] = path
+        for name in sorted(reference.fields):
+            self.origins[f"{key}.{name}"] = path
+        self.origins[key] = path
+        self.architecture_files[key] = reference
+        self.files.append(reference.path)
 
     def source_for(self, location: str) -> str | None:
         candidates = [
@@ -88,6 +124,9 @@ def add_member(
     except yaml.YAMLError as exc:
         raise ConfigError([ConfigIssue("", f"invalid YAML: {exc}")], source) from exc
     raw = {} if raw is None else raw
+    reference = (
+        expand_reference(raw, path, store=store) if isinstance(raw, dict) else None
+    )
     issues = member_raw_issues(raw)
     if issues:
         raise ConfigError(issues, source)
@@ -100,6 +139,9 @@ def add_member(
         ("members",),
         source=source,
         origins=composed.origins,
+    )
+    composed.record_architecture(
+        reference, owner=source, key=f"members.{member}.architecture"
     )
     composed.files.append(path)
 
@@ -125,6 +167,8 @@ def _visit(
             composed=composed,
         )
     declared = {k: v for k, v in raw.items() if k != "extends"}
+    composed.check_architecture_owner(declared.get("architecture"), owner=source)
+    reference = expand_reference(declared, path, store=store)
     own_options, inherited_origins = resolve_extensions(
         declared,
         composed.raw,
@@ -146,6 +190,7 @@ def _visit(
         origins=composed.origins,
     )
     composed.origins.update(inherited_origins)
+    composed.record_architecture(reference, owner=source)
     _collect_rules(raw, composed, source=source)
     composed.files.append(path)
 

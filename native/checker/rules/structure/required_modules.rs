@@ -25,7 +25,13 @@ pub fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
             .iter()
             .map(|module| (module.clone(), "required module"))
             .collect();
-        for entry in contract.spec.public.iter().flatten() {
+        for entry in contract
+            .spec
+            .public
+            .iter()
+            .filter(|_| contract.spec.require_public)
+            .flatten()
+        {
             let pattern = contract.qualify(entry);
             let Ok(matcher) = ModulePattern::new(&pattern) else {
                 continue;
@@ -36,6 +42,22 @@ pub fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
         }
         let info = context.model.info(contract.package);
         for (module, kind) in absent {
+            let hint = if let Some(location) = context
+                .model
+                .part_for(contract.package)
+                .config
+                .source
+                .as_ref()
+                .and_then(|s| s.row_location("required", &contract.spec.pattern))
+            {
+                format!("Implement {module} or review the required entry at {location}.")
+            } else {
+                format!(
+                    "Implement {module} under {}, or narrow architecture.packages.{} to packages \
+                     sharing that structure.",
+                    contract.package, contract.name
+                )
+            };
             found.push(StructureFinding {
                 message: format!(
                     "contract \"{}\" on {} is missing {kind} {module}",
@@ -54,11 +76,7 @@ pub fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
                     "module": module,
                     "kind": kind,
                 }),
-                hint: format!(
-                    "Implement {module} under {}, or narrow architecture.packages.{} to packages \
-                     sharing that structure.",
-                    contract.package, contract.name
-                ),
+                hint,
                 target_module: Some(module),
                 ..StructureFinding::default()
             });

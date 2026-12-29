@@ -1,6 +1,8 @@
 //! architecture/import-cycle: import cycles between architecture nodes or concrete modules.
-use super::{GraphContext, ImportFinding, import_violation, skip_import, wiring_facade};
-use crate::checker::analysis::architecture::{ModuleInfo, ModuleKind};
+use super::{
+    GraphContext, ImportFinding, composition::composition_leak, import_violation, skip_import,
+};
+use crate::checker::analysis::architecture::ModuleInfo;
 use crate::checker::analysis::imports::ImportDetail;
 use crate::checker::patterns::is_within;
 use crate::checker::settings::CatalogRule;
@@ -576,13 +578,10 @@ fn reported_elsewhere(
     source: &ModuleInfo,
     target: &ModuleInfo,
 ) -> bool {
-    if source.wiring {
+    if source.wiring && (!context.model.config.feature_wiring || source.feature == target.feature) {
         return true;
     }
-    if (target.kind == ModuleKind::CompositionRoot || target.wiring)
-        && source.kind != ModuleKind::CompositionRoot
-        && !wiring_facade(context.model, source, target)
-    {
+    if composition_leak(context.model, source, target) {
         return true;
     }
     if !(source.in_grid() && target.in_grid()) {

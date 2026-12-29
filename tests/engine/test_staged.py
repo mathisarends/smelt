@@ -26,6 +26,43 @@ overrides:
 """
 
 
+def test_architecture_file_selects_the_full_project_and_uses_the_index(
+    repo: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    allowed = "root app\nlayers {\n browser -> []\n consumer -> browser\n}\n"
+    write_project(
+        repo,
+        {
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\narchitecture: .smelt/graph.smelt\n",
+            ".smelt/graph.smelt": allowed,
+            "app/consumer.py": "",
+        },
+    )
+    _git(repo, "add", ".")
+    _git(repo, "commit", "-qm", "declare application layers")
+    graph = repo / ".smelt/graph.smelt"
+    graph.write_text(allowed.replace("-> browser", "-> []"), encoding="utf-8")
+    monkeypatch.chdir(repo)
+    rule = "architecture/forbidden-layer-dependency"
+
+    write_project(repo, {"app/consumer.py": "import app.browser\n"})
+    assert main(["check", ".smelt/graph.smelt", "--select", rule]) == 1
+    assert "app/consumer.py" in capsys.readouterr().out
+    assert main(["check", "--changed", "--select", rule]) == 1
+    assert "app/consumer.py" in capsys.readouterr().out
+    _git(repo, "add", ".smelt/graph.smelt", "app/consumer.py")
+    graph.write_text(allowed, encoding="utf-8")
+
+    status, data = _check(repo, capsys, "--select", rule)
+    assert status == 1, data
+    (finding,) = data["violations"]
+    assert finding["path"] == "app/consumer.py"
+    assert finding["expected"]["source"] == ".smelt/graph.smelt:4"
+    assert main(["check", "--changed", "--select", rule]) == 0
+
+
 def test_staged_constructor_change_exposes_an_unchanged_provider(
     repo: Path,
     capsys: pytest.CaptureFixture[str],

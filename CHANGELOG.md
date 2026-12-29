@@ -15,6 +15,14 @@ current configuration and complete rule contracts, see the [README](README.md),
   `NO_COLOR` and the integration labels in `smelt rules --all`. Removed
   `--ignore`, `--no-cache`, `--no-debt` and `init --maintainability`.
   The bundled agent skill now focuses on editing, reviewing and committing.
+
+- [Architecture files](docs/architecture-files.md) can express a directed feature
+  graph separately from layer permissions, public entry points and required
+  modules. Set `architecture: .smelt/architecture.smelt` or keep inline YAML.
+  `smelt config extract-architecture` previews a migration and `--write` checks
+  equivalence before updating files. The [local editor extension](editors/vscode/README.md)
+  adds highlighting and snippets.
+
 - **Breaking change.** [Layer declarations](docs/architecture.md#layer-placement-and-permissions)
   now map each importing layer directly to its allowed targets. Inline layer
   mappings no longer load. Run `smelt config migrate` to preview the split into

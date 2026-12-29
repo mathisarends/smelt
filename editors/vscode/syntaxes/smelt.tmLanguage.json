@@ -1,0 +1,58 @@
+{
+  "name": "Smelt Architecture",
+  "scopeName": "source.smelt",
+  "patterns": [
+    {
+      "name": "comment.line.number-sign.smelt",
+      "match": "#.*$"
+    },
+    {
+      "name": "keyword.control.block.smelt",
+      "match": "^\\s*(?:between features|layers|groups|dependencies|exceptions|external|public|required|composition|wiring|shared)\\b(?=\\s*\\{)"
+    },
+    {
+      "name": "keyword.control.declaration.smelt",
+      "match": "^\\s*(?:root|features|transitive)\\b(?=\\s+[A-Za-z_.])"
+    },
+    {
+      "name": "storage.type.selector.smelt",
+      "match": "\\b(?:feature|package)\\b(?=\\s+[A-Za-z_.*])"
+    },
+    {
+      "name": "keyword.control.exception.smelt",
+      "match": "\\b(?:allow|deny)\\b(?=\\s+[A-Za-z_])"
+    },
+    {
+      "name": "keyword.operator.assignment.smelt",
+      "match": "->|="
+    },
+    {
+      "name": "constant.language.empty.smelt",
+      "match": "\\[\\]"
+    },
+    {
+      "name": "constant.language.boolean.smelt",
+      "match": "(?<=transitive\\s)(?:true|false)\\b"
+    },
+    {
+      "name": "constant.language.wildcard.smelt",
+      "match": "\\*\\*?"
+    },
+    {
+      "name": "entity.name.type.smelt",
+      "match": "\\b[A-Za-z_][A-Za-z0-9_]*\\b(?=\\s*(?:->|=))"
+    },
+    {
+      "name": "variable.other.module.smelt",
+      "match": "\\b[A-Za-z_][A-Za-z0-9_]*\\b"
+    },
+    {
+      "name": "punctuation.separator.smelt",
+      "match": "[.,]"
+    },
+    {
+      "name": "punctuation.section.block.smelt",
+      "match": "[{}]"
+    }
+  ]
+}

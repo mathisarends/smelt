@@ -82,6 +82,7 @@ def _load_selected(
             for file, text in extensions.items()
         ),
         origins=types.MappingProxyType(composed.origins),
+        architecture_files=types.MappingProxyType(composed.architecture_files),
         member=member,
         rule_sources=tuple(composed.rule_sources),
         dropped=composed.dropped,

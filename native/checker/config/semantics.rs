@@ -505,6 +505,17 @@ impl<'a> Checker<'a> {
                 if let Some(root) = &features_root
                     && within(module, root)
                 {
+                    if key == "composition_root"
+                        && architecture["wiring_scope"] == "feature"
+                        && architecture["features"]["include_modules"] != true
+                        && module
+                            .rsplit_once('.')
+                            .is_some_and(|(parent, _)| parent == root)
+                    {
+                        // A direct module can sit beside feature packages. Check
+                        // that it isn't itself a package after discovery.
+                        continue;
+                    }
                     self.error(
                         format!("{location}.{key}[{index}]"),
                         format!("\"{module}\" is inside the features root \"{root}\""),

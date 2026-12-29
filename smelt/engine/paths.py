@@ -17,6 +17,7 @@ if TYPE_CHECKING:
     from smelt.analysis.context import AnalysisContext
     from smelt.config import LoadedConfig
     from smelt.config.architecture import ArchitectureConfig
+    from smelt.config.architecture_file import ArchitectureReference
 
 
 _POLICY_LABELS = {
@@ -126,7 +127,7 @@ def project_paths(loaded: LoadedConfig) -> ProjectPaths:
     )
 
 
-def missing_paths(ctx: AnalysisContext) -> list[ConfigIssue]:
+def missing_paths(ctx: AnalysisContext, loaded: LoadedConfig) -> list[ConfigIssue]:
     issues: list[ConfigIssue] = []
     project = ctx.config.project
     for index, directory in enumerate(project.source_roots):
@@ -157,7 +158,11 @@ def missing_paths(ctx: AnalysisContext) -> list[ConfigIssue]:
             )
     for view, location in _architecture_views(ctx):
         issues.extend(_missing_modules(view, location))
-        issues.extend(_unknown_allowed_features(view, location))
+        reference = loaded.architecture_files.get(location)
+        if reference is not None and "cross_feature" in reference.fields:
+            issues.extend(_unknown_dependencies(view, reference))
+        else:
+            issues.extend(_unknown_allowed_features(view, location))
     issues.extend(_unmatched_member_globs(ctx))
     issues.extend(_conflicting_package_policies(ctx))
     issues.extend(_unmatched_contracts(ctx))
@@ -200,6 +205,20 @@ def _architecture_views(ctx: AnalysisContext) -> list[tuple[AnalysisContext, str
         (ctx.architecture_view(scope), scope.location)
         for scope in ctx.architecture_scopes
     ]
+
+
+def _unknown_dependencies(
+    ctx: AnalysisContext, reference: ArchitectureReference
+) -> Iterator[ConfigIssue]:
+    known = ctx.model.features
+    for row in reference.dependencies:
+        for name in (row.name, *row.targets):
+            if name not in known:
+                yield ConfigIssue(
+                    f"dependencies {row.name}",
+                    f'unknown feature "{name}"{did_you_mean(name, known)}',
+                    f"{reference.path.as_posix()}:{row.line}",
+                )
 
 
 def _unknown_allowed_features(ctx: AnalysisContext, location: str) -> list[ConfigIssue]:
@@ -255,6 +274,15 @@ def _missing_modules(ctx: AnalysisContext, location: str) -> list[ConfigIssue]:
                     f"{location}.features.{key}",
                     f'package "{package}" does not exist{did_you_mean(package, packages)}',
                 )
+            )
+        if arch.wiring_scope == "feature":
+            issues.extend(
+                ConfigIssue(
+                    f"{location}.composition_root[{index}]",
+                    f'"{module}" is a feature package. Use wiring inside a feature.',
+                )
+                for index, module in enumerate(arch.composition_root)
+                if module in files.packages and module.rpartition(".")[0] == package
             )
     issues.extend(
         ConfigIssue(

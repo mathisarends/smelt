@@ -707,6 +707,7 @@ static PACKAGE_BOUNDARY: LazyLock<ModelDef> = LazyLock::new(|| {
                 checked(opt(list(Ty::Str)), public_modules),
                 Value::Null,
             ),
+            with_default("require_public", Ty::Bool, json!(true)),
             with_default("public_by_consumer", dict(list(Ty::Str)), json!({})),
             with_default("symbols", dict(dict(list(Ty::Str))), json!({})),
             optional("min_imports_to_bundle", Ty::Int(Some(2))),
@@ -873,6 +874,11 @@ pub static ARCHITECTURE: LazyLock<ModelDef> = LazyLock::new(|| {
                 json!([]),
             ),
             with_default("wiring", checked(list(Ty::Str), wiring_patterns), json!([])),
+            with_default(
+                "wiring_scope",
+                Ty::Lit(&["project", "feature"]),
+                json!("project"),
+            ),
             with_default("layers", dict(Ty::Model(&LAYER)), json!({})),
             nested("cross_feature", &CROSS_FEATURE),
             with_default(
@@ -1903,6 +1909,7 @@ pub fn default_contract() -> Out {
     contract.insert("rules".to_owned(), json!({}));
     contract.insert("required".to_owned(), json!([]));
     contract.insert("public".to_owned(), Value::Null);
+    contract.insert("require_public".to_owned(), json!(true));
     contract.insert("public_by_consumer".to_owned(), json!({}));
     contract.insert("symbols".to_owned(), json!({}));
     contract.insert("min_imports_to_bundle".to_owned(), Value::Null);

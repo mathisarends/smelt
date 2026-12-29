@@ -39,7 +39,7 @@ def resolve_targets(
         ctx = project_context(loaded, document_targets=document_targets)
     except ConfigError as exc:
         raise loaded.explain_error(exc) from exc
-    issues = missing_paths(ctx)
+    issues = missing_paths(ctx, loaded)
     if issues:
         raise loaded.explain_error(ConfigError(issues, loaded.path.name))
     targets = [_resolve(ctx, cwd, raw) for raw in raws or [""]]

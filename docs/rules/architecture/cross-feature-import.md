@@ -9,7 +9,7 @@ A feature imports another feature outside the allowed layer pairs.
 
 ## Why
 
-Features are independent slices. Direct imports between them couple release cycles and make it impossible to reason about one feature in isolation. With architecture.import_graph.transitive, allowed pairs also apply to all reachable feature modules, with a shortest import chain as evidence.
+Features are independent slices. Direct imports between them couple release cycles and make it impossible to reason about one feature in isolation. An architecture file combines dependencies with the layer pairs in between features. Each direct import also has to respect package APIs. With architecture.import_graph.transitive, allowed pairs also apply to all reachable feature modules, with a shortest import chain as evidence.
 
 ## Bad
 
@@ -27,7 +27,7 @@ from gateway.features.voice.application.api import CallSummaryQuery
 
 ## How to fix
 
-Go through an allowed relationship, declare an intended one explicitly (`allow: [{from: orders.application, to: billing.application}]`), move the shared concept into a `shared` package, or merge the features.
+Go through an allowed relationship, declare an intended one explicitly in dependencies and between features or YAML cross_feature.allow, move the shared concept into a `shared` package, or merge the features.
 
 ## Config
 

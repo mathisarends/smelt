@@ -102,11 +102,16 @@ POLICIES = {
         keys=("architecture.features",),
     ),
     "architecture/shared-imports-feature": PolicyActivation(
-        "architecture.shared or a layer module binding declares shared/central modules.",
+        "Shared modules, layer module bindings or feature-scoped wiring declare central boundaries.",
         lambda config: bool(
-            config.architecture.shared or config.architecture.has_module_bindings
+            config.architecture.shared
+            or config.architecture.has_module_bindings
+            or (
+                config.architecture.wiring_scope == "feature"
+                and config.architecture.wiring
+            )
         ),
-        keys=("architecture.shared", "architecture.layers"),
+        keys=("architecture.shared", "architecture.layers", "architecture.wiring"),
     ),
     "architecture/composition-root-leak": PolicyActivation(
         "architecture.composition_root or architecture.wiring declares assembly boundaries.",
@@ -175,7 +180,7 @@ POLICIES = {
     "api/missing-required-module": PolicyActivation(
         "A package API requires modules or named public entry points.",
         lambda config: any(
-            contract.required or contract.public
+            contract.required or (contract.require_public and contract.public)
             for contract in config.structure.contracts.values()
         ),
         keys=("architecture.packages",),

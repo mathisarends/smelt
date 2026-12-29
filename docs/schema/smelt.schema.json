@@ -35,12 +35,22 @@
           "type": "array"
         },
         "wiring": {
-          "description": "Provider modules (whole-segment * allowed) that may import across layers and features; they keep their feature and layer.",
+          "description": "Provider modules (whole-segment * allowed) that may import across layers. They keep their feature and layer.",
           "items": {
             "type": "string"
           },
           "title": "Wiring",
           "type": "array"
+        },
+        "wiring_scope": {
+          "default": "project",
+          "description": "Project wiring may cross features. Feature wiring keeps cross-feature checks, permits registration from exact composition modules and respects third-party restrictions.",
+          "enum": [
+            "project",
+            "feature"
+          ],
+          "title": "Wiring Scope",
+          "type": "string"
         },
         "layers": {
           "additionalProperties": {
@@ -166,10 +176,56 @@
             "type": "string",
             "minLength": 1
           }
+        },
+        "file": {
+          "type": "string",
+          "pattern": "^(?!/)(?!.*//)(?!.*(?:^|/)\\.\\.(?:/|$))[^:\\\\\\x00-\\x1f\\x7f-\\x9f]*\\.smelt$",
+          "description": "Path to a local .smelt file relative to this policy, using forward slashes."
         }
       },
       "title": "ArchitectureConfig",
-      "type": "object"
+      "type": "object",
+      "if": {
+        "required": [
+          "file"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "layers"
+              ]
+            },
+            {
+              "required": [
+                "layer_root"
+              ]
+            },
+            {
+              "required": [
+                "feature_paths"
+              ]
+            },
+            {
+              "required": [
+                "root_paths"
+              ]
+            },
+            {
+              "required": [
+                "third_party"
+              ]
+            },
+            {
+              "required": [
+                "cross_feature"
+              ]
+            }
+          ]
+        }
+      }
     },
     "ClassOrderSlot": {
       "enum": [
@@ -2148,8 +2204,14 @@
             }
           ],
           "default": null,
-          "description": "Relative public module patterns (api/forbidden-module-import). '.' exposes the package facade; * matches one segment, ** any depth. Omitted: no interface restriction; []: private package. Each pattern must match analyzed code.",
+          "description": "Relative public module patterns (api/forbidden-module-import). '.' exposes the package facade, * matches one segment and ** any depth. Omit for unrestricted imports or use [] for a private package.",
           "title": "Public"
+        },
+        "require_public": {
+          "default": true,
+          "description": "Require every public pattern to match analyzed code. Set false to check presence only for required entries.",
+          "title": "Require Public",
+          "type": "boolean"
         },
         "public_by_consumer": {
           "additionalProperties": {
@@ -4350,8 +4412,14 @@
             }
           ],
           "default": null,
-          "description": "Relative public module patterns (api/forbidden-module-import). '.' exposes the package facade; * matches one segment, ** any depth. Omitted: no interface restriction; []: private package. Each pattern must match analyzed code.",
+          "description": "Relative public module patterns (api/forbidden-module-import). '.' exposes the package facade, * matches one segment and ** any depth. Omit for unrestricted imports or use [] for a private package.",
           "title": "Public"
+        },
+        "require_public": {
+          "default": true,
+          "description": "Require every public pattern to match analyzed code. Set false to check presence only for required entries.",
+          "title": "Require Public",
+          "type": "boolean"
         },
         "public_by_consumer": {
           "additionalProperties": {
@@ -4727,7 +4795,7 @@
       },
       "title": "architecture/cross-feature-import",
       "description": "A feature imports another feature outside the allowed layer pairs. Run `smelt explain architecture/cross-feature-import --verbose` for the rationale and analysis limits.",
-      "markdownDescription": "A feature imports another feature outside the allowed layer pairs.\n\n**Problem**\n```python\n# billing/infra/charges.py\nfrom gateway.features.voice.infra.sql import CallLog\n```\n\n**Preferred**\n```python\n# billing/application/charges.py\nfrom gateway.features.voice.application.api import CallSummaryQuery\n```\n\nGo through an allowed relationship, declare an intended one explicitly (`allow: [{from: orders.application, to: billing.application}]`), move the shared concept into a `shared` package, or merge the features.\n\nRun `smelt explain architecture/cross-feature-import --verbose` for the rationale and analysis limits.",
+      "markdownDescription": "A feature imports another feature outside the allowed layer pairs.\n\n**Problem**\n```python\n# billing/infra/charges.py\nfrom gateway.features.voice.infra.sql import CallLog\n```\n\n**Preferred**\n```python\n# billing/application/charges.py\nfrom gateway.features.voice.application.api import CallSummaryQuery\n```\n\nGo through an allowed relationship, declare an intended one explicitly in dependencies and between features or YAML cross_feature.allow, move the shared concept into a `shared` package, or merge the features.\n\nRun `smelt explain architecture/cross-feature-import --verbose` for the rationale and analysis limits.",
       "examples": [
         "on"
       ]
@@ -8838,7 +8906,16 @@
       "$ref": "#/$defs/ProjectConfig"
     },
     "architecture": {
-      "$ref": "#/$defs/ArchitectureConfig"
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ArchitectureConfig"
+        },
+        {
+          "type": "string",
+          "pattern": "^(?!/)(?!.*//)(?!.*(?:^|/)\\.\\.(?:/|$))[^:\\\\\\x00-\\x1f\\x7f-\\x9f]*\\.smelt$",
+          "description": "Path to a local .smelt file relative to this policy, using forward slashes."
+        }
+      ]
     },
     "style": {
       "anyOf": [

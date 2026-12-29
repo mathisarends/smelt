@@ -126,7 +126,7 @@ fn write(loaded: &LoadedConfig, cwd: &Path, options: &Options) -> Result<String,
         .map(|(name, package)| Resolved { name, package })
         .collect();
     validate::missing_paths(
-        &loaded.config,
+        loaded,
         loaded.path.parent().ok_or("no project root")?,
         &validate::Inventory::new(&found.modules),
         &resolved,

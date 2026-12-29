@@ -410,6 +410,20 @@ pub fn serve_symbols() -> i32 {
     }
 }
 
+pub fn serve_architecture() -> i32 {
+    let mut input = String::new();
+    let output = io::stdin()
+        .read_to_string(&mut input)
+        .map_err(|error| error.to_string())
+        .and_then(|_| config::architecture_file::parse_request(&input))
+        .unwrap_or_else(|error| json!({"error": error}));
+    if write_output(&output.to_string()).is_err() {
+        2
+    } else {
+        0
+    }
+}
+
 pub fn serve_project_rules() -> i32 {
     let output = project_rules::metadata().unwrap_or_else(|error| json!({"error": error}));
     if write_output(&output.to_string()).is_err() {

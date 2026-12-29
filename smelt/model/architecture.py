@@ -186,6 +186,7 @@ class _Classifier:
         self._roots = config.project.root_packages if scope is None else list(scope)
         self._shared = arch.shared
         self._composition_root = arch.composition_root
+        self._exact_composition = arch.wiring_scope == "feature"
         self._wiring = arch.wiring
         self._central = {binding.prefix: binding for binding in arch.module_bindings()}
         self._packages = packages
@@ -213,7 +214,10 @@ class _Classifier:
 
     def _classify_in_scope(self, module: str) -> ModuleInfo:
         wiring = any(module_matches(pattern, module) for pattern in self._wiring)
-        if any(is_within(module, root) for root in self._composition_root):
+        if module in self._composition_root or (
+            not self._exact_composition
+            and any(is_within(module, root) for root in self._composition_root)
+        ):
             return ModuleInfo(module, ModuleKind.COMPOSITION_ROOT, wiring=wiring)
         if any(is_within(module, shared) for shared in self._shared):
             return ModuleInfo(module, ModuleKind.SHARED, wiring=wiring)

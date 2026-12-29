@@ -24,6 +24,7 @@ pub struct LoadedConfig {
     pub diagnostics: Vec<Issue>,
     pub inputs: Vec<PathBuf>,
     pub origins: BTreeMap<String, String>,
+    pub architecture_sources: BTreeMap<String, super::architecture_file::SourceMap>,
     pub member: Option<String>,
     pub rule_sources: Vec<String>,
 }
@@ -173,6 +174,7 @@ fn load_selected(path: &Path, member: Option<String>) -> Result<LoadedConfig, Co
         diagnostics: shown,
         inputs: composed.files,
         origins: composed.origins,
+        architecture_sources: composed.architecture_sources,
         member,
         rule_sources: composed.rule_sources,
     })

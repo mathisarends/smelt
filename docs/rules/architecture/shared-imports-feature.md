@@ -3,13 +3,13 @@
 A shared or central module imports a feature module.
 
 - **Category:** architecture
-- **Activation:** policy — Enabled when architecture.shared or a layer module binding declares shared/central modules.
+- **Activation:** policy — Enabled when shared modules, layer module bindings or feature-scoped wiring declare central boundaries.
 - **Automatic fix:** none; repair by hand
 - **Guide:** Keep shared and central modules independent of feature modules
 
 ## Why
 
-Shared code and central layers such as a platform package are importable by every feature. If they depend on a feature, every feature transitively depends on that feature and the slices collapse. With architecture.import_graph.transitive, paths through arbitrary project helpers and facades are checked and reported with a shortest import chain. The features root's initializer may re-export its features.
+Shared code and central layers such as a platform package are importable by every feature. If they depend on a feature, every feature transitively depends on that feature and the slices collapse. With architecture.import_graph.transitive, paths through arbitrary project helpers and facades are checked and reported with a shortest import chain. The features root's initializer may re-export its features. Under wiring_scope: feature, central wiring cannot import features.
 
 ## Bad
 

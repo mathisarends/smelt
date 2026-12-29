@@ -9,6 +9,7 @@ use crate::checker::analysis::architecture::{ArchitectureModel, ModuleInfo, Modu
 use crate::checker::analysis::ordering::OrderingConfig;
 use crate::checker::analysis::python_target::PythonTargets;
 use crate::checker::config::Request;
+use crate::checker::config::architecture::Allowance;
 use crate::checker::contracts::Contracts;
 use crate::checker::files::FileIndex;
 use crate::checker::patterns::{is_within, selects};
@@ -67,9 +68,10 @@ impl<'a> Site<'a> {
 type Guidance = fn(&CatalogRule, &Site<'_>) -> Option<String>;
 
 /// The rules whose instruction depends on the target.
-const VARYING: [(&str, Guidance); 40] = [
+const VARYING: [(&str, Guidance); 41] = [
     ("api/forbidden-module-import", entry_points),
     ("api/reexport-convention", reexports),
+    ("architecture/cross-feature-import", cross_feature_imports),
     ("architecture/forbidden-layer-dependency", layer_imports),
     ("architecture/shared-imports-feature", feature_imports),
     ("architecture/unknown-layer", declared_layers),
@@ -174,7 +176,48 @@ fn entry_points(rule: &CatalogRule, site: &Site<'_>) -> Option<String> {
     Some(instructions.join(". "))
 }
 
+fn cross_feature_imports(rule: &CatalogRule, site: &Site<'_>) -> Option<String> {
+    let config = site.model.config;
+    let Some(info) = site.info.filter(|_| {
+        config
+            .source
+            .as_ref()
+            .is_some_and(|s| s.get("features").is_some())
+    }) else {
+        return Some(rule.instruction.clone());
+    };
+    let feature = info.feature.as_deref()?;
+    if info.wiring && !config.feature_wiring {
+        return Some(rule.instruction.clone());
+    }
+    let Some(layer) = info.layer.as_deref() else {
+        return Some(format!(
+            "Import no other feature from {feature} outside a declared layer"
+        ));
+    };
+    let importer = format!("{feature}.{layer}");
+    let targets: Vec<_> = config
+        .cross_feature
+        .allow
+        .iter()
+        .filter_map(|edge| match edge {
+            Allowance::Edge { source, target } if source == &importer => Some(target.as_str()),
+            _ => None,
+        })
+        .collect();
+    if targets.is_empty() {
+        return Some(format!("From {importer}, import no other feature"));
+    }
+    Some(format!(
+        "From {importer}, use only {} across features and respect the target's public entry points",
+        targets.join(", ")
+    ))
+}
+
 fn layer_imports(rule: &CatalogRule, site: &Site<'_>) -> Option<String> {
+    if site.model.config.feature_wiring && site.info.is_some_and(|info| info.wiring) {
+        return Some("Wire local layers here. Keep their third-party import limits".to_owned());
+    }
     let layer = site
         .info
         .and_then(|info| site.model.config.layer(info.layer.as_deref()?));
@@ -195,7 +238,8 @@ fn feature_imports(rule: &CatalogRule, site: &Site<'_>) -> Option<String> {
     let Some(info) = site.info else {
         return site.model.has_features().then(|| rule.instruction.clone());
     };
-    let central = info.central && !site.model.is_features_root(&info.name);
+    let central = info.central && !site.model.is_features_root(&info.name)
+        || site.model.config.feature_wiring && info.wiring && info.feature.is_none();
     (info.kind == ModuleKind::Shared || central)
         .then(|| "Import no feature module from this shared or central module".to_owned())
 }

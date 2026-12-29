@@ -25,8 +25,17 @@ def test_editor_uses_the_current_placements_and_extras() -> None:
     schema: dict[str, Any] = config_json_schema()
     definitions = schema["$defs"]
     assert definitions["ConfigVersion"] == {"const": 5, "type": "integer"}
-    assert schema["properties"]["architecture"]["$ref"] == "#/$defs/ArchitectureConfig"
+    inline, reference = schema["properties"]["architecture"]["anyOf"]
+    assert inline["$ref"] == "#/$defs/ArchitectureConfig"
     arch = definitions["ArchitectureConfig"]["properties"]
+    assert arch["file"] == reference
+    assert re.fullmatch(reference["pattern"], ".smelt/architecture.smelt")
+    assert not re.fullmatch(reference["pattern"], "shared/../base.smelt")
+    assert not re.fullmatch(reference["pattern"], "https://example.com/layout.smelt")
+    assert definitions["ArchitectureConfig"]["if"] == {"required": ["file"]}
+    conflicts = definitions["ArchitectureConfig"]["then"]["not"]["anyOf"]
+    assert {"required": ["layers"]} in conflicts
+    assert {"required": ["cross_feature"]} in conflicts
     assert {
         "root_paths",
         "feature_paths",

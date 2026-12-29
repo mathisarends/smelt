@@ -318,8 +318,17 @@ class _Validator:
                     )
 
     def _sets_in_features_root(self, features_root: str) -> None:
+        features = self.architecture.features
+        packages_only = features is not None and not features.include_modules
         for key in ("shared", "composition_root"):
             for index, module in enumerate(getattr(self.architecture, key)):
+                if (
+                    key == "composition_root"
+                    and self.architecture.wiring_scope == "feature"
+                    and packages_only
+                    and module.rpartition(".")[0] == features_root
+                ):
+                    continue
                 if _within(module, features_root):
                     self._error(
                         f"{self.location}.{key}[{index}]",

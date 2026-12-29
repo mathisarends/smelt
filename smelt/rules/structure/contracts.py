@@ -16,7 +16,8 @@ class MissingRequiredModule(Rule):
             "Explicit package APIs let contributors and agents follow the same "
             "structure. They apply only to matching packages and require no particular "
             "framework, feature layout or layer names. Excluded code does not fulfill "
-            "a contract. This checks presence, not implementation quality."
+            "a contract. With require_public: false, only required entries must "
+            "exist. Architecture files use this setting for public declarations."
         ),
         bad="architecture:\n  packages:\n    slices:\n      match: app.slices.*\n      required: [api]   # app.slices.orders.api is absent",
         good="architecture:\n  packages:\n    slices:\n      match: app.slices.*\n      required: [api]   # every matching package has an api module or package",

@@ -1,5 +1,9 @@
 # Architecture as code
 
+For repeated layouts, [architecture files](architecture-files.md) let you
+declare feature dependencies separately from the layers allowed to communicate.
+Use `smelt config extract-architecture` to preview your current layout.
+
 ## A DDD layout
 
 
@@ -47,9 +51,12 @@ tests:
   direct child modules such as `app/plugins/skills.py` features too; by default only
   child packages are. A binding inside a feature package still takes precedence.
 - **Wiring** modules (whole-segment `*` allowed) keep their feature and layer and may cross
-  layer boundaries. Feature wiring may also cross feature boundaries. Composition roots,
+  layer boundaries. With the YAML default `wiring_scope: project`, feature
+  wiring may also cross feature boundaries. Composition roots,
   other wiring modules and their package facades may import declared wiring. Central or
   shared wiring keeps the prohibition on importing features.
+  [Feature-scoped wiring](architecture-files.md#composition-and-wiring) limits
+  assembly privileges to the owning feature and explicit registration.
 - Every module should belong somewhere: an unclassified module is exempt from all
   layer and feature boundary checks, so architecture/unclassified-module reports it. Composition-root/wiring
   import restrictions and configured cycle checks still apply.

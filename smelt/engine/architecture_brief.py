@@ -72,14 +72,18 @@ def architecture_brief(
     return ArchitectureBrief(
         features=tuple(sorted(model.features)),
         layers=_layers(model, target.feature),
-        cross_feature=_cross_feature(model, info),
+        cross_feature=_cross_feature(
+            model, info, targeted=bool(loaded.architecture_files)
+        ),
         cross_feature_policy=arch.cross_feature if model.has_features else None,
         shared=tuple(arch.shared),
         composition_root=tuple(arch.composition_root),
         wiring=_wiring(ctx, package or target.module),
         central=bool(info and info.central),
         is_wiring=bool(info and info.wiring),
-        boundary_policy=_covered_policy(info, coverage),
+        boundary_policy=_covered_policy(
+            info, coverage, scoped=arch.wiring_scope == "feature"
+        ),
         coverage=coverage,
         import_graph=arch.import_graph,
         import_policies=import_policies(
@@ -112,16 +116,37 @@ def _third_party(policy: ThirdPartyPolicy) -> str:
     return f"not {', '.join(policy.deny)}" if policy.deny else "all allowed"
 
 
-def _cross_feature(model: ArchitectureModel, info: ModuleInfo | None) -> str | None:
+def _cross_feature(
+    model: ArchitectureModel, info: ModuleInfo | None, *, targeted: bool
+) -> str | None:
     if info and (info.central or info.kind is ModuleKind.SHARED):
         return "none (must not import features)"
+    scoped = model.config.architecture.wiring_scope == "feature"
     if info and (info.wiring or info.kind is ModuleKind.COMPOSITION_ROOT):
-        return "allowed (wiring/composition-root exception)"
+        if not scoped:
+            return "allowed (wiring/composition-root exception)"
+        if info.kind is ModuleKind.COMPOSITION_ROOT:
+            return "public entries and registered wiring modules"
+        if info.feature is None:
+            return "none (central wiring must not import features)"
     if not model.has_features:
         return None
-    cross = model.config.architecture.cross_feature
+    return _cross_feature_grants(
+        model.config.architecture.cross_feature, info if targeted else None
+    )
+
+
+def _cross_feature_grants(cross: CrossFeatureConfig, info: ModuleInfo | None) -> str:
     if cross.default == "allow":
         return "allowed"
+    if info and info.feature and info.layer and not cross.pairs():
+        importer = f"{info.feature}.{info.layer}"
+        targets = [
+            edge.target
+            for edge in cross.allow
+            if not isinstance(edge, str) and edge.source == importer
+        ]
+        return f"only {', '.join(targets)}" if targets else "none"
     pairs = [label.replace(" -> ", " → ") for label in cross.labels()]
     return f"only {', '.join(pairs)}" if pairs else "none"
 
@@ -134,7 +159,11 @@ def _wiring(ctx: AnalysisContext, package: str | None) -> tuple[str, ...]:
     return tuple(p for p in wiring if any(module_matches(p, m) for m in modules))
 
 
-def _covered_policy(info: ModuleInfo | None, coverage: CoverageBrief) -> str:
+def _covered_policy(
+    info: ModuleInfo | None, coverage: CoverageBrief, *, scoped: bool
+) -> str:
+    if scoped and info and (info.wiring or info.kind is ModuleKind.COMPOSITION_ROOT):
+        return _scoped_wiring(info)
     match coverage.found:
         case CoverageEntry(status="uncovered"):
             return "This file is outside the analyzed packages. Select its package and source root, then assign an architecture role before implementing here."
@@ -146,6 +175,14 @@ def _covered_policy(info: ModuleInfo | None, coverage: CoverageBrief) -> str:
             return "This planned placement has no architecture role. Choose a declared layer or explicitly assign the intended package before implementing here."
         case _:
             return _boundary_policy(info)
+
+
+def _scoped_wiring(info: ModuleInfo) -> str:
+    if info.kind is ModuleKind.COMPOSITION_ROOT:
+        return "Register declared wiring modules here. Other feature imports must use public entry points."
+    if not info.feature:
+        return "May wire central layers. Do not import features."
+    return "May wire layers in its own feature. Cross-feature, public and third-party policies still apply."
 
 
 def _boundary_policy(info: ModuleInfo | None) -> str:  # noqa: PLR0911 -- Each architecture role has its own policy description.

@@ -64,9 +64,13 @@ def _workspace_policy(
     config = loaded.config.members.get(member)
     architecture = None
     if member_file is not None and config is not None and config.governs_architecture:
-        architecture = loaded.display_source(member_file)
+        architecture = loaded.display_source(
+            loaded.origins.get(f"members.{member}.architecture", member_file)
+        )
     elif member == "." and loaded.config.architecture.has_layout:
         architecture = root_config
+        if (origin := loaded.origins.get("architecture")) and origin.endswith(".smelt"):
+            architecture = loaded.display_source(origin)
     sources = [loaded.display_source(path.as_posix()) for path in inputs]
     if module is not None:
         sources.extend(

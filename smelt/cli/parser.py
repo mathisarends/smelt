@@ -240,6 +240,16 @@ def _add_config(sub: _Subparsers) -> None:
         help="include inherited input files and the origin of explicit settings",
     )
     show.set_defaults(handler=commands.handler("config_show"))
+    extract = config_sub.add_parser(
+        "extract-architecture",
+        help="preview the local layer and feature policy as an architecture file",
+    )
+    extract.add_argument(
+        "--write",
+        action="store_true",
+        help="create .smelt/architecture.smelt and update this YAML policy after checking equivalence",
+    )
+    extract.set_defaults(handler=commands.handler("config_extract_architecture"))
     migrate = config_sub.add_parser(
         "migrate", help="preview layer, rule and schema updates"
     )

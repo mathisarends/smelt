@@ -288,6 +288,7 @@
     "config": [
       "architecture.composition_root",
       "architecture.wiring",
+      "architecture.wiring_scope",
       "architecture.import_graph.transitive",
       "architecture.import_graph.type_checking"
     ],
@@ -481,7 +482,7 @@
     "before_edit": true,
     "instruction": "Keep shared and central modules independent of feature modules",
     "activation": {
-      "description": "architecture.shared or a layer module binding declares shared/central modules.",
+      "description": "Shared modules, layer module bindings or feature-scoped wiring declare central boundaries.",
       "option": null,
       "required": true
     }

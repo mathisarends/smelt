@@ -371,14 +371,8 @@ fn run(args: &Args) -> Result<(String, i32), &'static str> {
             package: entry["package"].as_str().unwrap_or_default().to_owned(),
         })
         .collect();
-    validate::missing_paths(
-        &loaded.config,
-        &root,
-        &inventory,
-        &resolved,
-        &outcome.features,
-    )
-    .map_err(|()| "a configured path that matches nothing")?;
+    validate::missing_paths(&loaded, &root, &inventory, &resolved, &outcome.features)
+        .map_err(|()| "a configured path that matches nothing")?;
     policy
         .validate_packages(&resolved, &inventory)
         .map_err(|()| "conflicting package rules")?;

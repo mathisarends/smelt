@@ -2,6 +2,7 @@
 use super::{
     GraphContext, ImportFinding, import_violation, import_violation_at, join_or, skip_import,
 };
+use crate::checker::analysis::architecture::ModuleKind;
 use crate::checker::analysis::imports::ImportDetail;
 use crate::checker::analysis::namespace::resolve_dotted;
 use crate::checker::contracts::{FacadePolicy, ResolvedContract};
@@ -35,7 +36,10 @@ pub fn check_private_modules(rule: &CatalogRule, context: &GraphContext<'_>) -> 
                     continue;
                 }
                 let restriction = contract.restriction(&detail.importer, &target);
-                if restriction.is_none() && contract.exposes(&target) {
+                if restriction.is_none()
+                    && (contract.exposes(&target)
+                        || registration(context, &detail.importer, &target, contract.package))
+                {
                     continue;
                 }
                 let detail = ImportDetail {
@@ -77,6 +81,18 @@ pub fn check_private_modules(rule: &CatalogRule, context: &GraphContext<'_>) -> 
                         ),
                     )
                 };
+                let mut hint = hint;
+                if let Some(location) = context
+                    .model
+                    .part_for(&target)
+                    .config
+                    .source
+                    .as_ref()
+                    .and_then(|s| s.row_location("public", &contract.spec.pattern))
+                {
+                    expected["source"] = json!(location);
+                    hint.push_str(&format!(" See public at {location}."));
+                }
                 found.push(import_violation_at(
                     rule,
                     context,
@@ -97,6 +113,27 @@ pub fn check_private_modules(rule: &CatalogRule, context: &GraphContext<'_>) -> 
         }
     }
     found
+}
+
+/// Only registration crosses the feature's own API. Nested package policies
+/// and consumer restrictions still apply, as do the other member's boundaries.
+fn registration(context: &GraphContext<'_>, importer: &str, target: &str, package: &str) -> bool {
+    let model = context.model.part_for(importer);
+    if !model.config.feature_wiring
+        || !model.owns(target)
+        || !model
+            .info(importer)
+            .is_some_and(|info| info.kind == ModuleKind::CompositionRoot)
+    {
+        return false;
+    }
+    model.info(target).is_some_and(|info| {
+        info.wiring
+            && info
+                .feature
+                .as_deref()
+                .is_some_and(|name| model.feature_package_for(name) == package)
+    })
 }
 
 /// The positions of the contracts on each package, so an import meets only

@@ -447,7 +447,7 @@ impl<'a> Classifier<'a> {
         if config
             .composition_root
             .iter()
-            .any(|root| is_within(module, root))
+            .any(|root| module == root || (!config.feature_wiring && is_within(module, root)))
         {
             return info(ModuleKind::CompositionRoot, None, None, false);
         }

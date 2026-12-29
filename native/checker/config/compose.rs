@@ -1,4 +1,5 @@
 //! Explicit policy composition from named bases, as in `smelt.config.composition`.
+use super::architecture_file::{self, Reference, SourceMap};
 use super::errors::{ConfigError, Issue, Segment, format_loc};
 use super::extend::{misplaced_extensions, resolve_extensions};
 use super::models::POLICY_FIELDS;
@@ -19,11 +20,77 @@ pub struct Composition {
     pub raw: Pairs,
     pub files: Vec<PathBuf>,
     pub origins: Origins,
+    pub architecture_sources: BTreeMap<String, SourceMap>,
     pub rule_layers: Vec<Yaml>,
     pub rule_sources: Vec<String>,
 }
 
 impl Composition {
+    /// Once a file has supplied a section, a descendant must not replace its
+    /// grants while diagnostics still point at that file.
+    fn check_architecture_owner(&self, raw: &Yaml, owner: &str) -> Result<(), ConfigError> {
+        let (Some(file), Some(value)) =
+            (self.architecture_sources.get(""), raw.get("architecture"))
+        else {
+            return Ok(());
+        };
+        if value.as_str().is_some() || value.get("file").is_some() {
+            return Err(ConfigError::one(
+                "architecture",
+                "only one architecture file is allowed per scope, including bases",
+                owner,
+            ));
+        }
+        for field in value
+            .as_map()
+            .into_iter()
+            .flatten()
+            .filter_map(|(key, _)| key.as_str())
+        {
+            let key = format!("architecture.{field}");
+            if self.origins.get(&key) == Some(&file.path) {
+                return Err(ConfigError::one(
+                    &key,
+                    "already declared in the inherited architecture file",
+                    owner,
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    fn record_architecture(
+        &mut self,
+        reference: Option<Reference>,
+        owner: &str,
+        member: Option<&str>,
+    ) {
+        let Some(reference) = reference else { return };
+        let prefix = member.map_or_else(
+            || "architecture".to_owned(),
+            |path| format!("members.{path}.architecture"),
+        );
+        let nested = format!("{prefix}.");
+        for (key, source) in &mut self.origins {
+            if source == owner
+                && key
+                    .strip_prefix(&nested)
+                    .and_then(|suffix| suffix.split(['.', '[']).next())
+                    .is_some_and(|field| reference.fields.contains(field))
+            {
+                source.clone_from(&reference.source.path);
+            }
+        }
+        for field in &reference.fields {
+            self.origins
+                .insert(format!("{prefix}.{field}"), reference.source.path.clone());
+        }
+        self.origins.insert(prefix, reference.source.path.clone());
+        self.files.push(reference.path);
+        self.architecture_sources
+            .insert(member.unwrap_or_default().to_owned(), reference.source);
+    }
+
     /// Whether values can come from more than one file.
     pub fn composite(&self) -> bool {
         self.files.len() > 1
@@ -114,10 +181,14 @@ pub fn add_member(
             Some(source.clone()),
         )
     })?;
-    let raw = if matches!(raw, Yaml::Null) {
+    let mut raw = if matches!(raw, Yaml::Null) {
         Yaml::Map(Vec::new())
     } else {
         raw
+    };
+    let reference = match &mut raw {
+        Yaml::Map(pairs) => architecture_file::expand(pairs, path)?,
+        _ => None,
     };
     let issues = member_raw_issues(&raw);
     if !issues.is_empty() {
@@ -151,6 +222,7 @@ pub fn add_member(
             &mut composed.origins,
         );
     }
+    composed.record_architecture(reference, &source, Some(member));
     composed.files.push(path.to_path_buf());
     Ok(())
 }
@@ -231,11 +303,13 @@ fn visit(
         parents.pop();
         outcome?;
     }
-    let own: Pairs = pairs
+    composed.check_architecture_owner(&raw, &source)?;
+    let mut own: Pairs = pairs
         .iter()
         .filter(|(key, _)| key.as_str() != Some("extends"))
         .cloned()
         .collect();
+    let reference = architecture_file::expand(&mut own, path)?;
     let own = resolve_extensions(&own, &composed.raw, &source, &|location| {
         composed.source_for(location)
     })?;
@@ -247,6 +321,7 @@ fn visit(
         &mut composed.origins,
     );
     composed.origins.extend(own.origins);
+    composed.record_architecture(reference, &source, None);
     if let Some(rules @ Yaml::Map(entries)) = raw.get("rules")
         && !entries.is_empty()
     {

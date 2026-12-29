@@ -11,6 +11,7 @@ from smelt.rules.renames import replacement_selectors
 from .policy_document import (
     Migration,
     begin_migration,
+    child_mapping,
     drop_removed_rules,
     load_policy,
     move_entry,
@@ -77,22 +78,13 @@ def _split_layer(arch: CommentedMap, name: str, *, row: CommentedMap) -> Comment
     spec = deepcopy(row)
     for key, section in sections.items():
         if key in spec:
-            move_entry(spec, key, _child_mapping(arch, section), new=name)
+            move_entry(spec, key, child_mapping(arch, section), new=name)
     if unknown := spec.keys() - {"may_depend_on"}:
         key = next(iter(unknown))
         raise ConfigError(
             [ConfigIssue(f"architecture.layers.{name}.{key}", "unknown layer setting")]
         )
     return spec
-
-
-def _child_mapping(parent: CommentedMap, name: str) -> CommentedMap:
-    value = parent.setdefault(name, CommentedMap())
-    if not isinstance(value, CommentedMap):
-        raise ConfigError(
-            [ConfigIssue(name, "expected a mapping; migrate this section manually")]
-        )
-    return value
 
 
 def _split_ignored_selectors(ignore: object) -> None:

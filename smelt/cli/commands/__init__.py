@@ -15,6 +15,7 @@ if TYPE_CHECKING:
     from .discover import context
     from .explain import explain
     from .extensions import extensions
+    from .extract import config_extract_architecture
     from .init import init
     from .migrate import config_migrate
     from .policy import policy
@@ -24,6 +25,7 @@ if TYPE_CHECKING:
 
 __all__ = [
     "check",
+    "config_extract_architecture",
     "config_migrate",
     "config_schema",
     "config_show",
@@ -39,6 +41,7 @@ __all__ = [
 
 _MODULES = {
     "check": "check",
+    "config_extract_architecture": "extract",
     "config_migrate": "migrate",
     "config_schema": "config",
     "config_show": "config",

@@ -44,7 +44,10 @@ def config_files(path: Path, *, store: SourceStore | None = None) -> ConfigFiles
     if (workspace := workspace_of(path, view)) is not None:
         path = workspace[0]
     composed = compose_config(path, view)
-    project = tuple(dict.fromkeys(composed.files))
+    layouts = {reference.path for reference in composed.architecture_files.values()}
+    project = tuple(
+        dict.fromkeys(file for file in composed.files if file not in layouts)
+    )
     members = (
         member_config_files(path.parent, store=view).values()
         if declares_workspace(composed.raw)

@@ -400,6 +400,12 @@ class Case:
 
 
 def single_cases(generator: random.Random, limit: int) -> Iterator[Case]:
+    for reference in ("architecture.smelt", "invalid.smelt", "../escape.smelt"):
+        yield Case(
+            f"architecture file {reference}",
+            "smelt.yml",
+            f"version: 5\nproject: {{root_packages: [app]}}\narchitecture: {reference}\n",
+        )
     yield from _format_cases()
     yield Case("valid single project", "smelt.yml", dump(SINGLE))
     minimal = {"version": 5, "project": {"root_packages": ["app"]}}
@@ -432,6 +438,11 @@ def single_cases(generator: random.Random, limit: int) -> Iterator[Case]:
 
 
 def workspace_cases(generator: random.Random, limit: int) -> Iterator[Case]:
+    yield Case(
+        "member with a local architecture",
+        "packages/a/smelt.yml",
+        "architecture: layout.smelt\n",
+    )
     root = WORKSPACE_ROOT | {"version": 5}
     yield Case("v4 workspace", "smelt.yml", dump(root))
     yield Case(
@@ -467,6 +478,17 @@ def workspace_cases(generator: random.Random, limit: int) -> Iterator[Case]:
 
 
 def composed_cases(generator: random.Random, limit: int) -> Iterator[Case]:
+    for declaration in (
+        "{default_third_party: deny}",
+        "{cross_feature: {default: allow}}",
+        "second.smelt",
+    ):
+        yield Case(
+            f"inherited architecture {declaration}",
+            "smelt.yml",
+            "version: 5\nproject: {root_packages: [app]}\nextends: policies/layers.yml\n"
+            f"architecture: {declaration}\n",
+        )
     child: JsonObject = {
         "extends": "base.yml",
         "style": {"reexports": "all"},

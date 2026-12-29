@@ -25,6 +25,7 @@ the [README](../README.md).
 | Enabling and selecting rules | [Rule activation](rule-selection.md) |
 | Every rule | [Rule catalog](rules/README.md) (generated) |
 | Layers, features, coverage | [Architecture as code](architecture.md) |
+| Declare feature dependencies once | [Architecture files](architecture-files.md) |
 | Package APIs, code conventions | [Package APIs and source conventions](structure.md) |
 | Test rules | [Test policies](testing.md) |
 | Commands and report formats | [CLI and reports](cli.md) |

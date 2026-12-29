@@ -1,0 +1,52 @@
+{
+  "name": "smelt-architecture",
+  "displayName": "Smelt Architecture",
+  "description": "Highlight Smelt architecture files and insert layer and feature declarations.",
+  "version": "0.1.0",
+  "publisher": "smelt",
+  "files": [
+    "language-configuration.json",
+    "snippets/smelt.json",
+    "syntaxes/smelt.tmLanguage.json"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mathisarends/smelt.git",
+    "directory": "editors/vscode"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Snippets"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "smelt",
+        "aliases": [
+          "Smelt Architecture",
+          "smelt"
+        ],
+        "extensions": [
+          ".smelt"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "smelt",
+        "scopeName": "source.smelt",
+        "path": "./syntaxes/smelt.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "smelt",
+        "path": "./snippets/smelt.json"
+      }
+    ]
+  }
+}

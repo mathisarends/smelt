@@ -71,6 +71,7 @@ for linting and formatting.
 | You want to… | Command |
 | --- | --- |
 | Check the project | `smelt check` |
+| Preview an [architecture file](https://github.com/mathisarends/smelt/blob/v0.40.0/docs/architecture-files.md) | `smelt config extract-architecture` |
 | Update the shared settings | `smelt policy sync` |
 | Check the shared base or inspect local settings | `smelt policy check` or `smelt policy show` |
 | Check only your changes | `smelt check --changed` |

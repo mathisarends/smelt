@@ -30,6 +30,8 @@ smelt policy sync                    # write .smelt/base.yml and refresh schema 
 smelt policy check                   # compare the base, schema URLs and installed skill
 smelt policy check --active          # also require the project to extend the base
 smelt policy show                    # show versions, inherited files and project settings
+smelt config extract-architecture    # preview local layers and feature grants in .smelt syntax
+smelt config extract-architecture --write  # validate both policies and create the file
 smelt check                          # whole project
 smelt check --changed                # only what the working tree introduced since HEAD
 smelt check --staged                 # check the actual commit
@@ -325,3 +327,5 @@ Use `smelt config schema` to print the complete editor schema from the installed
 release, or `smelt init` to write it alongside a new policy.
 
 See the [upgrade guide](upgrading.md) for `smelt config migrate`.
+See [architecture files](architecture-files.md#extract-an-existing-layout)
+to extract the local layer graph from a project or workspace member.

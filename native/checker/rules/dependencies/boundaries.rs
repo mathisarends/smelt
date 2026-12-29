@@ -6,6 +6,7 @@ use crate::checker::analysis::architecture::{ArchitectureModel, ModuleInfo, Modu
 use crate::checker::analysis::imports::ImportDetail;
 use crate::checker::analysis::stdlib::is_stdlib;
 use crate::checker::config::architecture::{ImporterPolicy, ThirdParty};
+use crate::checker::config::architecture_file::SourceMap;
 use crate::checker::settings::CatalogRule;
 use crate::checker::violation::Violation;
 use serde_json::{Value, json};
@@ -42,14 +43,25 @@ pub fn check_layers(
             " (indirectly)"
         };
         let detail = item.detail();
+        let mut hint = layer_hint(layer, allowed, &item.chain);
+        let mut expected = json!({"may_depend_on": allowed});
+        if let Some(location) = model
+            .config
+            .source
+            .as_ref()
+            .and_then(|s| s.row_location("layers", layer))
+        {
+            expected["source"] = json!(location);
+            hint.push_str(&format!(" See layers at {location}."));
+        }
         found.push(import_violation(
             rule,
             context,
             &detail,
             ImportFinding {
                 message: format!("{layer} must not depend on {target_layer}{via}"),
-                expected: json!({"may_depend_on": allowed}),
-                hint: Some(layer_hint(layer, allowed, &item.chain)),
+                expected,
+                hint: Some(hint),
                 chain: item.links(),
                 edge: None,
             },
@@ -72,7 +84,9 @@ fn forbidden_layer<'t>(
     target: Option<&'t ModuleInfo>,
 ) -> Option<&'t str> {
     let target = target?;
-    if source.wiring || !(source.in_grid() && target.in_grid()) {
+    if source.wiring && (!model.config.feature_wiring || source.feature == target.feature)
+        || !(source.in_grid() && target.in_grid())
+    {
         return None;
     }
     let source_layer = source.layer.as_deref()?;
@@ -116,10 +130,11 @@ fn layer_hint(layer: &str, allowed: &[String], chain: &[&ImportDetail]) -> Strin
 }
 
 pub(super) fn feature_pair<'a>(
+    model: &ArchitectureModel<'_>,
     source: &'a ModuleInfo,
     target: &'a ModuleInfo,
 ) -> Option<(&'a str, &'a str)> {
-    if source.wiring || !(source.in_grid() && target.in_grid()) {
+    if source.wiring && !model.config.feature_wiring || !(source.in_grid() && target.in_grid()) {
         return None;
     }
     let from = source.feature.as_deref()?;
@@ -156,12 +171,60 @@ fn forbidden_feature<'a>(
     if !cross.deny_by_default {
         return None;
     }
-    let (from, to) = feature_pair(source, target)?;
+    let (from, to) = feature_pair(model, source, target)?;
     let layers = source.layer.as_deref().zip(target.layer.as_deref());
     if layers.is_some_and(|(a, b)| cross.allows((from, a), (to, b))) {
         return None;
     }
     Some((from, to))
+}
+
+fn cross_feature_hint(
+    source: &SourceMap,
+    from: &str,
+    to: &str,
+    layers: Option<(&str, &str)>,
+    expected: &mut Value,
+) -> String {
+    let dependencies = format!("dependencies {from}");
+    let targets = source
+        .get(&dependencies)
+        .map_or(&[][..], |row| row.targets.as_slice());
+    let location = source
+        .row_location("dependencies", from)
+        .unwrap_or_else(|| source.location("dependencies"));
+    expected["dependencies"] = json!({"source": location, "targets": targets});
+    if !targets.iter().any(|name| name == to) {
+        let permitted = super::join_or(targets, "none");
+        return format!(
+            "No direct dependency from {from} to {to}. Allowed targets for {from} at {location}: {permitted}."
+        );
+    }
+    let Some((left, right)) = layers else {
+        return format!(
+            "The dependency at {location} needs a declared layer at both ends. Check the feature layout."
+        );
+    };
+    let deny = format!("exceptions deny {from}.{left} -> {to}.{right}");
+    if source.get(&deny).is_some() {
+        let denied = source.location(&deny);
+        expected["exception"] = json!(denied);
+        return format!(
+            "The dependency at {location} is restricted by the explicit denial at {denied}."
+        );
+    }
+    let key = format!("between features {left}");
+    let allowed = source
+        .get(&key)
+        .map_or(&[][..], |row| row.targets.as_slice());
+    let policy = source
+        .row_location("between features", left)
+        .unwrap_or_else(|| source.location("between features"));
+    expected["between_features"] = json!({"source": policy, "targets": allowed});
+    let permitted = super::join_or(allowed, "none");
+    format!(
+        "The dependency {from} -> {to} is declared at {location}. Allowed targets for {left} in 'between features' at {policy}: {permitted}."
+    )
 }
 
 pub fn check_cross_feature(
@@ -200,13 +263,24 @@ pub fn check_cross_feature(
         // finding as long as the whole policy.
         let allowed = cross.labels_from(source_feature);
         let mut hints = Vec::new();
-        if !allowed.is_empty() {
+        let mut expected = json!({"cross_feature_allow": allowed});
+        if let Some(policy) = &config.source {
+            hints.push(cross_feature_hint(
+                policy,
+                source_feature,
+                target_feature,
+                layers,
+                &mut expected,
+            ));
+        } else if !allowed.is_empty() {
             hints.push(format!("Use an allowed pair ({}).", join(&allowed)));
         }
         if let Some(shared) = config.shared.first() {
             hints.push(format!("Move the shared concept into {shared}."));
         }
-        if let Some((source_layer, target_layer)) = layers {
+        if config.source.is_none()
+            && let Some((source_layer, target_layer)) = layers
+        {
             hints.push(format!(
                 "If {source_feature} may rely on {target_feature}, that is a policy decision \
                  rather than a bug: allow it under architecture.cross_feature.allow as {{from: \
@@ -222,7 +296,7 @@ pub fn check_cross_feature(
                 message: format!(
                     "feature {source_feature} must not import feature {target_feature} ({pair})"
                 ),
-                expected: json!({"cross_feature_allow": allowed}),
+                expected,
                 hint: (!hints.is_empty()).then(|| hints.join(" ")),
                 chain: item.links(),
                 edge: None,
@@ -269,7 +343,11 @@ pub fn check_third_party(
         let mut first = item.first;
         // Wiring joins layers. Leave a framework imported by another layer
         // to that layer's own policy, keeping direct and same-layer checks.
-        if source.wiring && !item.chain.is_empty() && owned_elsewhere(context, layer, item.target) {
+        if source.wiring
+            && !context.model.config.feature_wiring
+            && !item.chain.is_empty()
+            && owned_elsewhere(context, layer, item.target)
+        {
             // The shortest path may hide one through a helper of this layer.
             let paths = own_paths
                 .entry(&item.first.importer)
@@ -308,7 +386,7 @@ pub fn check_third_party(
             chain: chain.to_vec(),
         }
         .detail();
-        let (mut message, expected, hint) = if item.target.leaves_top_level_package() {
+        let (mut message, mut expected, mut hint) = if item.target.leaves_top_level_package() {
             outside_package(layer, &detail, &chain)
         } else if let Some(source) = &policy.default_source {
             let package = detail.top_level();
@@ -330,6 +408,16 @@ pub fn check_third_party(
                 third_party_hint(context, &detail, layer),
             )
         };
+        if let Some(location) = context
+            .model
+            .config
+            .source
+            .as_ref()
+            .and_then(|s| s.row_location("external", layer))
+        {
+            expected["source"] = json!(location);
+            hint = format!("Check the external imports allowed for {layer} at {location}.");
+        }
         if !item.chain.is_empty() {
             message.push_str(" (indirectly)");
         }
@@ -497,7 +585,9 @@ fn shared_feature<'t>(
     target: &'t ModuleInfo,
 ) -> Option<&'t str> {
     // The features root may re-export its features as their facade.
-    if source.kind != ModuleKind::Shared
+    let central_wiring = model.config.feature_wiring && source.wiring && source.feature.is_none();
+    if !central_wiring
+        && source.kind != ModuleKind::Shared
         && (!source.central || model.is_features_root(&source.name))
     {
         return None;
@@ -531,17 +621,23 @@ pub fn check_shared(
         };
         let importer = &item.first.importer;
         let detail = item.detail();
+        let mut expected = json!({"may_import": may_import});
+        let mut hint = format!(
+            "Move what {importer} needs out of {feature} into {kind} code, or move \
+             {importer} into the {feature} feature."
+        );
+        if let Some(location) = context.model.config.assembly_location(importer) {
+            expected["source"] = json!(location);
+            hint.push_str(&format!(" See {location}."));
+        }
         found.push(import_violation(
             rule,
             context,
             &detail,
             ImportFinding {
                 message: format!("{kind} module {importer} must not import feature {feature}"),
-                expected: json!({"may_import": may_import}),
-                hint: Some(format!(
-                    "Move what {importer} needs out of {feature} into {kind} code, or move \
-                     {importer} into the {feature} feature."
-                )),
+                expected,
+                hint: Some(hint),
                 chain: item.links(),
                 edge: None,
             },

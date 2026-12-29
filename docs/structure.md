@@ -322,10 +322,13 @@ callers, while the facade can deliberately re-export symbols from it.
   split source roots work too. Excluded files do not fulfill a package requirement.
 - `public` entries are relative module patterns. `'.'` means the matching package
   itself; `api` exposes exactly that module/package, and `api.**` deliberately
-  exposes that subtree. Each pattern must match analyzed code. Omit `public` to
+  exposes that subtree. By default in YAML each pattern must match analyzed
+  code. Use `require_public: false` to check presence only for `required`
+  entries, as in [architecture files](architecture-files.md). Omit `public` to
   check structure only; `public: []` closes the package to outside imports.
 - Package APIs are additive. An import must satisfy every applicable interface.
-  Wiring and composition roots follow the same interface rules. Existing layer
+  [Feature-scoped composition](architecture-files.md#composition-and-wiring)
+  permits registration of explicitly marked wiring modules. Existing layer
   and feature restrictions still apply, and public entries do not classify code
   into architecture roles or grant cross-feature access.
 - [`public_by_consumer`](architecture.md#restrict-entry-points-by-consumer)

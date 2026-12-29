@@ -9,7 +9,7 @@ A package is missing a required module or public entry point.
 
 ## Why
 
-Explicit package APIs let contributors and agents follow the same structure. They apply only to matching packages and require no particular framework, feature layout or layer names. Excluded code does not fulfill a contract. This checks presence, not implementation quality.
+Explicit package APIs let contributors and agents follow the same structure. They apply only to matching packages and require no particular framework, feature layout or layer names. Excluded code does not fulfill a contract. With require_public: false, only required entries must exist. Architecture files use this setting for public declarations.
 
 ## Bad
 

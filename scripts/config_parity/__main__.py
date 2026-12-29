@@ -62,7 +62,19 @@ def main() -> int:
     with tempfile.TemporaryDirectory(prefix="smelt-config-parity-") as temporary:
         temporary_root = Path(temporary)
         root = temporary_root.resolve()
-        single = _project(root / "single", {"app/__init__.py": ""})
+        single = _project(
+            root / "single",
+            {
+                "app/__init__.py": "",
+                "architecture.smelt": (
+                    "root app\nfeatures units\nlayers {\n api -> []\n use -> api\n}\n"
+                    "between features { use -> api }\ndependencies { orders -> items }\n"
+                    "public { feature * -> api }\nexternal { use -> pydantic }\n"
+                    "composition { main }\nwiring { units.*.provider }\n"
+                ),
+                "invalid.smelt": "root app\nlayers { api -> missing }\n",
+            },
+        )
         for case in single_cases(
             random.Random(args.seed),  # noqa: S311 -- A reproducible sample, not a secret.
             args.cases,
@@ -75,6 +87,7 @@ def main() -> int:
                 "pyproject.toml": _WORKSPACE_PYPROJECT,
                 "smelt.yml": dump(WORKSPACE_ROOT),
                 "packages/a/smelt.yml": dump(WORKSPACE_MEMBER),
+                "packages/a/layout.smelt": "root a\nlayers { core -> [] }\n",
             },
         )
         for case in workspace_cases(
@@ -87,6 +100,11 @@ def main() -> int:
             {
                 "app/__init__.py": "",
                 "base.yml": dump(SINGLE),
+                "policies/layers.yml": "architecture: graph.smelt\n",
+                "policies/graph.smelt": (
+                    "root app\nfeatures units\nlayers { api -> [] }\n"
+                    "dependencies { orders -> items }\n"
+                ),
                 "dormant.yml": dump(DORMANT_BASE),
                 "lists.yml": dump(LISTS_BASE),
             },

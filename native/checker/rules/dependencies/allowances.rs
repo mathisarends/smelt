@@ -68,7 +68,7 @@ pub(super) fn collect(
         ) else {
             continue;
         };
-        let Some((from, to)) = feature_pair(&source, &target) else {
+        let Some((from, to)) = feature_pair(model, &source, &target) else {
             continue;
         };
         let (Some(left), Some(right)) = (source.layer.as_deref(), target.layer.as_deref()) else {

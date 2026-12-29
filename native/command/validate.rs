@@ -2,6 +2,7 @@
 //! configuration or option error. Each returns `Err(())` where Python would
 //! raise, so the Python CLI runs again and reports it.
 use super::policy::Resolved;
+use crate::checker::config::load::LoadedConfig;
 use crate::checker::config::workspace::member_directories;
 use crate::checker::patterns::{ModulePattern, PathPattern};
 use serde_json::Value;
@@ -71,12 +72,13 @@ fn texts(value: &Value) -> impl Iterator<Item = &str> {
 
 /// `missing_paths`: config entries that point at nothing.
 pub fn missing_paths(
-    config: &Value,
+    loaded: &LoadedConfig,
     root: &Path,
     inventory: &Inventory,
     resolved: &[Resolved],
     features: &[(String, Vec<String>)],
 ) -> Result<(), ()> {
+    let config = &loaded.config;
     let project = &config["project"];
     let is_dir = |directory: &str| crate::checker::vfs::is_dir(&root.join(directory));
     if !texts(&project["source_roots"]).all(is_dir) {
@@ -96,6 +98,16 @@ pub fn missing_paths(
             .find(|(path, _)| path == scope)
             .map_or(&[][..], |(_, names)| names.as_slice())
     };
+    for (scope, source) in &loaded.architecture_sources {
+        let names = found(scope);
+        for (name, row) in source.dependencies() {
+            if !names.iter().any(|known| known == name)
+                || row.targets.iter().any(|target| !names.contains(target))
+            {
+                return Err(());
+            }
+        }
+    }
     // `_architecture_views`: the root architecture, then each member's.
     let mut views = vec![(&config["architecture"], found(""))];
     if let Some(packages) = config["__workspace_packages__"]
@@ -155,6 +167,16 @@ fn missing_modules(architecture: &Value, inventory: &Inventory) -> Result<(), ()
             }
         };
         if !inventory.packages.contains(&package) {
+            return Err(());
+        }
+        if architecture["wiring_scope"] == "feature"
+            && texts(&architecture["composition_root"]).any(|module| {
+                inventory.packages.contains(module)
+                    && module
+                        .rsplit_once('.')
+                        .is_some_and(|(parent, _)| parent == package)
+            })
+        {
             return Err(());
         }
     }
