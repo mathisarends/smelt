@@ -156,6 +156,21 @@ def test_static_selectors_use_source_facts(project: Path) -> None:
         pytest.param(
             """
             import db
+            def outer():
+                def shadow():
+                    import other as db
+                    db.commit()
+                def sibling():
+                    db.commit()
+                db.commit()
+            db.commit()
+            """,
+            [7, 8, 9],
+            id="inner-import-stays-local",
+        ),
+        pytest.param(
+            """
+            import db
             class Service:
                 db = client()
                 db.commit()
