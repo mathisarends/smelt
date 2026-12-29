@@ -33,7 +33,9 @@ rules:
   architecture/uncovered-source: on
 architecture:
   layers:
-    infrastructure: {modules: [client]}
+    infrastructure: []
+  layer_modules:
+    infrastructure: [client]
 ```
 
 ## How to fix
@@ -45,6 +47,6 @@ Select missing production packages and assign their architecture role. Move uncl
 - `project.root_packages`
 - `project.source_roots`
 - `project.exclude`
-- `architecture.layers.<layer>.modules`
+- `architecture.layer_modules.<layer>`
 
 Explain it in the terminal with `smelt explain architecture/uncovered-source`.

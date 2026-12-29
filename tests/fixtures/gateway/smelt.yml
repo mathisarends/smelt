@@ -14,27 +14,20 @@ project:
 architecture:
   features:
     root: gateway.features
+    layer_paths: by_name
   shared: [gateway.shared]
   composition_root: [gateway.bootstrap, gateway.main]
   layers:
-    domain:
-      feature_path: domain
-      may_depend_on: []
-      third_party:
-        default: deny
-        allow: [pydantic]
-    application:
-      feature_path: application
-      may_depend_on: [domain]
-      third_party:
-        default: allow
-        deny: [fastapi, sqlalchemy, dishka]
-    infrastructure:
-      feature_path: infra
-      may_depend_on: [domain, application]
-    presentation:
-      feature_path: api
-      may_depend_on: [application]
+    domain: []
+    application: [domain]
+    infrastructure: [domain, application]
+    presentation: [application]
+  feature_paths:
+    infrastructure: infra
+    presentation: api
+  third_party:
+    domain: {default: deny, allow: [pydantic]}
+    application: {default: allow, deny: [fastapi, sqlalchemy, dishka]}
   cross_feature:
     default: deny
     allow: ["application -> application"]

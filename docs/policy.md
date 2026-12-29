@@ -114,12 +114,12 @@ deny-by-default third-party imports for layers.
 Use `version: 5`. In a workspace, the root default also reaches layers declared
 by members. A member can override the default and an individual layer can
 override its member. When migrating a layer with a deny list, give it
-`third_party: {default: allow, deny: [requests]}` to keep that behavior.
+`third_party: {api: {default: allow, deny: [requests]}}` to keep that behavior.
 Check `smelt policy show` for layers inheriting the default. A single
 `default_third_party: deny` can account for many indirect import findings.
-For an outer layer that may use any installed package, set `third_party: allow`.
+For an outer layer that may use any installed package, set `third_party: {api: allow}`.
 For a closed layer, grant only the dependencies it owns, for example
-`third_party: {allow: [httpx]}`. The layer's own default wins over the member
+`third_party: {api: {allow: [httpx]}}`. The layer's own default wins over the member
 and workspace defaults.
 
 A project adds what only it knows: its

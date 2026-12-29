@@ -241,7 +241,7 @@ def _add_config(sub: _Subparsers) -> None:
     )
     show.set_defaults(handler=commands.handler("config_show"))
     migrate = config_sub.add_parser(
-        "migrate", help="preview updated rule names and schema links"
+        "migrate", help="preview layer, rule and schema updates"
     )
     migrate.add_argument(
         "--write", action="store_true", help="apply the validated migration"

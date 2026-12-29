@@ -7,7 +7,7 @@ from smelt.cli.file_replacement import replace_file
 from smelt.cli.support import EXIT_OK, CliError
 from smelt.config import discover_config
 from smelt.config.locations import config_files
-from smelt.engine.config_migration import renamed_config, validate_migration
+from smelt.engine.config_migration import migrated_config, validate_migration
 from smelt.engine.migrated_files import shown_path
 
 if TYPE_CHECKING:
@@ -25,7 +25,7 @@ def config_migrate(args: argparse.Namespace, console: Console, cwd: Path) -> int
         raise CliError(
             "no smelt.yml found in this directory or its parents", kind="config"
         )
-    files = renamed_config(path)
+    files = migrated_config(path)
     return _finish(path, files, console=console, write=args.write)
 
 

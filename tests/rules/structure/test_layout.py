@@ -20,8 +20,11 @@ architecture:
   shared: [gw.shared]
   composition_root: [gw.bootstrap]
   layers:
-    domain: {feature_path: domain}
-    infrastructure: {feature_path: infra.adapters}
+    domain: []
+    infrastructure: []
+  feature_paths:
+    domain: domain
+    infrastructure: infra.adapters
 """
 
 
@@ -52,8 +55,13 @@ version: 5
 project: {root_packages: [app, scripts]}
 architecture:
   layers:
-    tooling: {root_path: tooling, modules: [scripts]}
-    values: {modules: [app.error.values]}
+    tooling: []
+    values: []
+  root_paths:
+    tooling: tooling
+  layer_modules:
+    tooling: [scripts]
+    values: [app.error.values]
 """,
                 "scripts/__init__.py": "",
                 "scripts/build/__init__.py": "",

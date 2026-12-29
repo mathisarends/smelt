@@ -79,17 +79,12 @@ def test_defaults_only_fill_missing_placement_and_external_policy() -> None:
             "architecture": {
                 "layer_root": "app",
                 "default_third_party": "deny",
-                "layers": {
-                    "core": {"may_depend_on": []},
-                    "api": {
-                        "modules": ["app.web", "other.views"],
-                        "third_party": {"allow": ["fastapi"]},
-                    },
-                    "db": {
-                        "root_path": "storage",
-                        "may_depend_on": ["core"],
-                        "third_party": {"default": "allow", "deny": ["fastapi"]},
-                    },
+                "layers": {"core": [], "api": [], "db": ["core"]},
+                "root_paths": {"db": "storage"},
+                "layer_modules": {"api": ["app.web", "other.views"]},
+                "third_party": {
+                    "api": {"allow": ["fastapi"]},
+                    "db": {"default": "allow", "deny": ["fastapi"]},
                 },
             },
         }
@@ -121,18 +116,24 @@ def test_workspace_default_reaches_member_layers_after_composition(
 architecture:
   layer_root: api
   layers:
-    domain: {}
-    web: {third_party: {allow: [httpx]}}
-    cli: {third_party: {default: allow, deny: [httpx]}}
-    adapter: {third_party: allow}
+    domain: []
+    web: []
+    cli: []
+    adapter: []
+  third_party:
+    web: {allow: [httpx]}
+    cli: {default: allow, deny: [httpx]}
+    adapter: allow
 """,
             "packages/core/smelt.yml": """\
 architecture:
   default_third_party: allow
   layer_root: core
   layers:
-    services: {}
-    domain: {third_party: deny}
+    services: []
+    domain: []
+  third_party:
+    domain: deny
 """,
         },
     )
@@ -165,7 +166,11 @@ architecture: {default_third_party: deny}
             "services/api/smelt.yml": """\
 architecture:
   layers:
-    domain: {modules: [api.domain], third_party: {deny: [httpx]}}
+    domain: []
+  layer_modules:
+    domain: [api.domain]
+  third_party:
+    domain: {deny: [httpx]}
 """,
         },
     )
@@ -173,7 +178,7 @@ architecture:
     with pytest.raises(ConfigError, match="default: allow") as caught:
         load_config(root / "smelt.yml")
     assert caught.value.source == "services/api/smelt.yml"
-    assert caught.value.issues[0].path == "architecture.layers.domain.third_party"
+    assert caught.value.issues[0].path == "architecture.third_party.domain"
 
 
 def test_feature_paths_and_grouped_edges_keep_their_direction(tmp_path: Path) -> None:
@@ -184,13 +189,15 @@ def test_feature_paths_and_grouped_edges_keep_their_direction(tmp_path: Path) ->
 version: 5
 project: {root_packages: [app]}
 architecture:
-  features: {root: app.features}
+  features: {root: app.features, layer_paths: by_name}
   layers:
-    domain: {feature_path: domain}
-    application:
-      feature_path: application
-      modules: [app.platform]
-      may_depend_on: [domain]
+    contracts: []
+    domain: []
+    application: [domain]
+  feature_paths:
+    contracts: "."
+  layer_modules:
+    application: [app.platform]
   cross_feature:
     allow:
       orders.application: [catalog.domain, billing.domain]
@@ -199,6 +206,8 @@ architecture:
     )
     architecture = load_config(tmp_path / "smelt.yml").config.architecture
 
+    assert architecture.layers["contracts"].path == "."
+    assert architecture.layers["domain"].path == "domain"
     assert architecture.layers["application"].path == "application"
     assert architecture.layers["application"].modules == ("app.platform",)
     assert architecture.cross_feature.labels() == [
@@ -300,25 +309,49 @@ overrides:
     ("architecture", "message"),
     [
         ({"layer_root": "app/dir"}, "dotted package"),
-        ({"layers": {"domain": {}}}, "root_path, modules or architecture.layer_root"),
+        (
+            {"layers": {"domain": []}},
+            "root_paths, layer_modules or architecture.layer_root",
+        ),
         (
             {"optional_imports": {"extras": {"tests": {"imports": ["pytest"]}}}},
             "at least one entry",
         ),
         ({"default_third_party": "none"}, "allow or deny"),
-        ({"layers": {"core": {"path": "core"}}}, "use root_path"),
-        ({"layers": {"core": {"feature_path": "core"}}}, "use root_path"),
+        ({"layers": {"core": {"path": "core"}}}, "smelt config migrate"),
+        ({"third_party": {"ghost": "allow"}}, "third_party.ghost"),
+        ({"layer_modules": {"ghost": ["app"]}}, "layer_modules.ghost"),
+        (
+            {
+                "features": {"root": "app.f", "layer_paths": "by_name"},
+                "layers": {"api": [], "core": []},
+                "feature_paths": {"api": "core"},
+            },
+            "feature_paths.api: duplicate layer path",
+        ),
+        (
+            {"features": {"root": "app.f", "layer_paths": "automatic"}},
+            "expected by_name",
+        ),
+        (
+            {"layer_root": "app", "layers": {"core": []}, "third_party": {"core": []}},
+            "third_party.core",
+        ),
+        ({"layers": {"core": []}, "root_paths": {"core": "."}}, "dotted layer path"),
+        ({"layers": {"core": []}, "feature_paths": {"core": "core"}}, "use root_paths"),
         (
             {
                 "features": {"root": "app.features"},
-                "layers": {"core": {"root_path": "core"}},
+                "layers": {"core": []},
+                "root_paths": {"core": "core"},
             },
-            "use feature_path",
+            "use feature_paths",
         ),
         (
             {
                 "layer_root": "app",
-                "layers": {"core": {"third_party": {"except": ["httpx"]}}},
+                "layers": {"core": []},
+                "third_party": {"core": {"except": ["httpx"]}},
             },
             "except",
         ),
@@ -326,7 +359,8 @@ overrides:
             {
                 "layer_root": "app",
                 "default_third_party": "deny",
-                "layers": {"core": {"third_party": {"deny": ["httpx"]}}},
+                "layers": {"core": []},
+                "third_party": {"core": {"deny": ["httpx"]}},
             },
             "default: allow",
         ),
@@ -346,7 +380,7 @@ overrides:
         ),
     ],
 )
-def test_invalid_v4_syntax_fails_before_checking(
+def test_invalid_architecture_syntax_fails_before_checking(
     architecture: dict[str, object], message: str
 ) -> None:
     with pytest.raises(ConfigError, match=message):

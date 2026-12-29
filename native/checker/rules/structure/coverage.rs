@@ -51,8 +51,8 @@ pub fn check(context: &StructureContext<'_>) -> Result<Vec<StructureFinding>, St
                 entry.source_root.as_deref().unwrap_or("its import root"),
             )
         } else {
-            "Move the implementation into a declared layer, or assign its intended role in the \
-             intended layer's modules list. Reserve wiring for actual assembly."
+            "Move the implementation into a declared layer, or assign it under \
+             architecture.layer_modules. Reserve wiring for actual assembly."
                 .to_owned()
         };
         if uncovered && standalone {

@@ -44,9 +44,14 @@
         },
         "layers": {
           "additionalProperties": {
-            "$ref": "#/$defs/LayerConfig"
+            "description": "Layers this layer may import.",
+            "items": {
+              "type": "string"
+            },
+            "title": "May Depend On",
+            "type": "array"
           },
-          "description": "The layers and what each may import.",
+          "description": "Each layer and the exact list of other layers it may import.",
           "propertyNames": {
             "$ref": "#/$defs/LayerName"
           },
@@ -126,7 +131,41 @@
             "deny"
           ],
           "default": "allow",
-          "description": "Default for external imports in each layer. Members inherit the workspace value unless they set their own. A layer's third_party.default takes precedence."
+          "description": "Default for external imports in each layer. Members inherit the workspace value unless they set their own. An explicit third_party.<layer>.default takes precedence."
+        },
+        "third_party": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/ThirdPartyPolicy",
+            "description": "Which third-party packages the layer may import (architecture/forbidden-layer-dependency)."
+          }
+        },
+        "layer_modules": {
+          "type": "object",
+          "additionalProperties": {
+            "description": "Qualified module names or package prefixes outside the feature grid assigned to this layer.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Modules",
+            "type": "array"
+          }
+        },
+        "feature_paths": {
+          "type": "object",
+          "description": "Dotted path per layer inside each feature, or '.' for its package initializer.",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "root_paths": {
+          "type": "object",
+          "description": "Dotted path per layer inside every root package without features.",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
         }
       },
       "title": "ArchitectureConfig",
@@ -320,6 +359,12 @@
           "description": "Also treat the direct child modules of the features package as features, beside its child packages.",
           "title": "Include Modules",
           "type": "boolean"
+        },
+        "layer_paths": {
+          "enum": [
+            "by_name"
+          ],
+          "description": "Use each layer name as its path inside every feature unless feature_paths overrides it."
         }
       },
       "title": "FeaturesConfig",
@@ -535,47 +580,6 @@
       },
       "title": "ImportsConfig",
       "type": "object"
-    },
-    "LayerConfig": {
-      "additionalProperties": false,
-      "properties": {
-        "modules": {
-          "description": "Qualified module names or package prefixes outside the feature grid assigned to this layer.",
-          "items": {
-            "type": "string"
-          },
-          "title": "Modules",
-          "type": "array"
-        },
-        "may_depend_on": {
-          "description": "Layers this layer may import.",
-          "items": {
-            "type": "string"
-          },
-          "title": "May Depend On",
-          "type": "array"
-        },
-        "third_party": {
-          "$ref": "#/$defs/ThirdPartyPolicy",
-          "description": "Which third-party packages the layer may import (architecture/forbidden-layer-dependency)."
-        },
-        "feature_path": {
-          "type": "string",
-          "description": "Dotted path within each feature, or '.' for only the feature package itself."
-        },
-        "root_path": {
-          "type": "string",
-          "description": "Dotted path within each root package when there are no features."
-        }
-      },
-      "title": "LayerConfig",
-      "type": "object",
-      "not": {
-        "required": [
-          "feature_path",
-          "root_path"
-        ]
-      }
     },
     "LayerName": {
       "type": "string"
@@ -4783,7 +4787,7 @@
       },
       "title": "architecture/forbidden-layer-dependency",
       "description": "A layer imports a forbidden internal or third-party dependency. Run `smelt explain architecture/forbidden-layer-dependency --verbose` for the rationale and analysis limits.",
-      "markdownDescription": "A layer imports a forbidden internal or third-party dependency.\n\n**Problem**\n```python\n# voice/application/session.py\nfrom gateway.features.voice.infra.sql import SqlVoiceSessionRepository\n```\n\n**Preferred**\n```python\n# voice/application/session.py\nfrom gateway.features.voice.application.ports import VoiceSessionRepository\n\n# gateway/bootstrap.py wires SqlVoiceSessionRepository to the port\n```\n\nDepend on an abstraction (a port) owned by the importing layer or an allowed layer, and wire the concrete implementation in the composition root. For external packages, inspect the default with smelt policy show. An open outer layer can declare third_party: allow. A closed layer can grant specific packages with third_party: {default: deny, allow: [httpx]}.\n\nRun `smelt explain architecture/forbidden-layer-dependency --verbose` for the rationale and analysis limits.",
+      "markdownDescription": "A layer imports a forbidden internal or third-party dependency.\n\n**Problem**\n```python\n# voice/application/session.py\nfrom gateway.features.voice.infra.sql import SqlVoiceSessionRepository\n```\n\n**Preferred**\n```python\n# voice/application/session.py\nfrom gateway.features.voice.application.ports import VoiceSessionRepository\n\n# gateway/bootstrap.py wires SqlVoiceSessionRepository to the port\n```\n\nDepend on an abstraction (a port) owned by the importing layer or an allowed layer, and wire the concrete implementation in the composition root. For external packages, inspect the default with smelt policy show. An open outer layer can declare third_party: {api: allow}. A closed layer can grant specific packages with third_party: {api: {default: deny, allow: [httpx]}}.\n\nRun `smelt explain architecture/forbidden-layer-dependency --verbose` for the rationale and analysis limits.",
       "examples": [
         "on"
       ]
@@ -4863,7 +4867,7 @@
       },
       "title": "architecture/unclassified-module",
       "description": "A module maps to no feature, layer, shared set or composition root. Run `smelt explain architecture/unclassified-module --verbose` for the rationale and analysis limits.",
-      "markdownDescription": "A module maps to no feature, layer, shared set or composition root.\n\n**Problem**\n```python\ngateway/\n  platform/db.py    # neither shared, a layer nor a feature\n```\n\n**Preferred**\n```python\n# smelt.yml\narchitecture:\n  modules:\n    gateway.platform: infrastructure\n```\n\nAdd the package to the intended layer's modules list, list it in architecture.shared or composition_root, or move it into a feature.\n\nRun `smelt explain architecture/unclassified-module --verbose` for the rationale and analysis limits.",
+      "markdownDescription": "A module maps to no feature, layer, shared set or composition root.\n\n**Problem**\n```python\ngateway/\n  platform/db.py    # neither shared, a layer nor a feature\n```\n\n**Preferred**\n```python\n# smelt.yml\narchitecture:\n  layers: {infrastructure: []}\n  layer_modules: {infrastructure: [gateway.platform]}\n```\n\nAssign the package under layer_modules, list it in architecture.shared or composition_root, or move it into a feature.\n\nRun `smelt explain architecture/unclassified-module --verbose` for the rationale and analysis limits.",
       "examples": [
         "on"
       ]
@@ -4883,7 +4887,7 @@
       },
       "title": "architecture/uncovered-source",
       "description": "Strict coverage found source outside the architecture policy or an exclusion without a reason. Run `smelt explain architecture/uncovered-source --verbose` for the rationale and analysis limits.",
-      "markdownDescription": "Strict coverage found source outside the architecture policy or an exclusion without a reason.\n\n**Problem**\n```yaml\n# smelt.yml\nproject:\n  root_packages: [backend]\nrules:\n  architecture/uncovered-source: on\n# A new workspace library exists but is not selected or classified.\n```\n\n**Preferred**\n```yaml\n# smelt.yml\nproject:\n  root_packages: [backend, client]\n  source_roots: [backend/src, libs/client/src]\nrules:\n  architecture/uncovered-source: on\narchitecture:\n  layers:\n    infrastructure: {modules: [client]}\n```\n\nSelect missing production packages and assign their architecture role. Move unclassified implementation into an existing layer. Deliberately excluded code needs project.exclude entries with path and reason. Coverage gaps cannot be hidden by inline ignores or a narrowed check.\n\nRun `smelt explain architecture/uncovered-source --verbose` for the rationale and analysis limits.",
+      "markdownDescription": "Strict coverage found source outside the architecture policy or an exclusion without a reason.\n\n**Problem**\n```yaml\n# smelt.yml\nproject:\n  root_packages: [backend]\nrules:\n  architecture/uncovered-source: on\n# A new workspace library exists but is not selected or classified.\n```\n\n**Preferred**\n```yaml\n# smelt.yml\nproject:\n  root_packages: [backend, client]\n  source_roots: [backend/src, libs/client/src]\nrules:\n  architecture/uncovered-source: on\narchitecture:\n  layers:\n    infrastructure: []\n  layer_modules:\n    infrastructure: [client]\n```\n\nSelect missing production packages and assign their architecture role. Move unclassified implementation into an existing layer. Deliberately excluded code needs project.exclude entries with path and reason. Coverage gaps cannot be hidden by inline ignores or a narrowed check.\n\nRun `smelt explain architecture/uncovered-source --verbose` for the rationale and analysis limits.",
       "examples": [
         "on"
       ]
@@ -4923,7 +4927,7 @@
       },
       "title": "architecture/unknown-layer",
       "description": "A feature contains a package or module outside the declared layers. Run `smelt explain architecture/unknown-layer --verbose` for the rationale and analysis limits.",
-      "markdownDescription": "A feature contains a package or module outside the declared layers.\n\n**Problem**\n```python\nvoice/\n  domain/\n  application/\n  models/      # not a layer\n  helpers.py   # in no layer\n```\n\n**Preferred**\n```python\nvoice/\n  domain/\n    models.py\n  application/\n```\n\nMove the code into a declared layer, or assign its package to the intended layer. Use the layer's modules list for packages outside features.\n\nRun `smelt explain architecture/unknown-layer --verbose` for the rationale and analysis limits.",
+      "markdownDescription": "A feature contains a package or module outside the declared layers.\n\n**Problem**\n```python\nvoice/\n  domain/\n  application/\n  models/      # not a layer\n  helpers.py   # in no layer\n```\n\n**Preferred**\n```python\nvoice/\n  domain/\n    models.py\n  application/\n```\n\nMove the code into a declared layer, or assign its package to the intended layer. Use layer_modules for packages outside features.\n\nRun `smelt explain architecture/unknown-layer --verbose` for the rationale and analysis limits.",
       "examples": [
         "on"
       ]

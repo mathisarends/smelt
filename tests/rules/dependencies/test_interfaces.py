@@ -342,7 +342,7 @@ def test_layer_boundaries_still_reject_public_but_illegal_import(
 ) -> None:
     config = (
         CONFIG
-        + "\n  layers:\n    domain: {root_path: domain}\n    implementation: {root_path: orders}\n"
+        + "\n  layers: {domain: [], implementation: []}\n  root_paths: {domain: domain, implementation: orders}\n"
     )
     _project(tmp_path, "", config=config)
     write_project(

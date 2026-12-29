@@ -683,7 +683,7 @@ def test_broad_disables_leave_strict_coverage_enabled(tmp_path: Path) -> None:
         tmp_path,
         {
             "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n"
-            "architecture: {layers: {domain: {root_path: domain}}}\n"
+            "architecture: {layers: {domain: []}, root_paths: {domain: domain}}\n"
             "rules:\n"
             "  architecture/uncovered-source: on\n"
             "  architecture/forbidden-layer-dependency: on\n"
@@ -1048,7 +1048,7 @@ def test_catalog_status_applies_without_a_configuration() -> None:
             "architecture/unknown-layer",
             RuleUsage(
                 "on by default; turn it off with rules: {architecture/unknown-layer: off}",
-                ("architecture.layers", "architecture.layers.<layer>.modules"),
+                ("architecture.layers", "architecture.layer_modules.<layer>"),
                 None,
             ),
         ),

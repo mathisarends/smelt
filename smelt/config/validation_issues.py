@@ -56,8 +56,23 @@ def issues_from_validation(
         if loc is not None:
             loc = _entry_location(loc, value=value)
         if loc is not None:
-            issues.append(ConfigIssue(format_loc(loc), _message(error, loc)))
+            issues.append(
+                ConfigIssue(format_loc(_layer_location(loc)), _message(error, loc))
+            )
     return issues
+
+
+def _layer_location(loc: tuple[str | int, ...]) -> tuple[str | int, ...]:
+    match loc:
+        case ("members", member, *rest):
+            return ("members", member, *_layer_location(tuple(rest)))
+        case ("architecture", "layers", name, "may_depend_on", *rest):
+            return ("architecture", "layers", name, *rest)
+        case ("architecture", "layers", name, "modules", *rest):
+            return ("architecture", "layer_modules", name, *rest)
+        case ("architecture", "layers", name, "third_party", *rest):
+            return ("architecture", "third_party", name, *rest)
+    return loc
 
 
 def _message(error: ErrorDetails, loc: tuple[str | int, ...]) -> str:
@@ -136,7 +151,7 @@ _RETIRED_POLICY_KEYS: dict[tuple[str, ...], str] = {
     (
         "architecture",
         "modules",
-    ): "architecture.modules was removed; use Smelt 0.40.0 to move the assignments to architecture.layers.<layer>.modules",
+    ): "architecture.modules was removed; use Smelt 0.40.0 for legacy configs, then run smelt config migrate to move layer assignments to architecture.layer_modules.<layer>",
     ("structure",): "structure was replaced by style and architecture.packages",
     (
         "plugins",

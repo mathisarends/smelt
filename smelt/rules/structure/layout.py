@@ -24,12 +24,12 @@ class UnknownLayer(Rule):
         good="voice/\n  domain/\n    models.py\n  application/",
         fix=(
             "Move the code into a declared layer, or assign its package to the "
-            "intended layer. Use the layer's modules list for packages outside features."
+            "intended layer. Use layer_modules for packages outside features."
         ),
         canonical="Place feature code inside one of the declared layers",
         config=(
             "architecture.layers",
-            "architecture.layers.<layer>.modules",
+            "architecture.layer_modules.<layer>",
         ),
     )
 
@@ -45,13 +45,13 @@ class UnclassifiedModule(Rule):
         rationale=(
             "Unclassified modules are exempt from layer and feature boundary checks: a domain module "
             "may import them. Composition-root/wiring restrictions and configured cycle checks still apply. Central code such as a "
-            "database or storage package can be assigned to a layer's modules list. "
+            "database or storage package can be assigned through layer_modules. "
             "Root packages with no classified module at all (libraries) are skipped."
         ),
         bad="gateway/\n  platform/db.py    # neither shared, a layer nor a feature",
-        good="# smelt.yml\narchitecture:\n  modules:\n    gateway.platform: infrastructure",
+        good="# smelt.yml\narchitecture:\n  layers: {infrastructure: []}\n  layer_modules: {infrastructure: [gateway.platform]}",
         fix=(
-            "Add the package to the intended layer's modules list, list it in "
+            "Assign the package under layer_modules, list it in "
             "architecture.shared or composition_root, or move it into a feature."
         ),
         canonical=(
@@ -59,7 +59,7 @@ class UnclassifiedModule(Rule):
             "composition root"
         ),
         config=(
-            "architecture.layers.<layer>.modules",
+            "architecture.layer_modules.<layer>",
             "architecture.shared",
             "architecture.composition_root",
         ),

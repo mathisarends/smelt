@@ -10,11 +10,18 @@ current configuration and complete rule contracts, see the [README](README.md),
 - **Breaking**. [Update CLI invocations and old configurations](docs/upgrading.md#upgrading-from-0400-or-earlier).
   Smelt compares findings against Git and no longer stores or accepts debt
   baselines. Full checks show all outstanding findings. Version 5 migrations
-  still update rule selectors and editor schema links.
+  still update layer declarations, rule selectors and editor schema links.
 - Use `smelt check --statistics rule` or `--statistics member`, `smelt --version`,
   `NO_COLOR` and the integration labels in `smelt rules --all`. Removed
   `--ignore`, `--no-cache`, `--no-debt` and `init --maintainability`.
   The bundled agent skill now focuses on editing, reviewing and committing.
+- **Breaking change.** [Layer declarations](docs/architecture.md#layer-placement-and-permissions)
+  now map each importing layer directly to its allowed targets. Inline layer
+  mappings no longer load. Run `smelt config migrate` to preview the split into
+  `layers`, `third_party`, `layer_modules`, `feature_paths` and `root_paths`.
+  Apply it with `smelt config migrate --write`. `smelt init` and `config show`
+  emit the new format. Set `features.layer_paths: by_name` to reuse layer
+  names as feature paths. Workspace member boundaries still use `may_depend_on`.
 
 - [Write library rules in Python](docs/project-rules.md#ship-rules-with-a-library)
   with `RulePack`. Run `smelt extensions build` to generate the JSON for

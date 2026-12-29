@@ -22,7 +22,9 @@ rules:
   architecture/uncovered-source: on
 architecture:
   layers:
-    domain: {root_path: domain}
+    domain: []
+  root_paths:
+    domain: domain
 """
 
 
@@ -86,8 +88,13 @@ class TestStrictCoverage:
                   architecture/uncovered-source: on
                 architecture:
                   layers:
-                    pure: {root_path: logic}
-                    connectors: {root_path: drivers, may_depend_on: [pure], modules: [persistence]}
+                    pure: []
+                    connectors: [pure]
+                  root_paths:
+                    pure: logic
+                    connectors: drivers
+                  layer_modules:
+                    connectors: [persistence]
             """,
                 "python/core/corelib/__init__.py": "",
                 "python/core/corelib/logic/calculate.py": "VALUE = 1\n",
@@ -366,9 +373,8 @@ class TestStrictCoverage:
         root = _project(
             tmp_path,
             {
-                "smelt.yml": CONFIG.replace("[app]", "[app, client]").replace(
-                    "root_path: domain", "root_path: domain, modules: [client]"
-                ),
+                "smelt.yml": CONFIG.replace("[app]", "[app, client]")
+                + "  layer_modules: {domain: [client]}\n",
                 "src/client/api.py": "VALUE = 1\n",
                 "tests/helpers.py": "VALUE = 1\n",
                 "tests/test_system.py": "def test_behavior(): pass\n",
@@ -384,7 +390,7 @@ class TestStrictCoverage:
             if item["path"] == "src/client/api.py"
         )
         assert entry["status"] == "governed"
-        assert "architecture.layers.domain.modules" in entry["policies"]
+        assert "architecture.layer_modules.domain" in entry["policies"]
         tests = {
             item["path"]: item["status"]
             for item in coverage_of(outcome.report)["inventory"]

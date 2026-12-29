@@ -74,9 +74,11 @@ class TestForbiddenPackageName:
             + """
 architecture:
   layers:
-    domain:
-      modules: [app.utils]
-      third_party: {default: deny}
+    domain: []
+  layer_modules:
+    domain: [app.utils]
+  third_party:
+    domain: {default: deny}
 """
         )
         root = write_project(

@@ -8,14 +8,13 @@ project:
 
 architecture:
   layers:
-    domain:
-      root_path: domain
-    application:
-      root_path: application
-      may_depend_on: [domain]
-    presentation:
-      root_path: presentation
-      may_depend_on: [application]
+    domain: []
+    application: [domain]
+    presentation: [application]
+  root_paths:
+    domain: domain
+    application: application
+    presentation: presentation
   import_graph:
     transitive: true
 

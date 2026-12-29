@@ -14,8 +14,8 @@ extensions: [.smelt/rules/*.py]
 architecture:
   layer_root: app
   layers:
-    presentation: {may_depend_on: [application]}
-    application: {may_depend_on: []}
+    presentation: [application]
+    application: []
 rules:
   project/comment-language: on
   project/generic-name: on
@@ -352,8 +352,7 @@ def test_member_scope_survives_selection_and_guides_planned_files(
     for package in ("agent", "agent_sdk"):
         member = f"runtimes/{package}"
         files[f"{member}/smelt.yml"] = (
-            f"architecture:\n  layer_root: {package}\n  layers:\n"
-            "    core: {may_depend_on: []}\n"
+            f"architecture:\n  layer_root: {package}\n  layers:\n    core: []\n"
         )
         files[f"{member}/src/{package}/__init__.py"] = "class Bad: pass"
         files[f"{member}/src/{package}/core/__init__.py"] = "class Bad: pass"
@@ -866,8 +865,8 @@ def _scoped_project(tmp_path: Path, selector: str) -> Path:
                 architecture:
                   layer_root: app
                   layers:
-                    core: {may_depend_on: []}
-                    ui: {may_depend_on: [core]}
+                    core: []
+                    ui: [core]
                 rules: {project/names: on}
             """,
             _SCOPE_RULES: f"""
@@ -1123,8 +1122,11 @@ def test_import_selectors_check_direct_targets_and_respect_scope(
             architecture:
               features: {root: app.features}
               layers:
-                contracts: {feature_path: "."}
-                application: {feature_path: application}
+                contracts: []
+                application: []
+              feature_paths:
+                contracts: .
+                application: application
               import_graph: {type_checking: ignore, transitive: true}
             """,
             ".smelt/rules.py": """

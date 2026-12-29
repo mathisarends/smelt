@@ -18,8 +18,9 @@ releases that originally shipped those migrations.
    that key and leaves existing files untouched. Do not copy findings into
    blanket ignores.
 3. Upgrade the pinned release. Preview `smelt config migrate` and apply with
-   `smelt config migrate --write` to update v5 selectors, including removal
-   of `meta/resolved-debt`. Run `smelt check` to review all findings.
+   `smelt config migrate --write` to [split inline layer settings](#split-inline-layer-settings)
+   and update v5 selectors, including removal of `meta/resolved-debt`.
+   Run `smelt check` to review all findings.
    Use `--changed` or `--staged` for a comparison against Git. Neither
    command stores findings. JSON report v4 retains `summary.in_debt` as zero.
 
@@ -36,6 +37,21 @@ Update scripts and hooks before switching the pin.
 | `init --maintainability` | `init`, then review `rules --unconfigured --counts`. |
 | `rules --integrations` | `rules --all` or `explain pytest` for one library. |
 | `smelt version` | `smelt --version`. The JSON build hashes are retired. Compare the installed executable and package resources directly if needed. |
+
+## Split inline layer settings
+
+Run `smelt config migrate` and review the diff before `smelt config migrate --write`.
+The file still uses `version: 5`. Each old `may_depend_on` list becomes the layer
+row itself. Missing lists become `[]` unless a base supplies the row.
+The migration moves `modules` and `third_party` to `architecture.layer_modules`
+and `architecture.third_party` keyed by layer. It keeps explicit `feature_path`
+and `root_path` values in `feature_paths` and `root_paths`.
+
+For a repeated [feature layout](architecture.md#layer-placement-and-permissions),
+you can then set `features.layer_paths: by_name` and drop matching paths.
+This assigns a feature path to every layer, including layers with central modules.
+Keep explicit paths if some layers belong only to central packages. Review
+`smelt config show --sources` and run `smelt check --strict-coverage`.
 
 ## Move library checks to project rules
 

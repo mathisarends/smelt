@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 from copy import deepcopy
-from typing import TYPE_CHECKING
+
+from ruamel.yaml.comments import CommentedMap, CommentedSeq
 
 from smelt.config import ConfigError, ConfigIssue
 from smelt.config.parsing import OUTDATED_VERSION
@@ -17,23 +18,81 @@ from .policy_document import (
     write_migration,
 )
 
-if TYPE_CHECKING:
-    from ruamel.yaml.comments import CommentedMap
 
-
-def split_rules(text: str) -> Migration:
+def migrate_policy(text: str, *, inherited_layers: set[str] | None = None) -> Migration:
     yaml, root = load_policy(text)
     original = begin_migration(text, root)
     notes: list[str] = []
     if root.get("version") in (1, 2, 3, 4):
         raise ConfigError([ConfigIssue("version", OUTDATED_VERSION)])
     drop_removed_rules(root, notes)
+    _split_layer_settings(root, inherited_layers, notes=notes)
     for _, rules in rule_maps(root):
         for old in list(rules):
             if isinstance(old, str) and len(targets := replacement_selectors(old)) > 1:
                 _split_rule(rules, old, targets, notes=notes)
     _split_ignored_selectors(root.get("ignore"))
     return write_migration(yaml, root, original, notes=notes)
+
+
+def _split_layer_settings(
+    root: CommentedMap, inherited: set[str] | None, *, notes: list[str]
+) -> None:
+    arch = root.get("architecture")
+    if not isinstance(arch, CommentedMap):
+        return
+    layers = arch.get("layers")
+    if not isinstance(layers, CommentedMap):
+        return
+    inline = [
+        (name, row) for name, row in layers.items() if isinstance(row, CommentedMap)
+    ]
+    for name, row in inline:
+        spec = _split_layer(arch, name, row=row)
+        if "may_depend_on" in spec:
+            layers[name] = spec["may_depend_on"]
+            if comment := spec.ca.items.get("may_depend_on"):
+                layers.ca.items.setdefault(name, comment)
+        elif inherited is not None and name in inherited:
+            del layers[name]
+        else:
+            layers[name] = CommentedSeq()
+    if inherited is not None:
+        inherited.update(layers)
+    if inline:
+        if not layers:
+            del arch["layers"]
+        notes.append(
+            "Separated layer dependencies from paths, module bindings and third-party policies."
+        )
+
+
+def _split_layer(arch: CommentedMap, name: str, *, row: CommentedMap) -> CommentedMap:
+    sections = {
+        "feature_path": "feature_paths",
+        "root_path": "root_paths",
+        "modules": "layer_modules",
+        "third_party": "third_party",
+    }
+    spec = deepcopy(row)
+    for key, section in sections.items():
+        if key in spec:
+            move_entry(spec, key, _child_mapping(arch, section), new=name)
+    if unknown := spec.keys() - {"may_depend_on"}:
+        key = next(iter(unknown))
+        raise ConfigError(
+            [ConfigIssue(f"architecture.layers.{name}.{key}", "unknown layer setting")]
+        )
+    return spec
+
+
+def _child_mapping(parent: CommentedMap, name: str) -> CommentedMap:
+    value = parent.setdefault(name, CommentedMap())
+    if not isinstance(value, CommentedMap):
+        raise ConfigError(
+            [ConfigIssue(name, "expected a mapping; migrate this section manually")]
+        )
+    return value
 
 
 def _split_ignored_selectors(ignore: object) -> None:

@@ -1093,8 +1093,10 @@ class TestChangedMode:
         write_project(
             repo,
             {
-                "smelt.yml": LAYERED_CONFIG
-                + "    presentation: {root_path: presentation}\n  import_graph: {transitive: true}\n",
+                "smelt.yml": LAYERED_CONFIG.replace(
+                    "  root_paths:", "    presentation: []\n  root_paths:"
+                )
+                + "    presentation: presentation\n  import_graph: {transitive: true}\n",
                 "app/__init__.py": "from app.infra.db import Db\n",
                 "app/infra/db.py": "class Db: pass\n",
                 "app/presentation/api.py": "class Api: pass\n",

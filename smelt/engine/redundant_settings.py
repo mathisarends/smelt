@@ -171,10 +171,7 @@ class _FindRedundant:
             if arch is None:
                 continue
             for name, layer in arch.layers.items():
-                if (
-                    f"{prefix}architecture.layers.{name}.third_party"
-                    not in loaded.origins
-                ):
+                if f"{prefix}architecture.third_party.{name}" not in loaded.origins:
                     notes.setdefault(file, []).append(
                         f"{name} inherits default_third_party: {layer.third_party.default} from {loaded.display_source(source)}"
                     )

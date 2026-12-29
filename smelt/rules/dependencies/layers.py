@@ -39,17 +39,21 @@ class ForbiddenLayerDependency(Rule):
             "Depend on an abstraction (a port) owned by the importing layer or an allowed "
             "layer, and wire the concrete implementation in the composition root. "
             "For external packages, inspect the default with smelt policy show. "
-            "An open outer layer can declare third_party: allow. A closed layer "
-            "can grant specific packages with third_party: {default: deny, allow: [httpx]}."
+            "An open outer layer can declare third_party: {api: allow}. A closed layer "
+            "can grant specific packages with third_party: {api: {default: deny, allow: [httpx]}}."
         ),
         canonical=(
             "Import only from layers this layer may depend on; reach other "
             "layers through a port wired in the composition root"
         ),
         config=(
-            "architecture.layers.<layer>.may_depend_on",
-            "architecture.layers.<layer>.modules",
-            "architecture.layers.<layer>.third_party",
+            "architecture.layers.<layer>",
+            "architecture.features.layer_paths",
+            "architecture.feature_paths.<layer>",
+            "architecture.root_paths.<layer>",
+            "architecture.layer_root",
+            "architecture.layer_modules.<layer>",
+            "architecture.third_party.<layer>",
             "architecture.default_third_party",
             "architecture.import_graph.transitive",
             "architecture.import_graph.type_checking",

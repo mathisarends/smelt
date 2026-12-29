@@ -248,10 +248,7 @@ def test_explain_shows_how_to_enable_and_the_project_status(
     assert (
         main(["explain", "architecture/forbidden-layer-dependency", "--verbose"]) == 0
     )
-    assert (
-        "Options:   architecture.layers.<layer>.may_depend_on"
-        in capsys.readouterr().out
-    )
+    assert "Options:   architecture.layers.<layer>" in capsys.readouterr().out
 
 
 def test_explain_names_the_file_that_decides_the_status(

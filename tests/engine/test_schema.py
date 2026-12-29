@@ -18,7 +18,7 @@ def test_editor_schema_accepts_one_or_several_bases_and_policy_fragments() -> No
         "uniqueItems": True,
     }
     assert "required" not in schema
-    assert "required" not in schema["$defs"]["LayerConfig"]
+    assert "LayerConfig" not in schema["$defs"]
 
 
 def test_editor_uses_the_current_placements_and_extras() -> None:
@@ -26,9 +26,17 @@ def test_editor_uses_the_current_placements_and_extras() -> None:
     definitions = schema["$defs"]
     assert definitions["ConfigVersion"] == {"const": 5, "type": "integer"}
     assert schema["properties"]["architecture"]["$ref"] == "#/$defs/ArchitectureConfig"
-    placement = definitions["LayerConfig"]["properties"]
-    assert "path" not in placement
-    assert {"root_path", "feature_path"} <= placement.keys()
+    arch = definitions["ArchitectureConfig"]["properties"]
+    assert {
+        "root_paths",
+        "feature_paths",
+        "layer_modules",
+        "third_party",
+    } <= arch.keys()
+    assert arch["layers"]["additionalProperties"]["type"] == "array"
+    assert definitions["FeaturesConfig"]["properties"]["layer_paths"]["enum"] == [
+        "by_name"
+    ]
     assert definitions["OptionalImports"]["not"] == {
         "required": ["entries", "add_entries"]
     }

@@ -15,13 +15,14 @@ architecture:
   composition_root: [shop.main]
   wiring: [shop.wiring]
   layers:
-    domain:
-      root_path: domain
-    application:
-      root_path: application
-      may_depend_on: [domain]
-    platform:
-      modules: [shop.platform]
+    domain: []
+    application: [domain]
+    platform: []
+  root_paths:
+    domain: domain
+    application: application
+  layer_modules:
+    platform: [shop.platform]
 
 rules:
   architecture/uncovered-source: on

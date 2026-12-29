@@ -6,13 +6,14 @@ Turn "who may import what" from a diagram into enforced rules.
 
 ```yaml
 architecture:
+  layer_root: shop
   layers:
-    domain: {root_path: domain, may_depend_on: []}
-    application: {root_path: application, may_depend_on: [domain]}
-    infrastructure: {root_path: infrastructure, may_depend_on: [domain, application]}
+    domain: []
+    application: [domain]
+    infrastructure: [domain, application]
 ```
 
-Each declared layer activates the dependency check. Here, `root_path: application`
+Each declared layer activates the dependency check. Here, `layer_root: shop`
 places `shop.application.checkout` in the `application` layer. Choose the
 layer names that fit your project.
 
@@ -45,11 +46,11 @@ architecture:
 
 ```yaml
 architecture:
+  layer_root: shop
   layers:
-    domain:
-      root_path: domain
-      may_depend_on: []
-      third_party: {default: deny, allow: [pydantic]}
+    domain: []
+  third_party:
+    domain: {default: deny, allow: [pydantic]}
 ```
 
 The same rule checks both layer permissions and third-party restrictions.
@@ -62,16 +63,16 @@ src/shop/domain/pricing.py:1:8 architecture/forbidden-layer-dependency  domain m
 
 ## Features
 
-For a project organized by feature, use `feature_path` in place of
-`root_path` on each layer. For example, `feature_path: domain` matches
+Use `features.layer_paths: by_name` when feature packages repeat the
+layer names. Here the `domain` layer covers
 both `app.features.orders.domain` and `app.features.billing.domain`.
 
 ```yaml
 architecture:
-  features: {root: app.features}   # every child package is a feature
+  features: {root: app.features, layer_paths: by_name}
   layers:
-    domain: {feature_path: domain, may_depend_on: []}
-    application: {feature_path: application, may_depend_on: [domain]}
+    domain: []
+    application: [domain]
   shared: [app.shared]             # importable everywhere, imports no feature
   cross_feature:
     default: deny

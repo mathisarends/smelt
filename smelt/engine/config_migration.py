@@ -8,7 +8,7 @@ from smelt.config.locations import config_files
 from smelt.rules.registry import build_rule_set
 
 from .migrated_files import MigratedFile, preview, shown_path
-from .migration import split_rules
+from .migration import migrate_policy
 from .rules.renaming import rename_rules
 from .rules.settings import RuleSettings
 
@@ -17,14 +17,16 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 
-def renamed_config(path: Path) -> dict[Path, MigratedFile]:
+def migrated_config(path: Path) -> dict[Path, MigratedFile]:
     inputs = config_files(path)
     files = {
         source: MigratedFile(source) for source in (*inputs.project, *inputs.members)
     }
+    inherited_layers: set[str] = set()
     for source, file in files.items():
+        layers = inherited_layers if source in inputs.project else None
         try:
-            file.apply(split_rules(file.after))
+            file.apply(migrate_policy(file.after, inherited_layers=layers))
             renamed = rename_rules(file.after)
         except ConfigError as exc:
             raise ConfigError(

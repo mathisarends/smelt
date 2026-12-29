@@ -176,17 +176,21 @@ class _Validator:
 
     def _layers(self) -> None:
         seen_paths: dict[str, str] = {}
+        paths = "feature_paths" if self.architecture.features else "root_paths"
         for name, layer in self.architecture.layers.items():
             base = f"{self.location}.layers.{name}"
             for index, dep in enumerate(layer.may_depend_on):
-                self._check_layer(f"{base}.may_depend_on[{index}]", dep)
+                self._check_layer(f"{base}[{index}]", dep)
             if layer.path is None:
                 continue
             if layer.path in seen_paths:
+                owner = seen_paths[layer.path]
+                override = name
+                if name == layer.path:
+                    override, owner = owner, name
                 self._error(
-                    f"{base}.path",
-                    f'duplicate layer path "{layer.path}" '
-                    f'(already used by "{seen_paths[layer.path]}")',
+                    f"{self.location}.{paths}.{override}",
+                    f'duplicate layer path "{layer.path}" (already used by "{owner}")',
                 )
             seen_paths.setdefault(layer.path, name)
         cycle = _find_layer_cycle(self.architecture.layers)
@@ -194,7 +198,7 @@ class _Validator:
             self.diagnostics.append(
                 ConfigIssue(
                     f"{self.location}.layers",
-                    "cyclic may_depend_on: " + " -> ".join(cycle),
+                    "cyclic layer dependencies: " + " -> ".join(cycle),
                 )
             )
 

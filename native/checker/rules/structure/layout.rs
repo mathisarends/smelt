@@ -191,7 +191,7 @@ pub fn check_unclassified(context: &StructureContext<'_>) -> Vec<StructureFindin
             source_module: Some(name.clone()),
             expected: Value::Null,
             hint: format!(
-                "Give {package} a layer by adding it to that layer's modules list, or list it in \
+                "Give {package} a layer under architecture.layer_modules, or list it in \
                  shared or composition_root."
             ),
             ..StructureFinding::default()

@@ -1,4 +1,4 @@
-from smelt.engine.migration import split_rules
+from smelt.engine.migration import migrate_policy
 
 
 def test_a_current_file_with_merge_keys_stays_unchanged() -> None:
@@ -9,4 +9,4 @@ overrides:
   api: {<<: *base, match: app.api}
 """
 
-    assert split_rules(text).text == text
+    assert migrate_policy(text).text == text

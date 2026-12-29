@@ -130,19 +130,34 @@ def _describe_architecture(definitions: dict[str, Any]) -> None:
     arch["default_third_party"] = {
         "enum": ["allow", "deny"],
         "default": "allow",
-        "description": "Default for external imports in each layer. Members inherit the workspace value unless they set their own. A layer's third_party.default takes precedence.",
+        "description": "Default for external imports in each layer. Members inherit the workspace value unless they set their own. An explicit third_party.<layer>.default takes precedence.",
     }
-    layer = definitions["LayerConfig"]["properties"]
-    del layer["path"]
-    layer["feature_path"] = {
-        "type": "string",
-        "description": "Dotted path within each feature, or '.' for only the feature package itself.",
+    fields = definitions.pop("LayerConfig")["properties"]
+    arch["layers"]["additionalProperties"] = fields["may_depend_on"]
+    arch["layers"]["description"] = (
+        "Each layer and the exact list of other layers it may import."
+    )
+    for name, field in (("third_party", "third_party"), ("layer_modules", "modules")):
+        arch[name] = {"type": "object", "additionalProperties": fields[field]}
+    definitions["FeaturesConfig"]["properties"]["layer_paths"] = {
+        "enum": ["by_name"],
+        "description": "Use each layer name as its path inside every feature unless feature_paths overrides it.",
     }
-    layer["root_path"] = {
-        "type": "string",
-        "description": "Dotted path within each root package when there are no features.",
-    }
-    definitions["LayerConfig"]["not"] = {"required": ["feature_path", "root_path"]}
+    for name, description in (
+        (
+            "feature_paths",
+            "Dotted path per layer inside each feature, or '.' for its package initializer.",
+        ),
+        (
+            "root_paths",
+            "Dotted path per layer inside every root package without features.",
+        ),
+    ):
+        arch[name] = {
+            "type": "object",
+            "description": description,
+            "additionalProperties": {"type": "string", "minLength": 1},
+        }
     allow = definitions["CrossFeatureConfig"]["properties"]["allow"]
     allow.update(
         type=["array", "object"],

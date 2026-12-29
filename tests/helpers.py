@@ -158,14 +158,13 @@ project:
   root_packages: [app]
 architecture:
   layers:
-    domain:
-      root_path: domain
-    application:
-      root_path: application
-      may_depend_on: [domain]
-    infrastructure:
-      root_path: infra
-      may_depend_on: [domain, application]
+    domain: []
+    application: [domain]
+    infrastructure: [domain, application]
+  root_paths:
+    domain: domain
+    application: application
+    infrastructure: infra
 """
 LAYERED_CONFIG = LAYERED_POLICY.replace(
     "version: 5\n",
@@ -180,8 +179,11 @@ MEMBER_ARCHITECTURES = {
         architecture:
           features: {root: api.features}
           layers:
-            domain: {feature_path: domain}
-            application: {feature_path: application, may_depend_on: [domain]}
+            domain: []
+            application: [domain]
+          feature_paths:
+            domain: domain
+            application: application
         """,
     "services/api/src/api/__init__.py": "",
     "services/api/src/api/features/__init__.py": "",
@@ -196,8 +198,13 @@ MEMBER_ARCHITECTURES = {
     "packages/core/smelt.yml": """
         architecture:
           layers:
-            domain: {root_path: domain, third_party: deny}
-            infra: {root_path: infra, may_depend_on: [domain]}
+            domain: []
+            infra: [domain]
+          root_paths:
+            domain: domain
+            infra: infra
+          third_party:
+            domain: deny
         """,
     "packages/core/src/core/__init__.py": "",
     "packages/core/src/core/domain/__init__.py": "",

@@ -15,7 +15,7 @@ discovery picks `smelt.yml`.
 | `overrides` | Root-owned packages | Optional entries | Member-owned packages | The closest matching package that sets an option wins. |
 | `style.forbidden_names`, `style.file_naming` | Workspace-wide | Optional defaults | Inherited | Apply from the root throughout the workspace. |
 | `architecture.features`, `layers`, `shared`, `composition_root`, `wiring`, `cross_feature` | Root-owned packages | Optional defaults for the root | Member-owned packages | Each project declares its own local layout. |
-| `architecture.default_third_party` | Workspace default | Optional default | Inherited or overridden | A layer's own `third_party.default` wins. |
+| `architecture.default_third_party` | Workspace default | Optional default | Inherited or overridden | `third_party.<layer>.default` wins. |
 | `architecture.packages` | Package APIs of root-owned packages | Optional entries for the root | Package APIs of member-owned packages | Each applicable package API constrains its callers. |
 | `architecture.members`, `architecture.import_graph`, `architecture.canonical_exports` | Workspace-wide | Optional defaults | Unavailable | The root governs member boundaries, graph options and canonical exports. |
 | `tests` | Workspace-wide | Optional defaults | Inherited | Apply from the root throughout the workspace. |
@@ -280,7 +280,7 @@ list already has stays where it is. These lists accept `extend`:
 | `tests.forbidden_mock_paths` | Test files that must not mock |
 
 Every entry of these lists adds a check. Lists that permit something, such as
-`ignore`, `project.exclude` and `third_party.allow`, have to be written whole,
+`ignore`, `project.exclude` and `architecture.third_party.<layer>.allow`, have to be written whole,
 so that a file shows every exception it relies on. A package override or a
 workspace member has no base to extend and writes its complete list too.
 
@@ -324,8 +324,9 @@ gives no instruction for it.
 
 ### Updating version 5 files
 
-Run `smelt config migrate` to preview renamed, split and removed rule selectors
-and editor schema updates across local bases, the root and workspace members.
+Run `smelt config migrate` to preview [layer changes](upgrading.md#split-inline-layer-settings),
+renamed, split and removed rule selectors, and editor schema updates across
+local bases, the root and workspace members.
 `smelt config migrate --write` validates the combined result before writing.
 Review collisions and any inline suppressions separately.
 
@@ -557,18 +558,20 @@ A member's `architecture` describes its own features, layers and boundaries:
 ```yaml
 # services/api/smelt.yml
 architecture:
-  features: {root: api.features}
+  features: {root: api.features, layer_paths: by_name}
   shared: [api.common]
   layers:
-    domain: {feature_path: domain, third_party: deny}
-    application: {feature_path: application, may_depend_on: [domain]}
+    domain: []
+    application: [domain]
+  third_party:
+    domain: deny
 ```
 
 - Root layers and features govern packages owned by the root project. A member
   declares its own architecture, including when it shares a layer layout with
   another member. An empty or omitted architecture leaves the member without local
   layers. Strict coverage still checks its sources.
-- Every module it names (`features`, `shared`, `composition_root`, `modules`,
+- Every module it names (`features`, `shared`, `composition_root`, `layer_modules`,
   `wiring`) must lie inside the member's own packages. Layers without features
   span the member's packages, not the whole workspace.
 - A [layer's third-party default](architecture.md#layer-placement-and-permissions)
@@ -931,7 +934,7 @@ matches, aliases and architecture semantics are still validated by Smelt.
 
 For current configuration and report formats, see [Upgrading Smelt](upgrading.md#upgrade-to-yaml-version-5).
 
-Run `smelt config migrate` to preview version 5 selector updates. Check the
+Run `smelt config migrate` to preview version 5 layer and selector updates. Check the
 [rule mapping](proposals/rule-catalog.md) before merging old exceptions.
 The following table covers switches removed in earlier releases.
 

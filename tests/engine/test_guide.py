@@ -17,8 +17,11 @@ version: 5
 project: {root_packages: [app]}
 architecture:
   layers:
-    domain: {root_path: domain}
-    application: {root_path: application, may_depend_on: [domain]}
+    domain: []
+    application: [domain]
+  root_paths:
+    domain: domain
+    application: application
 style:
   dataclass_options: [slots, frozen]
   reexports: alias

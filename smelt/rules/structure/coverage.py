@@ -25,7 +25,7 @@ class IncompleteCoverage(Rule):
             "# smelt.yml\nproject:\n  root_packages: [backend, client]\n"
             "  source_roots: [backend/src, libs/client/src]\n"
             "rules:\n  architecture/uncovered-source: on\n"
-            "architecture:\n  layers:\n    infrastructure: {modules: [client]}"
+            "architecture:\n  layers:\n    infrastructure: []\n  layer_modules:\n    infrastructure: [client]"
         ),
         fix=(
             "Select missing production packages and assign their architecture role. "
@@ -41,7 +41,7 @@ class IncompleteCoverage(Rule):
             "project.root_packages",
             "project.source_roots",
             "project.exclude",
-            "architecture.layers.<layer>.modules",
+            "architecture.layer_modules.<layer>",
         ),
         example_language="yaml",
     )

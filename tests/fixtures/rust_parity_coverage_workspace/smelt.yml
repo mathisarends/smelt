@@ -7,11 +7,11 @@ project:
 
 architecture:
   layers:
-    domain:
-      root_path: domain
-    application:
-      root_path: application
-      may_depend_on: [domain]
+    domain: []
+    application: [domain]
+  root_paths:
+    domain: domain
+    application: application
 
 rules:
   architecture/uncovered-source: on

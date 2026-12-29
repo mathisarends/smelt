@@ -32,11 +32,11 @@ voice/
 
 ## How to fix
 
-Move the code into a declared layer, or assign its package to the intended layer. Use the layer's modules list for packages outside features.
+Move the code into a declared layer, or assign its package to the intended layer. Use layer_modules for packages outside features.
 
 ## Config
 
 - `architecture.layers`
-- `architecture.layers.<layer>.modules`
+- `architecture.layer_modules.<layer>`
 
 Explain it in the terminal with `smelt explain architecture/unknown-layer`.

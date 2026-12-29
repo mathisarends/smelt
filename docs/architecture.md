@@ -11,18 +11,17 @@ project:
   test_roots: [backend/tests, libs/agent/tests]
 
 architecture:
-  features: {root: backend.features}     # every child package is a feature
+  features: {root: backend.features, layer_paths: by_name}
   shared: [backend.shared, backend.env]  # importable everywhere, imports no feature
   composition_root: [backend.main, backend.app]
   wiring: [backend.features.*.infrastructure.di]
   layers:
-    domain: {feature_path: domain, may_depend_on: []}
-    application: {feature_path: application, may_depend_on: [domain]}
-    infrastructure:
-      feature_path: infrastructure
-      modules: [backend.platform, agent]  # packages outside the features
-      may_depend_on: [domain, application]
-    presentation: {feature_path: presentation, may_depend_on: [application, domain]}
+    domain: []
+    application: [domain]
+    infrastructure: [domain, application]
+    presentation: [application, domain]
+  layer_modules:
+    infrastructure: [backend.platform, agent]
   cross_feature:
     default: deny
     allow:
@@ -39,9 +38,9 @@ tests:
   in a list allows a layer pair for all features. A map names the importer on the
   left and all its allowed targets on the right. The reverse direction needs its own entry.
 - **Central packages** such as a platform or a workspace library belong in their
-  layer's `modules` list. The layer rules then apply between them and the features (a feature's domain
+  layer's `layer_modules` list. The layer rules then apply between them and the features (a feature's domain
   must not import `backend.platform`), and they must not import features.
-- **Features inside a layer**: a layer's `modules` may hold the features root, such as
+- **Features inside a layer**: `layer_modules` may include the features root, such as
   plugins in `app.plugins` under the `plugins` layer. Each feature keeps that layer and
   must not import another without `cross_feature.allow`. The root's initializer stays
   central and may re-export its features. Set `features.include_modules: true` to make
@@ -70,7 +69,7 @@ skipped it (`tool.uv.workspace.exclude`, no Python package); namespace packages 
 `__init__.py` count under `src/` and where `tool.uv.build-backend` declares them.
 Its starter policy explicitly allows third-party packages and checks direct imports.
 Review these decisions: to keep frameworks out of the core, set e.g.
-`domain.third_party: {default: deny, allow: [pydantic]}` under `architecture.layers`.
+`domain: {default: deny, allow: [pydantic]}` under `architecture.third_party`.
 Set `architecture.import_graph.transitive: true` to check indirect dependencies through
 all reachable project modules, including helpers, facades and allowed layers:
 
@@ -78,10 +77,10 @@ all reachable project modules, including helpers, facades and allowed layers:
 architecture:
   import_graph:
     transitive: true
-  layers:
-    domain:
-      root_path: domain
-      third_party: {default: allow, deny: [sqlalchemy, fastapi]}
+  layers: {domain: []}
+  root_paths: {domain: domain}
+  third_party:
+    domain: {default: allow, deny: [sqlalchemy, fastapi]}
 ```
 
 A chain such as `app.domain.model → app.shared.utils → sqlalchemy` now violates
@@ -101,7 +100,7 @@ into a forbidden layer, stays listed on its own. The summary counts the direct
 errors, and JSON keeps every finding and adds a `cause` group per direct finding.
 
 This is a module-graph check: importing one name from a facade also makes the
-facade's other imports reachable. A layer's `may_depend_on` and cross-feature
+facade's other imports reachable. A layer's target list and cross-feature
 allowances must permit all reachable targets when transitive checking is enabled.
 The package's public-entry-point contract ([api/forbidden-module-import](rules/api/forbidden-module-import.md)) still
 allows intentional symbol re-exports. External packages are leaves; smelt does
@@ -361,24 +360,21 @@ and `analysis_error` in JSON). Central and wiring modules have explicit JSON fla
 
 `layer_root` supplies the package for a layer with no explicit
 placement. In this example, `kernel` covers `sdk.kernel`. The two packages
-under `contracts.modules` replace the inferred `sdk.contracts` binding.
+under `layer_modules.contracts` replace the inferred `sdk.contracts` binding.
 
 ```yaml
 architecture:
   layer_root: sdk
   default_third_party: deny
   layers:
-    kernel:
-      may_depend_on: []
-    contracts:
-      modules: [sdk.errors, sdk.models]
-      may_depend_on: [kernel]
-      third_party: {allow: [pydantic]}
-    application:
-      may_depend_on: [contracts]
-      third_party:
-        default: allow
-        deny: [fastapi, sqlalchemy]
+    kernel: []
+    contracts: [kernel]
+    application: [contracts]
+  third_party:
+    contracts: {allow: [pydantic]}
+    application: {default: allow, deny: [fastapi, sqlalchemy]}
+  layer_modules:
+    contracts: [sdk.errors, sdk.models]
 ```
 
 Read each list from the importing layer to its permitted targets. Here
@@ -386,12 +382,17 @@ Read each list from the importing layer to its permitted targets. Here
 Layer order grants no access. Turning on `import_graph.transitive` also
 checks reachable targets against each layer's list.
 
-- `modules` names fully qualified prefixes. The longest matching prefix wins.
-- `root_path` places a layer inside **each** root package. Use `feature_path`
-  inside each feature when `features` is configured. Either relative path
-  can have additional explicit `modules`. Each placement disables automatic
-  assignment for that layer.
-- A layer's `third_party.default` takes precedence over the member's
+- A row grants only its listed targets. An empty list grants no access to
+  other layers. In an extending policy, each list replaces the inherited row.
+- `layer_modules` names fully qualified prefixes. The longest match wins.
+- `root_paths` places a layer inside **each** root package. For feature layouts,
+  use `feature_paths` instead. Set `features.layer_paths: by_name` to use each
+  layer name inside every feature. Explicit `feature_paths` entries override
+  that choice. Either layout can add central packages with `layer_modules`.
+  A path or module binding replaces the fallback from `layer_root`.
+- Each settings map uses names declared under `layers`. Under `third_party`,
+  use `allow`, `deny` or a policy mapping per layer. Its `default` takes
+  precedence over the member's
   `architecture.default_third_party`, then the workspace root's value, including
   one from a base. Without a setting, the default is `allow`. With a deny default,
   the `allow` list grants exceptions. With an allow default, the `deny` list
@@ -400,19 +401,21 @@ checks reachable targets against each layer's list.
 
 In a uv workspace, a root `default_third_party: deny` also governs layers in
 members that declare their own layout. A member can therefore grant a layer
-`third_party: {allow: [httpx]}` without repeating the default. The member still
+`third_party: {api: {allow: [httpx]}}` without repeating the default. The member still
 declares its own layers and placement.
 
 ### Classify feature package initializers
 
-Use `feature_path: "."` to give the feature package itself a layer.
+Use `feature_paths: {contracts: "."}` to give the feature package itself a layer.
 
 ```yaml
 architecture:
-  features: {root: app.features}
+  features: {root: app.features, layer_paths: by_name}
   layers:
-    contracts: {feature_path: "."}
-    application: {feature_path: application, may_depend_on: [contracts]}
+    contracts: []
+    application: [contracts]
+  feature_paths:
+    contracts: "."
   cross_feature:
     allow:
       reminders.application: [accounts.contracts]
@@ -427,24 +430,24 @@ placement. The initializer's own imports must satisfy its layer policy too.
 ## Libraries and mixed package layouts
 
 When a layer spans several packages, declare their fully qualified module names
-in `architecture.layers.<layer>.modules`. A package prefix covers all descendants.
+in `architecture.layer_modules.<layer>`. A package prefix covers all descendants.
 Use a more specific prefix for a subtree or file that belongs to a different layer.
 
 ```yaml
 architecture:
   layers:
-    values:
-      modules: [sdk.diagnostics, sdk.errors, sdk.error.types]
-    adapters:
-      modules: [sdk.error, sdk.openapi]
-      may_depend_on: [values]
+    values: []
+    adapters: [values]
+  layer_modules:
+    values: [sdk.diagnostics, sdk.errors, sdk.error.types]
+    adapters: [sdk.error, sdk.openapi]
 ```
 
 Here `sdk.error.registry` inherits `adapters` from `sdk.error`, and
-`sdk.error.types` belongs to `values`. `path` is optional for layers assigned this
+`sdk.error.types` belongs to `values`. A relative path is optional for layers assigned this
 way. You can set both keys when a layer also has a repeated path inside features.
 Explicit module bindings cover central code outside the feature grid and take
-precedence over relative `path` matching. The most specific prefix wins, and
+precedence over relative path matching. The most specific prefix wins, and
 conflicting layers for the same prefix are rejected. A child assignment that
 repeats its nearest parent's layer fails the check. Remove the redundant assignment.
 
@@ -453,7 +456,7 @@ To see which layer a planned file gets, run
 `layer_assignment` identifies the matching prefix, declaring file, config key
 and whether the assignment was inherited. An inherited match needs no extra YAML.
 When the new code belongs to another layer, add the narrowest intended prefix to
-that layer's `modules` list. Run `smelt check --strict-coverage`
+that layer's `layer_modules` list. Run `smelt check --strict-coverage`
 to verify placement and import boundaries.
 
 ## Strict policy coverage

@@ -153,16 +153,15 @@ SINGLE: JsonObject = {
         "composition_root": ["app.main"],
         "wiring": ["app.*.wiring"],
         "layers": {
-            "domain": {
-                "feature_path": "domain",
-                "third_party": {"default": "deny", "allow": ["pydantic"]},
-            },
-            "application": {"feature_path": "application", "may_depend_on": ["domain"]},
-            "infrastructure": {
-                "modules": ["app.infra"],
-                "may_depend_on": ["application", "domain"],
-                "third_party": "allow",
-            },
+            "domain": [],
+            "application": ["domain"],
+            "infrastructure": ["application", "domain"],
+        },
+        "feature_paths": {"domain": "domain", "application": "application"},
+        "layer_modules": {"infrastructure": ["app.infra"]},
+        "third_party": {
+            "domain": {"default": "deny", "allow": ["pydantic"]},
+            "infrastructure": "allow",
         },
         "cross_feature": {
             "default": "deny",
@@ -381,10 +380,8 @@ WORKSPACE_MEMBER: JsonObject = {
         }
     ],
     "architecture": {
-        "layers": {
-            "domain": {"modules": ["a.domain"]},
-            "app": {"modules": ["a.app"], "may_depend_on": ["domain"]},
-        },
+        "layers": {"domain": [], "app": ["domain"]},
+        "layer_modules": {"domain": ["a.domain"], "app": ["a.app"]},
         "packages": {"inner": {"match": "a.core", "public": ["."]}},
     },
 }
@@ -446,7 +443,7 @@ def workspace_cases(generator: random.Random, limit: int) -> Iterator[Case]:
         "version": 5,
         "architecture": {
             "layer_root": "a",
-            "layers": {"domain": {}, "app": {"may_depend_on": ["domain"]}},
+            "layers": {"domain": [], "app": ["domain"]},
         },
     }
     yield Case("v4 member", "packages/a/smelt.yml", dump(member))
@@ -613,17 +610,17 @@ rules:
   docs/excess-paragraph-words: {max: 75}
   docs/missing-document-budget: on
 architecture:
-  features: {root: app.features}
-  layer_root: app
+  features: {root: app.features, layer_paths: by_name}
   default_third_party: deny
   layers:
-    core: {may_depend_on: []}
-    domain: {feature_path: domain, third_party: {allow: [pydantic]}}
-    api:
-      feature_path: presentation
-      modules: [app.platform]
-      may_depend_on: [domain]
-      third_party: {default: allow, deny: [sqlalchemy]}
+    core: []
+    domain: []
+    api: [domain]
+  feature_paths: {core: ".", api: presentation}
+  layer_modules: {api: [app.platform]}
+  third_party:
+    domain: {allow: [pydantic]}
+    api: {default: allow, deny: [sqlalchemy]}
   cross_feature:
     allow: {orders.api: [billing.domain, catalog.domain]}
   optional_imports:
@@ -662,7 +659,15 @@ overrides:
             project + f"docs:\n  budgets: {budgets}\n",
         )
     for fields in (
-        "layers: {core: {root_path: core}}",
+        "layers: {core: []}\n  root_paths: {core: core}",
+        "layers: {core: []}\n  root_paths: {core: '.'}",
+        "layers: {core: []}\n  layer_modules: {core: [app.core]}\n  third_party: {core: []}",
+        "layers: {core: []}\n  third_party: {ghost: deny}",
+        "layer_modules: {ghost: [app.ghost]}",
+        "features: {root: app.f, layer_paths: wrong}",
+        "features: {root: app.f, layer_paths: by_name}\n  layers: {api: [ghost]}",
+        "features: {root: app.f, layer_paths: by_name}\n  layers: {api: [], core: []}\n  feature_paths: {core: api}",
+        "features: {root: app.f, layer_paths: by_name}\n  layers: {api: [], core: []}\n  feature_paths: {api: core}",
         "layers: {core: {root_path: '.'}}",
         "features: {root: app.features}\n  layers: {api: {feature_path: '.'}}",
         "packages: {a: {match: app.a, public: ['.', api], public_by_consumer: {app.b.**: ['.']}}}",

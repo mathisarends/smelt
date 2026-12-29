@@ -8,6 +8,7 @@ import pytest
 
 from smelt import __version__
 from smelt.cli import main
+from smelt.config import load_config
 from smelt.config.schema import schema_url
 from smelt.config.strict_yaml import load_yaml
 from tests.helpers import MEMBER_BOUNDARIES, add_packs, write_project
@@ -20,6 +21,52 @@ def _document(text: str) -> dict[str, Any]:
     document = load_yaml(text)
     assert isinstance(document, dict)
     return document
+
+
+def test_split_layer_settings_preserves_inherited_targets(tmp_path: Path) -> None:
+    path = tmp_path / "smelt.yml"
+    before = """version: 5
+extends: base.yml
+project: {root_packages: [app]}
+architecture:
+  layers:
+    api: {third_party: {allow: [httpx]}}
+"""
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": before,
+            "app/__init__.py": "",
+            "app/web/__init__.py": "",
+            "app/features/__init__.py": "",
+            "base.yml": """architecture:
+  features: {root: app.features}
+  default_third_party: deny
+  layers:
+    domain: {feature_path: domain}
+    api:
+      feature_path: presentation
+      modules: [app.web]
+      may_depend_on: [domain]  # import direction
+""",
+        },
+    )
+    args = ["--config", str(path), "config", "migrate"]
+    assert main(args) == 0
+    assert path.read_text(encoding="utf-8") == before
+    assert main([*args, "--write"]) == 0
+    after = path.read_text(encoding="utf-8")
+    assert _document(after)["architecture"] == {
+        "third_party": {"api": {"allow": ["httpx"]}}
+    }
+    assert "# import direction" in (tmp_path / "base.yml").read_text(encoding="utf-8")
+    api = load_config(path).config.architecture.layers["api"]
+    assert api.may_depend_on == ("domain",)
+    assert api.modules == ("app.web",)
+    assert api.path == "presentation"
+    assert api.third_party.allow == ("httpx",)
+    assert main([*args, "--write"]) == 0
+    assert path.read_text(encoding="utf-8") == after
 
 
 def test_migrate_splits_call_arguments(tmp_path: Path) -> None:

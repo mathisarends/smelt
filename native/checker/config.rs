@@ -286,7 +286,7 @@ fn scoped_architecture(
     let root = loaded.path.parent().unwrap_or(&loaded.path);
     let path = Path::new(source);
     for layer in &mut architecture.layers {
-        let key = format!("{prefix}architecture.layers.{}.third_party", layer.name);
+        let key = format!("{prefix}architecture.third_party.{}", layer.name);
         if layer.third_party.deny_by_default && !loaded.origins.contains_key(&key) {
             layer.third_party.default_source =
                 Some(paths::posix(path.strip_prefix(root).unwrap_or(path)));

@@ -31,8 +31,11 @@ PROJECT = {
           root_packages: [shop]
         architecture:
           layers:
-            domain: {root_path: domain}
-            infrastructure: {root_path: infra, may_depend_on: [domain]}
+            domain: []
+            infrastructure: [domain]
+          root_paths:
+            domain: domain
+            infrastructure: infra
           packages:
             orders:
               match: shop.domain
@@ -125,8 +128,13 @@ def test_member_architecture_follows_only_its_own_import_paths(
             "services/api/smelt.yml": """
                 architecture:
                   layers:
-                    domain: {root_path: domain, may_depend_on: [infra], third_party: {default: deny}}
-                    infra: {root_path: infra}
+                    domain: [infra]
+                    infra: []
+                  root_paths:
+                    domain: domain
+                    infra: infra
+                  third_party:
+                    domain: {default: deny}
                 """,
             "services/api/src/api/domain/remote.py": "import core.model\n",
             "services/api/src/api/domain/local.py": "import api.infra.client\n",
