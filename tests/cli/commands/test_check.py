@@ -868,7 +868,11 @@ def test_native_call_placement_matches_python(tmp_path: Path) -> None:
             """,
             "app/__init__.py": "",
             "app/root/__init__.py": router,
-            "app/root/other.py": router,
+            "app/root/other.py": """
+                def build():
+                    from fastapi_canon import Router as Api
+                    return Api()
+            """,
             "app/orders/presentation/router.py": router,
         },
     )
