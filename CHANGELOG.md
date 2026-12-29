@@ -7,6 +7,10 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- [Project call rules](docs/project-rules.md#restrict-where-a-call-is-allowed)
+  now follow function-local imports and aliases. A local assignment or
+  parameter no longer hides a matching call in another function.
+
 ## [0.40.0] - 2026-12-28
 
 [Upgrade from 0.39 to 0.40](docs/upgrading.md#upgrade-from-039-to-040).
