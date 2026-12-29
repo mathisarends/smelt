@@ -1,4 +1,4 @@
-//! Word budgets: how far a text exceeds its limit, in steps that debt compares.
+//! Word budgets: how far a text exceeds its limit, in steps compared across revisions.
 
 pub const STEP: usize = 50;
 
@@ -9,7 +9,7 @@ pub fn count(text: &str) -> u64 {
 
 /// The steps by which `words` exceeds `maximum`, one per started `step` words.
 ///
-/// Debt and changed checks accept each step on its own, so a text that is
+/// Changed checks compare each step on its own, so a text that is
 /// already over its budget is reported again once it grows into the next step.
 pub fn overrun(words: u64, maximum: u64, step: usize) -> Vec<u64> {
     (0..words.saturating_sub(maximum)).step_by(step).collect()

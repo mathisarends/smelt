@@ -4,9 +4,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from smelt.analysis.errors import AnalysisError, InvalidOptionError
+from smelt.analysis import AnalysisError
 from smelt.config import ConfigError
-from smelt.diagnostics.debt import Debt
 from smelt.diagnostics.render.text import render_text
 from smelt.engine.check import CheckOptions
 from tests.helpers import check, coverage_of, violations, write_project
@@ -423,16 +422,11 @@ class TestStrictCoverage:
                 "src/client/api.py": "# smelt: ignore-file[architecture/uncovered-source] -- legacy\nVALUE = 1\n",
             },
         )
-        initial = check(root)
-        Debt.from_violations(initial.unfiltered, lambda v: "").write(root / "debt.json")
-        (root / "smelt.yml").write_text(config + "debt: debt.json\n", encoding="utf-8")
-
         outcome = check(root)
 
         assert outcome.report.failed
         codes = [v.code for v in outcome.report.violations]
         assert "architecture/uncovered-source" in codes
-        assert outcome.report.in_debt == 1
 
     @pytest.mark.parametrize("setting", ["warning", "hint"])
     def test_strict_coverage_rejects_old_levels(
@@ -449,9 +443,3 @@ class TestStrictCoverage:
 
         with pytest.raises(ConfigError, match="uncovered-source"):
             check(root)
-
-    def test_ignoring_the_coverage_rule_is_a_usage_error(self, tmp_path: Path) -> None:
-        root = _project(tmp_path, {})
-
-        with pytest.raises(InvalidOptionError, match="cannot disable strict coverage"):
-            check(root, CheckOptions(ignore=("architecture/uncovered-source",)))

@@ -14,7 +14,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 const CONFIG_FILENAMES: [&str; 2] = ["smelt.yml", "smelt.yaml"];
-const OUTDATED_VERSION: &str = "versions 1 through 4 are no longer read; run `smelt config migrate --write` to convert this file to version 5";
+const OUTDATED_VERSION: &str = "versions 1 through 4 are no longer read; use Smelt 0.40.0 and run `smelt config migrate --write` to convert this file to version 5";
 
 /// A validated configuration and where its values came from.
 pub struct LoadedConfig {

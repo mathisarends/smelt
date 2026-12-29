@@ -48,7 +48,7 @@ def inference_summary(
 
 def violation_summary(path: Path) -> str:
     try:
-        outcome = run_check(load_config(path), CheckOptions(use_debt=False))
+        outcome = run_check(load_config(path), CheckOptions())
     except AnalysisError as exc:
         return f"Could not check the inferred config: {exc}"
     report = outcome.report
@@ -64,7 +64,7 @@ def violation_summary(path: Path) -> str:
         return f"{scope} and yields no violations. {next_step}"
     return (
         f"{scope} and yields {count} finding{'s' * (count != 1)}. Review {path.name}, then run "
-        f"`smelt check`, or `smelt debt` to adopt incrementally. {next_step}"
+        f"`smelt check`. {next_step}"
     )
 
 

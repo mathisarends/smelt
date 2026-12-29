@@ -2,10 +2,10 @@ from pathlib import Path
 
 import pytest
 
-from smelt.diagnostics.debt import Debt
+from smelt.diagnostics.comparison import new_findings
 from smelt.engine.check import CheckOptions
 from smelt.engine.snippets import snippet_reader
-from tests.helpers import check, violations, write_project
+from tests.helpers import check, comparison_keys, violations, write_project
 
 OPTIONS = CheckOptions(select=("complexity/excess-attribute-depth",))
 BASE_CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
@@ -341,21 +341,21 @@ def test_inline_suppression_and_rule_off_are_respected(tmp_path: Path) -> None:
     assert violations(root, OPTIONS) == []
 
 
-def test_new_occurrences_are_not_hidden_by_existing_debt(tmp_path: Path) -> None:
+def test_new_occurrences_are_not_hidden_by_existing_comparison(tmp_path: Path) -> None:
     source = (
         "class Controller:\n    def run(self):\n        self.browser.input.motor()\n"
     )
     root = _project(tmp_path, source)
     initial = check(root)
-    debt = Debt.from_violations(
+    baseline = comparison_keys(
         initial.report.violations, snippet_reader(initial.context)
     )
     write_project(
         root, {"app/control.py": source + "        self.browser.input.motor()\n"}
     )
     after = check(root)
-    new, known, _ = debt.match(after.report.violations, snippet_reader(after.context))
-    assert len(new) == len(known) == 1
+    new = new_findings(baseline, after.report.violations, snippet_reader(after.context))
+    assert len(new) == 1
 
 
 _SDK_SOURCE = (

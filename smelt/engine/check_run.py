@@ -4,15 +4,16 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from smelt.config import ConfigError
+from smelt.diagnostics.comparison import new_findings
 from smelt.rules.registry import build_rule_set
 
 from .check import CheckOutcome
 from .check_report import build_report
-from .known_findings import compare_with_debt, new_findings
 from .paths import validate_scope
 from .project_analysis import analyze_project
 from .rules.selection import active_rules
 from .rules.settings import RuleSettings
+from .snippets import read_quoted_sources, snippet_reader
 
 if TYPE_CHECKING:
     from smelt.analysis.context import AnalysisContext
@@ -47,7 +48,7 @@ def _run_check(
     if options.strict_coverage and not loaded.config.strict_coverage:
         loaded = replace(loaded, config=loaded.config.with_strict_coverage())
     rules = build_rule_set(loaded, lazy=True)
-    active = active_rules(rules, loaded, select=options.select, ignore=options.ignore)
+    active = active_rules(rules, loaded, select=options.select)
     project = analyze_project(loaded, rules, options, context=context)
     ctx = project.context
     settings = RuleSettings(rules, loaded)
@@ -56,28 +57,19 @@ def _run_check(
         validate_scope(ctx, options.paths)
     unfiltered = project.result.analysis.violations
     assessed = [v for v in unfiltered if v.code != _COVERAGE]
-    debt = compare_with_debt(
-        ctx,
-        settings,
-        assessed,
-        active=active,
-        options=options,
-    )
     baseline = project.result.baseline
-    violations = (
-        debt.violations
-        if baseline is None
-        else new_findings(ctx, baseline, debt.violations)
-    )
+    if baseline is not None:
+        read_quoted_sources(ctx, assessed)
+        assessed = new_findings(baseline, assessed, snippet_reader(ctx))
     shown = (
         *(v for v in unfiltered if v.code == _COVERAGE),
-        *(v for v in violations if options.includes(v.path)),
+        *(v for v in assessed if options.includes(v.path)),
     )
     report = build_report(
         settings,
         options,
         project,
-        findings=replace(debt, violations=shown),
+        findings=shown,
         active=active,
     )
-    return CheckOutcome(report, ctx, rules, tuple(active), unfiltered, debt.resolved)
+    return CheckOutcome(report, ctx, rules, tuple(active))

@@ -54,8 +54,6 @@ def _totals(report: Report, style: TextStyle) -> list[str]:
         totals.append(f"{report.suppressed} suppressed")
     if report.ignored:
         totals.append(f"{report.ignored} ignored by policy")
-    if report.in_debt:
-        totals.append(f"{report.in_debt} in debt")
     totals.append(plural(report.modules, "module"))
     coverage = report.coverage
     strict_coverage_complete = coverage and coverage.complete and coverage.strict

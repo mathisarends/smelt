@@ -15,7 +15,6 @@ from .inference import infer_config
 from .inferred_config import InferredConfig
 from .starter_config import (
     LOCAL_SCHEMA,
-    maintainability_rules,
     modeline,
     render_config,
 )
@@ -31,7 +30,6 @@ def workspace_drafts(
     target: Path,
     *,
     schema: str,
-    maintainability: bool = False,
     member: str | None = None,
     workspace: InferredConfig | None = None,
 ) -> dict[str, str]:
@@ -43,8 +41,6 @@ def workspace_drafts(
     drafts: dict[str, str] = {}
     if selected is None:
         draft = _root_draft(root, members, schema=schema, workspace=workspace)
-        if maintainability:
-            draft += "\n" + "\n".join(maintainability_rules()) + "\n"
         drafts[target.name] = draft
     for path in members if selected is None else [selected]:
         inferred = infer_config(root / path, include_members=False)

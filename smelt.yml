@@ -57,8 +57,6 @@ architecture:
       indirect: allow
     ruamel.yaml:
       only:
-        - smelt.engine.layer_migration
-        - smelt.engine.limit_migration
         - smelt.engine.merge_keys
         - smelt.engine.migration
         - smelt.engine.policy_document
@@ -127,7 +125,6 @@ ignore:
       - smelt.analysis
       - smelt.config
       - smelt.diagnostics
-      - smelt.diagnostics.render
       - smelt.engine
       - smelt.engine.rules
       - smelt.rules

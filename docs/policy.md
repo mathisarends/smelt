@@ -289,7 +289,7 @@ Smelt keeps updating a managed `smelt.base.yml` at the root in place.
 To switch to the new location, create `.smelt/` if needed and run
 `git mv smelt.base.yml .smelt/base.yml`. Update `extends` in the file
 that references the base, relative to that file. Keep any existing
-`.smelt/debt.json` and Ruff files where they are. In a workspace, use one
+Ruff files where they are. In a workspace, use one
 copy at the root.
 
 ## Upgrade

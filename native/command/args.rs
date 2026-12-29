@@ -18,11 +18,7 @@ pub struct Args {
     pub format: Option<Format>,
     /// The value of every `--select`, each a comma-separated list.
     pub select: Vec<String>,
-    /// The value of every `--ignore`, each a comma-separated list.
-    pub ignore: Vec<String>,
     pub verbose: bool,
-    pub no_color: bool,
-    pub no_debt: bool,
     pub strict_coverage: bool,
     pub show_coverage: bool,
     pub changed: bool,
@@ -48,19 +44,12 @@ impl Args {
 
 /// Options that take a value, and where it goes.
 fn takes_value(name: &str) -> bool {
-    matches!(
-        name,
-        "--config" | "--format" | "--select" | "--ignore" | "--base"
-    )
+    matches!(name, "--config" | "--format" | "--select" | "--base")
 }
 
 fn flag(args: &mut Args, name: &str) -> Option<()> {
     match name {
         "--verbose" => args.verbose = true,
-        "--no-color" => args.no_color = true,
-        "--no-debt" => args.no_debt = true,
-        // The native check keeps no cache.
-        "--no-cache" => {}
         "--strict-coverage" => args.strict_coverage = true,
         "--show-coverage" => args.show_coverage = true,
         "--changed" => args.changed = true,
@@ -84,7 +73,6 @@ fn option(args: &mut Args, name: &str, value: String) -> Option<()> {
             });
         }
         "--select" => args.select.push(value),
-        "--ignore" => args.ignore.push(value),
         "--base" => args.base = Some(value),
         _ => return None,
     }
@@ -253,12 +241,9 @@ mod tests {
 
     #[test]
     fn repeated_selectors_accumulate() {
-        let args = parse(&arguments(
-            "check --select typing,layout --ignore idioms --select=modeling --ignore=api,tests",
-        ))
-        .expect("supported");
+        let args =
+            parse(&arguments("check --select typing,layout --select=modeling")).expect("supported");
 
         assert_eq!(args.select, ["typing,layout", "modeling"]);
-        assert_eq!(args.ignore, ["idioms", "api,tests"]);
     }
 }

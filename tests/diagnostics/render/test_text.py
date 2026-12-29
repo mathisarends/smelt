@@ -32,9 +32,7 @@ class TestIgnoredByPolicy:
 
         out = render_text(report, read_line)
 
-        assert out.endswith(
-            "1 suppressed · 11 ignored by policy · 2 in debt · 4 modules\n"
-        )
+        assert out.endswith("1 suppressed · 11 ignored by policy · 4 modules\n")
 
     def test_each_entry_is_listed_with_its_count_and_reason(self) -> None:
         document = {
@@ -126,7 +124,7 @@ class TestViolations:
             ),
         )
 
-        out = render_concise(report, statistics=True, by="member")
+        out = render_concise(report, statistics="member")
 
         assert "1  services/api" in out
         assert "1  ." in out
@@ -164,14 +162,14 @@ class TestViolations:
             "  voice/infra has 12 modules\n"
             "\n"
             "✗ 3 findings · 1 suppressed · "
-            "2 in debt · 4 modules\n"
+            "4 modules\n"
         )
 
     def test_all_findings_are_shown_by_default(self, report: Report) -> None:
         out = render_text(report, read_line)
 
         assert "gw/features/voice/infra/  architecture/unclassified-module" in out
-        assert out.endswith("✗ 3 findings · 1 suppressed · 2 in debt · 4 modules\n")
+        assert out.endswith("✗ 3 findings · 1 suppressed · 4 modules\n")
 
     def test_repair_shared_by_several_findings_is_listed_once(
         self, report: Report
@@ -480,18 +478,18 @@ def _text(root: Path) -> str:
 
 class TestStatistics:
     def test_statistics_replace_the_listing(self, report: Report) -> None:
-        out = render_text(report, read_line, statistics=True)
+        out = render_text(report, read_line, statistics="rule")
 
         assert out == (
             "1  architecture/forbidden-layer-dependency\n"
             "1  architecture/unclassified-module\n"
             "1  layout/role-file\n"
             "\n"
-            "✗ 3 findings · 1 suppressed · 2 in debt · 4 modules\n"
+            "✗ 3 findings · 1 suppressed · 4 modules\n"
         )
 
     def test_statistics_count_every_finding(self, report: Report) -> None:
-        out = render_text(report, read_line, statistics=True)
+        out = render_text(report, read_line, statistics="rule")
 
         assert "1  architecture/unclassified-module\n" in out
 
@@ -506,7 +504,7 @@ class TestStatistics:
             "6  layout/role-file\n"
             "\n"
             "✗ 18 findings · 1 suppressed · "
-            "2 in debt · 4 modules\n"
+            "4 modules\n"
         )
 
     def test_short_listing_has_no_statistics(self, report: Report) -> None:

@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import subprocess
@@ -41,11 +40,6 @@ def request(flag: str, payload: dict[str, Any]) -> JsonObject:
     if not isinstance(data, dict):
         raise AnalysisError("the native core printed no JSON object")
     return data
-
-
-def executable_sha256() -> str:
-    with Path(_executable()).open("rb") as binary:
-        return hashlib.file_digest(binary, "sha256").hexdigest()
 
 
 def _executable() -> str:

@@ -12,7 +12,6 @@ if TYPE_CHECKING:
 
     from .check import check
     from .config import config_schema, config_show
-    from .debt import debt
     from .discover import context
     from .explain import explain
     from .extensions import extensions
@@ -21,7 +20,6 @@ if TYPE_CHECKING:
     from .policy import policy
     from .rules import rules
     from .skill import skill_install
-    from .version import version
 
 
 __all__ = [
@@ -30,7 +28,6 @@ __all__ = [
     "config_schema",
     "config_show",
     "context",
-    "debt",
     "explain",
     "extensions",
     "handler",
@@ -38,7 +35,6 @@ __all__ = [
     "policy",
     "rules",
     "skill_install",
-    "version",
 ]
 
 _MODULES = {
@@ -47,14 +43,12 @@ _MODULES = {
     "config_schema": "config",
     "config_show": "config",
     "context": "discover",
-    "debt": "debt",
     "explain": "explain",
     "extensions": "extensions",
     "init": "init",
     "policy": "policy",
     "rules": "rules",
     "skill_install": "skill",
-    "version": "version",
 }
 
 

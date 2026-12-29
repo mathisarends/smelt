@@ -224,9 +224,3 @@ RENAMED_RULES: dict[str, str] = {
     "frameworks/redundant-dishka-provider": "dishka/redundant-provider",
     "pydantic/discriminator-name-convention": "modeling/discriminator-name-convention",
 }
-
-_PUBLISHED_NAMES = {new: old for old, new in RENAMED_RULES.items()}
-
-
-def published_rule_name(name: str) -> str:
-    return _PUBLISHED_NAMES.get(name, name)

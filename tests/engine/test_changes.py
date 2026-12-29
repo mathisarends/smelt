@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from smelt.analysis import AnalysisError
-from smelt.diagnostics.debt import Debt
+from smelt.diagnostics.comparison import new_findings
 from smelt.diagnostics.render.machine import render_json
 from smelt.engine.changes import capture_repository, resolve_comparison
 from smelt.engine.check import CheckOptions
@@ -19,6 +19,7 @@ from tests.helpers import (
     add_rules,
     check,
     codes_at,
+    comparison_keys,
     violations,
     write_project,
 )
@@ -884,9 +885,7 @@ class TestChangedMode:
         assert found[0].expected is not None
         assert len(found[0].expected["ordering_edges"]) == 2
 
-    def test_pruning_ordering_debt_does_not_accept_added_inversions(
-        self, repo: Path
-    ) -> None:
+    def test_ordering_comparison_detects_added_inversions(self, repo: Path) -> None:
         config = repo / "smelt.yml"
         config.write_text(
             config.read_text()
@@ -898,7 +897,7 @@ class TestChangedMode:
             {"app/application/service.py": "def _existing(): pass\ndef api(): pass\n"},
         )
         options = CheckOptions(select=("layout/definition-order",))
-        baseline = Debt.from_violations(violations(repo, options), lambda _: "")
+        baseline = comparison_keys(violations(repo, options), lambda _: "")
         write_project(
             repo,
             {
@@ -907,12 +906,9 @@ class TestChangedMode:
         )
         current = violations(repo, options)
 
-        new, known, _ = baseline.match(current, lambda _: "")
-        pruned = Debt.from_violations(known, lambda _: "")
+        new = new_findings(baseline, current, lambda _: "")
 
         assert len(new) == 1
-        assert len(pruned.entries) == 1
-        assert pruned.match(current, lambda _: "")[0]
 
     def test_ordering_baseline_is_independent_of_whitespace_and_comments(
         self, repo: Path
@@ -1167,9 +1163,7 @@ class TestChangedMode:
 
         assert bool(found) is introduced
 
-    def test_pruning_a_growing_cycle_preserves_only_known_edges(
-        self, repo: Path
-    ) -> None:
+    def test_a_growing_cycle_introduces_a_finding(self, repo: Path) -> None:
         write_project(
             repo,
             {
@@ -1179,7 +1173,7 @@ class TestChangedMode:
             },
         )
         options = CheckOptions(select=("architecture/import-cycle",))
-        debt = Debt.from_violations(violations(repo, options), lambda v: "")
+        baseline = comparison_keys(violations(repo, options), lambda v: "")
         write_project(
             repo,
             {
@@ -1189,15 +1183,9 @@ class TestChangedMode:
         )
         current = violations(repo, options)
 
-        new, known, resolved = debt.match(current, lambda v: "")
-        pruned = Debt.from_violations(known, lambda v: "")
+        new = new_findings(baseline, current, lambda v: "")
 
         assert len(new) == 1
-        assert resolved == []
-        assert {entry.fingerprint for entry in pruned.entries} == {
-            entry.fingerprint for entry in debt.entries
-        }
-        assert len(pruned.match(current, lambda v: "")[0]) == 1
 
     def test_report_names_the_base_and_its_merge_base(self, repo: Path) -> None:
         _git(repo, "checkout", "-q", "-b", "topic")
@@ -1297,7 +1285,7 @@ class TestChangedMode:
         ]
 
 
-def test_markdown_changes_and_debt_identify_rewrapped_paragraphs(
+def test_markdown_changes_identify_rewrapped_paragraphs(
     tmp_path: Path,
 ) -> None:
     root = write_project(
@@ -1312,15 +1300,8 @@ def test_markdown_changes_and_debt_identify_rewrapped_paragraphs(
     _git(root, "add", ".")
     _git(root, "commit", "-qm", "record paragraph")
     rule = "docs/excess-paragraph-words"
-    full = CheckOptions(select=(rule,))
-    before = violations(root, full)
-    debt = Debt.from_violations(before, lambda v: "")
     write_project(
         root, {"guide.md": "# Heading\n\none two\nthree four\n\none two three five\n"}
     )
     changed = violations(root, CheckOptions(changed=True, select=(rule,)))
     assert [(v.code, v.line) for v in changed] == [(rule, 6)]
-    new, known, resolved = debt.match(violations(root, full), lambda v: "")
-    assert [v.line for v in new] == [6]
-    assert [v.line for v in known] == [3]
-    assert resolved == []

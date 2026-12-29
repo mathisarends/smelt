@@ -20,7 +20,7 @@ discovery picks `smelt.yml`.
 | `architecture.members`, `architecture.import_graph`, `architecture.canonical_exports` | Workspace-wide | Optional defaults | Unavailable | The root governs member boundaries, graph options and canonical exports. |
 | `tests` | Workspace-wide | Optional defaults | Inherited | Apply from the root throughout the workspace. |
 | [`docs.budgets`](#document-word-budgets) | Workspace-wide | Optional defaults | Inherited | File globs are relative to the project root. |
-| `ignore`, `debt` | Shared ignores and fallback debt | Optional defaults | Member-relative paths | Member ignores add to root ignores. A member debt file takes precedence for that member. |
+| `ignore` | Shared ignores | Optional defaults | Member-relative paths | Member ignores add to root ignores. |
 
 In the `extends` chain, mappings usually merge and lists replace unless they use `extend`. Each `rules`
 map is a layer. A reasoned style option replaces the entire inherited option,
@@ -156,12 +156,10 @@ rules:
   tests/missing-await-assertion: on
 ```
 
-Generate this starting selection with `smelt init --maintainability --schema-file`.
-The flag chooses what `init` writes; later checks read the configured entries.
+Choose rules explicitly after reviewing `smelt rules --unconfigured --counts`.
 The visibility review includes APIs used only by tests. See
 [visibility reviews](rule-selection.md#information-hiding).
-Plain `init` retains its conservative architecture starter. Neither command
-overwrites an existing config without `--force`.
+`smelt init` infers an architecture draft. Overwriting a config requires `--force`.
 
 For a flat package, use `source_roots: ['.']`. Root packages can be omitted and
 discovered from the source roots. Namespace packages and uv workspace roots are
@@ -227,7 +225,7 @@ Run `smelt check --config runtime/smelt.yml` from the repository root, or
   but the combined result must declare `version: 5` and `project`. The editor
   schema permits fragments; Smelt checks required fields after composition.
 - **All project paths use the selected project's directory**, including inherited
-  source/test roots, project exclusions, test globs, `ignore.paths` and `debt`.
+  source/test roots, project exclusions, test globs and `ignore.paths`.
   For example, inherited `source_roots: [src]` means `runtime/src` above, even if
   written in the repository-level base. Only the `extends` reference itself uses
   its declaring file as the anchor. Dotted module patterns are unchanged.
@@ -324,41 +322,16 @@ style:
 `smelt check --select` reports that it was not evaluated, and `smelt context`
 gives no instruction for it.
 
-### Previewing binding rules
+### Updating version 5 files
 
-On a version 3 or 4 project, run `smelt config migrate --review-v5`. The
-read-only preview shows the changes to local bases, the project and workspace
-members. It lists findings that would start failing the default check by
-rule and path, after applying overrides, ignores and debt. Exit `1` means
-at least one such finding, `0` means none and `2` means the review could not run.
+Run `smelt config migrate` to preview renamed, split and removed rule selectors
+and editor schema updates across local bases, the root and workspace members.
+`smelt config migrate --write` validates the combined result before writing.
+Review collisions and any inline suppressions separately.
 
-Review the [migration steps](upgrading.md#upgrade-to-yaml-version-5) before
-running `smelt config migrate --write`.
-
-### Reviewing the v3 rule catalog
-
-Run `smelt config migrate --review-v3` on a valid v2 project to inspect the
-new names and decisions about which rules to enable. The command resolves inherited settings
-and compares the applicable checks at the root, in workspace members and in
-matching packages. For instance, if one package enables only the test-only
-function review, the output shows which other visibility checks are off.
-A layer without a third-party restriction keeps that distinction.
-
-The review lists affected YAML and inline exceptions. It also flags changed
-family membership, missing reasons, plugin namespace collisions
-and debt files with recorded findings. Resolve [retired expression filters](upgrading.md#inline-call-arguments)
-before reviewing the remaining rules. The review reads the Python
-files in the project inventory. It cannot determine whether a justification
-still covers a broader rule or convert individual debt entries. An exception
-that already uses the new name of a merged rule counts as reviewed.
-
-The command returns 1 for decisions to review, 2 for invalid input and 0
-otherwise. It never writes files and cannot be combined with `--write`.
-Version 1 and 2 files require conversion. Preview the conversion to version 5 with
-`smelt config migrate`. Once the review is clear, `smelt config migrate --write`
-updates the local base, project and member files, the release in their editor
-schema URL and empty debt files. The command leaves source comments and recorded
-debt untouched.
+For versions 1 through 4, follow the [upgrade guide](upgrading.md#upgrading-from-0400-or-earlier)
+before running the current CLI. See the [billing example](billing.yml) for a
+layered project using version 5.
 
 ### Rule parameters
 
@@ -554,7 +527,7 @@ project:
   exclude: [{path: src/api/generated/**, reason: Generated client.}]
 ```
 
-- **Allowed keys:** `version`, `project.exclude`, `style`, `overrides`, `rules`, `debt`,
+- **Allowed keys:** `version`, `project.exclude`, `style`, `overrides`, `rules`,
   `ignore` and `architecture`. The graph policy, member boundaries and canonical
   exports are configured at the root. A member cannot
   set `extends`, `tests` or other `project` keys. Smelt
@@ -612,8 +585,7 @@ architecture:
   module, and `coverage.member_architectures` lists the packages each member
   architecture governs.
 
-Test options remain in the root. A member can declare its own member-relative
-`debt` file; see [workspace debt](adoption.md#workspace-debt).
+Test options remain in the root.
 
 ### Reasoned member exceptions
 
@@ -665,8 +637,7 @@ overrides:
 ### Workspace initialization
 
 Run `smelt init` in a uv workspace root to write a root config and a config in
-each discovered Python member. `--maintainability` adds named `rules` entries
-to the root. Smelt drafts a local layout when it can infer layers, features,
+each discovered Python member. Smelt drafts a local layout when it can infer layers, features,
 shared code or a composition root. The commented `architecture.members`
 example uses the workspace's member globs and pre-fills the observed target
 members. Review the allowed targets before enabling it.
@@ -675,7 +646,7 @@ Keep packaging declarations in `pyproject.toml`; architecture/undeclared-member-
 Root source roots are omitted so each current or future member uses its own
 `src/` directory or flat package layout automatically. Test roots cover `tests`
 and `test` inside every member. Non-Python and excluded members are skipped.
-Drafts need review before adopting strict coverage or recording debt.
+Drafts need review before adopting strict coverage.
 
 Use `smelt init --member packages/new` to draft just one declared Python member
 under an existing `project.workspace: uv` root. The path is workspace-relative.
@@ -740,11 +711,11 @@ Members with dynamic dependencies or missing project metadata are skipped rather
 than guessed. Invalid static requirements or unreadable metadata are analysis errors.
 Only a direct import requires a direct declaration.
 
-Both rules support selection, ignores, suppressions and debt.
+Both rules support selection, ignores and suppressions.
 They run on the shared import graph even when members declare different internal
 architectures. JSON findings add `member`: the member directory, `.` for workspace
 root files, or `null` outside a workspace or without a file location.
-`smelt check --statistics --by member` counts findings per member.
+`smelt check --statistics member` counts findings per member.
 the default grouping remains per rule. `--show-coverage` includes
 `coverage.member_boundaries`, the effective root allowlists.
 
@@ -911,19 +882,17 @@ the inherited state and refines the limit for those files. Families and
 
 ```bash
 smelt check --select visibility/prefer-private-symbol,tests/unbounded-wait
-smelt check --select layout --ignore layout/misplaced-static-helper
+smelt check --select layout
 smelt explain tests/missing-await-assertion
 smelt rules --format json
 smelt config show
 smelt context harnessed.core --format json
 ```
 
-`--select` replaces normal selection. `off` settings and CLI ignores apply; a
-closer package entry can deliberately re-enable a globally disabled rule.
-`--ignore` excludes the rule across the run. Strict coverage remains mandatory.
-Both take a comma-separated list and can be repeated; the values add up.
+`--select` replaces normal selection. It accepts comma-separated names and
+can be repeated. Explicit `off` settings still apply. A closer package entry
+can re-enable a globally disabled rule. Strict coverage remains mandatory.
 `context` reports effective rule states even for planned source files.
-Turning a check off in a package does not report its old debt as fixed.
 
 ## Editor completion, hover and validation
 
@@ -962,7 +931,7 @@ matches, aliases and architecture semantics are still validated by Smelt.
 
 For current configuration and report formats, see [Upgrading Smelt](upgrading.md#upgrade-to-yaml-version-5).
 
-Run `smelt config migrate` to preview the upgrade. Check the
+Run `smelt config migrate` to preview version 5 selector updates. Check the
 [rule mapping](proposals/rule-catalog.md) before merging old exceptions.
 The following table covers switches removed in earlier releases.
 

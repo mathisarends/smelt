@@ -1935,24 +1935,6 @@
     "activation": null
   },
   {
-    "target": "smelt.rules.meta:ResolvedDebt",
-    "code": "meta/resolved-debt",
-    "name": "meta/resolved-debt",
-    "category": "meta",
-    "requires": [],
-    "enabled_by_default": true,
-    "architecture_scoped": false,
-    "scope": "project",
-    "fix_availability": "none",
-    "summary": "A debt entry that no longer matches any violation.",
-    "config": [
-      "debt"
-    ],
-    "before_edit": false,
-    "instruction": "Prune resolved debt with smelt debt --prune",
-    "activation": null
-  },
-  {
     "target": "smelt.rules.meta:UncoveredPackageFacade",
     "code": "meta/uncovered-package-facade",
     "name": "meta/uncovered-package-facade",

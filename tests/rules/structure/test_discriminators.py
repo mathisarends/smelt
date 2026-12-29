@@ -241,13 +241,6 @@ def test_explicit_rule_settings_enable_the_check(tmp_path: Path) -> None:
     [
         (CONFIG + "rules: {modeling/prefer-str-enum-discriminator: off}\n", OPTIONS),
         (
-            CONFIG,
-            CheckOptions(
-                select=("modeling/prefer-str-enum-discriminator",),
-                ignore=("modeling/prefer-str-enum-discriminator",),
-            ),
-        ),
-        (
             CONFIG
             + "rules: {modeling/prefer-str-enum-discriminator: on}\n"
             + "overrides:\n  external-schema:\n"
@@ -256,7 +249,7 @@ def test_explicit_rule_settings_enable_the_check(tmp_path: Path) -> None:
         ),
     ],
 )
-def test_explicit_disable_ignore_and_package_overrides(
+def test_explicit_disable_and_package_overrides(
     tmp_path: Path, config: str, options: CheckOptions
 ) -> None:
     assert violations(_project(tmp_path, config=config), options) == []

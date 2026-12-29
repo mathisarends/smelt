@@ -271,7 +271,7 @@ def diagnostics(
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         roots = [Path(p).name for p in packages]
-        config = {"version": 4, "project": {"root_packages": roots}}
+        config = {"version": 5, "project": {"root_packages": roots}}
         (root / "smelt.yml").write_text(json.dumps(config), encoding="utf-8")
         original = {}
         for path, data in files.items():
@@ -292,7 +292,6 @@ def diagnostics(
                 "check",
                 "--select",
                 ",".join(RULES),
-                "--no-debt",
                 "--format",
                 "json",
             ],

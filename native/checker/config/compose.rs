@@ -281,7 +281,7 @@ fn bases<'a>(raw: &'a Yaml, source: &str) -> Result<Vec<&'a str>, ConfigError> {
     if names("smelt:") {
         return Err(ConfigError::one(
             "extends",
-            "built-in presets were removed; list rules individually (smelt init --maintainability writes a starting list) or extend a base file",
+            "built-in presets were removed; list rules individually or extend a base file",
             source,
         ));
     }

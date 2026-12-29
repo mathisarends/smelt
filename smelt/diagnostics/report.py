@@ -32,7 +32,7 @@ class ConfigurationDiagnostic:
 @dataclass(frozen=True, slots=True)
 class SkippedRule:
     rule: str
-    reason: Literal["disabled", "ignored", "missing_policy"]
+    reason: Literal["disabled", "missing_policy"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -122,10 +122,9 @@ class FindingSummary:
     modules: int
     suppressed: int
     ignored: int
-    in_debt: int
 
     def to_json(self) -> dict[str, int]:
-        return asdict(self)
+        return {**asdict(self), "in_debt": 0}
 
 
 @dataclass(frozen=True, slots=True)
@@ -137,7 +136,6 @@ class Report:
     skipped: SkippedRule | None = None
     suppressed: int = 0
     ignored: int = 0
-    in_debt: int = 0
     scope: tuple[str, ...] = ()
     checked_files: int = 0
     comparison: Comparison | None = None
@@ -173,5 +171,4 @@ class Report:
             modules=self.modules,
             suppressed=self.suppressed,
             ignored=self.ignored,
-            in_debt=self.in_debt,
         )

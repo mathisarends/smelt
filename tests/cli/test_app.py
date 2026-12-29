@@ -12,7 +12,6 @@ import yaml
 from smelt.cli import main
 from smelt.config import load_config
 from smelt.config.strict_yaml import load_yaml
-from smelt.diagnostics.debt import Debt, DebtEntry, fingerprint
 from smelt.engine.rules.selection import active_rules
 from smelt.rules.registry import build_rule_set
 from tests.helpers import (
@@ -20,7 +19,6 @@ from tests.helpers import (
     LAYERED_CONFIG,
     MEMBER_BOUNDARIES,
     add_rules,
-    check,
     write_project,
 )
 
@@ -47,7 +45,7 @@ def test_statistics_by_member_includes_source_findings_and_test_findings(
     monkeypatch.chdir(tmp_path)
 
     code, out, err = _run(
-        capsys, "check", "--statistics", "--by", "member", "--format", format_name
+        capsys, "check", "--statistics", "member", "--format", format_name
     )
 
     assert code == 1
@@ -78,45 +76,13 @@ def test_upgrade_guide_is_printed_once_and_retained_in_json(
     assert out.count("docs/upgrading.md") == 2
 
 
-def test_statistics_grouping_requires_statistics(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    monkeypatch.chdir(tmp_path)
-
-    code, out, _ = _run(capsys, "check", "--by", "member", "--format", "json")
-
-    assert code == 2
-    assert "requires --statistics" in json.loads(out)["error"]["message"]
-
-
-def test_the_retired_cache_flag_is_accepted_without_effect(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    write_project(
-        tmp_path,
-        {
-            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
-            "app/__init__.py": "",
-        },
-    )
-    monkeypatch.chdir(tmp_path)
-
-    reports = [
-        _run(capsys, "check", *flags, "--format", "json")
-        for flags in ((), ("--no-cache",))
-    ]
-
-    assert reports[0] == reports[1]
-    assert reports[0][0] == 0
-
-
 def test_inherited_config_show_explains_sources_and_is_cwd_independent(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     write_project(
         tmp_path,
         {
-            "policy/base.yml": "version: 5\nproject: {source_roots: [src], test_roots: [tests], exclude: [src/app/generated/**]}\ntests: {quality_exclude: [tests/generated/**], timeout_helpers: [bounded, limited]}\ndebt: .smelt/debt.json\nrules: {architecture/import-cycle: off, tests/unbounded-wait: on}\n",
+            "policy/base.yml": "version: 5\nproject: {source_roots: [src], test_roots: [tests], exclude: [src/app/generated/**]}\ntests: {quality_exclude: [tests/generated/**], timeout_helpers: [bounded, limited]}\nrules: {architecture/import-cycle: off, tests/unbounded-wait: on}\n",
             "runtime/smelt.yml": "extends: ../policy/base.yml\ntests: {timeout_helpers: [limited]}\nrules: {architecture/import-cycle: on}\n",
             "runtime/src/app/__init__.py": "",
             "runtime/tests/test_wait.py": "import subprocess\ndef test_wait():\n    subprocess.run(['tool'], check=True)\n",
@@ -132,14 +98,12 @@ def test_inherited_config_show_explains_sources_and_is_cwd_independent(
     config = json.loads(output)
     assert config["project"]["root_packages"] == ["app"]
     assert config["project"]["source_roots"] == ["src"]
-    assert config["debt"] == ".smelt/debt.json"
     assert "max_positional_parameters" not in config["style"]
     assert config["rules"] == {
         "architecture/import-cycle": "on",
         "architecture/unknown-layer": "on",
         "meta/missing-rule-policy": "on",
         "meta/missing-suppression-reason": "on",
-        "meta/resolved-debt": "on",
         "meta/uncovered-package-facade": "on",
         "meta/unused-suppression": "on",
         "tests/unbounded-wait": "on",
@@ -167,7 +131,6 @@ def test_inherited_config_show_explains_sources_and_is_cwd_independent(
     assert explained["origins"]["rules.architecture/import-cycle"].endswith(
         "runtime/smelt.yml"
     )
-    assert explained["origins"]["debt"].endswith("policy/base.yml")
     base = (tmp_path / "policy/base.yml").resolve().as_posix()
     assert (
         explained["rule_sources"].items()
@@ -671,27 +634,6 @@ class TestCheckCommand:
         assert code == 0
         assert "architecture/import-cycle" not in json.loads(out)["scope"]["rules"]
 
-    def test_enabled_rule_debt_can_still_be_resolved_and_pruned(
-        self, capsys: pytest.CaptureFixture[str], tmp_path: Path
-    ) -> None:
-        root = write_project(
-            tmp_path,
-            {
-                "smelt.yml": "version: 5\nproject: {root_packages: [app]}\nrules: {architecture/import-cycle: on}\ndebt: .smelt/debt.json",
-                "app/__init__.py": "",
-            },
-        )
-        entry = DebtEntry(
-            "b" * 32, "architecture/import-cycle", "app/old.py", "removed cycle"
-        )
-        Debt((entry,)).write(root / ".smelt/debt.json")
-        assert check(root).resolved_debt == (entry,)
-        code, _, _ = _run(
-            capsys, "debt", "--config", str(root / "smelt.yml"), "--prune"
-        )
-        assert code == 0
-        assert Debt.load(root / ".smelt/debt.json").entries == ()
-
     def test_minimal_configuration_reports_only_baseline_rules(
         self, capsys: pytest.CaptureFixture[str], tmp_path: Path
     ) -> None:
@@ -713,37 +655,10 @@ class TestCheckCommand:
             "architecture/unknown-layer",
             "meta/unused-suppression",
             "meta/missing-suppression-reason",
-            "meta/resolved-debt",
             "meta/missing-rule-policy",
             "meta/uncovered-package-facade",
         }
         assert report["violations"] == []
-
-    @pytest.mark.parametrize("prune", [False, True])
-    def test_inactive_rule_debt_is_preserved_when_recording_and_pruning(
-        self, capsys: pytest.CaptureFixture[str], tmp_path: Path, prune: bool
-    ) -> None:
-        root = write_project(
-            tmp_path,
-            {
-                "smelt.yml": "version: 5\nproject: {root_packages: [app]}\ndebt: .smelt/debt.json",
-                "app/__init__.py": "",
-            },
-        )
-        entry = DebtEntry(
-            "a" * 32,
-            "architecture/import-cycle",
-            "app/old.py",
-            "cycle not currently checked",
-        )
-        Debt((entry,)).write(root / ".smelt/debt.json")
-        outcome = check(root)
-        assert outcome.resolved_debt == ()
-        assert outcome.report.violations == ()
-        args = ("--prune",) if prune else ()
-        code, _, _ = _run(capsys, "debt", "--config", str(root / "smelt.yml"), *args)
-        assert code == 0
-        assert Debt.load(root / ".smelt/debt.json").entries == (entry,)
 
     def test_type_dispatch_fails_the_check_without_rewriting_code(
         self, capsys: pytest.CaptureFixture[str], tmp_path: Path
@@ -1035,32 +950,6 @@ class TestCheckCommand:
         assert "client/api.py" in paths
         assert "coverage" not in (root / "smelt.yml").read_text(encoding="utf-8")
 
-    @pytest.mark.parametrize("prune", [False, True])
-    def test_debt_command_does_not_write_when_coverage_is_incomplete(
-        self, capsys: pytest.CaptureFixture[str], tmp_path: Path, prune: bool
-    ) -> None:
-        root = write_project(
-            tmp_path,
-            {
-                "smelt.yml": LAYERED_CONFIG.replace(
-                    "rules: {", "rules: {architecture/uncovered-source: on, "
-                ),
-                "app/__init__.py": "",
-                "client/api.py": "VALUE = 1\n",
-            },
-        )
-        before = (root / "smelt.yml").read_bytes()
-        args = ["debt", "--config", str(root / "smelt.yml")]
-        if prune:
-            args.append("--prune")
-
-        code, _, err = _run(capsys, *args)
-
-        assert code == 2
-        assert "coverage cannot be accepted as debt" in err
-        assert not (root / ".smelt").exists()
-        assert (root / "smelt.yml").read_bytes() == before
-
     def test_json_identifies_a_nested_project_and_uses_project_relative_paths(
         self, capsys: pytest.CaptureFixture[str], nested_policy: Path
     ) -> None:
@@ -1163,6 +1052,7 @@ class TestCheckCommand:
             "--select",
             "architecture/unclassified-module",
             "--statistics",
+            "rule",
         )
 
         assert text.count("architecture/unclassified-module") == 1
@@ -1194,23 +1084,20 @@ class TestCheckCommand:
             or "no analyzed Python" in error["message"]
         )
 
-    @pytest.mark.parametrize("option", ["--select", "--ignore"])
     def test_rejects_unknown_selector(
         self,
         capsys: pytest.CaptureFixture[str],
         clean_project: Path,
         monkeypatch: pytest.MonkeyPatch,
-        option: str,
     ) -> None:
         monkeypatch.chdir(clean_project)
 
-        code, out, err = _run(capsys, "check", option, "architecture,SMT999")
+        code, out, err = _run(capsys, "check", "--select", "architecture,SMT999")
 
         assert code == 2
         assert out == ""
-        assert option in err
+        assert "--select" in err
         assert 'unknown rule selector "SMT999"' in err
-        assert "meta/resolved-debt" not in err
 
     def test_usage_error_is_json_when_json_was_asked_for(
         self,
@@ -1260,7 +1147,7 @@ class TestCheckCommand:
     def test_argument_error_stays_argparse_text_otherwise(
         self, capsys: pytest.CaptureFixture[str], fmt: str
     ) -> None:
-        code, out, err = _run(capsys, "check", "--format", fmt, "--by", "bogus")
+        code, out, err = _run(capsys, "check", "--format", fmt, "--statistics", "bogus")
 
         assert code == 2
         assert out == ""
@@ -1305,9 +1192,7 @@ class TestCheckCommand:
         assert (code, err) == (0, "")
 
     def test_exit_code_one_on_errors(self, capsys: pytest.CaptureFixture[str]) -> None:
-        code, out, _ = _run(
-            capsys, "--config", str(GATEWAY / "smelt.yml"), "check", "--no-color"
-        )
+        code, out, _ = _run(capsys, "--config", str(GATEWAY / "smelt.yml"), "check")
 
         assert code == 1
         assert out.splitlines()[-1] == "✗ 7 findings · 21 modules"
@@ -1396,17 +1281,16 @@ class TestCheckCommand:
         assert code == 2
         assert 'bogus: unknown key "bogus"' in err
 
-    @pytest.mark.parametrize("input_file", ["smelt.yml", "debt.json", "app/model.py"])
+    @pytest.mark.parametrize("input_file", ["smelt.yml", "app/model.py"])
     def test_invalid_encoding_is_a_structured_input_error(
         self, capsys: pytest.CaptureFixture[str], tmp_path: Path, input_file: str
     ) -> None:
         root = write_project(
             tmp_path,
             {
-                "smelt.yml": "version: 5\nproject: {root_packages: [app]}\ndebt: debt.json\n",
+                "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
                 "app/__init__.py": "",
                 "app/model.py": "VALUE = 1\n",
-                "debt.json": '{"version":3,"violations":[]}',
             },
         )
         (root / input_file).write_bytes(b"# invalid encoding \xff\n")
@@ -1498,7 +1382,7 @@ class TestChangedFindings:
     def test_changed_mode_shows_all_findings(
         self, capsys: pytest.CaptureFixture[str]
     ) -> None:
-        _, out, _ = _run(capsys, "check", "--changed", "--no-color")
+        _, out, _ = _run(capsys, "check", "--changed")
 
         assert "app/misc.py  architecture/unclassified-module" in out
 
@@ -1506,7 +1390,7 @@ class TestChangedFindings:
     def test_full_check_shows_all_findings(
         self, capsys: pytest.CaptureFixture[str]
     ) -> None:
-        _, out, _ = _run(capsys, "check", "--no-color")
+        _, out, _ = _run(capsys, "check")
 
         assert "app/misc.py  architecture/unclassified-module" in out
         assert "1 finding" in out
@@ -1655,161 +1539,6 @@ class TestInfoCommands:
             "cycles": ["features", "layers", "siblings"],
             "type_checking_cycles": "include",
         }
-
-
-class TestDebtCommand:
-    def test_pruning_retains_debt_in_a_disabled_package(
-        self,
-        capsys: pytest.CaptureFixture[str],
-        tmp_path: Path,
-        monkeypatch: pytest.MonkeyPatch,
-    ) -> None:
-        write_project(
-            tmp_path,
-            {
-                "smelt.yml": "version: 5\nproject: {root_packages: [app]}\nrules: {visibility/prefer-private-symbol: on}\n",
-                "app/__init__.py": "",
-                "app/api.py": "def helper(): pass\nprint(helper())\n",
-                "app/legacy/__init__.py": "",
-                "app/legacy/api.py": "def helper(): pass\nprint(helper())\n",
-            },
-        )
-        monkeypatch.chdir(tmp_path)
-        code, _, err = _run(capsys, "debt")
-        assert code == 0
-        assert not err
-        config = tmp_path / "smelt.yml"
-        with config.open("a", encoding="utf-8") as target:
-            target.write(
-                "overrides:\n  legacy:\n    match: app.legacy\n    rules: {visibility/prefer-private-symbol: off}\n"
-            )
-
-        code, _, err = _run(capsys, "debt", "--prune")
-
-        assert code == 0
-        assert not err
-        assert len(Debt.load(tmp_path / ".smelt/debt.json").entries) == 2
-
-    def test_prune_upgrades_legacy_debt_without_accepting_new_violations(
-        self,
-        capsys: pytest.CaptureFixture[str],
-        tmp_path: Path,
-        monkeypatch: pytest.MonkeyPatch,
-    ) -> None:
-        files = _violating_project()
-        files["smelt.yml"] += "debt: debt.json\n"
-        root = write_project(tmp_path, files)
-        [known] = check(root).unfiltered
-        source = files["app/domain/model.py"]
-        legacy = fingerprint(known, source, legacy=True)
-        accepted = DebtEntry(legacy, known.code, known.path, known.message)
-        Debt((accepted,)).write(root / "debt.json")
-        write_project(root, {"app/domain/new.py": source})
-        monkeypatch.chdir(root)
-
-        code, _, err = _run(capsys, "debt", "--prune")
-
-        assert (code, err) == (0, "")
-        debt = Debt.load(root / "debt.json")
-        assert len(debt.entries) == 1
-        assert debt.entries[0].fingerprint == fingerprint(known, source)
-        assert debt.entries[0].fingerprint != legacy
-        write_project(
-            root, {"app/domain/model.py": source.rstrip() + " # changed comment\n"}
-        )
-        report = check(root).report
-        assert report.in_debt == 1
-        assert [v.path for v in report.violations] == ["app/domain/new.py"]
-
-    @pytest.mark.parametrize(
-        "content",
-        ['{"version":1,"violations":[{}]}', '{"version":4,"violations":[]}', "{broken"],
-    )
-    def test_malformed_debt_is_a_config_error(
-        self,
-        capsys: pytest.CaptureFixture[str],
-        clean_project: Path,
-        monkeypatch: pytest.MonkeyPatch,
-        content: str,
-    ) -> None:
-        config = clean_project / "smelt.yml"
-        config.write_text(
-            config.read_text(encoding="utf-8") + "debt: debt.json\n", encoding="utf-8"
-        )
-        (clean_project / "debt.json").write_text(content, encoding="utf-8")
-        monkeypatch.chdir(clean_project)
-
-        code, out, err = _run(capsys, "check")
-
-        assert code == 2
-        assert out == ""
-        assert "debt.json" in err
-        assert "Traceback" not in err
-
-        code, out, _ = _run(capsys, "check", "--format", "json")
-
-        assert code == 2
-        assert json.loads(out)["error"]["config"]["file"].endswith("debt.json")
-
-    def test_writes_default_debt_and_check_uses_it(
-        self,
-        capsys: pytest.CaptureFixture[str],
-        tmp_path: Path,
-        monkeypatch: pytest.MonkeyPatch,
-    ) -> None:
-        root = write_project(tmp_path, _violating_project())
-        monkeypatch.chdir(root)
-
-        code, out, err = _run(capsys, "debt")
-
-        assert (code, err) == (0, "")
-        assert out == (
-            "Wrote .smelt/debt.json (1 violation, 1 matching entry)\n"
-            "  1 architecture/forbidden-layer-dependency\n"
-            "Added `debt: .smelt/debt.json` to smelt.yml\n"
-        )
-        assert _run(capsys, "check")[0] == 0
-
-    def test_uncomments_the_debt_line_from_init(
-        self,
-        capsys: pytest.CaptureFixture[str],
-        tmp_path: Path,
-        monkeypatch: pytest.MonkeyPatch,
-    ) -> None:
-        files = _violating_project()
-        files["smelt.yml"] += "# debt: .smelt/debt.json\n"
-        root = write_project(tmp_path, files)
-        monkeypatch.chdir(root)
-
-        _run(capsys, "debt")
-
-        config = (root / "smelt.yml").read_text(encoding="utf-8")
-        assert config.endswith("\ndebt: .smelt/debt.json\n")
-        assert "# debt" not in config
-
-    def test_prune_removes_fixed_entries(
-        self,
-        capsys: pytest.CaptureFixture[str],
-        tmp_path: Path,
-        monkeypatch: pytest.MonkeyPatch,
-    ) -> None:
-        files = _violating_project()
-        files["smelt.yml"] += "debt: debt.json\n"
-        root = write_project(tmp_path, files)
-        monkeypatch.chdir(root)
-        _run(capsys, "debt")
-        (root / "app/domain/model.py").write_text("", encoding="utf-8")
-
-        code, out, err = _run(capsys, "debt", "--prune")
-
-        assert code == 0
-        assert out == (
-            "Removed 1 resolved entry from debt.json (0 remain)\n"
-            "  - architecture/forbidden-layer-dependency app/domain/model.py\n"
-        )
-        assert err == ""
-        data = json.loads((root / "debt.json").read_text(encoding="utf-8"))
-        assert data["violations"] == []
 
 
 def _violating_project() -> dict[str, str]:

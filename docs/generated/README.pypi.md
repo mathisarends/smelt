@@ -48,8 +48,8 @@ src/shop/application/checkout.py:2:42  architecture/forbidden-layer-dependency
   mirrored tests, test quality, typing, visibility and modeling conventions.
 - **Built for agents.** `--changed` and `--staged` report only what an edit
   introduced, and every finding says how to repair it.
-- **Adoptable.** A debt baseline lets an existing codebase fail only on new
-  violations.
+- **Incremental adoption.** Preview the cost of each optional rule with
+  `smelt rules --unconfigured --counts`.
 
 ## Get started
 
@@ -77,10 +77,10 @@ for linting and formatting.
 | See which policy applies to a file | `smelt context src/shop/application/refunds.py` |
 | Check a Markdown word budget | `smelt context README.md` |
 | Browse rule families | `smelt rules` |
-| Browse library rules | `smelt rules --integrations` |
+| Browse library rules | `smelt rules --all` |
 | Understand a finding | `smelt explain architecture/forbidden-layer-dependency` |
 | Find rules you haven't decided on, cheapest first | `smelt rules --unconfigured --counts` |
-| Accept existing findings | `smelt debt` |
+| Count findings per rule | `smelt check --statistics rule` |
 | Install the Smelt agent skill | `smelt skill install` |
 
 ## Enforce it at commit time
@@ -112,7 +112,7 @@ Run `smelt check` in CI. See [integrations](https://github.com/mathisarends/smel
 | 2 | [Architecture boundaries](https://github.com/mathisarends/smelt/blob/v0.40.0/docs/02-architecture-boundaries.md) | Layers, features, composition root, third-party imports |
 | 3 | [Tests that mirror the source](https://github.com/mathisarends/smelt/blob/v0.40.0/docs/03-test-layout.md) | Test layout and test quality rules |
 | 4 | [The agent loop](https://github.com/mathisarends/smelt/blob/v0.40.0/docs/04-agent-loop.md) | Changed and staged checks, hooks, CI |
-| 5 | [Existing codebases](https://github.com/mathisarends/smelt/blob/v0.40.0/docs/05-existing-codebases.md) | Debt baselines and strict policy coverage |
+| 5 | [Existing codebases](https://github.com/mathisarends/smelt/blob/v0.40.0/docs/05-existing-codebases.md) | Git comparisons and strict policy coverage |
 | 6 | [Scaling the policy](https://github.com/mathisarends/smelt/blob/v0.40.0/docs/06-scaling-the-policy.md) | Package APIs, shared configs, uv workspaces |
 
 Reference: [configuration](https://github.com/mathisarends/smelt/blob/v0.40.0/docs/configuration.md), [core rules](https://github.com/mathisarends/smelt/blob/v0.40.0/docs/rules/README.md), [library integrations](https://github.com/mathisarends/smelt/blob/v0.40.0/docs/integrations/README.md),

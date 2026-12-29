@@ -1598,23 +1598,6 @@ static MEMBER_STYLE: LazyLock<ModelDef> = LazyLock::new(|| {
         .after(reasons_explain_options)
 });
 
-fn member_debt(value: &mut Value) -> Result<(), String> {
-    let Some(text) = value.as_str() else {
-        return Ok(());
-    };
-    let path = text.trim().replace('\\', "/");
-    if path.is_empty()
-        || path.starts_with('/')
-        || DRIVE.is_match(&path)
-        || path.split('/').any(|part| part == "..")
-        || path == "."
-    {
-        return Err("debt must name a member-relative file without '..'".to_owned());
-    }
-    *value = Value::String(normpath(&path));
-    Ok(())
-}
-
 /// An empty architecture section counts as absent.
 fn member_before(raw: &Yaml) -> Result<Yaml, String> {
     let Some(pairs) = raw.as_map() else {
@@ -1677,7 +1660,6 @@ pub static MEMBER: LazyLock<ModelDef> = LazyLock::new(|| {
             with_default("rules", rules_ty(), json!({})),
             with_default("ignore", list(Ty::Model(&IGNORE_ENTRY)), json!([])),
             optional("architecture", Ty::Model(&ARCHITECTURE)),
-            with_default("debt", checked(opt(Ty::Str), member_debt), Value::Null),
         ],
     )
     .before(member_before)
@@ -1810,7 +1792,6 @@ pub static SMELT: LazyLock<ModelDef> = LazyLock::new(|| {
             with_default("overrides", dict(Ty::Model(&STYLE_OVERRIDE)), json!({})),
             with_default("rules", rules_ty(), json!({})),
             with_default("ignore", list(Ty::Model(&IGNORE_ENTRY)), json!([])),
-            optional("debt", Ty::Str),
             with_default("extensions", list(Ty::Str), json!([])),
             with_default("members", dict(Ty::Model(&MEMBER)), json!({})),
         ],

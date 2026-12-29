@@ -9,7 +9,6 @@ from typing import TYPE_CHECKING, NamedTuple
 from ruamel.yaml import YAML
 from ruamel.yaml.comments import CommentedMap
 from ruamel.yaml.error import YAMLError
-from ruamel.yaml.tokens import CommentToken
 
 from smelt.config import ConfigError, ConfigIssue
 from smelt.rules.renames import removal_reason
@@ -17,7 +16,7 @@ from smelt.rules.renames import removal_reason
 from .merge_keys import expand_merge_keys, restore_merge_keys
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator
+    from collections.abc import Iterator
 
     from .merge_keys import MergeKey
 
@@ -26,7 +25,6 @@ if TYPE_CHECKING:
 class Migration:
     text: str
     notes: tuple[str, ...]
-    configured_rules: frozenset[str] = frozenset()
 
 
 def load_policy(text: str) -> tuple[YAML, CommentedMap]:
@@ -51,32 +49,9 @@ class OriginalPolicy(NamedTuple):
     merges: tuple[MergeKey, ...] = ()
 
 
-class ScalarEdit(NamedTuple):
-    line: int
-    column: int
-    old: str
-    new: str
-
-
 def begin_migration(text: str, root: CommentedMap) -> OriginalPolicy:
     before = deepcopy(root)
     return OriginalPolicy(text, before, expand_merge_keys(root))
-
-
-def edit_scalars(text: str, changes: Iterable[ScalarEdit]) -> str | None:
-    lines = text.splitlines(keepends=True)
-    for edit in sorted(set(changes), reverse=True):
-        source = lines[edit.line]
-        start = edit.column
-        if source.startswith("&", start):
-            value = source[start:].split(maxsplit=1)[-1]
-            start = len(source) - len(value)
-        if source.startswith(("'", '"'), start):
-            start += 1
-        if not source.startswith(edit.old, start):
-            return None
-        lines[edit.line] = source[:start] + edit.new + source[start + len(edit.old) :]
-    return "".join(lines)
 
 
 def write_migration(
@@ -91,7 +66,7 @@ def write_migration(
         if _resolved(candidate) == _resolved(output):
             output = candidate
             notes.extend(
-                f"Wrote out {path} without <<: its anchored source changed shape in version 3."
+                f"Wrote out {path} without <<: its anchored source changed shape."
                 for path in restored
             )
         else:
@@ -140,37 +115,6 @@ def rule_maps(root: CommentedMap) -> Iterator[tuple[str, CommentedMap]]:
                 rules := entry.get("rules"), CommentedMap
             ):
                 yield f"overrides.{name}.rules", rules
-
-
-def append_entry(mapping: CommentedMap, key: str, value: object) -> None:
-    last = next(reversed(mapping), None) if mapping else None
-    comments = mapping.ca.items.get(last) if last is not None else None
-    token = comments[2] if comments and len(comments) > 2 else None  # noqa: PLR2004 - ruamel keeps the value comment third
-    mapping[key] = value
-    if token is None:
-        return
-    inline, newline, closing = token.value.partition("\n")
-    if not inline.strip():
-        mapping.ca.items[key] = mapping.ca.items.pop(last)
-        return
-    if not closing:
-        return
-    token.value = inline + newline
-    mapping.ca.items[key] = [
-        None,
-        None,
-        CommentToken(newline + closing, token.start_mark),
-        None,
-    ]
-
-
-def child_mapping(parent: CommentedMap, name: str) -> CommentedMap:
-    value = parent.setdefault(name, CommentedMap())
-    if not isinstance(value, CommentedMap):
-        raise ConfigError(
-            [ConfigIssue(name, "expected a mapping; migrate this section manually")]
-        )
-    return value
 
 
 def move_entry(

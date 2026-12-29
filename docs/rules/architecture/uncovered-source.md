@@ -38,7 +38,7 @@ architecture:
 
 ## How to fix
 
-Select missing production packages and assign their architecture role. Move unclassified implementation into an existing layer. Deliberately excluded code needs project.exclude entries with path and reason. Coverage gaps cannot be hidden by debt, inline ignores or a narrowed check.
+Select missing production packages and assign their architecture role. Move unclassified implementation into an existing layer. Deliberately excluded code needs project.exclude entries with path and reason. Coverage gaps cannot be hidden by inline ignores or a narrowed check.
 
 ## Config
 

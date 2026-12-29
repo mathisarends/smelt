@@ -10,11 +10,9 @@ from pathlib import Path
 
 import pytest
 
-from smelt.diagnostics.debt import Debt
 from smelt.diagnostics.fixes import Applicability, FixAvailability, FixReport
 from smelt.engine.check import CheckOptions, CheckOutcome
 from smelt.engine.fixes import apply_fixes, fix_diff
-from smelt.engine.snippets import snippet_reader
 from smelt.rules.base import RuleContract
 from smelt.rules.registry import build_rule_set
 from tests.helpers import check, write_project
@@ -180,20 +178,6 @@ def test_suppressed_findings_are_not_fixed(tmp_path: Path) -> None:
 
     assert _fix(root, ORDER).files == ()
     assert (root / "app/service.py").read_text() == source
-
-
-def test_accepted_debt_is_not_fixed_without_explicit_no_debt(tmp_path: Path) -> None:
-    root = _project(tmp_path)
-    initial = check(root, ORDER)
-    Debt.from_violations(
-        initial.report.violations, snippet_reader(initial.context)
-    ).write(root / "debt.json")
-    write_project(root, {"smelt.yml": ORDER_CONFIG + "\ndebt: debt.json\n"})
-
-    assert _fix(root, ORDER).files == ()
-    assert _fix(
-        root, CheckOptions(select=("layout/definition-order",), use_debt=False)
-    ).files == ("app/service.py",)
 
 
 @pytest.mark.parametrize(
@@ -498,18 +482,13 @@ def test_nested_and_same_line_fixes_are_all_applied(tmp_path: Path) -> None:
     assert check(root, DEFAULTS).report.violations == ()
 
 
-def test_scope_ignores_and_suppressions_bound_the_fix(tmp_path: Path) -> None:
+def test_scope_and_suppressions_bound_the_fix(tmp_path: Path) -> None:
     root = _defaults(tmp_path)
     suppressed = DEFAULT_SOURCE.replace(
         "options or 7",
         "options or 7  # smelt: ignore[idioms/fallback-on-falsy-value] -- intentional falsy fallback",
     )
     write_project(root, {"app/other.py": DEFAULT_SOURCE, "app/legacy.py": suppressed})
-    ignored = CheckOptions(
-        select=("idioms/fallback-on-falsy-value",),
-        ignore=("idioms/fallback-on-falsy-value",),
-    )
-    assert _fix(root, ignored, unsafe=True).files == ()
     scoped = CheckOptions(
         select=("idioms/fallback-on-falsy-value",),
         paths=("app/service.py", "app/legacy.py"),

@@ -33,12 +33,12 @@ environment, requires Rust 1.98+ and a platform linker during installation. Rele
 wheels contain the compiled client. The same hook entry works with pre-commit and
 prek; the invoking repository chooses its runner.
 
-`--staged` reads immutable Git blobs: source, config, Python metadata and debt all
-come from the captured index. Partial staging works; untracked files and unstaged
+`--staged` reads source, config and Python metadata from the captured Git
+index. Partial staging works. Untracked files and unstaged
 repairs cannot change its verdict. The default comparison is HEAD; `--base REF`
 uses its merge-base. Before the first commit, all findings are new. Rule selection,
-suppression, debt and strict coverage retain their normal semantics: strict
-coverage gaps remain visible even when they predate the diff.
+suppression and strict coverage still apply. Strict coverage gaps remain
+visible even when they predate the diff.
 
 Staged JSON/SARIF scope is `staged`; `comparison.working_tree` is false and
 `comparison.index_hash` identifies the captured index manifest. Report paths refer
@@ -59,8 +59,7 @@ rules:
   docs/excess-instruction-words: {max: 500}
 ```
 
-Imported Markdown files count too. Files already over the budget can go into
-debt; see
+Imported Markdown files count too. See
 [docs/excess-instruction-words](rules/docs/excess-instruction-words.md).
 
 To give each skill or guide its own word limit, set
@@ -106,9 +105,8 @@ reason. A full check fails if no analyzed module defines a declared name.
 
 By default meta/missing-suppression-reason reports missing reasons, and meta/unused-suppression reports obsolete exceptions.
 A newly added exception without a reason blocks
-the commit. Smelt cannot verify the truth of a reason. Agents should preserve the
-project's policy and review the reported evidence rather than disable rules or
-record broad debt merely to obtain a passing commit.
+the commit. Smelt cannot verify the truth of a reason. Agents should preserve
+the project policy and review the reported evidence before making a repair.
 
 ## Performance
 
@@ -116,7 +114,6 @@ Checks keep no cache and leave no background process behind. Every run
 analyzes the working tree or the staged index afresh in the compiled native
 core, so a result never depends on an earlier run, and there is no
 `.smelt_cache/` directory to ignore or delete.
-`--no-cache` is still accepted and has no effect.
 
 Staged checks read source and metadata directly from the captured Git blobs,
 including the historical comparison. They do not create temporary source trees.

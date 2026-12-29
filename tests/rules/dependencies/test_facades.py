@@ -5,9 +5,9 @@ from typing import TYPE_CHECKING
 import pytest
 
 from smelt.config import ConfigError
-from smelt.diagnostics.debt import Debt
+from smelt.diagnostics.comparison import new_findings
 from smelt.engine.check import CheckOptions
-from tests.helpers import violations, write_project
+from tests.helpers import comparison_keys, violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -448,15 +448,11 @@ def test_threshold_and_rule_off_and_missing_policy_are_respected(
 def test_recorded_gap_does_not_hide_a_new_symbol_or_importer(tmp_path: Path) -> None:
     root = _project(tmp_path)
     [old] = violations(root, OPTIONS)
-    debt = Debt.from_violations([old], lambda _finding: "")
+    baseline = comparison_keys([old], lambda _finding: "")
     write_project(root, {"app/fourth.py": CLIENT})
     [expanded] = violations(root, OPTIONS)
-    new, known, _ = debt.match([expanded], lambda _finding: "")
+    new = new_findings(baseline, [expanded], lambda _finding: "")
     assert new == [expanded]
-    assert len(known) == 1
-    assert known[0].expected is not None
-    assert old.expected is not None
-    assert known[0].expected["export_edges"] == old.expected["export_edges"]
     write_project(
         root,
         {
@@ -468,7 +464,7 @@ def test_recorded_gap_does_not_hide_a_new_symbol_or_importer(tmp_path: Path) -> 
         },
     )
     [different] = violations(root, OPTIONS)
-    assert debt.match([different], lambda _finding: "")[0] == [different]
+    assert new_findings(baseline, [different], lambda _finding: "") == [different]
 
 
 @pytest.mark.parametrize("policy", ["min_importers_to_export: 1", "count_tests: true"])

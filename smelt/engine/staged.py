@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 from smelt.analysis import AnalysisError
 from smelt.config import ConfigError, ConfigIssue, discover_config, load_config
-from smelt.config.workspace import debt_scopes, member_directories
+from smelt.config.workspace import member_directories
 
 from .changes import (
     capture_index,
@@ -70,10 +70,5 @@ def staged_project(
             raise AnalysisError(
                 "--staged source/test roots must be inside the Git repository"
             )
-    if any(
-        not store.resolve(loaded.root / scope.path).is_relative_to(repository)
-        for scope in debt_scopes(loaded.config)
-    ):
-        raise AnalysisError("--staged debt file must be inside the Git repository")
     _, comparison = resolve_comparison(repository, base, captured=captured)
     yield StagedProject(loaded, loaded.path, repository, index.identity, comparison)

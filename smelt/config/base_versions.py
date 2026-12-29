@@ -19,7 +19,7 @@ def version_issues(versions: Mapping[Path, object], project: Path) -> list[Confi
             issues.append(
                 ConfigIssue(
                     "extends",
-                    f"{base.as_posix()} uses version {version}. Run smelt config migrate --write to upgrade the base and project together.",
+                    f"{base.as_posix()} uses version {version}. Use Smelt 0.40.0 and run smelt config migrate --write to upgrade the base and project together.",
                 )
             )
         elif version > _READ_VERSION:

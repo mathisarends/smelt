@@ -24,7 +24,7 @@ class PolicyActivation:
     keys: tuple[str, ...] = ()
 
 
-def option_policy(
+def _option_policy(
     option: PolicyOption,
     description: str,
     accept: Callable[[Any], bool] = _is_set,
@@ -139,12 +139,12 @@ POLICIES = {
         ),
         keys=("architecture.packages",),
     ),
-    "complexity/excess-module-imports": option_policy(
+    "complexity/excess-module-imports": _option_policy(
         "module_import_exemptions",
         "style or a package override sets module_import_exemptions.",
         required=False,
     ),
-    "modeling/anonymous-dict-return": option_policy(
+    "modeling/anonymous-dict-return": _option_policy(
         "anonymous_dict_min_keys",
         "style or a package override sets anonymous_dict_min_keys.",
         required=False,
@@ -167,7 +167,7 @@ POLICIES = {
         ),
         keys=("style.forbidden_names", "style.private_modules"),
     ),
-    "modeling/forbidden-class-affix": option_policy(
+    "modeling/forbidden-class-affix": _option_policy(
         "forbidden_class_affixes",
         "style or a package override sets forbidden_class_affixes.",
         required=False,
@@ -180,86 +180,86 @@ POLICIES = {
         ),
         keys=("architecture.packages",),
     ),
-    "layout/import-style-convention": option_policy(
+    "layout/import-style-convention": _option_policy(
         "imports", "style or a package override sets imports."
     ),
-    "layout/module-docstring-convention": option_policy(
+    "layout/module-docstring-convention": _option_policy(
         "module_docstrings",
         "style or a package override sets module_docstrings to require or forbid.",
         lambda value: value in {"forbid", "require"},
     ),
-    "modeling/discriminator-name-convention": option_policy(
+    "modeling/discriminator-name-convention": _option_policy(
         "discriminator_name", "style or a package override sets discriminator_name."
     ),
-    "modeling/misplaced-discriminator": option_policy(
+    "modeling/misplaced-discriminator": _option_policy(
         "discriminator_position",
         "style or a package override sets discriminator_position.",
     ),
-    "layout/module-logger-name-convention": option_policy(
+    "layout/module-logger-name-convention": _option_policy(
         "module_logger_name", "style or a package override sets module_logger_name."
     ),
-    "layout/forbidden-comment": option_policy(
+    "layout/forbidden-comment": _option_policy(
         "comments",
         "style or a package override sets comments to forbid.",
         lambda value: value == "forbid",
     ),
-    "layout/forbidden-docstring": option_policy(
+    "layout/forbidden-docstring": _option_policy(
         "docstrings",
         "style or a package override sets docstrings to interfaces or forbid.",
         lambda value: value in {"interfaces", "forbid"},
     ),
-    "typing/forbidden-future-annotations": option_policy(
+    "typing/forbidden-future-annotations": _option_policy(
         "future_annotations",
         "style or a package override sets future_annotations to forbid or when-needed.",
         lambda value: value in {"forbid", "when-needed"},
     ),
-    "typing/redundant-future-annotations": option_policy(
+    "typing/redundant-future-annotations": _option_policy(
         "future_annotations",
         "style or a package override sets future_annotations to when-needed.",
         lambda value: value == "when-needed",
     ),
-    "idioms/prefer-match-type-dispatch": option_policy(
+    "idioms/prefer-match-type-dispatch": _option_policy(
         "type_dispatch",
         "style or a package override sets type_dispatch.style to match.",
         lambda value: value is not None and value.style == "match",
     ),
-    "visibility/prefer-private-symbol": option_policy(
+    "visibility/prefer-private-symbol": _option_policy(
         "public_attribute_boundary",
         "style or a package override sets public_attribute_boundary.",
         required=False,
     ),
-    "visibility/foreign-private-access": option_policy(
+    "visibility/foreign-private-access": _option_policy(
         "private_attribute_boundary",
         "style or a package override sets private_attribute_boundary.",
         required=False,
     ),
-    "complexity/excess-attribute-depth": option_policy(
+    "complexity/excess-attribute-depth": _option_policy(
         "navigation",
         "style or a package override sets navigation.",
         required=False,
     ),
-    "modeling/str-enum-value-convention": option_policy(
+    "modeling/str-enum-value-convention": _option_policy(
         "str_enum_values",
         "style or a package override sets str_enum_values.",
         required=False,
     ),
-    "modeling/missing-dataclass-option": option_policy(
+    "modeling/missing-dataclass-option": _option_policy(
         "dataclass_options",
         "style or a package override sets dataclass_options, including [].",
     ),
-    "api/prefer-facade-import": option_policy(
+    "api/prefer-facade-import": _option_policy(
         "third_party_reexports",
         "style or a package override lists third_party_reexports.",
         bool,
         required=False,
     ),
-    "modeling/prefer-project-base-class": option_policy(
+    "modeling/prefer-project-base-class": _option_policy(
         "bases", "style or a package override sets bases, including {}."
     ),
-    "modeling/prefer-domain-exception": option_policy(
+    "modeling/prefer-domain-exception": _option_policy(
         "errors", "style or a package override sets errors, including {}."
     ),
-    "api/reexport-convention": option_policy(
+    "api/reexport-convention": _option_policy(
         "reexports",
         "style or a package override sets reexports to all or alias.",
         lambda value: value in {"all", "alias"},

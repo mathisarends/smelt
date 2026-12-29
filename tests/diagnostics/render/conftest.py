@@ -93,7 +93,6 @@ def report() -> Report:
         categories=(Category.ARCHITECTURE, Category.LAYOUT),
         rules=tuple(RULES),
         suppressed=1,
-        in_debt=2,
     )
 
 

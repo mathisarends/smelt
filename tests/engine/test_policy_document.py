@@ -9,8 +9,6 @@ from ruamel.yaml.comments import CommentedMap
 from smelt.config import ConfigError
 from smelt.engine.policy_document import (
     OriginalPolicy,
-    append_entry,
-    child_mapping,
     load_policy,
     move_entry,
     write_migration,
@@ -55,41 +53,6 @@ class TestWriteMigration:
             root["rules"]["b"] = "hint"
 
         assert _write(text, change) == "rules:\n  a: error  # keep\n  b: hint\n"
-
-
-class TestAppendEntry:
-    def test_the_blank_line_closing_the_mapping_moves_after_the_new_entry(
-        self,
-    ) -> None:
-        text = "rules:\n  a: error\n\nproject: {}\n"
-
-        def change(root: CommentedMap) -> None:
-            append_entry(root["rules"], "b", "hint")
-
-        assert _write(text, change) == "rules:\n  a: error\n  b: hint\n\nproject: {}\n"
-
-    def test_an_inline_comment_stays_with_its_entry(self) -> None:
-        text = "rules:\n  a: error  # keep\n\nproject: {}\n"
-
-        def change(root: CommentedMap) -> None:
-            append_entry(root["rules"], "b", "hint")
-
-        assert _write(text, change) == (
-            "rules:\n  a: error  # keep\n  b: hint\n\nproject: {}\n"
-        )
-
-
-class TestChildMapping:
-    def test_a_missing_child_is_created(self) -> None:
-        parent = CommentedMap()
-
-        child = child_mapping(parent, "rules")
-
-        assert parent["rules"] is child
-
-    def test_a_scalar_child_needs_manual_migration(self) -> None:
-        with pytest.raises(ConfigError, match="migrate this section manually"):
-            child_mapping(CommentedMap(rules="error"), "rules")
 
 
 class TestMoveEntry:

@@ -10,15 +10,10 @@ from typing import Any
 import pytest
 
 from smelt.cli import main
-from smelt.diagnostics.debt import Debt
-from smelt.engine import staged
-from smelt.engine.changes import GitIndex, capture_index
-from smelt.engine.snippets import snippet_reader
 from tests.helpers import (
     LAYERED_CONFIG,
     MEMBER_BOUNDARIES,
     add_packs,
-    check,
     write_project,
 )
 
@@ -264,24 +259,19 @@ def test_staged_private_symbols_use_index_definitions_and_callers(
     assert finding["expected"]["private_target"] == "app.service._helper"
 
 
-def test_staged_optional_default_uses_grouped_debt_and_staged_function_identity(
+def test_staged_optional_default_uses_staged_function_identity(
     repo: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     original = "def upload(value: int | None = None):\n    return value or 7\n"
     write_project(
         repo,
         {
-            "smelt.yml": CONFIG
-            + "debt: debt.json\nrules: {idioms/fallback-on-falsy-value: on}\n",
+            "smelt.yml": CONFIG + "rules: {idioms/fallback-on-falsy-value: on}\n",
             "app/storage.py": original,
         },
     )
-    outcome = check(repo)
-    Debt.from_violations(outcome.unfiltered, snippet_reader(outcome.context)).write(
-        repo / "debt.json"
-    )
     _git(repo, "add", ".")
-    _git(repo, "commit", "-qm", "accept scoped optional default")
+    _git(repo, "commit", "-qm", "add scoped optional default")
     write_project(
         repo,
         {
@@ -799,23 +789,6 @@ def test_staged_python_metadata_determines_version_aware_findings(
     ]
 
 
-def test_staged_debt_with_arbitrary_filename_is_used(
-    repo: Path,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    (repo / "app/consumer.py").write_text("")
-    outcome = check(repo)
-    Debt.from_violations(
-        outcome.report.violations, snippet_reader(outcome.context)
-    ).write(repo / "accepted.baseline")
-    (repo / "smelt.yml").write_text(CONFIG + "\ndebt: accepted.baseline\n")
-    _git(repo, "add", "smelt.yml", "accepted.baseline", "app")
-    (repo / "accepted.baseline").write_text("not JSON")
-    code, report = _check(repo, capsys)
-    assert code == 0
-    assert report["summary"]["in_debt"] == 1
-
-
 def test_staged_analyses_do_not_materialize_sources(
     repo: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -965,19 +938,6 @@ def test_staged_results_and_baseline_follow_installed_package_exports(
     assert report["violations"] == []
 
 
-def test_arbitrary_markdown_debt_file_is_an_observed_input(
-    repo: Path,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    Debt().write(repo / "accepted.md")
-    (repo / "smelt.yml").write_text(CONFIG + "\ndebt: accepted.md\n")
-    _git(repo, "add", "smelt.yml", "accepted.md")
-    assert _check(repo, capsys)[0] == 0
-    (repo / "accepted.md").write_text("broken JSON")
-    _git(repo, "add", "accepted.md")
-    assert _check(repo, capsys)[0] == 2
-
-
 def test_staged_native_import_graph_ignores_unstaged_repairs_and_missing_working_files(
     repo: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -1038,7 +998,6 @@ def test_text_feedback_names_the_decision_and_shows_the_staged_source(
                 str(repo / "smelt.yml"),
                 "--format",
                 "text",
-                "--no-color",
             ]
         )
         output = capsys.readouterr().out
@@ -1046,31 +1005,6 @@ def test_text_feedback_names_the_decision_and_shows_the_staged_source(
         assert "def callback(self)" in output
         assert "smelt: ignore[visibility/prefer-private-symbol]" in output
         assert "staged Git index" in output
-
-
-def test_debt_uses_the_captured_index_even_if_another_process_stages_again(
-    repo: Path,
-    capsys: pytest.CaptureFixture[str],
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    (repo / "app/consumer.py").write_text("")
-    outcome = check(repo)
-    Debt.from_violations(
-        outcome.report.violations, snippet_reader(outcome.context)
-    ).write(repo / "accepted.baseline")
-    (repo / "smelt.yml").write_text(CONFIG + "\ndebt: accepted.baseline\n")
-    _git(repo, "add", "smelt.yml", "accepted.baseline", "app")
-
-    def capture(root: Path) -> GitIndex:
-        captured = capture_index(root)
-        Debt().write(repo / "accepted.baseline")
-        _git(repo, "add", "accepted.baseline")
-        return captured
-
-    monkeypatch.setattr(staged, "capture_index", capture)
-    code, report = _check(repo, capsys)
-    assert code == 0
-    assert report["summary"]["in_debt"] == 1
 
 
 @pytest.mark.parametrize("mode", ["--changed", "--staged"])

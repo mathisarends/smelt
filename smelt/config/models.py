@@ -782,7 +782,7 @@ class RuleParameter(NamedTuple):
     field: str
 
 
-DICT_KEYS_PARAMETER = RuleParameter("modeling/anonymous-dict-return", "min_keys")
+_DICT_KEYS_PARAMETER = RuleParameter("modeling/anonymous-dict-return", "min_keys")
 TEST_PARAMETERS = {
     "expected_values": RuleParameter(
         "tests/parameter-dependent-branch", "expected_values"
@@ -800,7 +800,7 @@ TEST_PARAMETERS = {
 
 RULE_PARAMETERS = {
     parameter.field: parameter.rule
-    for parameter in (*TEST_PARAMETERS.values(), DICT_KEYS_PARAMETER)
+    for parameter in (*TEST_PARAMETERS.values(), _DICT_KEYS_PARAMETER)
 }
 
 
@@ -973,10 +973,6 @@ class MemberConfig(FrozenInputModel):
         default=None,
         description="Features, layers and package APIs for this member. The member declares its own layout and inherits default_third_party from the workspace unless overridden.",
     )
-    debt: str | None = Field(
-        default=None,
-        description="Member-relative debt file. It may accept findings only inside this member; stored finding paths remain workspace-relative.",
-    )
     _structure: MemberStructureConfig = PrivateAttr(
         default_factory=MemberStructureConfig
     )
@@ -1020,16 +1016,6 @@ class MemberConfig(FrozenInputModel):
         cls, value: ArchitectureConfig | None
     ) -> ArchitectureConfig | None:
         return value if value is not None and value.model_fields_set else None
-
-    @field_validator("debt")
-    @classmethod
-    def _debt_is_member_relative(cls, value: str | None) -> str | None:
-        if value is None:
-            return None
-        path = value.strip().replace("\\", "/")
-        if not path or escapes_root(path) or path == ".":
-            raise ValueError("debt must name a member-relative file without '..'")
-        return posixpath.normpath(path)
 
     @field_validator("rules")
     @classmethod
@@ -1090,10 +1076,6 @@ class SmeltConfig(FrozenInputModel):
     )
     ignore: tuple[IgnoreEntry, ...] = Field(
         default_factory=tuple, description="Rules to skip for modules or paths."
-    )
-    debt: str | None = Field(
-        default=None,
-        description="Debt file with known violations, e.g. .smelt/debt.json.",
     )
     members: Mapping[str, MemberConfig] = Field(
         default_factory=dict,

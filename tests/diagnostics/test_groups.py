@@ -6,13 +6,12 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
-from smelt.diagnostics.debt import Debt
 from smelt.diagnostics.groups import collapse_indirect, group_findings
 from smelt.diagnostics.render.machine import render_json
 from smelt.diagnostics.render.text import render_concise, render_text
 from smelt.diagnostics.violation import ImportLink, Violation
 from smelt.engine.check import CheckOptions
-from tests.helpers import check, write_project
+from tests.helpers import check, comparison_keys, write_project
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -159,7 +158,7 @@ def test_grouping_never_reintroduces_a_filtered_finding(
     assert "test_second" not in render_concise(report)
 
 
-def test_group_metadata_preserves_existing_finding_and_debt_identities(
+def test_group_metadata_preserves_existing_finding_and_comparison_identities(
     tmp_path: Path,
 ) -> None:
     write_project(
@@ -186,13 +185,10 @@ def test_group_metadata_preserves_existing_finding_and_debt_identities(
     assert [finding.finding_id for finding in previous] == [
         finding.finding_id for finding in current
     ]
-    assert (
-        Debt.from_violations(
-            previous, lambda _finding: "subprocess.run(['python'], check=False)"
-        ).entries
-        == Debt.from_violations(
-            current, lambda _finding: "subprocess.run(['python'], check=False)"
-        ).entries
+    assert comparison_keys(
+        previous, lambda _finding: "subprocess.run(['python'], check=False)"
+    ) == comparison_keys(
+        current, lambda _finding: "subprocess.run(['python'], check=False)"
     )
 
 

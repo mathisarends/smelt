@@ -1,5 +1,42 @@
 # Upgrading Smelt
 
+## Upgrading from 0.40.0 or earlier
+
+Use a clean checkout and keep a copy of the old configuration. The current CLI
+reads YAML version 5. The version-specific instructions below describe the
+releases that originally shipped those migrations.
+
+1. For YAML versions 1 through 4, use the last converter before upgrading.
+   Preview with `uvx --from smelt-cli==0.40.0 smelt config migrate` and
+   review the diff. The same pinned command accepts `--review-v3` for v2
+   or `--review-v5` for v3 and v4. Resolve conflicts, add `--write` to
+   the migration command and review all local bases and workspace members.
+2. If the project configured `debt`, use the old release to inspect the
+   baseline with `smelt debt --show --format json` and see all outstanding
+   findings with `smelt check --no-debt`. Archive the file if needed.
+   Remove the `debt` key from every base, project and member. Smelt rejects
+   that key and leaves existing files untouched. Do not copy findings into
+   blanket ignores.
+3. Upgrade the pinned release. Preview `smelt config migrate` and apply with
+   `smelt config migrate --write` to update v5 selectors, including removal
+   of `meta/resolved-debt`. Run `smelt check` to review all findings.
+   Use `--changed` or `--staged` for a comparison against Git. Neither
+   command stores findings. JSON report v4 retains `summary.in_debt` as zero.
+
+Update scripts and hooks before switching the pin.
+
+| Previous use | Current use |
+| --- | --- |
+| `smelt debt`, `--show`, `--prune` | Remove these steps. Fix the findings. |
+| `check --no-cache`, `check --no-debt` | Drop the flags. |
+| `check --ignore` | Run the configured policy. Use `--select` for a focused investigation. |
+| `check --no-color` | Set `NO_COLOR=1`. |
+| `check --statistics` or `--statistics --by rule` | `check --statistics rule` |
+| `check --statistics --by member` | `check --statistics member` |
+| `init --maintainability` | `init`, then review `rules --unconfigured --counts`. |
+| `rules --integrations` | `rules --all` or `explain pytest` for one library. |
+| `smelt version` | `smelt --version`. The JSON build hashes are retired. Compare the installed executable and package resources directly if needed. |
+
 ## Move library checks to project rules
 
 After 0.40, FastAPI, FastAPI Canon and Dishka checks move to

@@ -3,7 +3,7 @@
 use super::changes;
 use crate::checker::config::load::LoadedConfig;
 use crate::checker::config::paths;
-use crate::checker::snapshot::{self, Snapshot};
+use crate::checker::snapshot::Snapshot;
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 use std::env;
@@ -95,19 +95,8 @@ impl Staged {
         lexical(path).starts_with(self.snapshot.tree())
     }
 
-    /// The staged content of the snapshot's file at `path`; `None` when the
-    /// index does not stage it.
-    pub fn read(&self, path: &Path) -> Option<Result<Vec<u8>, ()>> {
-        let relative = lexical(path)
-            .strip_prefix(self.snapshot.tree())
-            .ok()
-            .map(paths::posix)?;
-        let id = self.blobs.get(&relative)?;
-        Some(snapshot::blob(&self.repository, id).map_err(|_| ()))
-    }
-
     /// The paths a staged check's project must keep inside the repository.
-    pub fn validate(&self, loaded: &LoadedConfig, debt: &[String]) -> Result<(), &'static str> {
+    pub fn validate(&self, loaded: &LoadedConfig) -> Result<(), &'static str> {
         let root = loaded.path.parent().ok_or("no project root")?;
         let roots = ["source_roots", "test_roots"].into_iter().flat_map(|key| {
             loaded.config["project"][key]
@@ -120,9 +109,6 @@ impl Staged {
             if !self.contains(&root.join(directory)) {
                 return Err("a staged source or test root outside the repository");
             }
-        }
-        if debt.iter().any(|path| !self.contains(&root.join(path))) {
-            return Err("a staged debt file outside the repository");
         }
         Ok(())
     }

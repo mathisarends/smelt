@@ -62,15 +62,6 @@ pub struct Mount {
 }
 
 impl Mount {
-    /// Replace one file for the duration of a migration preview.
-    pub fn file(path: PathBuf, data: Vec<u8>) -> Self {
-        Self::new(Overlay {
-            root: path,
-            files: HashMap::from([(PathBuf::new(), data)]),
-            directories: HashMap::new(),
-        })
-    }
-
     pub fn new(overlay: Overlay) -> Self {
         let overlay = Arc::new(overlay);
         MOUNTS

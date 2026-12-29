@@ -1,10 +1,10 @@
-import hashlib
 import json
 import os
 import subprocess
 import sys
 import tempfile
 import tomllib
+import zipfile
 from pathlib import Path
 
 _COMMAND_TIMEOUT_SECONDS = 240
@@ -38,7 +38,7 @@ def smoke(directory: Path) -> None:
                 raise AssertionError(
                     f"smoke test imported outside its wheel: {package}"
                 )
-            check_version(binary, python, root)
+            check_version(binary, python, root, package=package.parent)
             if not (package.parent / "py.typed").is_file() or "class RulePack" not in (
                 package.parent / "rules/__init__.pyi"
             ).read_text(encoding="utf-8"):
@@ -95,6 +95,14 @@ def check_caller(binary: Path, distribution: Path, root: Path) -> None:
     ]:
         raise AssertionError("installed checker lost the removed caller")
     if distribution.suffix == ".whl":
+        with zipfile.ZipFile(distribution) as wheel:
+            [entry] = [
+                name
+                for name in wheel.namelist()
+                if name.endswith(f".data/scripts/{binary.name}")
+            ]
+            if binary.read_bytes() != wheel.read(entry):
+                raise AssertionError("installed executable differs from the wheel")
         overlay = [
             "uv",
             "run",
@@ -137,14 +145,15 @@ def check_policy_upgrade(binary: Path, project: Path) -> None:
     source = project / "app/__init__.py"
     rule = "complexity/excess-boolean-terms"
     config.write_text(
-        "version: 4\nextends: [.smelt/base.yml]\nproject: {root_packages: [app]}\n"
+        "version: 5\nextends: [.smelt/base.yml]\nproject: {root_packages: [app]}\n"
         "architecture: {shared: [app]}\n",
         encoding="utf-8",
     )
     base.parent.mkdir()
     base.write_text(
         "# Smelt Policy 0.35.0. `smelt policy sync` writes this file.\n"
-        f"rules:\n  {rule}: {{severity: hint, max: 3}}\n",
+        "rules:\n  frameworks/prefer-pydantic-model: off\n"
+        f"  {rule}: {{state: on, max: 3}}\n",
         encoding="utf-8",
     )
     source.write_text(
@@ -155,9 +164,9 @@ def check_policy_upgrade(binary: Path, project: Path) -> None:
     )
     before = config.read_bytes(), base.read_bytes()
     migrate = [str(binary), "config", "migrate"]
-    preview = run([*migrate, "--review-v5"], project, expected_exit=1)
-    if f"1  {rule}  app/__init__.py" not in preview:
-        raise AssertionError("the preview missed a newly binding rule")
+    preview = run(migrate, project)
+    if "pydantic/prefer-model" not in preview:
+        raise AssertionError("the preview missed the renamed rule")
     if (config.read_bytes(), base.read_bytes()) != before:
         raise AssertionError("the preview wrote the project or its base")
     run([*migrate, "--write"], project)
@@ -207,7 +216,7 @@ def check_extensions(binary: Path, root: Path) -> None:
         )
 
 
-def check_version(binary: Path, python: Path, root: Path) -> None:
+def check_version(binary: Path, python: Path, root: Path, *, package: Path) -> None:
     manifest = Path(__file__).resolve().parent.parent / "pyproject.toml"
     expected_version = tomllib.loads(manifest.read_text(encoding="utf-8"))["project"][
         "version"
@@ -223,15 +232,10 @@ def check_version(binary: Path, python: Path, root: Path) -> None:
     ).strip()
     if version != f"smelt {expected_version}" or metadata_version != expected_version:
         raise AssertionError("distribution version differs from release manifest")
-    info = json.loads(run([str(binary), "version", "--format", "json"], root))
-    with binary.open("rb") as stream:
-        native = hashlib.file_digest(stream, "sha256").hexdigest()
-    if info["version"] != expected_version or info["native_sha256"] != native:
-        raise AssertionError("build information differs from the installed executable")
-    for key, path in (("policy", "policy/base.yml"), ("catalog", "rules/catalog.json")):
-        text = (manifest.parent / "smelt" / path).read_text(encoding="utf-8")
-        if info[f"{key}_sha256"] != hashlib.sha256(text.encode()).hexdigest():
-            raise AssertionError(f"installed {key} differs from the build source")
+    for path in ("policy/base.yml", "rules/catalog.json"):
+        expected = (manifest.parent / "smelt" / path).read_text(encoding="utf-8")
+        if (package / path).read_text(encoding="utf-8") != expected:
+            raise AssertionError(f"installed {path} differs from the build source")
 
 
 def check_skill(binary: Path, root: Path) -> None:

@@ -27,19 +27,6 @@ static RENAMES: LazyLock<HashMap<&str, &str>> = LazyLock::new(|| {
         .expect("generated rule rename catalog")
 });
 
-/// The name a recorded finding has today.
-pub fn current_name(name: &str) -> &str {
-    RENAMES.get(name).copied().unwrap_or(name)
-}
-
-/// The first name of a rule; debt hashes it, so a rename keeps baselines valid.
-pub fn published_name(name: &str) -> &str {
-    RENAMES
-        .iter()
-        .find_map(|(old, new)| (*new == name).then_some(*old))
-        .unwrap_or(name)
-}
-
 /// Why the rule a selector names was removed, if it was.
 pub fn removal(key: &str) -> Option<&'static str> {
     REMOVALS

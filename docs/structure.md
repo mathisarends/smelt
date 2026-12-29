@@ -931,7 +931,7 @@ instance checks, guard effects and runtime type values need manual review. Decla
 Python minima before 3.10 are excluded; unknown minima retain an explicit version
 review requirement. JSON exposes the subject, branch types, guards and Python
 target; context exposes the policy for existing and planned modules. Only analyzed
-production sources are covered. Changed/debt comparisons track branch identities
+production sources are covered. Git comparisons track branch identities
 and multiplicity, so an additional branch cannot hide behind an accepted chain.
 See the Python reference for
 [match semantics](https://docs.python.org/3/reference/compound_stmts.html#the-match-statement).
@@ -1535,12 +1535,10 @@ smelt check --select layout/definition-order --format json
 smelt check --select layout/definition-order --fix --format json
 ```
 
-The fixer applies only visible, non-suppressed, non-debt sections within the
-requested scope, then checks again. `fix: off` disables writes for a package.
-Changed checks operate on affected reported sections, including any existing
-ordering debt in a section that also contains a new inversion. Debt pruning and
-changed comparisons track inversion identities, so adding a new inversion cannot
-hide behind an existing aggregate finding.
+The fixer applies to visible, unsuppressed sections within the requested
+scope, then checks again. `fix: off` disables writes for a package.
+Changed checks track individual inversions. A new inversion reports its
+whole section, so fixing the section can also repair existing inversions.
 
 Bounded fixes move source blocks, comments and their leading whitespace together;
 they preserve UTF-8/BOM, newline convention and file permissions. Each section's

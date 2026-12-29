@@ -20,8 +20,8 @@ if TYPE_CHECKING:
     from .documents import JsonObject
     from .source import SourceStore
 
-_OUTDATED_VERSION = (
-    "versions 1 through 4 are no longer read; run `smelt config migrate --write` "
+OUTDATED_VERSION = (
+    "versions 1 through 4 are no longer read; use Smelt 0.40.0 and run `smelt config migrate --write` "
     "to convert this file to version 5"
 )
 
@@ -103,7 +103,7 @@ def _outdated_versions(raw: Mapping[str, object]) -> list[ConfigIssue]:
         else []
     )
     return [
-        ConfigIssue(f"{prefix}version", _OUTDATED_VERSION)
+        ConfigIssue(f"{prefix}version", OUTDATED_VERSION)
         for prefix, file in files
         if file.get("version") in (1, 2, 3, 4)
     ]

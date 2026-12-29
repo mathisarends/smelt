@@ -40,7 +40,6 @@ pub struct Report<'a> {
     pub suppressed: u64,
     /// The findings YAML `ignore` entries hid.
     pub ignored: u64,
-    pub in_debt: usize,
     pub scope: Vec<String>,
     pub checked_files: usize,
     /// What `--changed` or `--staged` compared with; `None` for a full check.
@@ -87,7 +86,7 @@ impl Report<'_> {
             "modules": self.modules,
             "suppressed": self.suppressed,
             "ignored": self.ignored,
-            "in_debt": self.in_debt,
+            "in_debt": 0,
         })
     }
 

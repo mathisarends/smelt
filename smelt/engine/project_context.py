@@ -19,7 +19,6 @@ def project_context(
 ) -> AnalysisContext:
     run = NativeRun(
         select=(),
-        ignore=(),
         strict_coverage=False,
         configuration_findings=False,
         rules=False,

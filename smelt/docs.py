@@ -102,7 +102,7 @@ def _integration_pages(rules: Sequence[RuleContract]) -> dict[str, str]:
     index = [
         "# Library integrations",
         "",
-        "Use `smelt rules --integrations` to browse library rules. An import never enables a check.",
+        "`smelt rules --all` marks library rules with their integration. An import never enables a check.",
         "Add rules individually to `smelt.yml`. See also the [core catalog](../rules/README.md).",
         "",
     ]

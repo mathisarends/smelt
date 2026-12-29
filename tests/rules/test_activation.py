@@ -13,7 +13,6 @@ BASELINE = {
     "architecture/unknown-layer",
     "meta/unused-suppression",
     "meta/missing-suppression-reason",
-    "meta/resolved-debt",
     "meta/missing-rule-policy",
     "meta/uncovered-package-facade",
 }
@@ -30,13 +29,10 @@ def _active(
     extra: dict[str, object],
     *,
     select: tuple[str, ...] = (),
-    ignore: tuple[str, ...] = (),
 ) -> set[str]:
     return {
         rule.code
-        for rule in active_rules(
-            build_rule_set(), _loaded(extra), select=select, ignore=ignore
-        )
+        for rule in active_rules(build_rule_set(), _loaded(extra), select=select)
     }
 
 

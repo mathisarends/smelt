@@ -4,10 +4,10 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from smelt.diagnostics.debt import Debt
+from smelt.diagnostics.comparison import new_findings
 from smelt.engine.check import CheckOptions
 from smelt.engine.snippets import snippet_reader
-from tests.helpers import check, violations, write_project
+from tests.helpers import check, comparison_keys, violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -222,7 +222,7 @@ def test_scope_and_inline_suppression_are_honored(tmp_path: Path) -> None:
     assert outcome.report.suppressed == 1
 
 
-def test_an_extra_patch_cannot_hide_behind_existing_debt(tmp_path: Path) -> None:
+def test_an_extra_patch_cannot_hide_behind_existing_comparison(tmp_path: Path) -> None:
     root = _project(
         tmp_path,
         "def test_run(mocker):\n    mocker.patch('app.one')\n    mocker.patch('app.two')\n",
@@ -230,17 +230,14 @@ def test_an_extra_patch_cannot_hide_behind_existing_debt(tmp_path: Path) -> None
     )
     options = CheckOptions(select=("tests/excess-patches",))
     initial = check(root, options)
-    debt = Debt.from_violations(
+    baseline = comparison_keys(
         initial.report.violations, snippet_reader(initial.context)
     )
     source = root / "tests/domain/test_service.py"
     source.write_text(source.read_text() + "    mocker.patch('app.three')\n")
     after = check(root, options)
-    new, known, _ = debt.match(after.report.violations, snippet_reader(after.context))
+    new = new_findings(baseline, after.report.violations, snippet_reader(after.context))
     assert len(new) == 1
-    assert len(known) == 1
-    assert known[0].expected is not None
-    assert len(known[0].expected["patch_edges"]) == 2
 
 
 def test_duplicate_patch_calls_keep_separate_baseline_tokens(tmp_path: Path) -> None:
@@ -250,10 +247,10 @@ def test_duplicate_patch_calls_keep_separate_baseline_tokens(tmp_path: Path) -> 
         "rules: {tests/excess-patches: {state: on, max: 0}}\n",
     )
     outcome = check(root, CheckOptions(select=("tests/excess-patches",)))
-    debt = Debt.from_violations(
+    baseline = comparison_keys(
         outcome.report.violations, snippet_reader(outcome.context)
     )
-    assert len({entry.fingerprint for entry in debt.entries}) == 2
+    assert len(set(baseline)) == 2
 
 
 @pytest.mark.parametrize(

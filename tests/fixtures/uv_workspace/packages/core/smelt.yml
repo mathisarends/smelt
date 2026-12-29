@@ -2,4 +2,3 @@ architecture:
   layers:
     domain: {root_path: domain}
     infrastructure: {root_path: infra, may_depend_on: [domain]}
-debt: .smelt/debt.json

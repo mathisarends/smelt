@@ -974,13 +974,9 @@ def test_rule_is_opt_in_and_supports_explicit_selection(
     ]
 
 
-def test_package_override_ignore_and_reasoned_suppression(tmp_path: Path) -> None:
+def test_package_override_and_reasoned_suppression(tmp_path: Path) -> None:
     source = "class Readiness:\n    initial = 1"
     root = _attributes_project(tmp_path, source)
-    assert (
-        _attributes(root, CheckOptions(ignore=("visibility/prefer-private-symbol",)))
-        == []
-    )
     write_project(
         root,
         {
@@ -1308,10 +1304,6 @@ def test_multiple_writes_and_tests_produce_one_finding_with_sorted_evidence(
         (
             "rules: {visibility/prefer-private-symbol: off}",
             CheckOptions(),
-        ),
-        (
-            "rules: {visibility/prefer-private-symbol: on}",
-            CheckOptions(ignore=("visibility/prefer-private-symbol",)),
         ),
         (
             "rules: {visibility/prefer-private-symbol: on}\ntests: {quality_exclude: ['tests/**']}",
@@ -1736,10 +1728,6 @@ def test_excluded_production_is_not_mistaken_for_evidence_of_public_use(
         (
             "rules: {visibility/prefer-private-symbol: off}\n",
             CheckOptions(),
-        ),
-        (
-            "rules:\n  visibility/prefer-private-symbol: on\n",
-            CheckOptions(ignore=("visibility/prefer-private-symbol",)),
         ),
         (
             "tests:\n  quality_exclude:\n  - tests/**\nrules:\n  visibility/prefer-private-symbol: on\n",

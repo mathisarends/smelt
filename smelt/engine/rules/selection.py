@@ -26,18 +26,16 @@ def active_rules(
     loaded: LoadedConfig,
     *,
     select: tuple[str, ...] = (),
-    ignore: tuple[str, ...] = (),
 ) -> list[RuleContract]:
     settings = RuleSettings(rules, loaded)
-    selected = _matching_codes(rules, select, option="--select")
-    ignored = _matching_codes(rules, ignore, option="--ignore")
+    selected = _matching_codes(rules, select)
     active: list[RuleContract] = []
     for rule in rules.rules:
         if rule.code == _COVERAGE and loaded.config.strict_coverage:
-            _validate_strict_coverage(loaded, ignored, settings.global_value(rule))
+            _validate_strict_coverage(loaded, settings.global_value(rule))
             active.append(rule)
             continue
-        if rule.code in ignored or (selected and rule.code not in selected):
+        if selected and rule.code not in selected:
             continue
         setting = settings.global_value(rule)
         requested = bool(selected) and setting is None
@@ -59,9 +57,7 @@ def skipped_rule(
     if rule is None:
         return None
     if not any(item.code == code for item in active):
-        return SkippedRule(
-            code, "disabled" if settings.global_value(rule) == "off" else "ignored"
-        )
+        return SkippedRule(code, "disabled")
     if settings.status(rule).state == "needs policy":
         return SkippedRule(code, "missing_policy")
     return None
@@ -101,26 +97,22 @@ def rule_meta(rule: RuleContract) -> RuleMeta:
     )
 
 
-def _matching_codes(
-    rules: RuleSet, selectors: tuple[str, ...], *, option: str
-) -> tuple[str, ...]:
+def _matching_codes(rules: RuleSet, selectors: tuple[str, ...]) -> tuple[str, ...]:
     codes: list[str] = []
     for selector in selectors:
         matches = rules.matching_codes(selector)
         if not matches:
             known = sorted(rule.code for rule in rules.rules)
             msg = (
-                f'unknown rule selector "{selector}" for {option}{selector_hint(selector, known)}; '
+                f'unknown rule selector "{selector}" for --select{selector_hint(selector, known)}; '
                 "`smelt rules --all` lists valid names"
             )
-            raise InvalidOptionError(msg, option=option, value=selector)
+            raise InvalidOptionError(msg, option="--select", value=selector)
         codes.extend(matches)
     return tuple(codes)
 
 
-def _validate_strict_coverage(
-    loaded: LoadedConfig, ignore: tuple[str, ...], setting: str | None
-) -> None:
+def _validate_strict_coverage(loaded: LoadedConfig, setting: str | None) -> None:
     if setting == "off":
         raise ConfigError(
             [
@@ -130,12 +122,6 @@ def _validate_strict_coverage(
                 )
             ],
             loaded.path.name,
-        )
-    if _COVERAGE in ignore:
-        raise InvalidOptionError(
-            "--ignore cannot disable strict coverage; use reasoned project.exclude entries instead",
-            option="--ignore",
-            value=",".join(ignore),
         )
 
 

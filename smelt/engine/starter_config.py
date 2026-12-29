@@ -3,8 +3,6 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from smelt.config.patterns import module_prefixes
-from smelt.diagnostics.violation import Category
-from smelt.rules.registry import build_rule_set
 
 from .mirror_inference import DEFAULT_MIRROR
 
@@ -16,22 +14,9 @@ if TYPE_CHECKING:
 LOCAL_SCHEMA = ".smelt.schema.json"
 
 
-_STARTER_RULES = {
-    "complexity/unused-definition",
-    "layout/definition-order",
-    "idioms/bundled-instance-assignment",
-    "visibility/prefer-private-symbol",
-    "tests/missing-outcome-check",
-    "tests/vacuous-assertion",
-    "tests/unbounded-wait",
-    "tests/missing-await-assertion",
-}
-
-
 def render_config(
     inferred: InferredConfig,
     *,
-    maintainability: bool = False,
     schema: str = LOCAL_SCHEMA,
 ) -> str:
     out = [
@@ -56,9 +41,8 @@ def render_config(
         for member in inferred.members
         if member.skipped
     )
-    if not maintainability or inferred.layers:
-        out.extend(["", "architecture:"])
-        out.extend(_architecture(inferred))
+    out.extend(["", "architecture:"])
+    out.extend(_architecture(inferred))
     out.extend(
         [
             "",
@@ -77,43 +61,12 @@ def render_config(
         out.append(
             f"  # {guess.mirrored} of {guess.total} test files match this mirror pattern; review before enforcing it."
         )
-    rules = maintainability_rules() if maintainability else _rules_block()
-    out.extend(["", *rules])
-    out.extend(
-        [
-            "",
-            "# Adopt incrementally: `smelt debt` records today's findings.",
-            "# debt: .smelt/debt.json",
-        ]
-    )
+    out.extend(["", *_rules_block()])
     return "\n".join(out) + "\n"
 
 
 def modeline(schema: str = LOCAL_SCHEMA) -> str:
     return f"# yaml-language-server: $schema={schema}"
-
-
-def maintainability_rules() -> list[str]:
-    catalog = build_rule_set(lazy=True).rules
-    lines = [
-        "# Declared policies already run. Review these additional checks before enabling them.",
-        "rules:",
-    ]
-    for family in Category:
-        family_lines = []
-        for rule in catalog:
-            if rule.category is not family or rule.integration is not None:
-                continue
-            if rule.name in _STARTER_RULES:
-                family_lines.append(f"  {rule.name}: on")
-            elif (
-                getattr(rule, "activation", None) is None
-                and not rule.enabled_by_default
-            ):
-                family_lines.append(f"  # {rule.name}: on")
-        if family_lines:
-            lines.extend([f"  # {family.value}", *family_lines])
-    return lines
 
 
 def _rules_block() -> list[str]:

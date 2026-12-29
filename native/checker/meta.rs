@@ -11,14 +11,13 @@ use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
 
 /// The meta rules evaluated after filtering rather than by a rule check.
-pub const META_RULES: [&str; 10] = [
+pub const META_RULES: [&str; 9] = [
     "meta/unknown-project-rule-package",
     "meta/unused-project-rule-exclusion",
     "meta/empty-project-rule-scope",
     "meta/empty-project-rule-target",
     "meta/unused-suppression",
     "meta/missing-suppression-reason",
-    "meta/resolved-debt",
     "meta/missing-rule-policy",
     "meta/uncovered-package-facade",
     "meta/unused-allowance",

@@ -21,7 +21,7 @@ Use `smelt explain <rule>` when unsure, then run focused tests. Stage the intend
 changes and run `smelt check --staged` and `prek run --all-files`.
 If a hook changes files or fails, inspect its output,
 fix the cause, and rerun the checks until they pass. Review and stage any hook
-changes before committing. Do not relax policy or record debt just to pass.
+changes before committing. Do not relax policy just to pass.
 ```
 
 To require strict coverage permanently, set `architecture/uncovered-source: on`

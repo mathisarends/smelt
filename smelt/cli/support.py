@@ -51,8 +51,8 @@ class Console:
         self.err.write(f"error: {text}\n")
 
 
-def use_color(stream: TextIO, *, disabled: bool) -> bool:
-    if disabled or os.environ.get("NO_COLOR"):
+def use_color(stream: TextIO) -> bool:
+    if os.environ.get("NO_COLOR"):
         return False
     isatty = getattr(stream, "isatty", None)
     return bool(isatty and isatty())

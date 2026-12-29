@@ -17,9 +17,8 @@ rules:
 ## Library integrations
 
 `smelt rules` shows the core catalog and rules configured in this project.
-`smelt rules --integrations` lists [built-in library rules](integrations/README.md)
-and loaded [rule packs](project-rules.md#load-a-rule-pack).
-`smelt rules --all` also includes the core rules and loaded project rules.
+`smelt rules --all` includes the full catalog and labels [library rules](integrations/README.md)
+and loaded [rule packs](project-rules.md#load-a-rule-pack) by integration.
 An integration groups rules for discovery. Use the same rule names in YAML
 and on the command line. For example, `smelt explain pytest` lists pytest
 checks, and `smelt check --select tests/missing-case-id` tries one of them.
@@ -117,7 +116,7 @@ and [reasoned member exceptions](configuration.md#reasoned-member-exceptions).
 
 | Mode | Activation |
 | --- | --- |
-| `default` | Baseline checks: `architecture/unknown-layer`, `meta/unused-suppression`, `meta/missing-suppression-reason`, `meta/resolved-debt`, `meta/missing-rule-policy` and `meta/uncovered-package-facade` |
+| `default` | Baseline checks: `architecture/unknown-layer`, `meta/unused-suppression`, `meta/missing-suppression-reason`, `meta/missing-rule-policy` and `meta/uncovered-package-facade` |
 | `policy` | A rule that checks a declared policy, such as architecture/forbidden-layer-dependency for `architecture.layers`; declaring the policy enables it |
 | `explicit` | Every other rule; enable it with `rules` or CLI selection |
 
@@ -161,11 +160,11 @@ smelt rules --format json
 smelt explain visibility/prefer-private-symbol
 smelt check --select visibility,tests/unbounded-wait
 smelt check --select visibility/prefer-private-symbol,tests/string-patch-target
-smelt check --select ALL --ignore architecture/import-cycle
+smelt check --select ALL
 ```
 
 `--select` replaces normal selection and accepts canonical names, families
-and `ALL`. `--ignore` accepts the same selectors. A selected
+and `ALL`. A selected
 rule with a required policy reports nothing where that policy is missing.
 
 Project `rules.<name>: off` disables that rule even under explicit selection.
@@ -176,18 +175,15 @@ later declaration. See [package overrides](configuration.md#version-5).
 Enable `architecture/uncovered-source` in root `rules` with `on` or run
 `smelt check --strict-coverage`. Strict coverage remains active even for a
 narrow selection. A family disable cannot turn it off. Smelt rejects attempts
-to ignore it, add it to debt or change it in a workspace member. Invalid
+to ignore it or change it in a workspace member. Invalid
 configuration, discovery failures and source analysis errors stop the check.
 
-Debt for inactive rules and disabled packages remains unassessed. Recording
-and pruning retain those entries. A comparison checks both revisions under
-the current policy.
+A comparison checks both revisions under the current policy.
 
-Use `smelt init --maintainability` to write a visible selection of source/test
-reviews by individual name, with other optional checks commented out. Use
-`smelt rules --unconfigured` to discover rules to review. Plain `init` infers architecture. The inferred policies activate their checks
-without duplicate entries in `rules`.
-Both report how many rules run beyond the baseline. The complete small-project
+Use `smelt rules --unconfigured` to discover rules to review. `smelt init`
+infers architecture and reports how many rules run beyond the baseline.
+Inferred policies activate their checks without duplicate entries in `rules`.
+The complete small-project
 API, package exceptions, editor setup and removed-field/name mapping are in
 [configuration and migration](configuration.md). See the
 [core catalog](rules/README.md) and [integrations](integrations/README.md)

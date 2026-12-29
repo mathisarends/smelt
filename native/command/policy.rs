@@ -496,7 +496,7 @@ impl<'a> Policy<'a> {
         })
     }
 
-    /// The codes `--select` or `--ignore` prefixes name; `Err` for an unknown one.
+    /// The codes `--select` prefixes name; `Err` for an unknown one.
     pub fn selected_codes(&self, prefixes: &[String]) -> Result<Vec<&'a str>, ()> {
         let mut codes = Vec::new();
         for prefix in prefixes {
@@ -512,19 +512,14 @@ impl<'a> Policy<'a> {
     /// Why an explicitly requested single rule could not run, even if a
     /// separate mandatory coverage check did run.
     pub fn skip_reason(&self, code: &str, active: &[&Rule]) -> Option<&'static str> {
-        let rule = self.catalog.by_code(code)?;
         if !active.iter().any(|item| item.code == code) {
-            return Some(if self.global_value(rule) == Some(false) {
-                "disabled"
-            } else {
-                "ignored"
-            });
+            return Some("disabled");
         }
         lacks_policy(code, &self.declared).then_some("missing_policy")
     }
 
     /// `_resolve_active_rules`: each active rule.
-    pub fn active(&self, select: &[&str], ignore: &[&str]) -> Result<Vec<&'a Rule>, ()> {
+    pub fn active(&self, select: &[&str]) -> Result<Vec<&'a Rule>, ()> {
         let matches = |code: &str, prefixes: &[&str]| {
             prefixes.iter().any(|prefix| {
                 let wanted = prefix.trim().to_uppercase();
@@ -535,13 +530,13 @@ impl<'a> Policy<'a> {
         for rule in &self.catalog.rules {
             let setting = self.global_value(rule);
             if rule.code == STRICT_COVERAGE && self.strict {
-                if setting == Some(false) || matches(&rule.code, ignore) {
+                if setting == Some(false) {
                     return Err(());
                 }
                 active.push(rule);
                 continue;
             }
-            if !select.is_empty() && !matches(&rule.code, select) || matches(&rule.code, ignore) {
+            if !select.is_empty() && !matches(&rule.code, select) {
                 continue;
             }
             if setting == Some(true)
@@ -635,9 +630,7 @@ impl<'a> Policy<'a> {
                         };
                     if !setting.enabled
                         && (default == Some(true)
-                            || targets
-                                .iter()
-                                .any(|target| root.enabled_at(rule, target, false)))
+                            || targets.iter().any(|target| root.enabled_at(rule, target)))
                     {
                         return Err(());
                     }
@@ -694,8 +687,8 @@ impl<'a> Policy<'a> {
         Target { member, packages }
     }
 
-    fn enabled_at(&self, rule: &Rule, target: &Target, selected: bool) -> bool {
-        let mut enabled = self.global_value(rule).unwrap_or(selected);
+    fn enabled_at(&self, rule: &Rule, target: &Target) -> bool {
+        let mut enabled = self.global_value(rule).unwrap_or_default();
         if let Some(setting) = target
             .member
             .and_then(|index| self.members[index].1.get(&rule.code))
@@ -712,23 +705,6 @@ impl<'a> Policy<'a> {
         }
         enabled
     }
-
-    pub fn enabled_for_path(
-        &self,
-        rule: &Rule,
-        resolved: &[Resolved],
-        sources: &HashMap<String, String>,
-        path: Option<&str>,
-        selected: bool,
-    ) -> Result<bool, ()> {
-        let path = path.filter(|path| !path.is_empty());
-        let module = match path {
-            Some(path) => module_for(self.config, sources, path)?,
-            None => None,
-        };
-        let target = self.target(resolved, module.as_deref(), path);
-        Ok(self.enabled_at(rule, &target, selected))
-    }
 }
 
 /// `_strict_guard`: the codes broad selectors leave alone.
@@ -737,70 +713,6 @@ fn guard(strict: bool) -> HashSet<&'static str> {
         HashSet::from([STRICT_COVERAGE])
     } else {
         HashSet::new()
-    }
-}
-
-/// `enabled_for_path`'s module: the source at `path`, or the module a path
-/// below a source root would be; `Err` where the Python engine would raise.
-pub fn module_for(
-    config: &Value,
-    sources: &HashMap<String, String>,
-    path: &str,
-) -> Result<Option<String>, ()> {
-    if let Some(module) = sources.get(path) {
-        return Ok(Some(module.clone()));
-    }
-    let project = &config["project"];
-    let roots: Vec<&str> = project["root_packages"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter_map(Value::as_str)
-        .collect();
-    for source_root in project["source_roots"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter_map(Value::as_str)
-    {
-        let relative = if source_root == "." {
-            Some(path)
-        } else if path == source_root {
-            Some("")
-        } else {
-            path.strip_prefix(source_root)
-                .and_then(|rest| rest.strip_prefix('/'))
-        };
-        let Some(relative) = relative else {
-            continue;
-        };
-        if relative.is_empty() || relative == "." {
-            // `Path(".").with_suffix("")` raises in the Python engine.
-            return Err(());
-        }
-        let mut parts: Vec<&str> = relative
-            .split('/')
-            .filter(|part| !part.is_empty() && *part != ".")
-            .collect();
-        if let Some(last) = parts.last_mut() {
-            *last = without_suffix(last);
-        }
-        if parts.first().is_some_and(|first| roots.contains(first)) {
-            if parts.last() == Some(&"__init__") {
-                parts.pop();
-            }
-            return Ok(Some(parts.join(".")));
-        }
-        return Ok(None);
-    }
-    Ok(None)
-}
-
-/// `PurePath.with_suffix("")` for one name.
-fn without_suffix(name: &str) -> &str {
-    match name.rfind('.') {
-        Some(index) if index > 0 && index < name.len() - 1 => &name[..index],
-        _ => name,
     }
 }
 

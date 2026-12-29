@@ -1008,7 +1008,6 @@ def test_required_classes_must_still_exist_in_scope(
         (code, _SCOPE_RULES, 3)
     ]
     assert violations(root, CheckOptions(paths=(path,))) == []
-    assert violations(root, CheckOptions(ignore=("project/names",))) == []
 
 
 def test_one_nested_class_can_satisfy_alternative_names(tmp_path: Path) -> None:
@@ -1104,7 +1103,6 @@ def test_scope_audit_respects_activation_and_limited_checks(tmp_path: Path) -> N
         'forbid("project/names", classes.named("Bad").in_package("app.old"), hint="Rename.")',
     )
     assert violations(root, CheckOptions(paths=("app/core/__init__.py",))) == []
-    assert violations(root, CheckOptions(ignore=("project/names",))) == []
     policy = (root / "smelt.yml").read_text(encoding="utf-8")
     write_project(
         root, {"smelt.yml": policy.replace("project/names: on", "project/names: off")}

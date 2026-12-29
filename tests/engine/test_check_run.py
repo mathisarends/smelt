@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 import subprocess
 import sys
 import textwrap
@@ -10,7 +9,6 @@ import pytest
 
 from smelt.analysis import AnalysisError
 from smelt.config import ConfigError
-from smelt.diagnostics.debt import Debt, DebtEntry, fingerprint
 from smelt.engine.check import CheckOptions
 from tests.helpers import (
     FIXTURES,
@@ -220,7 +218,7 @@ class TestRuleSelection:
         )
         root = _layered(tmp_path, "", config)
 
-        with pytest.raises(ConfigError, match="smelt config migrate") as caught:
+        with pytest.raises(ConfigError, match=r"0\.40\.0") as caught:
             check(root)
 
         [issue] = caught.value.issues
@@ -236,11 +234,6 @@ class TestRuleSelection:
         )
 
         assert violations(root) == []
-
-    def test_ignore_option(self, tmp_path: Path) -> None:
-        root = _layered(tmp_path, "from app.infra import db\n")
-
-        assert violations(root, CheckOptions(ignore=("architecture",))) == []
 
     def test_unknown_rule_in_config(self, tmp_path: Path) -> None:
         root = _layered(tmp_path, "", LAYERED_POLICY + "rules:\n  SMT199: off\n")
@@ -399,21 +392,15 @@ class TestIgnoreEntries:
     @pytest.mark.parametrize(
         ("entry", "options"),
         [
-            ("facade", CheckOptions(ignore=(FACADE_IMPORT,))),
             ("facade", CheckOptions(select=(IMPORT_STYLE, UNUSED))),
             ("facade", CheckOptions(select=(UNCOVERED_FACADE, UNUSED))),
             ("evidence", CheckOptions(select=(FACADE_IMPORT, UNUSED))),
-            ("evidence", CheckOptions(ignore=(UNCOVERED_FACADE,))),
-            ("policy", CheckOptions(ignore=(IMPORT_STYLE,))),
             ("policy", CheckOptions(select=(FACADE_IMPORT, UNUSED))),
         ],
         ids=[
-            "facade-import-ignored",
             "facade-not-selected",
             "facade-import-not-selected",
             "reader-of-the-evidence-not-selected",
-            "reader-of-the-evidence-ignored",
-            "rule-without-policy-ignored",
             "missing-policy-not-selected",
         ],
     )
@@ -667,9 +654,8 @@ class TestUnusedPatternsOfAnIgnoreEntry:
         [
             CheckOptions(paths=("app",)),
             CheckOptions(select=(UNUSED,)),
-            CheckOptions(ignore=(POSITIONAL,)),
         ],
-        ids=["path-limited", "rule-not-selected", "rule-ignored"],
+        ids=["path-limited", "rule-not-selected"],
     )
     def test_an_incomplete_run_does_not_judge_patterns(
         self, tmp_path: Path, options: CheckOptions
@@ -1187,82 +1173,6 @@ def test_unknown_identifier_invalidates_the_entire_list(tmp_path: Path) -> None:
         "architecture/forbidden-layer-dependency",
         "meta/unused-suppression",
     }
-
-
-class TestDebt:
-    def test_existing_debt_with_comments_remains_readable(self, tmp_path: Path) -> None:
-        source = "from app.infra import db  # old comment\n"
-        root = _layered(tmp_path, source, LAYERED_CONFIG + "debt: debt.json\n")
-        [found] = check(root).unfiltered
-        Debt(
-            (
-                DebtEntry(
-                    fingerprint(found, source, legacy=True),
-                    found.code,
-                    found.path,
-                    found.message,
-                ),
-            )
-        ).write(root / "debt.json")
-
-        assert check(root).report.in_debt == 1
-        assert check(root).report.violations == ()
-
-    def test_import_comments_do_not_invalidate_debt(self, tmp_path: Path) -> None:
-        root = _layered(
-            tmp_path, "from app.infra import db\n", LAYERED_CONFIG + "debt: debt.json\n"
-        )
-        outcome = check(root)
-        Debt.from_violations(
-            outcome.unfiltered,
-            lambda v: outcome.context.files.line(v.path or "", v.line or 0),
-        ).write(root / "debt.json")
-        (root / "app/application/service.py").write_text(
-            "from app.infra import db  # updated documentation\n", encoding="utf-8"
-        )
-
-        assert check(root).report.in_debt == 1
-        assert check(root).report.violations == ()
-
-    def test_known_violations_pass_and_survive_line_shifts(
-        self, tmp_path: Path
-    ) -> None:
-        config = LAYERED_CONFIG + "debt: .smelt/debt.json\n"
-        root = _layered(tmp_path, "from app.infra import db\n", config)
-        outcome = check(root)
-        Debt.from_violations(
-            outcome.unfiltered,
-            lambda v: outcome.context.files.line(v.path or "", v.line or 0),
-        ).write(root / ".smelt" / "debt.json")
-        (root / "app/application/service.py").write_text(
-            "import os\n\n\nfrom app.infra import db\n"
-        )
-
-        shifted = check(root)
-
-        assert shifted.report.violations == ()
-        assert shifted.report.in_debt == 1
-
-    def test_resolved_entries_are_reported(self, tmp_path: Path) -> None:
-        config = LAYERED_CONFIG + "debt: debt.json\n"
-        root = _layered(tmp_path, "", config)
-        (root / "debt.json").write_text(
-            json.dumps(
-                {
-                    "version": 3,
-                    "violations": [
-                        {
-                            "fingerprints": ["abc"],
-                            "rule": "architecture/forbidden-layer-dependency",
-                            "path": "x.py",
-                            "message": "gone",
-                        }
-                    ],
-                }
-            )
-        )
-
-        assert [v.code for v in violations(root)] == ["meta/resolved-debt"]
 
 
 def test_retired_smt_code_in_a_suppression_names_its_family_code(

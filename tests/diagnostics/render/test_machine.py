@@ -27,7 +27,7 @@ class TestJson:
             "modules": 4,
             "suppressed": 1,
             "ignored": 0,
-            "in_debt": 2,
+            "in_debt": 0,
         }
         assert [v["rule"] for v in document["violations"]] == [
             "architecture/forbidden-layer-dependency",

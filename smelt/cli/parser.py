@@ -42,12 +42,13 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--version", action="version", version=f"smelt {__version__}")
     parser.add_argument("--config", metavar="PATH", help="path to smelt.yml")
     sub = parser.add_subparsers(dest="command", metavar="COMMAND")
-    _add_discovery(sub)
     _add_check(sub)
+    _add_discovery(sub)
+    _add_init(sub)
+    _add_rules(sub)
+    _add_config(sub)
     _add_policy(sub)
     _add_extensions(sub)
-    _add_maintenance(sub)
-    _add_config(sub)
     _add_skill(sub)
     for command in sub.choices.values():
         _allow_local_config(command)
@@ -104,13 +105,6 @@ def _add_check(sub: _Subparsers) -> None:
         "inline comments only. Run a full check for YAML ignore entries",
     )
     check.add_argument(
-        "--ignore",
-        action="append",
-        default=[],
-        metavar="CODES",
-        help="skip rule names, families or ALL; strict coverage remains mandatory",
-    )
-    check.add_argument(
         "--verbose",
         action="store_true",
         help="print the evidence of every finding, including indirect import "
@@ -119,21 +113,8 @@ def _add_check(sub: _Subparsers) -> None:
     )
     check.add_argument(
         "--statistics",
-        action="store_true",
-        help="show counts per rule instead of each finding",
-    )
-    check.add_argument("--no-color", action="store_true")
-    check.add_argument(
-        "--by",
         choices=["rule", "member"],
-        default="rule",
-        help="group --statistics by rule (default) or workspace member",
-    )
-    check.add_argument("--no-debt", action="store_true", help="ignore the debt file")
-    check.add_argument(
-        "--no-cache",
-        action="store_true",
-        help="has no effect: checks keep no cache (kept for existing scripts)",
+        help="show finding counts by rule or workspace member",
     )
     check.add_argument(
         "--fix",
@@ -170,47 +151,6 @@ def _add_check(sub: _Subparsers) -> None:
 
 
 def _add_discovery(sub: _Subparsers) -> None:
-    version = sub.add_parser(
-        "version", help="identify the installed checker and bundled policy"
-    )
-    version.add_argument("--format", choices=["text", "json"], default="text")
-    version.set_defaults(handler=commands.handler("version"))
-
-    rules = sub.add_parser("rules", help="browse rule families and project status")
-    rules.add_argument("--format", choices=["text", "json"], default="text")
-    listing = rules.add_mutually_exclusive_group()
-    listing.add_argument(
-        "--all", action="store_true", help="list every rule and its status"
-    )
-    listing.add_argument(
-        "--integrations",
-        action="store_true",
-        help="list library-specific rules by integration",
-    )
-    listing.add_argument(
-        "--unconfigured",
-        action="store_true",
-        help="list rules without an explicit setting or policy activation",
-    )
-    rules.add_argument(
-        "--counts",
-        action="store_true",
-        help="with --unconfigured: check those rules once and order them by findings",
-    )
-    rules.set_defaults(handler=commands.handler("rules"))
-
-    explain = sub.add_parser(
-        "explain", help="find a smell in a family or see how to fix it"
-    )
-    explain.add_argument("rule", metavar="RULE|FAMILY")
-    explain.add_argument("--format", choices=["text", "json"], default="text")
-    explain.add_argument(
-        "--verbose",
-        action="store_true",
-        help="include rationale, examples and configuration",
-    )
-    explain.set_defaults(handler=commands.handler("explain"))
-
     context = sub.add_parser(
         "context",
         help="show which policy applies to a feature, module or path",
@@ -231,8 +171,20 @@ def _add_discovery(sub: _Subparsers) -> None:
     )
     context.set_defaults(handler=commands.handler("context"))
 
+    explain = sub.add_parser(
+        "explain", help="find a smell in a family or see how to fix it"
+    )
+    explain.add_argument("rule", metavar="RULE|FAMILY")
+    explain.add_argument("--format", choices=["text", "json"], default="text")
+    explain.add_argument(
+        "--verbose",
+        action="store_true",
+        help="include rationale, examples and configuration",
+    )
+    explain.set_defaults(handler=commands.handler("explain"))
 
-def _add_maintenance(sub: _Subparsers) -> None:
+
+def _add_init(sub: _Subparsers) -> None:
     init = sub.add_parser("init", help="write a starter smelt.yml")
     init.add_argument(
         "--config",
@@ -249,11 +201,6 @@ def _add_maintenance(sub: _Subparsers) -> None:
         help="draft only this declared uv member; requires an existing root config",
     )
     init.add_argument(
-        "--maintainability",
-        action="store_true",
-        help="write explicit source and test review rules into the starter",
-    )
-    init.add_argument(
         "--schema-file",
         action="store_true",
         help="write .smelt.schema.json beside the config for offline editors "
@@ -261,29 +208,29 @@ def _add_maintenance(sub: _Subparsers) -> None:
     )
     init.set_defaults(handler=commands.handler("init"))
 
-    debt = sub.add_parser("debt", help="record current violations as known debt")
-    action = debt.add_mutually_exclusive_group()
-    action.add_argument(
-        "--prune", action="store_true", help="only remove resolved entries"
+
+def _add_rules(sub: _Subparsers) -> None:
+    rules = sub.add_parser("rules", help="browse rule families and project status")
+    rules.add_argument("--format", choices=["text", "json"], default="text")
+    listing = rules.add_mutually_exclusive_group()
+    listing.add_argument(
+        "--all", action="store_true", help="list every rule with status and integration"
     )
-    action.add_argument(
-        "--show",
+    listing.add_argument(
+        "--unconfigured",
         action="store_true",
-        help="inspect the stored baseline without changing it",
+        help="list rules without an explicit setting or policy activation",
     )
-    debt.add_argument(
-        "paths", nargs="*", metavar="PATHS", help="filter --show by file or directory"
+    rules.add_argument(
+        "--counts",
+        action="store_true",
+        help="with --unconfigured: check those rules once and order them by findings",
     )
-    debt.add_argument(
-        "--format",
-        choices=["text", "json"],
-        help="output format for --show (default: text)",
-    )
-    debt.set_defaults(handler=commands.handler("debt"))
+    rules.set_defaults(handler=commands.handler("rules"))
 
 
 def _add_config(sub: _Subparsers) -> None:
-    config = sub.add_parser("config", help="show the resolved config or its schema")
+    config = sub.add_parser("config", help="inspect and maintain project configuration")
     config_sub = config.add_subparsers(dest="config_command", metavar="ACTION")
     show = config_sub.add_parser("show", help="print the resolved config")
     show.add_argument("--format", choices=["yaml", "json"], default="yaml")
@@ -294,20 +241,9 @@ def _add_config(sub: _Subparsers) -> None:
     )
     show.set_defaults(handler=commands.handler("config_show"))
     migrate = config_sub.add_parser(
-        "migrate", help="preview an upgrade to the current configuration format"
+        "migrate", help="preview updated rule names and schema links"
     )
-    mode = migrate.add_mutually_exclusive_group()
-    mode.add_argument(
-        "--review-v5",
-        action="store_true",
-        help="preview binding rules and count findings that would start failing the default check",
-    )
-    mode.add_argument(
-        "--review-v3",
-        action="store_true",
-        help="review v2 rule selections against the proposed v3 catalog without writing files",
-    )
-    mode.add_argument(
+    migrate.add_argument(
         "--write", action="store_true", help="apply the validated migration"
     )
     migrate.set_defaults(handler=commands.handler("config_migrate"))

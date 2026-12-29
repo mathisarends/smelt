@@ -183,11 +183,6 @@ def test_an_ignore_entry_has_a_scope_and_a_reason(
 
 
 class TestMemberConfig:
-    @pytest.mark.parametrize("debt", ["", ".", "/debt.json", "C:/debt.json", "../d"])
-    def test_debt_stays_inside_the_member(self, debt: str) -> None:
-        with pytest.raises(ValidationError, match="member-relative file"):
-            MemberConfig(debt=debt)
-
     def test_an_empty_architecture_leaves_the_member_to_the_root_policy(self) -> None:
         member = MemberConfig.model_validate({"architecture": {}})
 
