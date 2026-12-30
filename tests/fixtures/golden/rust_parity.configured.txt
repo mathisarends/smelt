@@ -1,4 +1,4 @@
-modules: 389, suppressed: 7, in debt: 0
+modules: 389, suppressed: 8, in debt: 0
 coverage: {"excluded": 0, "facade": 42, "governed": 0, "test_support": 1, "unclassified": 347, "uncovered": 1} complete=False
 api/reexport-convention parity/reexport_styles/alias/__init__.py:1:21 fix mark the re-export of Event with a same-name alias
 api/reexport-convention parity/reexport_styles/alias/multi/__init__.py:2:5 fix mark the re-export of Event with a same-name alias
@@ -75,7 +75,6 @@ complexity/excess-positional-parameters parity/signatures.py:91:5 fix method acc
 complexity/excess-positional-parameters parity/signatures.py:98:5 fix build accepts 3 positional parameters; style allows 2
 complexity/excess-positional-parameters parity/silenced/nested.py:7:1 fix reported accepts 3 positional parameters; style allows 2
 complexity/excess-positional-parameters parity/suppressed.py:45:1 fix below_decorator accepts 3 positional parameters; style allows 2
-complexity/excess-positional-parameters parity/suppressed.py:50:1 fix not_covered accepts 3 positional parameters; style allows 2
 complexity/excess-positional-parameters parity/unit_durations.py:82:1 parameters accepts 6 positional parameters; style allows 2
 complexity/excess-private-definitions parity/relaxed/thresholds.py:24:1 Module parity.relaxed.thresholds contains 2 private definitions (limit 1): 0 classes, 2 functions, 0 type aliases; review its responsibilities
 complexity/forbidden-nested-conditional parity/conditionals.py:12:29 This conditional expression contains multiple decision branches; use explicit if/elif or match statements
@@ -139,7 +138,6 @@ meta/unused-suppression parity/suppressed.py:13:41 invalid inline suppression
 meta/unused-suppression parity/suppressed.py:14:41 fix unused suppression (complexity/excess-positional-parameters)
 meta/unused-suppression parity/suppressed.py:3:19 fix unused suppression (complexity/forbidden-nested-conditional)
 meta/unused-suppression parity/suppressed.py:44:9 fix unused suppression (complexity/excess-positional-parameters)
-meta/unused-suppression parity/suppressed.py:49:1 unused suppression (complexity/excess-positional-parameters)
 meta/unused-suppression parity/suppressed.py:5:11 fix unused suppression (complexity/excess-positional-parameters)
 meta/unused-suppression parity_tests/test_suppressed.py:1:53 fix unused suppression (tests/private-access)
 meta/unused-suppression parity_tests/test_suppressed.py:4:31 fix unused suppression (tests/missing-outcome-check)

@@ -27,7 +27,7 @@ import os
 
 ## How to fix
 
-Remove an unused comment or ignore entry, or the single path or module the finding names. When the finding names the line it missed, move the directive there, or put `# smelt: ignore-next[<rule>] -- <reason>` on its own line directly above the statement. Check the intended scope before renaming a retired selector. An invalid directive never hides a finding.
+Remove an unused comment or ignore entry, or the single path or module the finding names. When the finding names the line it missed, move the directive there, or put `# smelt: ignore[<rule>] -- <reason>` on its own line directly above the statement. `smelt check --fix` rewrites the retired `ignore-next`. Check the intended scope before renaming a retired selector. An invalid directive never hides a finding.
 
 ## Config
 

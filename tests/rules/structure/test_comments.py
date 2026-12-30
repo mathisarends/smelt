@@ -338,7 +338,7 @@ def test_the_rule_needs_the_policy_and_allow_exempts_a_package(
 def test_an_inline_suppression_does_not_hide_the_finding(tmp_path: Path) -> None:
     _source(
         tmp_path,
-        "# smelt: ignore-next[layout/forbidden-comment] -- explains the retry\n"
+        "# smelt: ignore[layout/forbidden-comment] -- explains the retry\n"
         "# Retry once because the SDK drops a request.\nx = 1\n",
         config=FORBID,
     )

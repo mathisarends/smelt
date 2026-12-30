@@ -10,6 +10,7 @@ import pytest
 from smelt.analysis import AnalysisError
 from smelt.config import ConfigError
 from smelt.engine.check import CheckOptions
+from smelt.engine.fixes import apply_fixes
 from tests.helpers import (
     FIXTURES,
     LAYERED_CONFIG,
@@ -988,7 +989,7 @@ class TestSuppressions:
     ) -> None:
         directive = f"  # smelt: ignore[{rule}] -- seam"
         source = (
-            (f"# smelt: ignore-next[{rule}] -- seam\n" if position == "before" else "")
+            (f"# smelt: ignore[{rule}] -- seam\n" if position == "before" else "")
             + "from app.feat._x import ("
             + (directive if position == "header" else "")
             + "\n    a,"
@@ -1028,7 +1029,7 @@ class TestSuppressions:
         self, tmp_path: Path, between: str
     ) -> None:
         source = (
-            f"# smelt: ignore-next[{POSITIONAL}] -- Python supplies all six.\n"
+            f"# smelt: ignore[{POSITIONAL}] -- Python supplies all six.\n"
             f"{between}@decorator\ndef load(a, b, c, d, e, f):\n"
             "    return a\ndef other(a, b, c, d, e, f):\n    return a\n"
         )
@@ -1042,9 +1043,10 @@ class TestSuppressions:
     @pytest.mark.parametrize(
         ("directive", "hint"),
         [
-            (f"# smelt: ignore[{POSITIONAL}] -- seam\n", "ignore-next"),
-            (f"# smelt: ignore-next[{POSITIONAL}] -- seam\n\n", "directly above"),
+            (f"# smelt: ignore[{POSITIONAL}] -- seam\n\n", "directly above"),
+            (f"# Loads.  # smelt: ignore[{POSITIONAL}] -- seam\n", "the end of line"),
         ],
+        ids=["blank-line-below", "after-another-comment"],
     )
     def test_misplaced_directive_names_the_line_of_the_finding(
         self, tmp_path: Path, directive: str, hint: str
@@ -1065,7 +1067,7 @@ class TestSuppressions:
 
     def test_directive_before_a_statement_needs_a_reason(self, tmp_path: Path) -> None:
         source = (
-            f"# smelt: ignore-next[{POSITIONAL}]\n"
+            f"# smelt: ignore[{POSITIONAL}]\n"
             "def load(a, b, c, d, e, f):\n    return a\n"
         )
 
@@ -1075,6 +1077,45 @@ class TestSuppressions:
             ("meta/missing-suppression-reason", "app/api.py", 1),
             (POSITIONAL, "app/api.py", 2),
         ]
+
+    def test_directive_inside_a_statement_covers_all_of_it(
+        self, tmp_path: Path
+    ) -> None:
+        source = (
+            "def load(\n    a,\n    b,\n    c,\n    d,\n"
+            f"    # smelt: ignore[{POSITIONAL}] -- Python supplies all six.\n"
+            "    e,\n    f,\n):\n    return a\n"
+        )
+
+        report = check(_positional(tmp_path, source)).report
+
+        assert (report.violations, report.suppressed) == ((), 1)
+
+    def test_retired_spelling_still_hides_the_finding_and_is_rewritten(
+        self, tmp_path: Path
+    ) -> None:
+        source = (
+            f"# smelt: ignore-next[{POSITIONAL}] -- Python supplies all six.\n"
+            "def load(a, b, c, d, e, f):\n    return a\n"
+        )
+        root = _positional(tmp_path, source)
+
+        before = check(root)
+        apply_fixes(before, lambda: check(root))
+        after = check(root).report
+
+        assert [(v.code, v.line, v.message) for v in before.report.violations] == [
+            (
+                "meta/unused-suppression",
+                1,
+                f"`ignore-next` is retired ({POSITIONAL})",
+            )
+        ]
+        assert before.report.suppressed == 1
+        assert (root / "app/api.py").read_text(encoding="utf-8") == source.replace(
+            "ignore-next", "ignore"
+        )
+        assert (after.violations, after.suppressed) == ((), 1)
 
     def test_suppression_for_a_rule_that_is_off(self, tmp_path: Path) -> None:
         root = _layered(

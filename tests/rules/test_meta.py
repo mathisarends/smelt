@@ -404,7 +404,7 @@ def test_an_entry_for_a_few_places_belongs_beside_the_code(
         ],
     }
     assert finding.hint is not None
-    assert f"`# smelt: ignore-next[{POSITIONAL}] -- The host calls it.`" in finding.hint
+    assert f"`# smelt: ignore[{POSITIONAL}] -- The host calls it.`" in finding.hint
 
 
 def test_the_suggested_comment_replaces_the_entry(tmp_path: Path) -> None:
