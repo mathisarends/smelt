@@ -48,9 +48,12 @@ def migrate_placement(documents: Sequence[PolicyEdits]) -> None:
     package = _layer_package(documents)
     if package is None:
         return
+    root = _features_root(documents)
     for document in documents:
         for name in list(document.section("layer_modules")):
-            _drop_module(document, name, f"{package}.{name}")
+            module = f"{package}.{name}"
+            if module != root:
+                _drop_module(document, name, module)
         _drop_empty(document, "layer_modules")
 
 

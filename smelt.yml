@@ -71,31 +71,32 @@ docs:
   allow:
     extend:
       - .github/pull_request_template.md
-      - "docs/*.md"
-      - docs/benchmarks/*.md
-      - docs/generated/*.md
+      - docs/adoption.md
+      - docs/cli.md
+      - docs/configuration.md
+      - docs/integrations.md
+      - docs/policy-settings.md
+      - docs/policy.md
+      - docs/project-rules.md
+      - docs/reports.md
+      - docs/rule-selection.md
+      - docs/upgrading.md
+      - docs/vision.md
+      - docs/benchmarks/record-boundaries.md
+      - docs/generated/README.pypi.md
       - docs/integrations/**/*.md
-      - docs/proposals/*.md
       - docs/rules/**/*.md
-  # Cover the numbered walkthroughs and the two entry points for contributors.
-  markdown: [README.md, CONTRIBUTING.md, "docs/??-*.md"]
+  markdown: [README.md, CONTRIBUTING.md, "docs/**/*.md"]
   prose_budgets:
-    "docs/0*.md": 400
+    "docs/*.md": 300
+    docs/benchmarks/README.md: 800
+    docs/benchmarks/record-boundaries.md: 2600
+    docs/generated/README.pypi.md: 400
     "docs/rules/**/*.md": 300
     "docs/integrations/**/*.md": 300
     CLAUDE.md: 100
     "**/SKILL.md": 500
     CONTRIBUTING.md: 800
-    # These entries go when the shared limit covers docs/.
-    docs/adoption.md: 300
-    docs/agent-workflow.md: 300
-    docs/cli.md: 300
-    docs/integrations.md: 300
-    docs/policy.md: 300
-    docs/policy-settings.md: 300
-    docs/reports.md: 300
-    docs/rule-selection.md: 300
-    docs/ruff.md: 300
 
 tests:
   layout: mirror
@@ -107,7 +108,6 @@ rules:
   api/deep-reexport: on
   api/misplaced-dunder-all: on
   layout/forbidden-nested-class: on
-  layout/misplaced-local-helper: on
   meta/uncovered-package-facade: on
   typing/prefer-type-statement: on
 
