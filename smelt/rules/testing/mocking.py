@@ -138,15 +138,14 @@ class StubbedSubject(Rule):
     doc = RuleDoc(
         summary="A test replaces a method or a private collaborator of the production object it exercises.",
         rationale=(
-            "A test that stubs parts of the object it tests checks its own stubs, and it breaks when the object is restructured even if its behaviour stays the same. "
-            "A replacement is an attribute assignment of a mock, lambda or test function, patch.object and mocker.patch.object, or monkeypatch.setattr and monkeypatch.delattr. "
-            "Its receiver is a local name holding an instance of a project class, with the instance provenance of tests/private-access (constructors, __new__, annotations, fixtures and same-file helpers), or the project class itself. "
-            "kind method replaces a method the class or its project bases define, public or private, including a private clock such as _now. "
-            "kind private_collaborator replaces a chain whose first hop is a private attribute, such as pages._client.create_page, or a private field itself. "
-            "The test must call another method on the same receiver afterwards, or on any instance of a replaced class; only constructing the class does not count, because the class may be an input to the code under test. "
-            "Mock receivers, classes defined in tests and non-callable replacements such as a shorter timeout are not reported; a private collaborator may also be replaced by an instance of a test class. "
-            "Spies are not reported either: a mock with wraps=, a side_effect that is the original, mocker.spy, and a function or lambda that calls the original it replaces observe the object rather than replace it. "
-            "Public attributes that are not methods, attributes of unknown or runtime-decided classes, replacements in fixtures and helpers, unittest self attributes and module-level functions are not inferred."
+            "A test that stubs parts of the object it tests checks its own stubs, "
+            "and it breaks when the object is restructured even if its behaviour "
+            "stays the same. The rule reports a test that replaces a method or a "
+            "private collaborator on an instance of a project class, or on the "
+            "class itself, and then calls another method of it. Spies that call "
+            "the original, non-callable replacements such as a shorter timeout "
+            "and classes defined in tests are not reported. Replacements in "
+            "fixtures and helpers and instances of unknown classes are not seen."
         ),
         bad=(
             "async def test_create_page():\n"
@@ -161,7 +160,12 @@ class StubbedSubject(Rule):
             "    await Pages(client=client).create(title='Plan')\n"
             "    assert client.pages == [Page(title='Plan')]"
         ),
-        fix="Inject the collaborator through the constructor, as a fake or a mock with a spec, and assert the observable result. A replaced method of the subject usually hides a collaborator, such as a clock or a transport: extract it and inject it.",
+        fix=(
+            "Inject the collaborator through the constructor, as a fake or a mock "
+            "with a spec, and assert the observable result. A replaced method of "
+            "the subject usually hides a collaborator, such as a clock or a "
+            "transport: extract it and inject it."
+        ),
         canonical="Inject collaborators instead of replacing parts of the object under test",
         smell="The test replaces part of the object it tests, so it checks its own stubs and breaks when the object is restructured.",
         no_smell="A deliberate seam test, such as forcing a rare failure path that no injected collaborator can reach; keep it with a reasoned suppression.",

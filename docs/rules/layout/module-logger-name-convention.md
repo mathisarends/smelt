@@ -12,7 +12,7 @@ A module logger is bound to a name other than the configured module_logger_name.
 
 ## Why
 
-With one name for module loggers, such as logger or _logger, every module logs the same way and the spelling needs no correction in review. style.module_logger_name sets the name and enables the rule; a package override can set another one. It checks direct module-level assignments of logging.getLogger(__name__), including annotated assignments, unshadowed import aliases and getLogger(name=__name__), and reports each at its binding with the observed and the configured name. Other names passed to getLogger, custom factories, local and conditional assignments, shadowed imports, unresolved targets and names bound more than once in the file are outside scope; a variable is never reported for its name alone. Placement belongs to layout/misplaced-module-logger.
+With one name for module loggers, such as logger or _logger, every module logs the same way and the spelling needs no correction in review. The rule reports a module-level assignment of logging.getLogger(__name__) to another name than style.module_logger_name. Loggers with another name argument, custom factories and local or conditional assignments are not checked. Placement belongs to layout/misplaced-module-logger.
 
 ## Bad
 
@@ -49,7 +49,7 @@ logger = logging.getLogger(__name__)
 
 ## How to fix
 
-Rename the binding to the configured name and update its references, including imports of it in other modules; the name passed to getLogger stays __name__. When the module already binds the configured name, rename that binding first, for example by importing another logger as audit_logger; when it already holds this module's logger, use it and delete the duplicate. No automatic rename is performed, and the check --fix of layout/misplaced-module-logger only moves the statement. Set style.module_logger_name, or the style of a package override, to enable the rule.
+Rename the binding and update its references, including imports in other modules; the name passed to getLogger stays __name__. When the module already binds the configured name to something else, rename that binding first. Set style.module_logger_name, or the style of a package override, to enable the rule.
 
 ## Config
 

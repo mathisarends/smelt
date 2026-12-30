@@ -46,6 +46,7 @@ uv run prek install
    layer boundary or a public signature limit. All instructions remain available
    through `smelt context PATH --guide`. The guide prints `canonical`; give a rule
    whose instruction depends on the configuration a function in `guidance.rs`.
+   A rule page has at most 300 words of prose, and `smelt check` enforces it.
 4. Regenerate the documentation.
 
 Name a rule `<family>/<finding>` after the problem, not the fix. Reuse a

@@ -9,7 +9,7 @@ A public implementation name has many outside importers but no package export.
 
 ## Why
 
-A contract's min_importers_to_export threshold counts distinct analyzed modules outside the defining package, aggregating aliases and static re-export chains. One finding per symbol and facade is anchored at the definition. Tests count only with count_tests: true; TYPE_CHECKING-only imports never count. Private names, module imports, namespace packages, uncertain bindings and recognized dynamic facade exports are skipped. Existing package exports and explicit __all__ re-exports in other modules are context, not coverage for this facade. Frequency suggests an API review, not a requirement to expand the public API. Counts cover analyzed code only. Optional architecture.canonical_exports maps a qualified definition or static alias to its supported public export. Smelt verifies both against the same static identity, including supported literal lazy-export tables; missing, conflicting or unsupported dynamic owners are configuration errors. A verified owner prevents duplicate export advice for that symbol only. Importer context separates same-root and other-root production consumers. Ownership never relaxes layers, package-public contracts or cycle checks; without declarations existing thresholds behave as before.
+A name that many modules import from an implementation path is probably part of the package's API. The rule reports a symbol once the number of distinct modules outside the package that import it reaches min_importers_to_export of the package contract. Tests count only with count_tests: true, and TYPE_CHECKING-only imports never count. architecture.canonical_exports can name the supported public export of a definition, which prevents duplicate advice for that symbol. Frequency suggests an API review, not a requirement to expand the public API, and only analyzed code is counted.
 
 ## Bad
 
@@ -32,7 +32,7 @@ from app.browser import BrowserEvents
 
 ## How to fix
 
-Review whether the name belongs in the package API or whether callers should move. The finding lists importers and other public export paths. A cycle witness means adding the facade dependency closes a runtime import path; no-cycle-found means only that no return path was found in the analyzed explicit module graph, not that initialization is safe. Dynamic imports, implicit package initialization and import order are not proven. No exports, imports or policy are rewritten automatically.
+Review whether the name belongs in the package API or whether callers should move. The finding lists the importers and other public export paths. It also says whether the export would close an import cycle; no-cycle-found covers explicit imports only and does not prove that initialization is safe.
 
 ## Config
 

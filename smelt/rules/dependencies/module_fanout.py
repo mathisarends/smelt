@@ -13,32 +13,22 @@ class ModuleImportFanout(Rule):
     doc = RuleDoc(
         summary="A module imports too many project modules outside its own package.",
         rationale=(
-            "Many independent project dependencies can signal that a module coordinates "
-            "too many responsibilities. Unlike api/excess-package-import-paths, this review counts distinct "
-            "direct target modules across every project root package, without requiring "
-            "a contract on each target package. Direct siblings and the caller's own "
-            "package facade do not count. A subpackage has its own boundary, so "
-            "imports of it or its modules still count. This check cannot spot a "
-            "module doing too much with siblings alone. Repeated imports and multiple symbols "
-            "from one module count once. Facade re-exports count at the facade path "
-            "used by the caller, not at their defining modules. Standard-library and "
-            "third-party imports never count; TYPE_CHECKING imports follow the existing "
-            "architecture.import_graph.type_checking policy. Initializers and declared "
-            "composition roots are exempt by default. Review the responsibilities "
-            "of the caller before combining dependencies."
+            "Many independent project dependencies can signal that a module "
+            "coordinates too many responsibilities. The rule counts the distinct "
+            "project modules that a module imports directly. Direct siblings, the "
+            "module's own package facade, the standard library and third-party "
+            "packages do not count, but subpackages do. Initializers and declared "
+            "composition roots are exempt by default. The check cannot spot a "
+            "module that does too much with siblings alone."
         ),
         bad="# app/client.py\nfrom app.users.read import Read\nfrom app.users.write import Write\nfrom app.billing.pay import Pay",
         good="# app/client.py, after deliberate facade review\nfrom app.users import Read, Write\nfrom app.billing import Pay",
         fix=(
-            "Split a cohesive responsibility into its own module or depend on deliberate "
-            "package facades. Review import cycles and initializer side effects before "
-            "adding re-exports. No automatic rewrite is performed. Enable it with "
-            "rules: {complexity/excess-module-imports: {state: on, max: 15}}; "
-            "max defaults to 20, zero is supported, and an entry in a style "
-            "override's rules refines it for that package. module_import_exemptions "
-            "defaults to [facades, composition_root]. Projects can limit imports even in "
-            "wiring modules. Add wiring to the list to exempt modules declared under "
-            "architecture.wiring, as the shared policy does. An empty list checks all modules."
+            "Split a cohesive responsibility into its own module or depend on "
+            "deliberate package facades. Set max on the rule entry to change the "
+            "limit of 20. module_import_exemptions names the exempt kinds of "
+            "modules: facades and composition_root by default, and wiring if you "
+            "add it."
         ),
         canonical=(
             "Keep project imports outside the current package within the limit; split modules "

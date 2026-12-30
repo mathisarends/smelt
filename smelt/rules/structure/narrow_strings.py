@@ -13,19 +13,13 @@ class PreferNarrowStringParameter(Rule):
         rationale=(
             "_move(self, command: str) accepts every string, so a typo such as "
             "'OPNE' passes the 'STOP' guard and takes the wrong branch without an "
-            "error. This opt-in review reports a parameter annotated as str when "
-            "the method compares it with a string literal, a collection of them or "
-            "a match case, and every call passes it one of at least three distinct "
-            "literals. It reads private instance methods without decorators, "
-            "including async ones, that their own class calls as self._name(...), "
-            "binding positional and keyword arguments alike. The observed calls do "
-            "not prove the full contract, so the rule stays quiet when a call "
-            "passes a variable, leaves the argument to its default or unpacks *args "
-            "or **kwargs, when the method is referenced without a call, from "
-            "another class or from another module, when the method is defined "
-            "twice, when the parameter is assigned again and when any class in the "
-            "project derives from the method's class. Public methods, which accept "
-            "open input such as device-defined modes, and tests are not reported."
+            "error. The rule reports a str parameter of a private method when the "
+            "method compares it with a literal and every call passes one of at "
+            "least three distinct literals. It stays quiet when a call passes "
+            "anything else, when the method is used outside its class and when "
+            "the class has subclasses in the project. The observed calls do not "
+            "prove the full contract. Public methods, which accept open input, "
+            "and tests are not reported."
         ),
         bad=(
             "class Cover:\n"
@@ -52,12 +46,11 @@ class PreferNarrowStringParameter(Rule):
             "            ..."
         ),
         fix=(
-            "If the reported values are the supported ones, annotate the parameter "
-            "with a Literal of them, or with a StrEnum when other code shares the "
-            "values, and update every call in the same change. Keep the serialized "
-            "strings: a StrEnum member compares and serializes as its value. Leave "
+            "If the reported values are the supported ones, annotate the "
+            "parameter with a Literal of them, or with a StrEnum when other code "
+            "shares the values, and update every call in the same change. Leave "
             "the parameter a str when it accepts open input that the calls only "
-            "sample. No automatic rewrite is performed."
+            "sample."
         ),
         canonical=(
             "Annotate a str parameter that only takes a fixed set of values with a "

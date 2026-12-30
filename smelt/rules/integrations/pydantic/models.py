@@ -13,27 +13,15 @@ class PreferPydanticModel(Rule):
     doc = RuleDoc(
         summary="A TypedDict with required fields is read by key in a package that uses Pydantic.",
         rationale=(
-            "A record read as step['at'] can expose a typed attribute and validate "
-            "input at the boundary. The containing package or a subpackage must "
-            "already import Pydantic. A top-level TypedDict from typing or "
-            "typing_extensions needs at least one production read of a declared "
-            "field with a literal key. The finding names one such read. Smelt "
-            "follows annotated parameters, variables and attributes, simple "
-            "assignments, project function results and one level of known containers. "
-            "It does not infer a record from an unannotated json.loads result. "
-            "Write-only reports, optional keys (NotRequired or total=False), "
-            "composed mapping bases and Unpack contracts are excluded. So is "
-            "everything a Protocol supplies through a method or attribute, "
-            "including the fields of a returned TypedDict. "
-            "Mapping operations such as **record, .get(), .items(), "
-            "record | other, dict(record), isinstance(record, dict), "
-            "key iteration, mutation and dynamic indexing also keep the mapping, "
-            "as does passing the record to a project function that declares a mapping. "
-            "One such use is enough, also through a union or a nested container. "
-            "This includes writes through a field such as headers = request['headers'] "
-            "followed by headers[key] = value. Validation may copy that collection. "
-            "Indirect aliases, untyped consumers and external callers can hide "
-            "requirements. Check published data before changing its representation."
+            "A record read as step['at'] can expose a typed attribute and "
+            "validate input at the boundary. The rule reports a TypedDict with "
+            "required fields when production code reads a declared field with a "
+            "literal key and the package already uses Pydantic. It stays quiet "
+            "when the code needs the mapping itself, for example in **record, "
+            ".items() or a call to a project function that declares a mapping. "
+            "Output-only records, optional keys and everything a Protocol "
+            "supplies are excluded too. Untyped consumers and external callers "
+            "can hide such requirements."
         ),
         bad=(
             "from typing import TypedDict\n\nclass Step(TypedDict):\n    at: str\n\n"
@@ -44,10 +32,10 @@ class PreferPydanticModel(Rule):
             "def label(step: Step) -> str:\n    return step.at"
         ),
         fix=(
-            "Validate input with the project's Pydantic base and use attribute access. "
-            "For a purely internal value, consider a frozen dataclass. Check numeric "
-            "coercion, aliases, key order and serialization before changing the contract. "
-            "Use model_dump(include={...}) to select output fields from an existing model."
+            "Validate input with the project's Pydantic base and use attribute "
+            "access. For a purely internal value, consider a frozen dataclass. "
+            "Check numeric coercion, aliases, key order and serialization before "
+            "changing the contract."
         ),
         canonical="Prefer Pydantic models for records read by key and preserve mapping contracts",
         config=("rules", "overrides"),
