@@ -42,6 +42,10 @@ Lists the project's settings and marks
 [installed skill](cli.md#agent-skill) with the Smelt release. `--active` also fails
 if `smelt.yml` does not extend the base.
 
+It also fails on [redundant settings](policy-settings.md#redundant-settings) and
+lists them. A new base can make a project entry redundant, so delete such entries
+together with the upgrade.
+
 ## Isolated tools
 
 ```console

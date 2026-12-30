@@ -42,7 +42,6 @@ architecture:
     scripts.config_parity.cases: [yaml]
 
   import_graph:
-    type_checking: include
     transitive: true
 
   packages:
@@ -56,8 +55,6 @@ architecture:
       min_importers_to_export: 2
 
 style:
-  ordering: {fix: safe-only}
-
   discriminator_name: type
 
   # All Pydantic input models reject unknown fields through this project base.

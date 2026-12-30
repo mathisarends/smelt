@@ -312,6 +312,65 @@ def test_show_marks_settings_that_only_repeat_the_base(
     assert "Redundant settings: 2." in out
 
 
+def test_check_fails_until_redundant_settings_are_deleted(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    config = project / "smelt.yml"
+    original = config.read_text(encoding="utf-8")
+    config.write_text(
+        f"{original}rules:\n"
+        "  idioms/forbidden-broad-suppress: on\n"
+        "  docs/excess-instruction-words: {max: 350}\n",
+        encoding="utf-8",
+    )
+    assert main(["policy", "sync"]) == 0
+    capsys.readouterr()
+
+    code, out, err = run_cli(capsys, "policy", "check")
+
+    assert code == 1, (out, err)
+    assert 'rules.idioms/forbidden-broad-suppress = "on"  (redundant)' in out
+    assert "excess-instruction-words" not in out
+    assert "Redundant settings: 1." in out
+    assert "up to date" not in out
+
+    config.write_text(
+        f"{original}rules:\n  docs/excess-instruction-words: {{max: 350}}\n",
+        encoding="utf-8",
+    )
+    assert main(["policy", "check"]) == 0
+
+
+def test_check_names_the_member_with_a_redundant_setting(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write_project(
+        project,
+        {
+            "pyproject.toml": '[tool.uv.workspace]\nmembers = ["members/*"]\n',
+            "smelt.yml": """\
+                version: 5
+                extends: [.smelt/base.yml]
+                project: {workspace: uv}
+                """,
+            "members/api/pyproject.toml": '[project]\nname = "api"\n',
+            "members/api/api/__init__.py": "",
+            "members/api/smelt.yml": """\
+                rules: {idioms/forbidden-broad-suppress: on}
+                """,
+        },
+    )
+    assert main(["policy", "sync"]) == 0
+    capsys.readouterr()
+
+    code, out, err = run_cli(capsys, "policy", "check")
+
+    assert code == 1, (out, err)
+    assert "Smelt   members/api/smelt.yml" in out
+    assert "Smelt   smelt.yml" not in out
+    assert 'rules.idioms/forbidden-broad-suppress = "on"  (redundant)' in out
+
+
 def test_show_distinguishes_dropped_options_and_extendable_lists(
     project: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -500,6 +559,7 @@ def test_workspace_member_uses_the_root_base(
             "pyproject.toml": '[tool.uv.workspace]\nmembers = ["members/*"]\n',
             "smelt.yml": "version: 5\nproject: {workspace: uv}\n",
             "members/app/pyproject.toml": '[project]\nname = "app"\n',
+            "members/app/app/__init__.py": "",
         },
     )
     monkeypatch.chdir(project / "members/app")
