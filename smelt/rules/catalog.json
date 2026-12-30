@@ -3057,7 +3057,6 @@
     "config": [
       "tests.layout",
       "tests.mirror",
-      "tests.mirror_exclude",
       "tests.mirror_suffixes",
       "project.test_roots"
     ],

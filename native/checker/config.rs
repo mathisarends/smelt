@@ -354,7 +354,6 @@ pub struct TestPolicy {
     /// `mirror` or `none`.
     pub layout: String,
     pub mirror: String,
-    pub mirror_exclude: Vec<String>,
     pub mirror_suffixes: bool,
     pub quality_exclude: Vec<String>,
     pub forbidden_mock_paths: Vec<String>,
@@ -381,7 +380,6 @@ impl TestPolicy {
                 .as_str()
                 .unwrap_or("{path}/test_{module}.py")
                 .to_owned(),
-            mirror_exclude: string_list(tests.get("mirror_exclude")),
             mirror_suffixes: tests["mirror_suffixes"].as_bool().unwrap_or(false),
             quality_exclude: string_list(tests.get("quality_exclude")),
             forbidden_mock_paths: string_list(tests.get("forbidden_mock_paths")),

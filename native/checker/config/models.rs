@@ -1427,7 +1427,6 @@ static TESTS: LazyLock<ModelDef> = LazyLock::new(|| {
                 checked(Ty::Str, mirror_pattern),
                 json!("{path}/test_{module}.py"),
             ),
-            with_default("mirror_exclude", list(Ty::Str), json!([])),
             with_default("mirror_suffixes", Ty::Bool, json!(false)),
             with_default(
                 "quality_exclude",

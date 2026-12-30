@@ -4,13 +4,15 @@ use crate::checker::analysis::bindings::import_bindings;
 use crate::checker::analysis::mirror::{Mirror, Mirroring, is_conftest, module_of};
 use crate::checker::analysis::namespace::{Namespace, project_namespaces, resolve_dotted};
 use crate::checker::analysis::similarity::{close_matches, ratio};
-use crate::checker::patterns::{PathPattern, is_within};
+use crate::checker::patterns::is_within;
 use crate::checker::source::ParsedSource;
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 const NO_SOURCE: &str =
     "A path without a source module does not mean the tested behaviour is missing.";
+const IGNORE: &str =
+    "Give a deliberate behaviour or integration test an ignore entry with a reason in smelt.yml.";
 // Enough to choose from; the JSON says how many there are.
 const MAX_CANDIDATES: usize = 5;
 // Typos score above 0.85 (invoise/invoice); spotify_service/spotify_search scores
@@ -19,7 +21,7 @@ const TYPO_CUTOFF: f64 = 0.85;
 
 fn generic_hint() -> String {
     format!(
-        "{NO_SOURCE} Move or rename the test to mirror the module it covers, merge it into that module's test, delete it if the module is gone, or list a deliberate behaviour or integration test in tests.mirror_exclude."
+        "{NO_SOURCE} Move or rename the test to mirror the module it covers, merge it into that module's test, or delete it if the module is gone. {IGNORE}"
     )
 }
 
@@ -45,14 +47,6 @@ pub fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
     if policy.layout == "none" {
         return Vec::new();
     }
-    let Ok(excluded) = policy
-        .mirror_exclude
-        .iter()
-        .map(|pattern| PathPattern::new(pattern))
-        .collect::<Result<Vec<_>, _>>()
-    else {
-        return Vec::new();
-    };
     let location = Location {
         context,
         mirroring: Mirroring::new(context.files, policy, &context.project.root_packages),
@@ -66,7 +60,7 @@ pub fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
         .collect();
     let mut found = Vec::new();
     for (path, test) in &context.files.tests {
-        if is_conftest(path) || excluded.iter().any(|pattern| pattern.matches(path)) {
+        if is_conftest(path) {
             continue;
         }
         let Some(test_root) = context.files.test_root(path) else {
@@ -307,6 +301,41 @@ impl<'a> Location<'_, 'a> {
         }
     }
 
+    /// The name for a test of the whole package it sits in and imports through.
+    fn package_test_hint(
+        &self,
+        mirror: &Mirror,
+        test_root: &str,
+        imports: &[Import],
+    ) -> Option<String> {
+        let roots = self.mirroring.roots(mirror, test_root);
+        let package = roots
+            .iter()
+            .map(|root| {
+                std::iter::once(root.as_str())
+                    .chain(mirror.directories.iter().map(String::as_str))
+                    .collect::<Vec<_>>()
+                    .join(".")
+            })
+            .find(|package| {
+                self.is_package(package)
+                    && imports
+                        .iter()
+                        .any(|item| item.module == *package || item.via.as_ref() == Some(package))
+            })?;
+        let test = format!("{package}.{}_{}", last(&package), mirror.module);
+        let expected = self.mirroring.target(test_root, &test);
+        let option = if self.context.test_policy.mirror_suffixes {
+            ""
+        } else {
+            " with tests.mirror_suffixes: true"
+        };
+        Some(format!(
+            " If it tests {package} as a whole, name it {}{option}.",
+            name_of(&expected)
+        ))
+    }
+
     /// A hint when the test path starts with the root package the pattern leaves out.
     fn root_pattern_hint(&self, mirror: &Mirror, test_root: &str) -> String {
         let pattern = &self.context.test_policy.mirror;
@@ -527,14 +556,14 @@ impl<'a> Location<'_, 'a> {
             details.insert("subject".to_owned(), json!("ambiguous"));
             details.insert("candidates".to_owned(), json!(candidates));
             format!(
-                "It imports {}. Move it next to the one it tests, split it, or list it in tests.mirror_exclude if it tests how they work together.",
+                "It imports {}. Move it next to the one it tests or split it. {IGNORE}",
                 self.listing(&ranked)
             )
         } else if !candidates.is_empty() {
             details.insert("subject".to_owned(), json!("unknown"));
             details.insert("candidates".to_owned(), json!(candidates));
             format!(
-                "{NO_SOURCE} It imports {}: rename or move it to the test of the module it covers, merge it into that test, or list it in tests.mirror_exclude if it tests behaviour across them.",
+                "{NO_SOURCE} It imports {}: rename or move it to the test of the module it covers, or merge it into that test. {IGNORE}",
                 self.listing(&ranked)
             )
         } else {
@@ -546,7 +575,8 @@ impl<'a> Location<'_, 'a> {
             expected: Value::Object(details),
             hint: format!(
                 "{hint}{}{taken}{}",
-                self.suffix_hint(),
+                self.package_test_hint(mirror, test_root, imports)
+                    .unwrap_or_else(|| self.suffix_hint().to_owned()),
                 self.root_pattern_hint(mirror, test_root)
             ),
             ..StructureFinding::default()

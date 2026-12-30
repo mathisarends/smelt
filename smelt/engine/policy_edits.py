@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from copy import deepcopy
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
@@ -58,26 +59,65 @@ class PolicyEdits:
         arch = self.architecture
         arch.insert(list(arch).index(key), name, value)
 
+    def has(self, *path: str) -> bool:
+        owner: Any = self._root
+        for key in path:
+            if not isinstance(owner, CommentedMap) or key not in owner:
+                return False
+            owner = owner[key]
+        return True
+
+    def inherit_ignores(self, base: PolicyEdits | None) -> None:
+        if base is None:
+            self._root["ignore"] = CommentedSeq()
+            return
+        self._root["ignore"] = deepcopy(base._original.tree["ignore"])
+        self.note(
+            "Copied inherited ignore entries to keep mirror exceptions local. "
+            "Review this list when the base changes."
+        )
+
+    def ignore(self, *, rule: str, paths: Iterable[str], reason: str) -> None:
+        entry = CommentedMap(rule=rule, paths=list(paths), reason=reason)
+        if isinstance(entries := self._root.get("ignore"), CommentedSeq):
+            entries.insert(0, entry)
+        else:
+            self._root["ignore"] = CommentedSeq([entry])
+
     def drop(self, *path: str) -> None:
-        if comments := self.remove(*path).comments:
+        if comments := self.remove("architecture", *path).comments:
             self.note(
                 f"Dropped the comment on architecture.{'.'.join(path)}: {' '.join(comments)}"
             )
 
-    def remove(self, *path: str) -> Removed:
-        full = ("architecture", *path)
+    def remove(self, *full: str) -> Removed:
         owners = [self._root]
         for key in full[:-1]:
             owners.append(owners[-1][key])
         comments = _take_comments(owners, full)
         successor = _successor(owners, full)
-        value = owners[-1].pop(path[-1])
-        owners[-1].ca.items.pop(path[-1], None)
+        value = owners[-1].pop(full[-1])
+        owners[-1].ca.items.pop(full[-1], None)
         if successor is not None and comments.following:
             comment_before(*successor, comments.following)
         elif lost := " ".join(filter(None, comments.following)):
             self.note(f"Dropped a comment at the end of the file: {lost}")
         return Removed(value, comments.own)
+
+    def take_heading(self, section: str, key: str) -> tuple[str, ...]:
+        owner = self._root[section]
+        keys = list(owner)
+        position = keys.index(key)
+        tail = _tail(owner, keys[position - 1]) if position else None
+        if tail is None:
+            return ()
+        kept, gap, heading = str(tail.value).rstrip().rpartition("\n\n")
+        if not gap:
+            kept, _, heading = heading.partition("\n")
+        lines = tuple(filter(None, map(_plain, heading.splitlines())))
+        if lines:
+            tail.value = f"{kept}\n"
+        return lines
 
     def note(self, text: str) -> None:
         self.notes.append(text)

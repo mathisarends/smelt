@@ -37,7 +37,7 @@ def take_importers(
 ) -> list[ImporterRule]:
     found: list[ImporterRule] = []
     for name in list(document.section("importers")):
-        removed = document.remove("importers", name)
+        removed = document.remove("architecture", "importers", name)
         policy = removed.value
         libraries = tuple(policy.get("dependencies") or [name])
         own = next(
@@ -56,7 +56,7 @@ def take_importers(
         )
         found.append(ImporterRule(libraries, modules, (*removed.comments, *reason)))
     if "importers" in document.architecture:
-        document.remove("importers")
+        document.remove("architecture", "importers")
     return found
 
 

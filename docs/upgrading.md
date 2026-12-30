@@ -1,5 +1,19 @@
 # Upgrading Smelt
 
+## Move mirror exclusions to ignore entries
+
+`smelt config migrate --write` replaces `tests.mirror_exclude`.
+
+```yaml
+ignore:
+  - rule: tests/misplaced-test
+    paths: [tests/e2e/**]
+    reason: A browser run spans the whole application.
+```
+
+Review migrated comments and replace `Moved from tests.mirror_exclude` with
+a reason. Recheck copied entries when the base changes.
+
 ## Upgrade from 0.40 to 0.41
 
 1. Start with a clean checkout. For YAML versions 1 to 4, preview

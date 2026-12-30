@@ -43,6 +43,18 @@ current configuration and complete rule contracts, see the [README](README.md),
   recommends a layer or a project rule with the names filled in. `public_by_consumer`
   could not express that limit ([#920](https://github.com/mathisarends/smelt/issues/920)).
 
+### Test layout
+
+- **Breaking change.** `tests.mirror_exclude` was removed. It took no reason and kept
+  paths that matched nothing. Use an `ignore` entry for
+  [tests/misplaced-test](docs/rules/tests/misplaced-test.md) instead.
+  `smelt config migrate --write` moves the paths and turns their comments into the
+  reason. Expect `meta/unused-suppression` findings for paths that hide nothing. The
+  JSON coverage report no longer has `tests.mirror_exclude`.
+  [Upgrade notes](docs/upgrading.md#move-mirror-exclusions-to-ignore-entries).
+- `tests/misplaced-test` names the file that a test of a whole package should have,
+  such as `test_billing_refunds.py`, when the test imports through that package.
+
 ### Documents
 
 - New rule [docs/forbidden-document](docs/rules/docs/forbidden-document.md) reports

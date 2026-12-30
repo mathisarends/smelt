@@ -209,17 +209,67 @@ class TestMirrorLayout:
 
         assert found.path == "tests/billing/test_ghost_rounding.py"
 
-    def test_unmirrored_paths_are_skipped(self, tmp_path: Path) -> None:
+    def test_ignored_paths_are_skipped(self, tmp_path: Path) -> None:
         root = _mirror(
             tmp_path,
             {
                 "tests/integration/test_checkout.py": "",
                 "tests/e2e/flows/test_signup.py": "",
             },
-            '  mirror_exclude: ["tests/integration/**", "tests/e2e"]\n',
+            "ignore:\n  - rule: tests/misplaced-test\n"
+            '    paths: ["tests/integration/**", "tests/e2e"]\n'
+            "    reason: These tests span the application.\n",
         )
 
         assert violations(root, ONLY_TST001) == []
+
+    @pytest.mark.parametrize(
+        ("options", "ending"),
+        [
+            pytest.param(
+                "  mirror_suffixes: true\n",
+                "name it test_billing_refunds.py.",
+                id="suffixes",
+            ),
+            pytest.param(
+                "",
+                "name it test_billing_refunds.py with tests.mirror_suffixes: true.",
+                id="no-suffixes",
+            ),
+        ],
+    )
+    def test_a_test_through_the_facade_can_name_its_package(
+        self, tmp_path: Path, options: str, ending: str
+    ) -> None:
+        root = _mirror(
+            tmp_path,
+            {
+                "app/billing/__init__.py": "from .invoice import Invoice as Invoice\n",
+                "app/billing/invoice.py": "class Invoice: ...\n",
+                "tests/billing/test_refunds.py": "from app.billing import Invoice\n",
+            },
+            options,
+        )
+
+        [found] = violations(root, ONLY_TST001)
+
+        assert found.hint is not None
+        assert found.hint.endswith(f" If it tests app.billing as a whole, {ending}")
+
+    def test_a_test_of_another_package_gets_no_package_name(
+        self, tmp_path: Path
+    ) -> None:
+        root = _mirror(
+            tmp_path,
+            {
+                "app/orders.py": "class Order: ...\n",
+                "tests/billing/test_refunds.py": "from app.orders import Order\n",
+            },
+        )
+
+        [found] = violations(root, ONLY_TST001)
+
+        assert "as a whole" not in (found.hint or "")
 
     def test_name_outside_the_pattern(self, tmp_path: Path) -> None:
         root = _mirror(tmp_path, {"tests/billing/invoice_test.py": ""})
