@@ -84,8 +84,9 @@ smelt policy show
 Redundant settings: 1. Each repeats a base or a default. Without them, the resolved policy stays the same.
 ```
 
-Delete redundant entries. A plain `on` drops the options that the base sets for the
-rule, so delete that entry too unless you want this.
+Delete redundant entries, because `smelt policy check` fails on them. A plain `on`
+drops the options that the base sets for the rule, so delete that entry too unless
+you want this.
 
 ## Conditions
 

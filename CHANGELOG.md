@@ -31,6 +31,10 @@ current configuration and complete rule contracts, see the [README](README.md),
   `project.forbidden_directories: [examples]`.
   [layout/forbidden-directory](docs/rules/layout/forbidden-directory.md) reports them
   at any depth and with files of any type.
+- **Compatibility.** `smelt policy check` now fails on settings that only repeat a
+  base or a default, and [lists them](docs/policy-settings.md#redundant-settings).
+  Delete the listed entries, also after `smelt policy sync` brings a rule that
+  the project already enabled.
 - `smelt config migrate` keeps the `layer_modules` entry of a layer that covers the
   features root. It used to drop the entry, which left the modules without a layer and
   hid forbidden imports. It now also names the modules whose layer changes

@@ -8,11 +8,17 @@ import pytest
 from smelt import __version__
 from smelt.cli import main
 from smelt.config import load_config
+from smelt.engine.redundant_settings import review_settings
 
 
 def test_smelt_extends_the_packaged_policy() -> None:
     root = Path(__file__).resolve().parents[2]
     assert root / "smelt/policy/base.yml" in load_config(root / "smelt.yml").inputs
+
+
+def test_smelt_repeats_no_base_or_default() -> None:
+    config = Path(__file__).resolve().parents[2] / "smelt.yml"
+    assert review_settings(config).redundant == {config: ()}
 
 
 @pytest.fixture
