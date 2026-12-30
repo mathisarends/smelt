@@ -79,10 +79,6 @@ for a full check.
 - run: uv sync --locked
 - run: uv run --frozen smelt policy check --active
 - if: ${{ !cancelled() }}
-  run: uv run --frozen ruff check --no-fix --no-fix-only --output-format github
-- if: ${{ !cancelled() }}
-  run: uv run --frozen ruff format --check --output-format github
-- if: ${{ !cancelled() }}
   run: uv run --frozen smelt check --format github
 ```
 
