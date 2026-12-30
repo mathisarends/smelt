@@ -57,7 +57,8 @@ Details: smelt explain modeling/prefer-error-name · evidence per finding: --ver
 ```
 
 Runs a rule that `smelt.yml` does not enable yet. `Not evaluated` means that the
-rule is set to `off` or that its policy is missing.
+rule is set to `off` or that its policy is missing. The command then exits with 0,
+although it checked nothing.
 
 ## Apply fixes
 

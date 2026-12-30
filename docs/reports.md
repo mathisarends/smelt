@@ -121,6 +121,7 @@ smelt check --show-coverage --format json
 
 `--strict-coverage` fails when a source file has no policy and no reasoned
 exclusion. `--show-coverage` lists the policy status of each file.
+With `--changed` or `--staged`, older gaps fail the check too.
 
 ## Exit codes
 
