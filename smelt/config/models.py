@@ -1036,7 +1036,7 @@ class DocsConfig(FrozenInputModel):
         str, Annotated[int, Field(ge=0, le=2**63 - 1, strict=True)]
     ] = Field(
         default_factory=dict,
-        description="Project-relative file globs and word limits. Code blocks and tables in Markdown do not count. The lowest matching limit applies to each file.",
+        description="Project-relative file globs and word limits. Code blocks in Markdown do not count. The lowest matching limit applies to each file.",
     )
 
     @field_validator("allow", "markdown")

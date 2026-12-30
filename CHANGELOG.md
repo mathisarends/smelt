@@ -20,7 +20,8 @@ current configuration and complete rule contracts, see the [README](README.md),
 - **Breaking change.** `docs.budgets` is now `docs.prose_budgets`. Rename the key
   in `smelt.yml`; the old one is a configuration error.
   `docs/excess-document-words` and `smelt context` no longer count code blocks
-  and tables in `.md` files, so lower a budget that left room for examples.
+  in `.md` files, so lower a budget that left room for examples. A table counts
+  the words in its cells, not the pipes that draw it.
 - **Compatibility.** Smelt Policy permits every `README.md`, `AGENTS.md`,
   `CLAUDE.md` and agent skill, plus the root `CHANGELOG.md` and
   `CONTRIBUTING.md`. After `smelt policy sync`, any other Markdown file is an

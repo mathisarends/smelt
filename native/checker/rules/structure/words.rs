@@ -13,17 +13,29 @@ pub fn count(text: &str) -> u64 {
     u64::try_from(text.split_whitespace().count()).unwrap_or(u64::MAX)
 }
 
-/// The words of a Markdown text outside its code blocks and tables.
+/// The words of a Markdown text outside its code blocks. A table counts the
+/// words in its cells.
 pub fn count_prose(text: &str) -> u64 {
     let mut total = 0;
     let mut position = 0;
     for (event, range) in Parser::new_ext(text, MARKDOWN).into_offset_iter() {
-        if let Event::Start(Tag::CodeBlock(_) | Tag::Table(_)) = event {
-            total += count(&text[position..range.start]);
-            position = range.end;
-        }
+        let inside = match event {
+            Event::Start(Tag::CodeBlock(_)) => 0,
+            Event::Start(Tag::Table(_)) => cell_words(&text[range.clone()]),
+            _ => continue,
+        };
+        total += count(&text[position..range.start]) + inside;
+        position = range.end;
     }
     total + count(&text[position..])
+}
+
+/// The words of a table without the pipes and rules that draw it.
+fn cell_words(table: &str) -> u64 {
+    let words = table
+        .split_whitespace()
+        .filter(|word| word.chars().any(char::is_alphanumeric));
+    u64::try_from(words.count()).unwrap_or(u64::MAX)
 }
 
 /// The steps by which `words` exceeds `maximum`, one per started `step` words.
@@ -55,8 +67,8 @@ mod tests {
     }
 
     #[test]
-    fn tables_do_not_count() {
+    fn a_table_counts_the_words_in_its_cells() {
         let text = "one two\n\n| a | b |\n| --- | --- |\n| c d | e |\n\nthree\n";
-        assert_eq!(count_prose(text), 3);
+        assert_eq!(count_prose(text), 8);
     }
 }

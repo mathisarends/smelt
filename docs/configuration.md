@@ -85,8 +85,8 @@ A matching but less restrictive budget still counts as used. Files without
 a matching budget remain unlimited unless you enable the coverage rule below.
 
 Each file contributes only its own whitespace-separated words, including
-headings and front matter. Code blocks and tables in `.md` files do not count,
-so examples stay free. For example, a `CLAUDE.md` containing only
+headings and front matter. Code blocks in `.md` files do not count,
+so examples stay free. A table counts the words in its cells. For example, a `CLAUDE.md` containing only
 `@AGENTS.md` counts as one word. To limit the total including imported
 instructions, configure the separate [instruction budget](agent-workflow.md#budget-the-instruction-files).
 That budget counts code blocks too, because an agent loads them. Both checks can run together.

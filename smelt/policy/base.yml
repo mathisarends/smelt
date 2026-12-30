@@ -37,7 +37,7 @@ docs:
     - CONTRIBUTING.md
     - "**/SKILL.md"
     - "**/skills/**/*.md"
-  # Words outside code blocks and tables. The lowest matching number applies,
+  # Words outside code blocks. The lowest matching number applies,
   # so a project changes one only under the same path.
   prose_budgets:
     AGENTS.md: 150

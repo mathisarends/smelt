@@ -12,7 +12,7 @@ A document exceeds the word budget set for its path.
 
 ## Why
 
-A short entry point lets readers find the guidance they need. Set a limit for each kind of document in docs.prose_budgets. Paths are relative to the project root. * matches within a path segment and **/ matches zero or more directories. The lowest matching limit applies once per file. Smelt counts whitespace-separated words in the file itself, including headings and front matter. Code blocks and tables in .md files do not count, so examples stay free. It does not follow links or @imports. Use docs/excess-instruction-words to budget imported instructions separately. Changed checks track each started block of 50 excess words. An unchanged copy of the bundled skill at .agents/skills/smelt/SKILL.md is exempt.
+A short entry point lets readers find the guidance they need. Set a limit for each kind of document in docs.prose_budgets. Paths are relative to the project root. * matches within a path segment and **/ matches zero or more directories. The lowest matching limit applies once per file. Smelt counts whitespace-separated words in the file itself, including headings and front matter. Code blocks in .md files do not count, so examples stay free. A table counts the words in its cells. It does not follow links or @imports. Use docs/excess-instruction-words to budget imported instructions separately. Changed checks track each started block of 50 excess words. An unchanged copy of the bundled skill at .agents/skills/smelt/SKILL.md is exempt.
 
 ## Bad
 

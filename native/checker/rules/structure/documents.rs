@@ -24,7 +24,7 @@ pub fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
         .filter_map(|path| {
             let budget = files.document_budget(path)?;
             let text = vfs::read_to_string(&files.root.join(path)).ok()?;
-            // Code blocks and tables only lower the count, so most files need no parse.
+            // Code blocks only lower the count, so most files need no parse.
             if words::count(&text) <= budget.maximum {
                 return None;
             }
@@ -34,7 +34,7 @@ pub fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
         .collect()
 }
 
-/// The words a budget counts: Markdown without its code blocks and tables, any other file whole.
+/// The words a budget counts: Markdown without its code blocks, any other file whole.
 fn document_words(path: &str, text: &str) -> u64 {
     if is_markdown_file(path) {
         words::count_prose(text)
@@ -48,7 +48,7 @@ fn finding(path: &str, budget: &DocumentBudget, count: u64) -> StructureFinding 
     let excess = count - maximum;
     let unit = if excess == 1 { "word" } else { "words" };
     let (scope, kept) = if is_markdown_file(path) {
-        (" outside code blocks and tables", " Keep the examples.")
+        (" outside code blocks", " Keep the examples.")
     } else {
         ("", "")
     };

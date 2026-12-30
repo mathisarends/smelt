@@ -138,7 +138,7 @@ def test_scoped_document_check_respects_state(tmp_path: Path, state: str) -> Non
     assert findings == ([] if state == "off" else ["README.md"])
 
 
-def test_code_blocks_and_tables_do_not_use_up_a_markdown_budget(
+def test_a_markdown_budget_counts_prose_and_table_cells_but_no_code(
     tmp_path: Path,
 ) -> None:
     text = "one two\n\n```sh\nthree four\n```\n\n    five six\n\n| a | b |\n| - | - |\n| c | d |\n"
@@ -148,7 +148,7 @@ def test_code_blocks_and_tables_do_not_use_up_a_markdown_budget(
             "smelt.yml": """\
 version: 5
 project: {root_packages: [app]}
-docs: {prose_budgets: {README.md: 2, AGENTS.md: 1, notes.txt: 2}}
+docs: {prose_budgets: {README.md: 6, AGENTS.md: 1, notes.txt: 2}}
 """,
             "app/__init__.py": "",
             "README.md": text,
@@ -162,7 +162,7 @@ docs: {prose_budgets: {README.md: 2, AGENTS.md: 1, notes.txt: 2}}
     assert [(v.path, v.message) for v in violations] == [
         (
             "AGENTS.md",
-            "AGENTS.md has 2 words outside code blocks and tables, exceeding the 1-word budget for AGENTS.md",
+            "AGENTS.md has 6 words outside code blocks, exceeding the 1-word budget for AGENTS.md",
         ),
         (
             "notes.txt",
@@ -271,7 +271,7 @@ docs: {prose_budgets: {"docs/**/*.md": 2, docs/guide.md: 50}}
     [violation] = check(tmp_path).report.violations
 
     assert violation.message == (
-        "docs/guide.md has 3 words outside code blocks and tables, "
+        "docs/guide.md has 3 words outside code blocks, "
         "exceeding the 2-word budget for docs/**/*.md"
     )
 

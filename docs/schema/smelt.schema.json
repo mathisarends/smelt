@@ -343,7 +343,7 @@
             "minimum": 0,
             "type": "integer"
           },
-          "description": "Project-relative file globs and word limits. Code blocks and tables in Markdown do not count. The lowest matching limit applies to each file.",
+          "description": "Project-relative file globs and word limits. Code blocks in Markdown do not count. The lowest matching limit applies to each file.",
           "title": "Prose Budgets",
           "type": "object"
         }
