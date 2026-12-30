@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from smelt.config import ConfigError
+from smelt.config.strict_yaml import load_yaml
 from smelt.engine.config_migration import migrated_config, validate_migration
 from tests.helpers import write_project
 
@@ -27,6 +28,12 @@ def _migrate(tmp_path: Path, files: dict[str, str]) -> dict[str, str]:
         file.relative_to(root).as_posix(): entry.after
         for file, entry in migrated.items()
     }
+
+
+def _third_party(text: str) -> object:
+    document = load_yaml(text)
+    assert isinstance(document, dict)
+    return document["architecture"]["third_party"]
 
 
 def _architecture(tmp_path: Path, before: str) -> str:
@@ -72,6 +79,112 @@ def test_importers_and_layer_lists_become_one_map(tmp_path: Path) -> None:
             app.features.auth.infrastructure.jwt: [jwt]
             app.platform.redis: [redis]
         """)
+
+
+def test_a_base_that_is_already_migrated_keeps_the_layers_closed(
+    tmp_path: Path,
+) -> None:
+    after = _migrate(
+        tmp_path,
+        {
+            "base.yml": "architecture: {third_party: {}}\n",
+            "smelt.yml": """\
+            version: 5
+            extends: [base.yml]
+            project: {root_packages: [app]}
+            architecture:
+              features: app.features
+              importers:
+                jwt: {only: [app.features.auth.infrastructure.jwt]}
+              layers:
+                domain: []
+                infrastructure: [domain]
+              third_party:
+                domain: {allow: [pydantic]}
+            """,
+        },
+    )
+
+    assert _third_party(after["smelt.yml"]) == {
+        "domain": ["pydantic"],
+        "app.features.auth.infrastructure.jwt": ["jwt"],
+    }
+
+
+def test_a_migrated_workspace_root_keeps_its_members_closed(tmp_path: Path) -> None:
+    after = _migrate(
+        tmp_path,
+        {
+            "pyproject.toml": '[tool.uv.workspace]\nmembers = ["api"]\n',
+            "base.yml": "architecture: {third_party: {}}\n",
+            "smelt.yml": """\
+            version: 5
+            extends: [base.yml]
+            project: {workspace: uv, source_roots: [src]}
+            architecture:
+              importers:
+                redis: {only: [api.cache]}
+            """,
+            "api/pyproject.toml": '[project]\nname = "api"\n',
+            "api/src/api/__init__.py": "",
+            "api/smelt.yml": """\
+            architecture:
+              layer_root: api
+              layers: {domain: [], web: [domain]}
+              third_party:
+                domain: {allow: [pydantic]}
+            """,
+        },
+    )
+
+    assert _third_party(after["api/smelt.yml"]) == {
+        "domain": ["pydantic"],
+        "api.cache": ["redis"],
+    }
+
+
+def test_a_comment_on_a_layer_setting_moves_to_the_new_indent(tmp_path: Path) -> None:
+    after = _architecture(
+        tmp_path,
+        """\
+        architecture:
+          layer_root: app
+          default_third_party: deny
+          layers:
+            adapters:
+              may_depend_on: []
+              # Adapters wrap SDKs.
+              third_party: {default: allow}
+        """,
+    )
+
+    assert "\n    # Adapters wrap SDKs.\n    adapters: any\n" in after
+
+
+def test_a_comment_after_the_last_importer_stays_with_the_next_section(
+    tmp_path: Path,
+) -> None:
+    after = _architecture(
+        tmp_path,
+        """\
+        architecture:
+          features: app.features
+          default_third_party: deny
+          layers: {domain: []}
+          importers:
+            jwt:
+              only: [app.features.auth.jwt]
+              reason: One module signs tokens.
+
+        # How the code looks.
+        style:
+          future_annotations: forbid
+        """,
+    )
+
+    assert after.endswith(
+        "\n\n# How the code looks.\nstyle:\n  future_annotations: forbid\n"
+    )
 
 
 def test_an_open_default_keeps_the_other_layers_open(tmp_path: Path) -> None:

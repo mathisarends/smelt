@@ -4,7 +4,12 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
 
-from .policy_document import begin_migration, load_policy, write_migration
+from .policy_document import (
+    begin_migration,
+    entry_column,
+    load_policy,
+    write_migration,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
@@ -60,11 +65,12 @@ class PolicyEdits:
             )
 
     def remove(self, *path: str) -> Removed:
-        owners = [self.architecture]
-        for key in path[:-1]:
+        full = ("architecture", *path)
+        owners = [self._root]
+        for key in full[:-1]:
             owners.append(owners[-1][key])
-        comments = _take_comments(owners, path)
-        successor = _successor(owners, path)
+        comments = _take_comments(owners, full)
+        successor = _successor(owners, full)
         value = owners[-1].pop(path[-1])
         owners[-1].ca.items.pop(path[-1], None)
         if successor is not None and comments.following:
@@ -87,9 +93,8 @@ def flow_list(items: Iterable[str]) -> CommentedSeq:
 
 
 def comment_before(owner: CommentedMap, key: str, lines: Iterable[str]) -> None:
-    column = getattr(owner.lc, "col", None)
     owner.yaml_set_comment_before_after_key(
-        key, before="\n".join(lines), indent=4 if column is None else column
+        key, before="\n".join(lines), indent=entry_column(owner)
     )
 
 
