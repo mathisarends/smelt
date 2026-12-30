@@ -307,6 +307,8 @@ class UnusedAllowance(_EngineRule):
         canonical="Keep cross-feature allowances tied to observed or documented planned dependencies",
         config=(
             "architecture.cross_feature.allow",
+            "architecture.cross_feature.dependencies",
+            "architecture.cross_feature.exposes",
             "architecture.import_graph.transitive",
             "architecture.import_graph.type_checking",
         ),

@@ -155,6 +155,8 @@ pub fn effective(config: &Value, layers: &[Value], strict: bool, mut facts: Valu
                 .flatten()
                 .filter_map(allowance)
                 .collect::<Vec<_>>(),
+            "dependencies": cross_feature["dependencies"],
+            "exposes": cross_feature["exposes"],
         }),
     );
     let contracts = &config["__structure__"]["contracts"];
@@ -282,6 +284,7 @@ fn policy_hash(dumped: &Value, layers: &[Value]) -> String {
     {
         if let Some(architecture) = member.get_mut("architecture") {
             without_empty_modules(architecture);
+            without_empty_feature_lists(architecture);
         }
     }
     let architecture = policy["architecture"].as_object_mut();
@@ -301,6 +304,7 @@ fn policy_hash(dumped: &Value, layers: &[Value]) -> String {
         }
     }
     without_empty_modules(&mut policy["architecture"]);
+    without_empty_feature_lists(&mut policy["architecture"]);
     if let Some(project) = policy["project"].as_object_mut()
         && project.get("workspace").is_none_or(Value::is_null)
     {
@@ -315,6 +319,20 @@ fn policy_hash(dumped: &Value, layers: &[Value]) -> String {
         let _ = write!(hash, "{byte:02x}");
     }
     hash
+}
+
+/// Drop the empty `dependencies` and `exposes` of an architecture.
+fn without_empty_feature_lists(architecture: &mut Value) {
+    if let Some(cross) = architecture
+        .get_mut("cross_feature")
+        .and_then(Value::as_object_mut)
+    {
+        for key in ["dependencies", "exposes"] {
+            if !cross.get(key).is_some_and(truthy) {
+                cross.shift_remove(key);
+            }
+        }
+    }
 }
 
 /// Drop the empty `modules` of an architecture's layers.

@@ -383,6 +383,22 @@ class TestLayerReferences:
         with pytest.raises(ConfigError, match='unknown layer "domian"'):
             parse_config(raw)
 
+    def test_exposed_layers_are_declared(self) -> None:
+        raw = {
+            **MINIMAL,
+            "architecture": {
+                "layers": {"contracts": []},
+                "root_paths": {"contracts": "contracts"},
+                "cross_feature": {"exposes": {"voice": ["contracts", "contract"]}},
+            },
+        }
+
+        with pytest.raises(
+            ConfigError,
+            match=r'cross_feature\.exposes\.voice\[1\]: unknown layer "contract"',
+        ):
+            parse_config(raw)
+
 
 class TestModuleSets:
     def test_shared_must_be_inside_root_packages(self) -> None:

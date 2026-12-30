@@ -233,6 +233,28 @@
               "type": "string"
             }
           }
+        },
+        "dependencies": {
+          "additionalProperties": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "description": "The other features each feature may import. Each import also needs a layer the target lists in `exposes`. Use instead of `allow`.",
+          "title": "Dependencies",
+          "type": "object"
+        },
+        "exposes": {
+          "additionalProperties": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "description": "The layers each feature offers to the features that depend on it. `layers` still decides which importing layer may use them.",
+          "title": "Exposes",
+          "type": "object"
         }
       },
       "title": "CrossFeatureConfig",
@@ -4726,8 +4748,8 @@
         "min_keys": false
       },
       "title": "architecture/cross-feature-import",
-      "description": "A feature imports another feature outside the allowed layer pairs. Run `smelt explain architecture/cross-feature-import --verbose` for the rationale and analysis limits.",
-      "markdownDescription": "A feature imports another feature outside the allowed layer pairs.\n\n**Problem**\n```python\n# billing/infra/charges.py\nfrom gateway.features.voice.infra.sql import CallLog\n```\n\n**Preferred**\n```python\n# billing/application/charges.py\nfrom gateway.features.voice.application.api import CallSummaryQuery\n```\n\nGo through an allowed relationship, declare an intended one explicitly (`allow: [{from: orders.application, to: billing.application}]`), move the shared concept into a `shared` package, or merge the features.\n\nRun `smelt explain architecture/cross-feature-import --verbose` for the rationale and analysis limits.",
+      "description": "A feature imports another feature without permission. Run `smelt explain architecture/cross-feature-import --verbose` for the rationale and analysis limits.",
+      "markdownDescription": "A feature imports another feature without permission.\n\n**Problem**\n```python\n# billing/infra/charges.py\nfrom gateway.features.voice.infra.sql import CallLog\n```\n\n**Preferred**\n```python\n# billing/application/charges.py\nfrom gateway.features.voice.application.api import CallSummaryQuery\n```\n\nImport a layer the other feature exposes, declare an intended relationship explicitly (`dependencies: {orders: [billing]}` with `exposes: {billing: [application]}`, or `allow: [{from: orders.application, to: billing.application}]`), move the shared concept into a `shared` package, or merge the features.\n\nRun `smelt explain architecture/cross-feature-import --verbose` for the rationale and analysis limits.",
       "examples": [
         "on"
       ]

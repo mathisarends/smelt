@@ -598,10 +598,9 @@ fn reported_elsewhere(
             .is_some_and(|layer| layer.may_depend_on.contains(target_layer));
         return source_layer != target_layer && !allowed;
     }
-    let cross = &config.cross_feature;
-    cross.deny_by_default
+    config.cross_feature.deny_by_default
         && match (&source.feature, &target.feature) {
-            (Some(source_feature), Some(target_feature)) => !cross.allows(
+            (Some(source_feature), Some(target_feature)) => !config.permits_cross_feature(
                 (source_feature, source_layer),
                 (target_feature, target_layer),
             ),

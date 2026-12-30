@@ -13,11 +13,14 @@ class CrossFeatureImport(Rule):
     requires = frozenset({Index.IMPORTS})
     doc = RuleDoc(
         before_edit=True,
-        summary="A feature imports another feature outside the allowed layer pairs.",
+        summary="A feature imports another feature without permission.",
         rationale=(
             "Features are independent slices. Direct imports between them couple release "
             "cycles and make it impossible to reason about one feature in isolation. "
-            "With architecture.import_graph.transitive, allowed pairs also apply to all "
+            "Declare the features each one uses in cross_feature.dependencies and the "
+            "layers each one offers in cross_feature.exposes, or list exact layer pairs in "
+            "cross_feature.allow. "
+            "With architecture.import_graph.transitive, the policy also applies to all "
             "reachable feature modules, with a shortest import chain as evidence."
         ),
         bad="# billing/infra/charges.py\nfrom gateway.features.voice.infra.sql import CallLog",
@@ -26,8 +29,10 @@ class CrossFeatureImport(Rule):
             "from gateway.features.voice.application.api import CallSummaryQuery"
         ),
         fix=(
-            "Go through an allowed relationship, declare an intended one explicitly "
-            "(`allow: [{from: orders.application, to: billing.application}]`), move the "
+            "Import a layer the other feature exposes, declare an intended relationship "
+            "explicitly (`dependencies: {orders: [billing]}` with "
+            "`exposes: {billing: [application]}`, or "
+            "`allow: [{from: orders.application, to: billing.application}]`), move the "
             "shared concept into a `shared` package, or merge the features."
         ),
         canonical=(
@@ -35,6 +40,8 @@ class CrossFeatureImport(Rule):
         ),
         config=(
             "architecture.cross_feature.default",
+            "architecture.cross_feature.dependencies",
+            "architecture.cross_feature.exposes",
             "architecture.cross_feature.allow",
             "architecture.import_graph.transitive",
             "architecture.import_graph.type_checking",

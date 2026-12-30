@@ -212,6 +212,11 @@ class _Validator:
                 pair = source_layer.strip(), target_layer.strip()
             for name in pair:
                 self._check_layer(f"{self.location}.cross_feature.allow[{index}]", name)
+        for feature, layers in self.architecture.cross_feature.exposes.items():
+            for index, name in enumerate(layers):
+                self._check_layer(
+                    f"{self.location}.cross_feature.exposes.{feature}[{index}]", name
+                )
 
     def _module_sets(self) -> None:
         arch = self.architecture

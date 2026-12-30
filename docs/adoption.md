@@ -4,7 +4,7 @@ A first check often reports dozens of findings that come down to a few decisions
 import finding carries an `edge` in JSON (`"billing.application -> voice.domain"`; for
 cycles, the cycle), and the text output ends with the edges behind several findings.
 Settle each edge once: fix the code, or record an intended dependency as policy, e.g. a
-`cross_feature.allow` entry.
+`cross_feature` entry.
 JSON also lists `groups`, sorted by size: a `facade` group collects the indirect
 findings one module relays (its count is what narrowing that facade's exports would
 address), an `edge` group counts `direct` and `transitive` findings of one dependency, a

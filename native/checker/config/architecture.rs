@@ -136,6 +136,38 @@ impl Architecture {
         self.layers.iter().find(|layer| layer.name == name)
     }
 
+    /// What `dependencies`, `exposes` and `layers` lack for an import between
+    /// two features. Empty when they permit it.
+    pub fn missing_grants(
+        &self,
+        (source_feature, source_layer): (&str, &str),
+        (target_feature, target_layer): (&str, &str),
+    ) -> Vec<MissingGrant> {
+        let cross = &self.cross_feature;
+        let mut missing = Vec::new();
+        if !cross.depends_on(source_feature, target_feature) {
+            missing.push(MissingGrant::Dependency);
+        }
+        if !listed(&cross.exposes, target_feature, target_layer) {
+            missing.push(MissingGrant::Exposure);
+        }
+        if !self.may_import_layer(source_layer, target_layer) {
+            missing.push(MissingGrant::Layer);
+        }
+        missing
+    }
+
+    pub fn permits_cross_feature(&self, source: (&str, &str), target: (&str, &str)) -> bool {
+        self.cross_feature.allows(source, target) || self.missing_grants(source, target).is_empty()
+    }
+
+    pub fn may_import_layer(&self, source: &str, target: &str) -> bool {
+        source == target
+            || self
+                .layer(source)
+                .is_some_and(|layer| layer.may_depend_on.iter().any(|name| name == target))
+    }
+
     /// The explicit module prefixes of each layer, in declaration order.
     pub fn module_bindings(&self) -> impl Iterator<Item = (&str, &str)> {
         self.layers.iter().flat_map(|layer| {
@@ -225,9 +257,75 @@ pub enum Allowance {
     Edge { source: String, target: String },
 }
 
+/// A condition an import between two features does not meet.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum MissingGrant {
+    /// The importing feature does not list the target in `dependencies`.
+    Dependency,
+    /// The target feature does not list the layer in `exposes`.
+    Exposure,
+    /// `layers` keeps the importing layer from the target layer.
+    Layer,
+}
+
+/// Features with the names each one lists, in declaration order.
+pub type FeatureLists = Vec<(String, Vec<String>)>;
+
 pub struct CrossFeature {
     pub deny_by_default: bool,
     pub allow: Vec<Allowance>,
+    /// The features each feature may import.
+    pub dependencies: FeatureLists,
+    /// The layers each feature offers to the features that depend on it.
+    pub exposes: FeatureLists,
+}
+
+/// One entry of the cross-feature policy, as `meta/unused-allowance` counts it.
+pub enum Grant<'a> {
+    Allowance(&'a Allowance),
+    Dependency { source: &'a str, target: &'a str },
+    Exposure { feature: &'a str, layer: &'a str },
+}
+
+impl Grant<'_> {
+    pub fn label(&self) -> String {
+        match self {
+            Self::Allowance(allowance) => allowance.label(),
+            Self::Dependency { source, target } => format!("{source} -> {target}"),
+            Self::Exposure { feature, layer } => format!("{feature}.{layer}"),
+        }
+    }
+
+    pub fn matches(&self, source: (&str, &str), target: (&str, &str)) -> bool {
+        match self {
+            Self::Allowance(allowance) => allowance.matches(source, target),
+            Self::Dependency {
+                source: from,
+                target: to,
+            } => (*from, *to) == (source.0, target.0),
+            Self::Exposure { feature, layer } => (*feature, *layer) == target,
+        }
+    }
+}
+
+fn feature_lists(section: &Value) -> FeatureLists {
+    section
+        .as_object()
+        .into_iter()
+        .flatten()
+        .map(|(feature, names)| (feature.clone(), string_list(Some(names))))
+        .collect()
+}
+
+fn names_of<'a>(lists: &'a FeatureLists, feature: &str) -> &'a [String] {
+    lists
+        .iter()
+        .find(|(name, _)| name == feature)
+        .map_or(&[], |(_, names)| names)
+}
+
+fn listed(lists: &FeatureLists, feature: &str, name: &str) -> bool {
+    names_of(lists, feature).iter().any(|entry| entry == name)
 }
 
 impl CrossFeature {
@@ -241,10 +339,51 @@ impl CrossFeature {
         Self {
             deny_by_default: section["default"].as_str() != Some("allow"),
             allow,
+            dependencies: feature_lists(&section["dependencies"]),
+            exposes: feature_lists(&section["exposes"]),
         }
     }
 
-    pub fn allows(
+    /// Whether features declare what they use and offer instead of layer pairs.
+    pub fn by_feature(&self) -> bool {
+        !(self.dependencies.is_empty() && self.exposes.is_empty())
+    }
+
+    pub fn depends_on(&self, source: &str, target: &str) -> bool {
+        listed(&self.dependencies, source, target)
+    }
+
+    pub fn dependencies_of(&self, feature: &str) -> &[String] {
+        names_of(&self.dependencies, feature)
+    }
+
+    pub fn exposed_by(&self, feature: &str) -> &[String] {
+        names_of(&self.exposes, feature)
+    }
+
+    /// Every entry with its key below `cross_feature`.
+    pub fn grants(&self) -> Vec<(String, Grant<'_>)> {
+        let allow = self
+            .allow
+            .iter()
+            .enumerate()
+            .map(|(index, entry)| (format!("allow[{index}]"), Grant::Allowance(entry)));
+        let dependencies = self.dependencies.iter().flat_map(|(source, targets)| {
+            targets.iter().enumerate().map(move |(index, target)| {
+                let key = format!("dependencies.{source}[{index}]");
+                (key, Grant::Dependency { source, target })
+            })
+        });
+        let exposes = self.exposes.iter().flat_map(|(feature, layers)| {
+            layers.iter().enumerate().map(move |(index, layer)| {
+                let key = format!("exposes.{feature}[{index}]");
+                (key, Grant::Exposure { feature, layer })
+            })
+        });
+        allow.chain(dependencies).chain(exposes).collect()
+    }
+
+    fn allows(
         &self,
         (source_feature, source_layer): (&str, &str),
         (target_feature, target_layer): (&str, &str),

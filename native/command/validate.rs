@@ -200,10 +200,21 @@ fn missing_modules(architecture: &Value, inventory: &Inventory) -> Result<(), ()
     Ok(())
 }
 
-/// `_unknown_allowed_features`: a `{from, to}` allowance names a feature the
-/// architecture does not have.
+/// `_unknown_allowed_features`: a `{from, to}` allowance, `dependencies` or
+/// `exposes` names a feature the architecture does not have.
 fn unknown_allowed_features(architecture: &Value, features: &[String]) -> Result<(), ()> {
-    for allowance in architecture["cross_feature"]["allow"]
+    let cross = &architecture["cross_feature"];
+    let entries = |key: &str| cross[key].as_object().into_iter().flatten();
+    let named = entries("dependencies")
+        .chain(entries("exposes"))
+        .map(|(feature, _)| feature.as_str())
+        .chain(entries("dependencies").flat_map(|(_, targets)| texts(targets)));
+    for feature in named {
+        if !features.iter().any(|known| known == feature) {
+            return Err(());
+        }
+    }
+    for allowance in cross["allow"]
         .as_array()
         .into_iter()
         .flatten()

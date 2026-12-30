@@ -34,7 +34,9 @@ tests:
 ```
 
 - **Layers** hold inside every feature: `domain` must not import `infrastructure`.
-- **Features** may only import each other through `cross_feature.allow`. The string form
+- **Features** may only import each other through `cross_feature`. Declare
+  [what each feature uses and offers](#feature-dependencies), or list exact pairs in
+  `cross_feature.allow`. The string form
   in a list allows a layer pair for all features. A map names the importer on the
   left and all its allowed targets on the right. The reverse direction needs its own entry.
 - **Central packages** such as a platform or a workspace library belong in their
@@ -340,10 +342,49 @@ zero-based indexes in the same allow list. Two names on one edge count once.
   excluded sources, omitted workspace members and unresolved imports in
   the governing architecture. Type-only edges follow the graph setting.
 
+### Feature dependencies
+
+Declare which features use each other and which layers each one offers.
+
+```yaml
+architecture:
+  features: {root: app.features, layer_paths: by_name}
+  layers:
+    contracts: []
+    application: [contracts]
+    presentation: [application, contracts]
+  cross_feature:
+    dependencies:
+      admin: [auth, users]
+      auth: [users]
+    exposes:
+      auth: [presentation]
+      users: [contracts, presentation]
+```
+
+An import between two features needs all three:
+
+1. `dependencies` lists the target under the importing feature. The reverse direction
+   and the dependencies of a dependency need their own entry.
+2. `exposes` lists the target's layer.
+3. `layers` lets the importing layer use that layer. The same layer is always allowed.
+
+| Import | Result |
+| --- | --- |
+| `admin.application` → `users.contracts` | Allowed. |
+| `admin.presentation` → `users.presentation` | Allowed, both are `presentation`. |
+| `admin.application` → `users.presentation` | `application` must not import `presentation`. |
+| `admin.application` → `users.application` | `users` does not expose `application`. |
+| `users.application` → `admin.contracts` | `users` does not depend on `admin`. |
+
+A finding names each missing condition and the entry that would permit the import.
+`exposes` applies to every feature that depends on the target. Use `allow` to
+limit a layer to one importer. A policy uses either `allow` or these two lists.
+
 ### Cross-feature allowances
 
-The starter leaves `cross_feature.allow` empty; declare intended
-feature relationships explicitly. A global `application -> application` pair permits
+`cross_feature.allow` lists exact layer pairs instead. The starter leaves it empty; declare
+intended feature relationships explicitly. A global `application -> application` pair permits
 that dependency between **every** feature.
 
 `smelt context TARGET --verbose` describes the policy that applies to its target, including wiring and

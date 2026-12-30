@@ -5,7 +5,9 @@ use super::{
 use crate::checker::analysis::architecture::{ArchitectureModel, ModuleInfo, ModuleKind};
 use crate::checker::analysis::imports::ImportDetail;
 use crate::checker::analysis::stdlib::is_stdlib;
-use crate::checker::config::architecture::{ImporterPolicy, ThirdParty};
+use crate::checker::config::architecture::{
+    Architecture, ImporterPolicy, MissingGrant, ThirdParty,
+};
 use crate::checker::settings::CatalogRule;
 use crate::checker::violation::Violation;
 use serde_json::{Value, json};
@@ -152,16 +154,112 @@ fn forbidden_feature<'a>(
     source: &'a ModuleInfo,
     target: &'a ModuleInfo,
 ) -> Option<(&'a str, &'a str)> {
-    let cross = &model.config.cross_feature;
-    if !cross.deny_by_default {
+    if !model.config.cross_feature.deny_by_default {
         return None;
     }
     let (from, to) = feature_pair(source, target)?;
     let layers = source.layer.as_deref().zip(target.layer.as_deref());
-    if layers.is_some_and(|(a, b)| cross.allows((from, a), (to, b))) {
+    if layers.is_some_and(|(a, b)| model.config.permits_cross_feature((from, a), (to, b))) {
         return None;
     }
     Some((from, to))
+}
+
+/// An import from one feature into another.
+struct Crossing<'a> {
+    source: &'a str,
+    target: &'a str,
+    /// Both layers; `None` when a module sits outside them.
+    layers: Option<(&'a str, &'a str)>,
+}
+
+/// Why the policy rejects a crossing and what to do about it.
+struct Refusal {
+    reason: String,
+    expected: Value,
+    hints: Vec<String>,
+    /// The policy change that would permit the import.
+    decision: Option<String>,
+}
+
+impl Crossing<'_> {
+    fn refused_by_pair(&self, config: &Architecture) -> Refusal {
+        let Self { source, target, .. } = self;
+        // Other features' allowances cannot apply, and repeating them made each
+        // finding as long as the whole policy.
+        let allowed = config.cross_feature.labels_from(source);
+        let hints = if allowed.is_empty() {
+            Vec::new()
+        } else {
+            vec![format!("Use an allowed pair ({}).", join(&allowed))]
+        };
+        Refusal {
+            reason: String::new(),
+            expected: json!({"cross_feature_allow": allowed}),
+            hints,
+            decision: self.layers.map(|(from, to)| {
+                format!(
+                    "allow it under architecture.cross_feature.allow as {{from: \
+                     {source}.{from}, to: {target}.{to}}}"
+                )
+            }),
+        }
+    }
+
+    fn refused_by_feature(&self, config: &Architecture) -> Refusal {
+        let Self { source, target, .. } = self;
+        let cross = &config.cross_feature;
+        let missing = self.layers.map_or_else(Vec::new, |(from, to)| {
+            config.missing_grants((source, from), (target, to))
+        });
+        let (from, to) = self.layers.unwrap_or_default();
+        let reasons: Vec<String> = missing
+            .iter()
+            .map(|grant| match grant {
+                MissingGrant::Dependency => format!("{source} does not depend on {target}"),
+                MissingGrant::Exposure => format!("{target} does not expose {to}"),
+                MissingGrant::Layer => format!("layer {from} must not import {to}"),
+            })
+            .collect();
+        let exposed = cross.exposed_by(target);
+        let usable: Vec<String> = exposed
+            .iter()
+            .filter(|layer| self.layers.is_none() || config.may_import_layer(from, layer))
+            .map(|layer| format!("{target}.{layer}"))
+            .collect();
+        let hints = if usable.is_empty() || missing.contains(&MissingGrant::Dependency) {
+            Vec::new()
+        } else {
+            vec![format!("Import {} instead.", join(&usable))]
+        };
+        let changes: Vec<String> = missing
+            .iter()
+            .filter_map(|grant| match grant {
+                MissingGrant::Dependency => Some(format!(
+                    "add {target} to architecture.cross_feature.dependencies.{source}"
+                )),
+                MissingGrant::Exposure => Some(format!(
+                    "add {to} to architecture.cross_feature.exposes.{target}"
+                )),
+                MissingGrant::Layer => None,
+            })
+            .collect();
+        // Neither list can lift a layer rule, so suggesting them would mislead.
+        let liftable = !changes.is_empty() && !missing.contains(&MissingGrant::Layer);
+        Refusal {
+            reason: if reasons.is_empty() {
+                String::new()
+            } else {
+                format!(": {}", reasons.join("; "))
+            },
+            expected: json!({
+                "dependencies": cross.dependencies_of(source),
+                "exposes": exposed,
+            }),
+            hints,
+            decision: liftable.then(|| changes.join(" and ")),
+        }
+    }
 }
 
 pub fn check_cross_feature(
@@ -196,23 +294,30 @@ pub fn check_cross_feature(
             source.layer.as_deref().unwrap_or("(feature root)"),
             target.layer.as_deref().unwrap_or("(feature root)")
         );
-        // Other features' allowances cannot apply, and repeating them made each
-        // finding as long as the whole policy.
-        let allowed = cross.labels_from(source_feature);
-        let mut hints = Vec::new();
-        if !allowed.is_empty() {
-            hints.push(format!("Use an allowed pair ({}).", join(&allowed)));
-        }
+        let crossing = Crossing {
+            source: source_feature,
+            target: target_feature,
+            layers,
+        };
+        let Refusal {
+            reason,
+            expected,
+            mut hints,
+            decision,
+        } = if cross.by_feature() {
+            crossing.refused_by_feature(config)
+        } else {
+            crossing.refused_by_pair(config)
+        };
         if let Some(shared) = config.shared.first() {
             hints.push(format!("Move the shared concept into {shared}."));
         }
-        if let Some((source_layer, target_layer)) = layers {
-            hints.push(format!(
+        hints.extend(decision.map(|change| {
+            format!(
                 "If {source_feature} may rely on {target_feature}, that is a policy decision \
-                 rather than a bug: allow it under architecture.cross_feature.allow as {{from: \
-                 {source_feature}.{source_layer}, to: {target_feature}.{target_layer}}}."
-            ));
-        }
+                 rather than a bug: {change}."
+            )
+        }));
         let detail = item.detail();
         found.push(import_violation(
             rule,
@@ -220,9 +325,10 @@ pub fn check_cross_feature(
             &detail,
             ImportFinding {
                 message: format!(
-                    "feature {source_feature} must not import feature {target_feature} ({pair})"
+                    "feature {source_feature} must not import feature {target_feature} \
+                     ({pair}){reason}"
                 ),
-                expected: json!({"cross_feature_allow": allowed}),
+                expected,
                 hint: (!hints.is_empty()).then(|| hints.join(" ")),
                 chain: item.links(),
                 edge: None,
