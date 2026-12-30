@@ -550,6 +550,30 @@ def test_staged_filename_policy_uses_the_index_and_tracks_renames(
     assert not data["violations"]
 
 
+def test_staged_check_reports_a_new_forbidden_directory_once(
+    repo: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    policy = (
+        "version: 5\nproject:\n  root_packages: [app]\n"
+        "  forbidden_directories: [examples]\n"
+    )
+    write_project(repo, {"smelt.yml": policy, "tests/examples/case.json": "{}"})
+    _git(repo, "add", ".")
+    _git(repo, "commit", "-qm", "accepted directory")
+    monkeypatch.chdir(repo)
+    write_project(
+        repo, {"tests/examples/other.json": "{}", "examples/demo.sh": "", "x.txt": ""}
+    )
+    _git(repo, "add", ".")
+
+    code, data = _check(repo, capsys)
+
+    assert code == 1
+    assert [(v["rule"], v["path"]) for v in data["violations"]] == [
+        ("layout/forbidden-directory", "examples"),
+    ]
+
+
 def test_staged_document_budget_reads_the_index(
     repo: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:

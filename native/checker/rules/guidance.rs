@@ -67,7 +67,7 @@ impl<'a> Site<'a> {
 type Guidance = fn(&CatalogRule, &Site<'_>) -> Option<String>;
 
 /// The rules whose instruction depends on the target.
-const VARYING: [(&str, Guidance); 41] = [
+const VARYING: [(&str, Guidance); 42] = [
     ("api/forbidden-module-import", entry_points),
     ("api/reexport-convention", reexports),
     ("architecture/cross-feature-import", foreign_features),
@@ -96,6 +96,7 @@ const VARYING: [(&str, Guidance); 41] = [
     ("layout/definition-order", definition_order),
     ("layout/excess-module-name-parts", module_name_parts),
     ("layout/forbidden-comment", comments),
+    ("layout/forbidden-directory", directory_names),
     ("layout/forbidden-docstring", docstrings),
     ("layout/import-style-convention", import_style),
     ("layout/module-docstring-convention", module_docstrings),
@@ -490,6 +491,11 @@ fn module_names(_: &CatalogRule, site: &Site<'_>) -> Option<String> {
         instructions.push("Name modules and packages without a leading underscore".to_owned());
     }
     (!instructions.is_empty()).then(|| instructions.join(". "))
+}
+
+fn directory_names(_: &CatalogRule, site: &Site<'_>) -> Option<String> {
+    let names = &site.request.project.forbidden_directories;
+    (!names.is_empty()).then(|| format!("Do not create a directory named {}", listed(names, "or")))
 }
 
 fn workspace_layout(_: &CatalogRule, site: &Site<'_>) -> Option<String> {

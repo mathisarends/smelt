@@ -1513,6 +1513,32 @@
     }
   },
   {
+    "target": "smelt.rules.structure.directories:ForbiddenDirectory",
+    "code": "layout/forbidden-directory",
+    "name": "layout/forbidden-directory",
+    "category": "layout",
+    "requires": [
+      "files"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "project",
+    "fix_availability": "none",
+    "summary": "A directory has a name the project does not allow.",
+    "config": [
+      "project.forbidden_directories",
+      "project.exclude",
+      "ignore"
+    ],
+    "before_edit": false,
+    "instruction": "Do not create a directory the project forbids",
+    "activation": {
+      "description": "project.forbidden_directories names at least one directory.",
+      "option": null,
+      "required": true
+    }
+  },
+  {
     "target": "smelt.rules.structure.docstrings:ForbiddenDocstring",
     "code": "layout/forbidden-docstring",
     "name": "layout/forbidden-docstring",

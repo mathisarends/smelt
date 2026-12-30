@@ -10,6 +10,10 @@ current configuration and complete rule contracts, see the [README](README.md),
 - File discovery respects repository `.gitignore` files and skips nested Git
   checkouts. Tracked files remain eligible. Full checks report redundant
   `project.exclude` entries with [`meta/redundant-exclusion`](docs/rules/meta/redundant-exclusion.md).
+- [Forbid directories by name](docs/configuration.md#forbid-directories-by-name) with
+  `project.forbidden_directories: [examples]`.
+  [layout/forbidden-directory](docs/rules/layout/forbidden-directory.md) reports them
+  at any depth and with files of any type.
 
 ### Documents
 

@@ -373,6 +373,20 @@ static SOURCE_EXCLUSION: LazyLock<ModelDef> = LazyLock::new(|| {
     )
 });
 
+fn directory_names(value: &mut Value) -> Result<(), String> {
+    for name in strings(value) {
+        if name.trim() != name
+            || matches!(name, "" | "." | "..")
+            || name.contains(['/', '\\', '*', '?'])
+        {
+            return Err(format!(
+                "\"{name}\" must be the name of one directory, without a path or wildcards"
+            ));
+        }
+    }
+    Ok(())
+}
+
 static PROJECT: LazyLock<ModelDef> = LazyLock::new(|| {
     ModelDef::new(
         "ProjectConfig",
@@ -393,6 +407,11 @@ static PROJECT: LazyLock<ModelDef> = LazyLock::new(|| {
                 json!(["tests"]),
             ),
             with_default("exclude", list(Ty::StrOr(&SOURCE_EXCLUSION)), json!([])),
+            with_default(
+                "forbidden_directories",
+                checked(list(Ty::Str), directory_names),
+                json!([]),
+            ),
             optional("workspace", Ty::Lit(&["uv"])),
             optional("workspace_layout", Ty::Lit(&["flat", "src"])),
             optional(

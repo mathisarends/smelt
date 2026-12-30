@@ -10,10 +10,11 @@ type Origin<'a> = &'a dyn Fn(&str) -> Option<String>;
 
 /// Lists whose entries only add checks, and the pages a project keeps. Every
 /// other list of exceptions is always written whole.
-const EXTENDABLE_LISTS: [&str; 8] = [
+const EXTENDABLE_LISTS: [&str; 9] = [
     "architecture.import_graph.cycles",
     "docs.allow",
     "docs.markdown",
+    "project.forbidden_directories",
     "style.dataclass_options",
     "style.forbidden_class_affixes",
     "style.forbidden_names",

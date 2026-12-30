@@ -5,6 +5,7 @@ mod coverage;
 mod declared_public;
 mod deep_reexports;
 mod delegates;
+mod directories;
 mod discriminator_names;
 mod discriminator_positions;
 mod docstrings;
@@ -69,7 +70,7 @@ use rayon::prelude::*;
 use serde_json::Value;
 use std::sync::OnceLock;
 
-pub const STRUCTURE_RULES: [&str; 54] = [
+pub const STRUCTURE_RULES: [&str; 55] = [
     "modeling/anonymous-dict-return",
     "complexity/excess-constructor-parameters",
     "complexity/excess-positional-parameters",
@@ -99,6 +100,7 @@ pub const STRUCTURE_RULES: [&str; 54] = [
     "layout/module-name-convention",
     "layout/misplaced-static-helper",
     "layout/file-name-convention",
+    "layout/forbidden-directory",
     "layout/redundant-module-name",
     "layout/excess-module-name-parts",
     "layout/workspace-layout-convention",
@@ -143,12 +145,13 @@ pub const TEST_READING_RULES: [&str; 4] = [
 
 /// Structure rules that decide each finding from one file or its name. Other modules
 /// change at most the hint and the fix, so a module the check does not know adds no finding.
-pub const SINGLE_FILE_RULES: [&str; 10] = [
+pub const SINGLE_FILE_RULES: [&str; 11] = [
     "docs/excess-document-words",
     "docs/forbidden-document",
     "docs/missing-document-budget",
     "layout/excess-module-name-parts",
     "layout/file-name-convention",
+    "layout/forbidden-directory",
     "layout/module-name-convention",
     "layout/redundant-module-name",
     "modeling/forbidden-class-affix",
@@ -366,6 +369,7 @@ fn rule_findings<'r>(
                 context.contracts,
             ),
             "layout/file-name-convention" => file_naming::check(context),
+            "layout/forbidden-directory" => directories::check(context),
             "layout/redundant-module-name" => naming::check_redundant_names(context),
             "layout/excess-module-name-parts" => naming::check_name_parts(context),
             "layout/workspace-layout-convention" => workspace_layout::check(context)?,

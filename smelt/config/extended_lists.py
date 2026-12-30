@@ -19,6 +19,7 @@ EXTENDABLE_LISTS = (
     "architecture.import_graph.cycles",
     "docs.allow",
     "docs.markdown",
+    "project.forbidden_directories",
     "style.dataclass_options",
     "style.forbidden_class_affixes",
     "style.forbidden_names",
