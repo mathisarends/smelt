@@ -25,6 +25,26 @@ def _project(root: Path, source: str, *, path: str = "app/api.py") -> None:
     write_project(root, {"smelt.yml": CONFIG, "app/__init__.py": "", path: source})
 
 
+def test_gitignore_outside_a_repository_does_not_change_discovery(
+    tmp_path: Path,
+) -> None:
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": (
+                "version: 5\nproject:\n  root_packages: [app]\n"
+                "  exclude: {build/**: Generated files.}\n"
+            ),
+            ".gitignore": "build/\napp/local.py\n",
+            "app/__init__.py": "",
+            "app/local.py": "",
+        },
+    )
+    outcome = check(tmp_path)
+    assert set(outcome.context.files.sources) == {"app", "app.local"}
+    assert outcome.report.violations == ()
+
+
 @pytest.mark.parametrize(
     ("comment", "directive"),
     [

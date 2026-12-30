@@ -252,7 +252,7 @@ impl Coverage {
         });
         let mut tested: HashMap<PathBuf, bool> = HashMap::new();
         profile::time("list coverage directories", || {
-            files::prefetch_python_directories(&ordered);
+            files::prefetch_python_directories(&ordered, &files.git);
         });
         for directory in ordered {
             if !vfs::is_dir(&directory) {
@@ -261,7 +261,7 @@ impl Coverage {
             for PythonFile {
                 path,
                 real: absolute,
-            } in python_files(&directory)
+            } in python_files(&directory, &files.git)
             {
                 let relative = resolved_relative_path(&files.root, &absolute);
                 if inventory.contains_key(&relative) || test_roots.contains(&absolute) {

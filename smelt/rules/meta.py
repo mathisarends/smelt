@@ -176,6 +176,28 @@ class MissingToolSuppressionReason(Rule):
     )
 
 
+class RedundantExclusion(_EngineRule):
+    name = "meta/redundant-exclusion"
+    code = name
+    doc = RuleDoc(
+        summary="A project exclusion repeats a path already ignored by Git.",
+        rationale=(
+            "Smelt skips untracked files ignored by repository .gitignore files. "
+            "Repeating the path in project.exclude can keep hiding code after "
+            "the Git rule changes. A full check reports literal paths and directory "
+            "trees such as build/** when Git ignores the path or an ancestor and "
+            "the index contains no matching files. Other globs, local Git excludes, "
+            "non-Git projects and scoped checks are outside this check."
+        ),
+        bad="project:\n  exclude:\n    build/**: Generated files already ignored by build/ in .gitignore.",
+        good="project:\n  exclude:\n    tests/fixtures/**: Versioned examples of violations.",
+        fix="Remove the redundant entry from project.exclude and keep the .gitignore rule.",
+        canonical="Keep project.exclude for paths that Git leaves in the inventory",
+        config=("project.exclude",),
+        example_language="yaml",
+    )
+
+
 class MissingRulePolicy(_EngineRule):
     name = "meta/missing-rule-policy"
     code = name

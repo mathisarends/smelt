@@ -70,7 +70,7 @@ use integrations::pydantic::{adapter_names, settings};
 use ruff_text_size::TextSize;
 use serde_json::Value;
 
-pub const PORTED: [&str; 163] = [
+pub const PORTED: [&str; 164] = [
     "docs/excess-document-words",
     "docs/excess-instruction-words",
     "docs/excess-paragraph-words",
@@ -164,6 +164,7 @@ pub const PORTED: [&str; 163] = [
     "meta/missing-suppression-reason",
     "meta/prefer-inline-suppression",
     "meta/missing-rule-policy",
+    "meta/redundant-exclusion",
     "meta/unknown-project-rule-package",
     "meta/unused-project-rule-exclusion",
     "meta/empty-project-rule-scope",

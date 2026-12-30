@@ -1,6 +1,7 @@
 //! meta/unused-suppression and meta/missing-suppression-reason: inline suppressions that are unused, unknown or unexplained.
 use super::analysis::edits::fix;
-use super::config::errors::did_you_mean;
+use super::config::{Request, errors::did_you_mean, paths::read_text, yaml::key_position};
+use super::files::{FileIndex, relative_path};
 use super::renames::{removal, replacement, retired_hint, safe_replacement, split};
 use super::rules::CONFIG_ONLY_RULES;
 use super::settings::CatalogRule;
@@ -11,7 +12,7 @@ use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
 
 /// The meta rules evaluated after filtering rather than by a rule check.
-pub const META_RULES: [&str; 10] = [
+pub const META_RULES: [&str; 11] = [
     "meta/unknown-project-rule-package",
     "meta/unused-project-rule-exclusion",
     "meta/empty-project-rule-scope",
@@ -20,9 +21,72 @@ pub const META_RULES: [&str; 10] = [
     "meta/missing-suppression-reason",
     "meta/prefer-inline-suppression",
     "meta/missing-rule-policy",
+    "meta/redundant-exclusion",
     "meta/uncovered-package-facade",
     "meta/unused-allowance",
 ];
+
+pub fn redundant_exclusions(
+    request: &Request,
+    files: &FileIndex,
+    rule: &CatalogRule,
+) -> Vec<Violation> {
+    let mut findings = Vec::new();
+    for pattern in &request.project.exclude {
+        let Some((source, number)) = files.git.redundant(&files.root, pattern) else {
+            continue;
+        };
+        let ignore = relative_path(&files.root, &source);
+        let mut key = format!("project.exclude.{pattern}");
+        let mut local = key.clone();
+        if !request.origins.contains_key(&key) {
+            for member in request.workspace_packages.keys() {
+                if let Some(tail) = pattern.strip_prefix(&format!("{member}/")) {
+                    let prefix = format!("members.{member}.project.exclude");
+                    if request.origins.contains_key(&format!("{prefix}.{tail}"))
+                        || request.origins.contains_key(&prefix)
+                    {
+                        key = format!("{prefix}.{tail}");
+                        local = format!("project.exclude.{tail}");
+                        break;
+                    }
+                }
+            }
+        }
+        let path = request.policy_source(&key);
+        let position = read_text(&files.root.join(&path)).ok().and_then(|text| {
+            key_position(&text, &key)
+                .or_else(|| key_position(&text, &local))
+                .or_else(|| key_position(&text, "project.exclude"))
+        });
+        let line = position.map(|pos| pos.0);
+        findings.push(Violation {
+            code: rule.code.clone(),
+            rule: rule.name.clone(),
+            category: rule.category.clone(),
+            message: format!(
+                "project.exclude repeats `{pattern}`, already ignored by {ignore}:{number}"
+            ),
+            path,
+            line,
+            column: position.map(|pos| pos.1),
+            end_line: line,
+            end_column: None,
+            source_module: None,
+            target_module: None,
+            import_chain: Vec::new(),
+            feature: None,
+            layer: None,
+            edge: Some(pattern.clone()),
+            expected: json!({"path": pattern, "gitignore": ignore, "line": number}),
+            hint: Some(format!(
+                "Remove `{pattern}` from project.exclude. Keep the Git ignore rule."
+            )),
+            fix: None,
+        });
+    }
+    findings
+}
 
 /// What meta/unused-suppression and meta/missing-suppression-reason need to judge the suppressions of a run.
 pub struct SuppressionAudit<'a> {
