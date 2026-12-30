@@ -70,7 +70,7 @@ use integrations::pydantic::{adapter_names, settings};
 use ruff_text_size::TextSize;
 use serde_json::Value;
 
-pub const PORTED: [&str; 162] = [
+pub const PORTED: [&str; 163] = [
     "docs/excess-document-words",
     "docs/excess-instruction-words",
     "docs/excess-paragraph-words",
@@ -162,6 +162,7 @@ pub const PORTED: [&str; 162] = [
     "layout/workspace-layout-convention",
     "meta/unused-suppression",
     "meta/missing-suppression-reason",
+    "meta/prefer-inline-suppression",
     "meta/missing-rule-policy",
     "meta/unknown-project-rule-package",
     "meta/unused-project-rule-exclusion",
@@ -245,6 +246,16 @@ pub fn builtin_family(namespace: &str) -> bool {
 /// Rules that take exceptions only from scoped `ignore` entries: an inline suppression,
 /// itself a comment, would excuse the code where the reason belongs in the configuration.
 pub const CONFIG_ONLY_RULES: [&str; 1] = ["layout/forbidden-comment"];
+
+/// Rules that judge a module as a whole and report it at its first import, definition or
+/// line. Unrelated code added above moves that line away from an inline suppression.
+pub const MODULE_WIDE_RULES: [&str; 5] = [
+    "api/excess-package-import-paths",
+    "api/reexport-only-module",
+    "complexity/excess-module-imports",
+    "complexity/excess-private-definitions",
+    "layout/module-docstring-convention",
+];
 
 /// Source rules that also read test modules, because their finding is not about test quality.
 pub const TEST_SOURCE_RULES: [&str; 3] = [

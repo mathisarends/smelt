@@ -733,7 +733,7 @@ Choose the narrowest mechanism that states why the code differs:
 | `project.exclude` | Code that should not be analyzed at all, such as generated clients | Path globs, optional reason |
 | `ignore` | Findings of a rule that do not apply to some files or modules | Path globs or modules, any rule, required reason |
 | `overrides` | Different conventions, active rules or limits for a package | Package `match`, source rules and style options |
-| `# smelt: ignore[family/rule] -- reason` | One deliberate exception at one location | One statement; `ignore-next` on the line above it |
+| `# smelt: ignore[family/rule] -- reason` | A deliberate exception at one place, or at a few with the same reason | One statement; `ignore-next` on the line above it |
 | [Debt](adoption.md) | Accepted existing findings you plan to fix | Recorded findings; new ones still fail |
 
 `ignore` and `overrides` are separate on purpose. `ignore` hides
@@ -742,6 +742,19 @@ applies to a package and can also enable a rule there. Use `ignore` for test
 files; package overrides cover only production modules. An override needs a
 package: a `match` that names a single module is an error. To turn a rule off in
 one module, use `ignore` with `modules` or `paths`.
+
+An `ignore` entry for a file also hides every later finding of its rule there.
+[meta/prefer-inline-suppression](rules/meta/prefer-inline-suppression.md) therefore
+reports an entry that names single Python files and covers at most three places, and
+prints the comment that replaces it. Smelt Policy enables the rule. These
+exceptions stay in YAML:
+
+- a directory or a wildcard, or more than three places with one reason;
+- findings without a line, such as a file name or a document budget;
+- limits for a whole module, such as `complexity/excess-module-imports`. Their finding
+  sits at the first import or definition, so an unrelated line above it would
+  detach a comment;
+- `layout/forbidden-comment`, which accepts no comment as an exception.
 
 Findings an `ignore` entry hides are counted, apart from inline exceptions. The
 summary reads `11 ignored by policy` next to `4 suppressed`, and JSON reports

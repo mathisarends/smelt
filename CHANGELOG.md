@@ -7,6 +7,12 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- New opt-in rule [meta/prefer-inline-suppression](docs/rules/meta/prefer-inline-suppression.md)
+  reports a YAML `ignore` entry that covers at most three places in single Python
+  files, and prints the comment that replaces it. Entries for directories, file names,
+  whole modules and more than three places stay in YAML. Smelt Policy enables the
+  rule, so expect findings after `smelt policy sync`.
+
 ## [0.41.0] - 2026-12-30
 
 [Upgrade from 0.40 to 0.41](docs/upgrading.md#upgrade-from-040-to-041).

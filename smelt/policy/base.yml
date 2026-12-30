@@ -87,6 +87,7 @@ rules:
   meta/empty-project-rule-scope: on
   meta/empty-project-rule-target: on
   meta/missing-tool-suppression-reason: on
+  meta/prefer-inline-suppression: on
   # Import existing public names without requiring new package APIs.
   meta/uncovered-package-facade: off
   meta/unknown-project-rule-package: on
