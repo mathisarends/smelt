@@ -106,7 +106,7 @@ may no longer apply.
   migration or review of incompatible entries. Rebuilding a baseline from all
   current findings could accept new debt.
 
-Use [the read-only migration review](../configuration.md#reviewing-the-v3-rule-catalog)
+Use [the read-only migration review](https://github.com/mathisarends/smelt/blob/v0.40.0/docs/configuration.md#reviewing-the-v3-rule-catalog)
 to compare a project's effective v2 selections against this map.
 
 ## Catalog map

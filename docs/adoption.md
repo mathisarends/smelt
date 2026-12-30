@@ -65,7 +65,7 @@ from gateway.infra.sql import Repo  # smelt: ignore[architecture/forbidden-layer
 
 Give one full rule name and a reason. The comment covers its whole statement, but a
 comment on a function signature does not cover the body.
-[Where an exception belongs](configuration.md#where-an-exception-belongs) says when
+[Exceptions](exceptions.md) says when
 to use the YAML policy instead.
 
 ## Silence the statement below

@@ -110,7 +110,7 @@ In JSON, `smelt context` returns `reserved_libraries` instead of `importers`, an
 ## Move library checks to project rules
 
 Since 0.41, FastAPI, FastAPI Canon and Dishka checks are
-[optional packs](project-rules.md#load-a-rule-pack). Their rule IDs stay
+[optional packs](rule-packs.md#load-a-rule-pack). Their rule IDs stay
 the same. An old configuration that names one of them needs its pack.
 Syncing Smelt Policy removes five checks from the shared base. To keep
 all five, merge these entries into the root settings before updating the
@@ -761,7 +761,7 @@ filters has a matching rule. Review the conditional rule separately.
 
 1. Update your [hook and CI pins](integrations.md) to 0.24.0 and refresh the
    bundled agent reference with `smelt skill install --force`. If you pin the
-   editor schema, update its [URL](configuration.md#a-small-python-project)
+   editor schema, update its [URL](configuration.md#editor-completion-hover-and-validation)
    to `v0.24.0` for completion of the new rule names.
 2. If you extend this repository's [house policy](policy.md),
    update its Git tag to `v0.24.0` together with the CLI. Smelt 0.23.0 rejects
@@ -790,7 +790,7 @@ filters has a matching rule. Review the conditional rule separately.
 
 1. Update your [hook and CI pins](integrations.md) to 0.23.0 and refresh the
    bundled agent reference with `smelt skill install --force`.
-2. `extends` accepts a list of [local bases](configuration.md#shared-local-policy).
+2. `extends` accepts a list of [local bases](inheritance.md).
    An existing `extends: ../smelt.base.yml` needs no change.
    `smelt config show --sources` lists the files a project loads.
 3. A declared policy now enables the rule that checks it. If 0.22 reported the
@@ -1828,7 +1828,7 @@ the import migration below. See the
    or replacing accepted debt. Resolve any new SMT901 reports by using known
    SMT codes or prefixes in inline suppressions.
 
-4. Adopt new capabilities deliberately: [shared configuration](configuration.md#shared-local-policy)
+4. Adopt new capabilities deliberately: [shared configuration](inheritance.md)
    uses `extends`; [SMT321](rules/idioms/fallback-on-falsy-value.md), [SMT322](rules/complexity/excess-attribute-depth.md) and
    [SMT323](rules/modeling/forbidden-class-affix.md) require rule selection. SMT321 rewrites require both
    `--fix` and `--unsafe-fixes`; review intentional falsy defaults first. SMT322
@@ -2013,7 +2013,7 @@ consumers remain unassessed. Review the API before renaming. See the full
 
 ## 0.1.x to 0.2.0 or later
 
-Apply the [configuration migration table](configuration.md#breaking-change-migration)
+Apply the [configuration migration table](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/configuration.md#breaking-change-migration)
 first. Removed `review_*`, assertion/private-import switches, binary helper
 conventions and `ordering.enabled` become errors. Enable fixed checks by name
 under `rules`; ordering options alone do not enable SMT313. Configuration stays

@@ -54,7 +54,7 @@ qualifier: `redundant-`, `missing-`, `forbidden-`, `excess-`, `misplaced-`,
 `duplicate-`, `unused-`, `prefer-<alternative>` or the suffix `-convention`. Set
 `code = name`.
 
-Ship library conventions as [static rule packs](docs/project-rules.md#ship-rules-with-a-library).
+Ship library conventions as [static rule packs](docs/rule-packs.md#ship-rules-with-a-library).
 Keep names, imports, options and examples in the library wheel. Add reusable
 selectors to Smelt as needed. Smelt Policy must work without packs.
 

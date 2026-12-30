@@ -96,7 +96,7 @@ The following records where the design placed each v2 setting. The
 
 ## Migration checks
 
-Run [the v3 rule review](../configuration.md#reviewing-the-v3-rule-catalog)
+Run [the v3 rule review](https://github.com/mathisarends/smelt/blob/v0.40.0/docs/configuration.md#reviewing-the-v3-rule-catalog)
 against the current v2 configuration before changing selectors. The review
 covers rule choices and exceptions. Preview the conversion with `smelt config migrate` before using `--write`.
 

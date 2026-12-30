@@ -28,7 +28,7 @@ current configuration and complete rule contracts, see the [README](README.md),
 ### Documents
 
 - New rule [docs/forbidden-document](docs/rules/docs/forbidden-document.md) reports
-  every Markdown file that the new list [`docs.allow`](docs/configuration.md#permitted-markdown-files)
+  every Markdown file that the new list [`docs.allow`](docs/documents.md#permitted-markdown-files)
   does not permit, such as an `IMPLEMENTATION_SUMMARY.md`. A project adds its
   pages to an inherited list with `allow: {extend: [...]}`.
 - **Breaking change.** `docs.budgets` is now `docs.prose_budgets`. Rename the key
@@ -89,10 +89,10 @@ layers are found by name. This release has several breaking changes.
 - **Migration required.** FastAPI, FastAPI Canon and Dishka checks are optional
   packs. [Move the five previous policy defaults](docs/upgrading.md#move-library-checks-to-project-rules)
   into project settings to keep enforcing them.
-- [Load static rule packs](docs/project-rules.md#load-a-rule-pack) from installed
+- [Load static rule packs](docs/rule-packs.md#load-a-rule-pack) from installed
   wheels and commit the snapshots for offline and staged checks. Libraries
   can ship their own checks without executable plugins.
-- [Write library rules in Python](docs/project-rules.md#ship-rules-with-a-library)
+- [Write library rules in Python](docs/rule-packs.md#ship-rules-with-a-library)
   with `RulePack`. Run `smelt extensions build` to generate the JSON for
   your wheel and add `--check` to verify it in CI.
 - [Require a name for a unique instance](docs/project-rules.md#name-a-unique-instance)
@@ -788,7 +788,7 @@ extends: [team.base.yml]
   command itself is unchanged and shows which policy applies to a path. To follow,
   remove the `smelt context` line from your `AGENTS.md` or `CLAUDE.md` and run
   `smelt skill install --force`.
-- `{extend: [...]}` [adds entries](docs/configuration.md#adding-to-an-inherited-list)
+- `{extend: [...]}` [adds entries](docs/inheritance.md#adding-to-an-inherited-list)
   to the list of a base. A plain list still replaces it. The form works for
   `style.forbidden_names`, `style.forbidden_class_affixes`,
   `style.dataclass_options`, `style.third_party_reexports`,
@@ -817,7 +817,7 @@ extends: [team.base.yml]
   `smelt config show` prints the combined list and names the entries each file
   adds, as `extended_lists` with `--sources --format json`.
 - **Compatibility:** A rule that a base sets stays
-  [dormant](docs/configuration.md#dormant-rules) until the project declares the
+  [dormant](docs/inheritance.md#dormant-rules) until the project declares the
   policy it checks, instead of making the configuration invalid. It then applies
   with the severity and options of the base. An entry in the project's own
   `smelt.yml` without the policy is still an error. `smelt config show` names the
@@ -1264,7 +1264,7 @@ findings or require configuration edits.
   [layout/excess-module-name-parts](docs/rules/layout/excess-module-name-parts.md)
   counts underscore-separated words in filenames. Its default `max` is 2,
   with package overrides available down to 1.
-- [Markdown coverage](docs/configuration.md#markdown-coverage)
+- [Markdown coverage](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/configuration.md#markdown-coverage)
   adds two opt-in rules. `docs/missing-document-budget` reports pages outside
   all budgets. `docs/excess-paragraph-words` checks a project-defined paragraph
   limit. Scope either check using `docs.markdown`. Smelt checks its numbered
@@ -1390,7 +1390,7 @@ Entries marked **Compatibility** can change findings under an existing policy.
   Name the values in a shared `StrEnum` if the project owns them, and keep the
   alias for a library or protocol contract.
   [#538](https://github.com/mathisarends/smelt/issues/538)
-- Set [`docs.budgets`](docs/configuration.md#document-word-budgets) to enable
+- Set [`docs.budgets`](docs/documents.md#document-word-budgets) to enable
   [`docs/excess-document-words`](docs/rules/docs/excess-document-words.md).
   Each matching file gets its own limit. The existing instruction budget
   still measures what agents load through `@` imports.
@@ -1764,7 +1764,7 @@ before-and-after example.
   `N ignored by policy`, apart from inline exceptions in `suppressed`. JSON
   reports add `summary.ignored`; `--show-coverage` adds `coverage.ignores` with
   each entry's count and reason, which `--verbose` and `--show-coverage` also
-  list in text. [Details](docs/configuration.md#where-an-exception-belongs).
+  list in text. [Details](docs/exceptions.md).
   **Compatibility:** after a complete check, `meta/unused-suppression` now
   reports an `ignore` entry that hid nothing, such as one whose paths match no
   file. Remove the entry or fix its paths.
@@ -1871,7 +1871,7 @@ that raises your hook and CI pins.
   eager comprehensions and generator reductions together. Replace
   `style.call_argument_kinds` with the [rule setting](docs/upgrading.md#inline-call-arguments)
   in each affected scope. The review remains opt-in.
-- Run [`smelt config migrate --review-v3`](docs/configuration.md#reviewing-the-v3-rule-catalog)
+- Run [`smelt config migrate --review-v3`](https://github.com/mathisarends/smelt/blob/v0.40.0/docs/configuration.md#reviewing-the-v3-rule-catalog)
   to identify rule selections and exceptions that need a decision before
   switching to the v3 catalog. This read-only review uses the existing v2 policy.
   It accepts a shared installed policy before and after its own upgrade.
@@ -2494,7 +2494,7 @@ the JSON fix report, third-party import suggestions and facade suppressions.
   automatically discovered roots. `init --member PATH` drafts only one declared
   member under an existing root. Init checks every target before writing and
   refuses existing targets without `--force`; full workspace force overwrites
-  all config targets. See [workspace init](docs/configuration.md#workspace-initialization).
+  all config targets. See [workspace init](docs/workspaces.md#draft-the-files).
 - Member-relative `debt` files accept only that member's findings, with stored
   paths remaining workspace-relative. Root debt is the fallback for other files.
   The debt CLI records per-member baselines at the root, or only the selected
@@ -2524,7 +2524,7 @@ the JSON fix report, third-party import suggestions and facade suppressions.
   allowances. A key or allowance glob that matches no analyzed member (or `.`)
   is a configuration error. Configure member boundaries in the root policy of a
   uv workspace with `project.workspace: uv`. See
-  [member boundaries](docs/configuration.md#boundaries-between-members).
+  [member boundaries](docs/workspaces.md#boundaries-between-members).
 - A uv workspace enables SMT112 `architecture/undeclared-member-dependency` for
   direct production imports of another member without a static project or
   optional dependency. It resolves distribution names and inherited/member uv
@@ -2779,7 +2779,7 @@ not.
 One root configuration now checks a uv workspace as one project, and each
 member can refine it with its own `smelt.yml`. Existing configurations are
 unaffected until they set `project.workspace`. See
-[uv workspaces](docs/configuration.md#uv-workspaces).
+[uv workspaces](docs/workspaces.md).
 
 - **`project.workspace: uv`.** Members come from `tool.uv.workspace.members` and
   `exclude` in `pyproject.toml`. Root `source_roots` and `test_roots` apply
@@ -3378,7 +3378,7 @@ together to `0.4.0` (`v0.4.0`) and refresh the editor schema. See the
   Project paths remain relative to the selected workspace. `config show --sources`
   explains effective inputs and origins; staged checks and cache dependencies
   include all bases. Both published hooks now run on every commit, including
-  policy-only edits. See [shared configuration](docs/configuration.md#shared-local-policy).
+  policy-only edits. See [shared configuration](docs/inheritance.md).
 
 - New opt-in [SMT322](docs/rules/complexity/excess-attribute-depth.md) `deep-object-navigation` reviews
   method calls reached through multiple stored instance attributes, such as
@@ -3427,7 +3427,7 @@ SMT codes and debt identities stay unchanged. See the
 
 Update tool, dependency, hook and CI pins together to `0.3.0` (Git tag `v0.3.0`),
 then refresh `.smelt.schema.json`. Upgrading from 0.1.x also requires the
-[configuration migration](docs/configuration.md#breaking-change-migration).
+[configuration migration](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/configuration.md#breaking-change-migration).
 
 ### New capabilities
 
@@ -3604,7 +3604,7 @@ then refresh `.smelt.schema.json`. Upgrading from 0.1.x also requires the
   explicit rule entry; options alone do not enable it. Package `rules` use the
   same names and closest-package precedence. Stable SMT codes, debt identities
   and architecture-policy activation are retained. See the complete
-  [migration table and developer-facing YAML API](docs/configuration.md).
+  [migration table and developer-facing YAML API](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/configuration.md#breaking-change-migration).
 - `--select` and `--ignore` accept the same canonical names as YAML and `explain`.
   `context` reports effective rule severities for existing and planned modules.
   Scoped-off debt is retained as unassessed when recording/pruning.

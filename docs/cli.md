@@ -115,7 +115,7 @@ smelt extensions sync
 smelt extensions check
 ```
 
-See [Smelt Policy](policy.md) and [project rules](project-rules.md).
+See [Smelt Policy](policy.md) and [rule packs](rule-packs.md).
 
 ## Agent skill
 

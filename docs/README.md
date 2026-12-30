@@ -22,8 +22,13 @@ the [README](../README.md).
 | Shared Smelt conventions | [Smelt Policy](policy.md) |
 | Settings on top of the shared conventions | [Project settings](policy-settings.md) |
 | Overlapping checks and repairs | [Using Smelt with Ruff](ruff.md) |
-| Every configuration key | [Configuration](configuration.md) |
+| `smelt.yml` and editor setup | [Configuration](configuration.md) |
+| Base files | [Shared configuration](inheritance.md) |
+| Members and their boundaries | [uv workspaces](workspaces.md) |
+| Comments, `ignore` and overrides | [Exceptions](exceptions.md) |
+| Markdown files and their length | [Documents](documents.md) |
 | Enabling and selecting rules | [Rule activation](rule-selection.md) |
+| Your own rules | [Project rules](project-rules.md), [rule packs](rule-packs.md) |
 | Every rule | [Rule catalog](rules/README.md) (generated) |
 | Layers, features, coverage | [Architecture as code](architecture.md) |
 | Package APIs, code conventions | [Package APIs and source conventions](structure.md) |

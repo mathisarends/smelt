@@ -69,7 +69,7 @@ extends: [../.smelt/base.yml, ../team.yml]
 
 Bases apply in order, mappings merge, lists replace. `smelt config show
 --sources` shows where each value came from and which inherited entries a list
-drops. See [shared local policy](configuration.md#shared-local-policy).
+drops. See [shared local policy](inheritance.md).
 
 ## uv workspaces
 
@@ -82,7 +82,7 @@ architecture:
     "packages/*": {may_depend_on: []}
 ```
 
-Members can add their own `smelt.yml`. [Give a reason](configuration.md#reasoned-member-exceptions)
+Members can add their own `smelt.yml`. [Give a reason](workspaces.md#reasoned-member-exceptions)
 when disabling a rule inherited from the workspace.
 
 ## Reference
