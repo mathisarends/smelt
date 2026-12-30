@@ -110,7 +110,6 @@ rules:
   api/deep-reexport: on
   api/misplaced-dunder-all: on
   layout/forbidden-nested-class: on
-  layout/misplaced-local-helper: on
   meta/uncovered-package-facade: on
   typing/prefer-type-statement: on
 

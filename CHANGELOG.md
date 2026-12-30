@@ -17,6 +17,11 @@ current configuration and complete rule contracts, see the [README](README.md),
   files, and prints the comment that replaces it. Entries for directories, file names,
   whole modules and more than three places stay in YAML. Smelt Policy enables the
   rule, so expect findings after `smelt policy sync`.
+- Enable [`layout/misplaced-local-helper`](docs/rules/layout/misplaced-local-helper.md)
+  in [Smelt Policy](docs/policy.md). Expect findings in production code after
+  `smelt policy sync`. Move a helper that uses nothing from the enclosing function
+  to module level, and one that uses only `self` to a private method. A project
+  that already enables the rule can delete its entry.
 - File discovery respects repository `.gitignore` files and skips nested Git
   checkouts. Tracked files remain eligible. Full checks report redundant
   `project.exclude` entries with [`meta/redundant-exclusion`](docs/rules/meta/redundant-exclusion.md).
