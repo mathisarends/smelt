@@ -2,15 +2,10 @@
 
 **Your Python style guide, enforced by code.**
 
-Every team has a style guide: application code doesn't import the database,
-tests mirror the source tree, internals stay private, `None` checks are
-explicit. Usually it lives in a wiki or an `AGENTS.md`, and code review enforces
-it by hand. Coding agents skim it, so reviewers write the same comment again and
-again.
-
-Smelt turns that guide into checks. Each convention is one line in `smelt.yml`,
-and Smelt enforces it after an edit, at commit time and in CI, with
-a finding that says what broke and how to fix it.
+Your conventions usually live in a wiki or an `AGENTS.md`. Coding agents skim
+them, and reviewers write the same comment again and again. Smelt turns each
+convention into a line of `smelt.yml` and checks it after an edit, at commit
+time and in CI.
 
 **The style guide in prose:**
 
@@ -71,18 +66,15 @@ for linting and formatting.
 | You want to… | Command |
 | --- | --- |
 | Check the project | `smelt check` |
-| Update the shared settings | `smelt policy sync` |
-| Check the shared base or inspect local settings | `smelt policy check` or `smelt policy show` |
 | Check only your changes | `smelt check --changed` |
 | Check the commit | `smelt check --staged` |
 | See which policy applies to a file | `smelt context src/shop/application/refunds.py` |
-| Check a Markdown word budget | `smelt context README.md` |
-| Browse rule families | `smelt rules` |
-| Browse library rules | `smelt rules --all` |
+| Browse the rules | `smelt rules` |
 | Understand a finding | `smelt explain architecture/forbidden-layer-dependency` |
-| Find rules you haven't decided on, cheapest first | `smelt rules --unconfigured --counts` |
-| Count findings per rule | `smelt check --statistics rule` |
-| Install the Smelt agent skill | `smelt skill install` |
+| Find rules you haven't decided on | `smelt rules --unconfigured --counts` |
+| Install the agent skill | `smelt skill install` |
+
+The [CLI reference](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/cli.md) lists every command.
 
 ## Enforce it at commit time
 
@@ -107,19 +99,16 @@ Run `smelt check` in CI. See [integrations](https://github.com/mathisarends/smel
 
 ## Documentation
 
-| Level | Guide | You learn |
-| --- | --- | --- |
-| 1 | [First check](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/01-first-check.md) | Write the first rules, read and act on findings |
-| 2 | [Architecture boundaries](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/02-architecture-boundaries.md) | Layers, features, composition root, third-party imports |
-| 3 | [Tests that mirror the source](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/03-test-layout.md) | Test layout and test quality rules |
-| 4 | [The agent loop](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/04-agent-loop.md) | Changed and staged checks, hooks, CI |
-| 5 | [Existing codebases](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/05-existing-codebases.md) | Git comparisons and strict policy coverage |
-| 6 | [Scaling the policy](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/06-scaling-the-policy.md) | Package APIs, shared configs, uv workspaces |
+1. [First check](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/01-first-check.md)
+2. [Architecture boundaries](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/02-architecture-boundaries.md)
+3. [Tests that mirror the source](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/03-test-layout.md)
+4. [The agent loop](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/04-agent-loop.md)
+5. [Existing codebases](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/05-existing-codebases.md)
+6. [Scaling the policy](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/06-scaling-the-policy.md)
 
-Reference: [configuration](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/configuration.md), [core rules](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/rules/README.md), [library integrations](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/integrations/README.md),
-[project rules](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/project-rules.md),
-[CLI](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/cli.md), [all docs](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/README.md), [changelog](https://github.com/mathisarends/smelt/blob/v0.41.0/CHANGELOG.md),
-[contributing](https://github.com/mathisarends/smelt/blob/v0.41.0/CONTRIBUTING.md).
+Reference: [configuration](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/configuration.md), [core rules](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/rules/README.md),
+[library rules](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/integrations/README.md), [project rules](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/project-rules.md),
+[all docs](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/README.md), [changelog](https://github.com/mathisarends/smelt/blob/v0.41.0/CHANGELOG.md), [contributing](https://github.com/mathisarends/smelt/blob/v0.41.0/CONTRIBUTING.md).
 
 Smelt analyzes source statically and never runs your code. Use it alongside
 tests, a type checker and Ruff. See [scope and limits](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/vision.md).

@@ -12,7 +12,7 @@ An independent class is nested inside a class or function.
 
 ## Why
 
-A module-level class gives a type its own name and keeps the containing operation or test class focused. This opt-in convention covers production code, tests and test support. In test files, a test_ function or method may keep two kinds of classes. The first is a subclass whose only member is a method with a single raise or a return of a literal. Neither definition may have decorators. The class name must have one direct constructor call and no other uses. Smelt counts call sites without predicting runtime executions. The second is a class whose body is one statement: pass, ... or a single name that is assigned, annotated or both. It may carry dataclasses.dataclass and no other decorator. Its bases and their keyword arguments are free. Such a class is still reported when the file holds a copy: another class statement with the same name, decorators, type parameters, bases, keyword arguments and body, whatever its comments and layout. Every nested copy is reported, including the first, because one shared class can replace them. Definitions inside a recognized pytest.raises block stay local because creating the class itself may raise. A class inside a conditional at module scope stays at module scope. Smelt checks enclosing bindings in bases, decorators, annotations, the class body and method bodies. A handler that closes over a route table or subclasses a locally imported base stays quiet. Matching names can hide a candidate. Smelt cannot infer framework contracts, dynamic lookup or whether each call needs a fresh type.
+A module-level class gives a type its own name and keeps the containing operation or test class focused. The rule covers production code, tests and test support, and stays quiet when the class uses a binding of its enclosing scope. In a test, a double with one trivial method that is constructed once may stay local, and so may an empty or one-attribute class without a copy in the file and a class inside pytest.raises. Smelt cannot infer framework contracts or whether each call needs a fresh type.
 
 ## Bad
 
@@ -38,7 +38,7 @@ class TestResponse:
 
 ## How to fix
 
-Move the class to module scope and update qualified references. Keep internal types private. Check public paths, class identity and registration order first. If Smelt reports a test class that must be fresh on every run because the code caches or registers it, keep it local and explain why in a suppression. Preserve intentional framework nesting with a reasoned exception.
+Move the class to module scope and update qualified references. Keep internal types private. Keep intentional framework nesting, or a test class that must be fresh on every run, with a reasoned suppression.
 
 ## Config
 

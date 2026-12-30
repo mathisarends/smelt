@@ -44,23 +44,16 @@ class UnusedDefinition(Rule):
     doc = RuleDoc(
         summary="A function, method, class, constant or type alias has no observed use.",
         rationale=(
-            "Dead code costs reading and maintenance time and misleads agents into "
-            "extending it. This opt-in review reports public and private module "
-            "functions, ordinary and static methods, module-level classes, constants "
-            "and PEP 695 aliases that no analyzed module, test or project entry point "
-            "refers to. References inside a definition's own body, such as "
-            "recursion, do not count. A quoted annotation, an import string such as "
-            "app.plugins:Plugin and a [project.scripts] or [project.entry-points] "
-            "target do. An unused class is one finding for the class and its "
-            "methods. Decorated functions, classes with a metaclass, a registering "
-            "decorator or a third-party ancestor, subclasses of a class with "
-            "__init_subclass__, explicit exports, public names in a package "
-            "initializer, names a package contract declares in public_symbols, "
-            "composition roots and modules or classes that reach names "
-            "through computed strings are not reported. External consumers, "
-            "frameworks, plugin hosts and unscanned callers cannot be ruled out; "
-            "findings expose usage_scope. Deleting one definition can leave another "
-            "unused, so the next check may find more."
+            "Dead code costs reading and maintenance time and misleads agents "
+            "into extending it. The rule reports module-level functions, classes, "
+            "constants and type aliases, and methods, that no analyzed module, "
+            "test or project entry point refers to. References inside a "
+            "definition's own body do not count, and an unused class is one "
+            "finding for the class and its methods. Explicit exports, public "
+            "names in a package initializer, decorated functions and classes that "
+            "a framework may register are not reported. Smelt cannot see external "
+            "consumers or plugin hosts. Deleting one definition can leave another "
+            "unused, so check again."
         ),
         bad=(
             "def _legacy_format(value):\n"

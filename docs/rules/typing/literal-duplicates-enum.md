@@ -12,7 +12,7 @@ A multi-value Literal type repeats the values of a project StrEnum.
 
 ## Why
 
-An enum and a Literal that list the same strings are two definitions of one value set. A value added to the enum is missing from the Literal until someone notices, and callers convert between the two with .value or raw strings. This opt-in rule compares each Literal of two or more strings with the member values of the StrEnum classes in the same root package and reports an exact match, once per file and value set. It recognizes uniquely bound top-level classes that inherit directly from enum.StrEnum, with string, standard auto() and member-alias values, and the Literal forms of typing/duplicate-literal-type. Classes with a custom _generate_next_value_ are excluded, as are subsets, single-value Literals, other enum types, test files and enums of another root package. Equal values can still name unrelated concepts, so every matching enum is listed for review.
+An enum and a Literal that list the same strings are two definitions of one value set. A value added to the enum is missing from the Literal until someone notices, and callers convert between the two with .value or raw strings. The rule reports a Literal of two or more strings that exactly matches the values of a StrEnum in the same root package, once per file and value set. Subsets, single-value Literals, other enum types and test files are excluded. Equal values can still name unrelated concepts, so every matching enum is listed for review.
 
 ## Bad
 
@@ -43,7 +43,7 @@ def fee(side: OrderSide) -> int:
 
 ## How to fix
 
-Annotate with the enum when both describe the same concept; validation frameworks such as Pydantic still accept the raw strings at the boundary. Use Literal[Enum.MEMBER] for a single variant. Keep the Literal where the enum cannot be imported without breaking a boundary, or where the values only coincide, and suppress that finding with the reason. No automatic rewrite is performed; analyzed code is never executed.
+Annotate with the enum when both describe the same concept; validation frameworks such as Pydantic still accept the raw strings at the boundary. Keep the Literal where the enum cannot be imported without breaking a boundary, or where the values only coincide, and suppress that finding with the reason.
 
 ## Config
 

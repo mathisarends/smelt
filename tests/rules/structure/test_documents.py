@@ -19,7 +19,7 @@ project:
   exclude:
     "vendor/**": External documentation.
 docs:
-  budgets:
+  prose_budgets:
     README.md: 2
     "**/SKILL.md": 3
     "docs/*.md": 5
@@ -48,7 +48,7 @@ def test_only_the_unmodified_installed_skill_is_exempt(
         {
             "smelt.yml": (
                 "version: 5\nproject: {root_packages: [app]}\n"
-                f'docs: {{markdown: ["**/*.md"], budgets: {budgets}}}\n'
+                f'docs: {{markdown: ["**/*.md"], prose_budgets: {budgets}}}\n'
                 "rules: {docs/missing-document-budget: on}\n"
             ),
             "app/__init__.py": "",
@@ -138,6 +138,144 @@ def test_scoped_document_check_respects_state(tmp_path: Path, state: str) -> Non
     assert findings == ([] if state == "off" else ["README.md"])
 
 
+def test_a_markdown_budget_counts_prose_and_table_cells_but_no_code(
+    tmp_path: Path,
+) -> None:
+    text = "one two\n\n```sh\nthree four\n```\n\n    five six\n\n| a | b |\n| - | - |\n| c | d |\n"
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": """\
+version: 5
+project: {root_packages: [app]}
+docs: {prose_budgets: {README.md: 6, AGENTS.md: 1, notes.txt: 2}}
+""",
+            "app/__init__.py": "",
+            "README.md": text,
+            "AGENTS.md": text,
+            "notes.txt": text,
+        },
+    )
+
+    violations = check(tmp_path).report.violations
+
+    assert [(v.path, v.message) for v in violations] == [
+        (
+            "AGENTS.md",
+            "AGENTS.md has 6 words outside code blocks, exceeding the 1-word budget for AGENTS.md",
+        ),
+        (
+            "notes.txt",
+            "notes.txt has 23 words, exceeding the 2-word budget for notes.txt",
+        ),
+    ]
+
+
+ALLOWLIST = """\
+version: 5
+project:
+  root_packages: [app]
+  exclude:
+    "vendor/**": External documentation.
+docs:
+  allow: [README.md, "docs/adr/*.md"]
+  markdown: [README.md]
+"""
+
+
+def test_only_listed_markdown_files_are_permitted(tmp_path: Path) -> None:
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": ALLOWLIST,
+            "app/__init__.py": "",
+            "app/README.md": "not the root readme",
+            "README.md": "permitted",
+            "IMPLEMENTATION_SUMMARY.md": "",
+            "docs/adr/0001-use-postgres.md": "permitted",
+            "docs/adr/drafts/0002-use-redis.md": "nested",
+            "docs/notes.txt": "not markdown",
+            "vendor/GUIDE.md": "outside the project scope",
+            "node_modules/demo/README.md": "outside the project scope",
+        },
+    )
+
+    violations = check(tmp_path).report.violations
+
+    assert [(v.code, v.path) for v in violations] == [
+        ("docs/forbidden-document", "IMPLEMENTATION_SUMMARY.md"),
+        ("docs/forbidden-document", "app/README.md"),
+        ("docs/forbidden-document", "docs/adr/drafts/0002-use-redis.md"),
+    ]
+    assert violations[0].hint is not None
+    assert violations[0].hint.startswith("Delete the file.")
+
+
+def test_a_project_list_replaces_the_inherited_one(tmp_path: Path) -> None:
+    write_project(
+        tmp_path,
+        {
+            "base.yml": "docs: {allow: [README.md, GUIDE.md]}\n",
+            "smelt.yml": """\
+version: 5
+extends: [base.yml]
+project: {root_packages: [app]}
+docs: {allow: [README.md]}
+""",
+            "app/__init__.py": "",
+            "README.md": "permitted",
+            "GUIDE.md": "permitted only by the base",
+        },
+    )
+
+    assert [v.path for v in check(tmp_path).report.violations] == ["GUIDE.md"]
+
+
+def test_a_project_adds_its_pages_to_the_inherited_list(tmp_path: Path) -> None:
+    write_project(
+        tmp_path,
+        {
+            "base.yml": "docs: {allow: [README.md]}\n",
+            "smelt.yml": """\
+version: 5
+extends: [base.yml]
+project: {root_packages: [app]}
+docs: {allow: {extend: ["docs/*.md"]}}
+""",
+            "app/__init__.py": "",
+            "README.md": "permitted by the base",
+            "docs/guide.md": "permitted by the project",
+            "PLAN.md": "permitted by neither",
+        },
+    )
+
+    assert [v.path for v in check(tmp_path).report.violations] == ["PLAN.md"]
+
+
+def test_an_entry_for_one_page_cannot_raise_the_budget_of_its_folder(
+    tmp_path: Path,
+) -> None:
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": """\
+version: 5
+project: {root_packages: [app]}
+docs: {prose_budgets: {"docs/**/*.md": 2, docs/guide.md: 50}}
+""",
+            "app/__init__.py": "",
+            "docs/guide.md": "one two three",
+        },
+    )
+
+    [violation] = check(tmp_path).report.violations
+
+    assert violation.message == (
+        "docs/guide.md has 3 words outside code blocks, "
+        "exceeding the 2-word budget for docs/**/*.md"
+    )
+
+
 def test_missing_budget_only_checks_selected_markdown(tmp_path: Path) -> None:
     write_project(
         tmp_path,
@@ -189,13 +327,13 @@ def test_only_local_unmatched_budget_globs_warn(tmp_path: Path) -> None:
     write_project(
         tmp_path,
         {
-            "base.yml": 'version: 5\ndocs: {budgets: {"shared/*.md": 50}}\n',
+            "base.yml": 'version: 5\ndocs: {prose_budgets: {"shared/*.md": 50}}\n',
             "smelt.yml": """\
 version: 5
 extends: [base.yml]
 project: {root_packages: [app]}
 docs:
-  budgets:
+  prose_budgets:
     "docs/*.md": 200
     "docs/a.md": 10
     "./old/*.md": 100
@@ -206,56 +344,8 @@ docs:
     )
     report = check(tmp_path).report
     [warning] = report.configuration_diagnostics
-    assert warning.key == "docs.budgets../old/*.md"
+    assert warning.key == "docs.prose_budgets../old/*.md"
     assert "matches no file" in warning.message
-
-
-def test_paragraphs_count_wrapped_prose_once(tmp_path: Path) -> None:
-    write_project(
-        tmp_path,
-        {
-            "smelt.yml": """\
-version: 5
-project: {root_packages: [app]}
-rules: {docs/excess-paragraph-words: {max: 3}}
-""",
-            "app/__init__.py": "",
-            "guide.md": """\
----
-title: A very long title
----
-# A very long heading
-
-One **two**
-[three](https://example.org) four.
-
-- one two three
-  - one two three four
-
-    ```python
-    one two three four
-    ```
-
-> One two
-> three four five
-
-| A very long heading |
-| --- |
-| one two three four |
-
-<div>one two three four</div>
-
-One `two three`.
-""",
-        },
-    )
-    found = check(tmp_path).report.violations
-    assert [(v.line, v.expected["words"]) for v in found if v.expected] == [
-        (6, 4),
-        (10, 4),
-        (16, 5),
-    ]
-    assert {v.code for v in found} == {"docs/excess-paragraph-words"}
 
 
 def test_markdown_scope_preserves_independent_budgets(tmp_path: Path) -> None:
@@ -267,9 +357,8 @@ version: 5
 project: {root_packages: [app]}
 docs:
   markdown: ["guides/**/*.md"]
-  budgets: {README.md: 1, "guides/*.md": 100}
+  prose_budgets: {README.md: 1, "guides/*.md": 100}
 rules:
-  docs/excess-paragraph-words: {max: 2}
   docs/missing-document-budget: on
 """,
             "app/__init__.py": "",
@@ -282,6 +371,5 @@ rules:
     found = check(tmp_path).report.violations
     assert [(v.path, v.code) for v in found] == [
         ("README.md", "docs/excess-document-words"),
-        ("guides/details.md", "docs/excess-paragraph-words"),
         ("guides/part/a.md", "docs/missing-document-budget"),
     ]

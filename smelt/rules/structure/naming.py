@@ -39,21 +39,14 @@ class ForbiddenClassAffix(Rule):
         summary="A class definition uses a prefix or suffix forbidden by the naming policy.",
         rationale=(
             "BaseService and MessageBase name a position in an inheritance "
-            "hierarchy rather than the abstraction's responsibility. A "
-            "responsibility-based name such as Service keeps that implementation "
-            "choice out of the name. The affix does not itself create dependency "
-            "coupling, and inheritance can be intentional, so this is an opt-in "
-            "naming convention rather than a correctness check or an inheritance "
-            "ban. It checks all class definitions in production modules, "
-            "including private, nested and local classes. The default forbids Base, "
-            "including a class named Base. To choose other affixes, set "
-            "style.forbidden_class_affixes at the project or package level. "
-            "After leading underscores, a configured prefix must be followed by an "
-            "uppercase letter or underscore and a suffix must follow a non-empty "
-            "name. Matching is case-sensitive, so Data, Database and Metadata "
-            "remain valid with Data configured. An empty list lifts the restriction. Imports, aliases, "
-            "base-class expressions, function names and test files are outside "
-            "scope; inheriting from an imported BaseModel is allowed."
+            "hierarchy rather than the abstraction's responsibility. The rule "
+            "checks all class definitions in production modules. The default "
+            "forbids Base; style.forbidden_class_affixes sets other affixes for "
+            "the project or a package, and an empty list lifts the restriction. "
+            "Matching is case-sensitive and respects word starts, so Database "
+            "remains valid with Data configured. This is a naming convention, not "
+            "an inheritance ban: inheriting from an imported BaseModel is "
+            "allowed."
         ),
         bad=(
             "class BaseRepository:\n    ...\n\n"
@@ -68,12 +61,8 @@ class ForbiddenClassAffix(Rule):
         fix=(
             "Choose a name describing the class's responsibility or contract, "
             "then update references and deliberate exports. Preserve inheritance "
-            "where it serves the design. A more specific package rule can "
-            "disable the convention for compatibility, or a reasoned suppression "
-            "can preserve a published name. No symbols are renamed "
-            "automatically. Enable with rules: "
-            "{modeling/forbidden-class-affix: on}, globally or in a "
-            "style override, or --select modeling/forbidden-class-affix."
+            "where it serves the design. A reasoned suppression can preserve a "
+            "published name."
         ),
         canonical="Name classes after their responsibility without a forbidden prefix or suffix",
         config=("rules", "style.forbidden_class_affixes", "overrides"),

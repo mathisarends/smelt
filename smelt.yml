@@ -70,15 +70,35 @@ overrides:
       errors: {base: smelt.analysis.errors.AnalysisError}
 
 docs:
+  # A new kind of page needs an entry here, so working notes cannot stay behind.
+  allow:
+    extend:
+      - .github/pull_request_template.md
+      - "docs/*.md"
+      - docs/benchmarks/*.md
+      - docs/generated/*.md
+      - docs/integrations/**/*.md
+      - docs/proposals/*.md
+      - docs/rules/**/*.md
   # Cover the numbered walkthroughs and the two entry points for contributors.
   markdown: [README.md, CONTRIBUTING.md, "docs/??-*.md"]
-  budgets:
-    "docs/0*.md": 800
-    AGENTS.md: 300
+  prose_budgets:
+    "docs/0*.md": 400
+    "docs/rules/**/*.md": 300
+    "docs/integrations/**/*.md": 300
     CLAUDE.md: 100
     "**/SKILL.md": 500
     CONTRIBUTING.md: 800
-    README.md: 1500
+    # These entries go when the shared limit covers docs/.
+    docs/adoption.md: 300
+    docs/agent-workflow.md: 300
+    docs/cli.md: 300
+    docs/integrations.md: 300
+    docs/policy.md: 300
+    docs/policy-settings.md: 300
+    docs/reports.md: 300
+    docs/rule-selection.md: 300
+    docs/ruff.md: 300
 
 tests:
   layout: mirror
@@ -94,7 +114,6 @@ rules:
   meta/uncovered-package-facade: on
   typing/prefer-type-statement: on
 
-  docs/excess-paragraph-words: {max: 75}
   docs/missing-document-budget: on
 
 ignore:
@@ -109,3 +128,7 @@ ignore:
     reason: >-
       Each command imports only the implementation modules it uses. A facade would
       load a whole layer and slow down every start of the CLI.
+
+  - rule: docs/excess-document-words
+    paths: [docs/rules/README.md]
+    reason: The generated index lists every rule.

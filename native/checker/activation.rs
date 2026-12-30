@@ -250,7 +250,11 @@ static POLICIES: [(&str, Activation); 54] = [
     ("meta/empty-project-rule-target", PROJECT_RULES),
     (
         "docs/excess-document-words",
-        config(|config| truthy(&config["docs"]["budgets"])),
+        config(|config| truthy(&config["docs"]["prose_budgets"])),
+    ),
+    (
+        "docs/forbidden-document",
+        config(|config| truthy(&config["docs"]["allow"])),
     ),
     (
         "layout/file-name-convention",
@@ -445,10 +449,6 @@ static POLICIES: [(&str, Activation); 54] = [
     (
         "docs/excess-instruction-words",
         config(max_instruction_words),
-    ),
-    (
-        "docs/excess-paragraph-words",
-        config(|config| is_set(&config["rules"]["docs/excess-paragraph-words"]["max"])),
     ),
     (
         "tests/missing-case-id",

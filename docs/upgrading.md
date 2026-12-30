@@ -183,7 +183,7 @@ copy contains rules that 0.38 no longer accepts.
    directly at its locked version. Update the lockfile, keep your Ruff files
    and [replace `smelt verify` with separate checks](#run-ruff-separately).
 2. If you use Smelt Policy, run `smelt policy sync` **before** migration.
-   Review the [four conventions that now require opt-in](policy.md#package-apis-and-type-aliases)
+   Review the [four conventions that now require opt-in](policy-settings.md#package-apis-and-type-aliases)
    and the new limit of four terms per condition. If you keep a project
    skill, save local edits and refresh it with `smelt skill install --force`.
 3. Preview `smelt config migrate`, then run `smelt config migrate --write`.
@@ -656,6 +656,20 @@ declares `plugins` is a configuration error, even with an empty list.
 
 Python code can no longer import `Rule`, `calls` or `references` from
 `smelt.rules`. Policies without `plugins` keep their findings and policy hash.
+
+## Remove docs/excess-paragraph-words
+
+The release after 0.41 removes `docs/excess-paragraph-words` without a
+replacement. Splitting a paragraph in two satisfied the rule and left the text as
+long. Limit the prose of a file with `docs.prose_budgets`.
+
+1. In a project with Smelt Policy, run `smelt policy sync`. The old copy of
+   the base names the rule.
+2. Use `smelt config migrate --write` to remove the rule from `rules`,
+   `overrides` and `ignore`. Preview it without `--write`: a comment right after
+   a removed entry is deleted as well.
+
+Paragraphs you already split can stay as they are.
 
 ## Remove idioms/prefer-callable-instance
 
@@ -1947,7 +1961,7 @@ smelt check --format json --show-coverage
 does not restore embedded usage scopes. JSON retains every ordering finding even
 when text groups them. SARIF remains 2.1.0 and exposes shared visibility boundaries
 under `runs[].properties.usageScopes`. Scope, comparison metadata, configuration
-warnings and exit thresholds remain available. See [CLI and reports](cli.md).
+warnings and exit thresholds remain available. See [Reports](reports.md).
 
 ### Adopt the new reviews
 

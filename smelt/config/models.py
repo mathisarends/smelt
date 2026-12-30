@@ -144,7 +144,6 @@ LIMIT_RULES = {
     "max_patches_per_test": "tests/excess-patches",
     "max_uncovered_facade_callers": "meta/uncovered-package-facade",
     "max_instruction_words": "docs/excess-instruction-words",
-    "max_paragraph_words": "docs/excess-paragraph-words",
 }
 type _PolicyReason = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1)
@@ -1041,20 +1040,24 @@ class MemberConfig(FrozenInputModel):
 
 
 class DocsConfig(FrozenInputModel):
+    allow: tuple[str, ...] = Field(
+        default_factory=tuple,
+        description="Project-relative globs of the only Markdown files the project may contain. Every other .md file is a finding. A project adds its pages to an inherited list with {extend: [...]}.",
+    )
     markdown: tuple[str, ...] = Field(
         default_factory=lambda: ("**/*.md",),
-        description="Markdown file globs for budget coverage and paragraph limits. File budgets and instruction limits retain their own paths.",
+        description="Markdown file globs that docs/missing-document-budget covers. File budgets and instruction limits retain their own paths.",
     )
-    budgets: Mapping[str, Annotated[int, Field(ge=0, le=2**63 - 1, strict=True)]] = (
-        Field(
-            default_factory=dict,
-            description="Project-relative file globs and word limits. The lowest matching limit applies to each file.",
-        )
+    prose_budgets: Mapping[
+        str, Annotated[int, Field(ge=0, le=2**63 - 1, strict=True)]
+    ] = Field(
+        default_factory=dict,
+        description="Project-relative file globs and word limits. Code blocks in Markdown do not count. The lowest matching limit applies to each file.",
     )
 
-    @field_validator("markdown")
+    @field_validator("allow", "markdown")
     @classmethod
-    def _markdown_paths(cls, paths: tuple[str, ...]) -> tuple[str, ...]:
+    def _document_globs(cls, paths: tuple[str, ...]) -> tuple[str, ...]:
         normalized: list[str] = []
         for raw in paths:
             pattern = document_glob(raw)
@@ -1063,7 +1066,7 @@ class DocsConfig(FrozenInputModel):
             normalized.append(pattern)
         return tuple(normalized)
 
-    @field_validator("budgets")
+    @field_validator("prose_budgets")
     @classmethod
     def _document_patterns(cls, values: Mapping[str, int]) -> Mapping[str, int]:
         budgets: dict[str, int] = {}
@@ -1178,10 +1181,6 @@ class SmeltConfig(FrozenInputModel):
     @property
     def max_patches_per_test(self) -> int | None:
         return _rule_limits(self.rules).get("max_patches_per_test")
-
-    @property
-    def max_paragraph_words(self) -> int | None:
-        return _rule_limits(self.rules).get("max_paragraph_words")
 
     @property
     def max_instruction_words(self) -> int | None:

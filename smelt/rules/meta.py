@@ -24,31 +24,22 @@ class UnusedSuppression(_EngineRule):
             "suppression names an unknown identifier."
         ),
         rationale=(
-            "Stale suppressions hide future violations on the same line and make readers "
-            "believe there is an exception where there is none."
-            " Inline exceptions require one full rule name and a reason. "
-            "File exceptions belong in a reasoned YAML ignore entry. After a "
-            "complete check, an ignore entry that hid no finding is reported too, "
-            "such as one whose paths match no file. In an entry that is in use, each "
-            "path and module that hid no finding is reported on its own. Selecting "
-            "meta/unused-suppression alone checks inline comments against the project's "
-            "enabled rules. Selecting other rules with it limits that audit to those "
-            "rules. Use a full check for YAML ignore entries. Limited runs do "
-            "not judge entries, and neither do runs that skip the entry's rule or a rule it "
-            "depends on. For example, meta/uncovered-package-facade only has findings "
-            "when api/prefer-facade-import runs. In a uv workspace with an omitted "
-            "member, entries that can match its files and entries for rules that read "
-            "other modules are not judged. `--show-coverage` names them and the member. "
-            "A package under `project.exclude` with a reason does not count as omitted."
+            "Stale suppressions hide future violations on the same line and make "
+            "readers believe there is an exception where there is none. The rule "
+            "reports an inline comment that hides no finding or names an unknown "
+            "rule. After a complete check it also reports an ignore entry, or a "
+            "single path or module in one, that hid no finding. Limited runs do "
+            "not judge ignore entries, and neither do runs that skip a rule the "
+            "entry depends on."
         ),
         bad="import os  # smelt: ignore[architecture/forbidden-layer-dependency] -- legacy",
         good="import os",
         fix=(
-            "Remove an unused comment or ignore entry, or the single path or module "
-            "the finding names. When the finding names the line it missed, move the directive there, or put "
-            "`# smelt: ignore[<rule>] -- <reason>` on its own line directly "
-            "above the statement. `smelt check --fix` rewrites the retired `ignore-next`. Check the intended scope before renaming "
-            "a retired selector. An invalid directive never hides a finding."
+            "Remove an unused comment or ignore entry, or the single path or "
+            "module the finding names. When the finding names the line it missed, "
+            "move the directive there, or put it on its own line directly above the "
+            "statement. `smelt check --fix` rewrites the retired `ignore-next`. An "
+            "invalid directive never hides a finding."
         ),
         canonical="Remove suppressions that no longer match a finding",
         smell="A suppression is stale or names an unknown rule.",
@@ -86,14 +77,12 @@ class PreferInlineSuppression(_EngineRule):
         rationale=(
             "An ignore entry for a file also hides every later finding of its rule "
             "there, and a reader of the code never sees the exception. A comment "
-            "covers one statement and stands beside it. This opt-in rule reports an entry for one rule "
-            "whose paths and modules all name single Python files and whose hidden "
-            "findings lie at one to three places in total. Entries with a wildcard "
-            "or a directory describe a group of files and stay in YAML. So do entries for "
-            "a rule family, for findings without a line, such as file names and document "
-            "budgets, for layout/forbidden-comment, which accepts no comment as an "
-            "exception, and for rules that judge a whole module and report it at "
-            "its first import or definition: api/excess-package-import-paths, "
+            "covers one statement and stands beside it. The rule reports an entry for "
+            "one rule whose paths and modules all name single Python files and whose "
+            "hidden findings lie at one to three places in total. Entries stay in YAML "
+            "for a wildcard, a directory, a rule family, findings without a line, "
+            "layout/forbidden-comment, and rules that judge a whole module: "
+            "api/excess-package-import-paths, "
             "api/reexport-only-module, complexity/excess-module-imports, "
             "complexity/excess-private-definitions and layout/module-docstring-convention. "
             "Only a check of the whole project judges entries."
@@ -138,24 +127,15 @@ class MissingToolSuppressionReason(Rule):
         summary="A noqa, type: ignore or other tool suppression without a reason.",
         rationale=(
             "Silencing a linter or type checker is the quickest way to a passing "
-            "result, and the directive records only that a finding was hidden, not "
-            "why. Without the reason a reviewer cannot tell a known stub defect from "
-            "a real bug, or decide when the suppression can go. This opt-in rule "
-            "reports `noqa`, `ruff: noqa`, `flake8: noqa`, `type: ignore`, "
-            "`pyright: ignore`, `mypy: ignore-errors`, `mypy: disable-error-code` "
-            "and `pylint: disable`/`disable-next` comments in production modules, "
-            "tests and test support files, with or without codes. A file-level directive is one finding "
-            "on its line. Text after the directive counts as the reason, for "
-            "example ` -- stub is wrong, see #123`, as does a comment block directly "
-            "above the line that says more than further directives. Pylint reads "
-            "`--` and the words after it as message names. Separate the reason "
-            "with another `#` for both `disable` and `disable-next`. A reason above "
-            "a multi-line statement only counts when it ends right above the "
-            "directive's line. `pragma: no cover`, `fmt:` and smelt's own "
-            "suppressions are out of scope; meta/missing-suppression-reason covers "
-            "the latter. Whether the suppression is still needed remains each "
-            "tool's job (`RUF100`, `--warn-unused-ignores`). Files excluded in "
-            "`project.exclude`, such as generated code, are not checked."
+            "result, and the directive records only that a finding was hidden, "
+            "not why. Without the reason a reviewer cannot tell a known stub "
+            "defect from a real bug, or decide when the suppression can go. The "
+            "rule reports `noqa`, `type: ignore`, `pyright: ignore`, `mypy` and "
+            "`pylint: disable` comments and their file-level forms, in tests too. "
+            "Text after the directive counts as the reason, as does a comment "
+            "block directly above the line. `pragma: no cover` and `fmt:` are out "
+            "of scope, and meta/missing-suppression-reason covers Smelt's own "
+            "suppressions."
         ),
         bad="def log(id):  # pylint: disable=redefined-builtin -- public keyword\n    return id",
         good=(
@@ -165,11 +145,11 @@ class MissingToolSuppressionReason(Rule):
             "# type: ignore[no-any-return] -- the SDK stub returns Any, see #123"
         ),
         fix=(
-            "Fix the reported problem so the directive can go. When the suppression "
-            "must stay, append ` # <reason>` for Pylint or ` -- <reason>` for "
-            "noqa and type ignores. You can also put the reason on "
-            "the comment line above. No source is rewritten. Enable rules: "
-            "{meta/missing-tool-suppression-reason: on}, or select meta/missing-tool-suppression-reason."
+            "Fix the reported problem so the directive can go. When the "
+            "suppression must stay, append ` # <reason>` for Pylint, which reads "
+            "the words after `--` as message names, or ` -- <reason>` for noqa "
+            "and type ignores. You can also put the reason on the comment line "
+            "above."
         ),
         canonical="Give every noqa and type ignore a -- <reason> and every Pylint suppression a # <reason>",
         config=("rules", "project.exclude"),

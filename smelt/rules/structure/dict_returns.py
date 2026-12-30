@@ -13,23 +13,15 @@ class AnonymousDictType(Rule):
     doc = RuleDoc(
         summary="A function returns an anonymous dictionary with fixed fields.",
         rationale=(
-            "Fixed fields can be hard to discover and type-check when they only "
-            "appear as string keys in a dictionary literal. Smelt "
-            "requires at least three distinct literal string keys by default, "
-            "with no unpacking or computed keys. The function can return the literal "
-            "directly or return a name assigned that literal in the same block. "
-            "Only simple standalone calls with name arguments can intervene, "
-            "such as save_user(user). A call on the dictionary itself stops the "
-            "lookup. Called code may still mutate it. The rule checks unannotated functions "
-            "and conventional dictionary or mapping return annotations with "
-            "string keys. It also checks project aliases of untyped mappings, "
-            "including imported aliases marked with # smelt: open-mapping. "
-            "The declaration describes the type and does not excuse a fixed "
-            "literal. Named records such as TypedDict stay quiet, as do dict "
-            "comprehensions, dunder methods, common serializers including to_json and to_dict, "
-            "and recognized override and overload decorators. A broad dict[str, Any] "
-            "annotation alone is insufficient evidence of a fixed record. "
-            "Use a package rule override for other serialization boundaries."
+            "Fixed fields are hard to discover and type-check when they only "
+            "appear as string keys in a dictionary literal. The rule reports a "
+            "function that returns a literal with at least three distinct string "
+            "keys, directly or through a name assigned in the same block. It "
+            "checks functions without a return annotation or with a plain "
+            "dictionary or mapping annotation. TypedDict results, dict "
+            "comprehensions, unpacked or computed keys and common serializers "
+            "such as to_dict and to_json stay quiet. A broad dict[str, Any] "
+            "annotation alone is not enough evidence of a fixed record."
         ),
         bad="def totals() -> dict[str, int]:\n    return {'orders': 3, 'units': 4, 'cents': 1500}",
         good=(
@@ -38,7 +30,13 @@ class AnonymousDictType(Rule):
             "class Totals:\n    orders: int\n    units: int\n    cents: int\n\n"
             "def totals() -> Totals:\n    return Totals(orders=3, units=4, cents=1500)"
         ),
-        fix="Use a frozen dataclass for an internal value or a Pydantic model for validation. For output from a validated model, return model.model_dump(include={...}) and check aliases and serialization. This also satisfies pydantic/prefer-model. Use TypedDict for a required mapping interface only where the policy accepts it.",
+        fix=(
+            "Use a frozen dataclass for an internal value or a Pydantic model for "
+            "validation. For output from a validated model, return "
+            "model.model_dump(include={...}) and check aliases and serialization. "
+            "Use TypedDict for a required mapping interface only where the policy "
+            "accepts it."
+        ),
         canonical="Name fixed-field records with a dataclass or a model and serialize at the boundary",
         config=("rules", "rules.modeling/anonymous-dict-return.min_keys", "overrides"),
         smell="Callers must know an undocumented set of field names to read the result.",

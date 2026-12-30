@@ -11,15 +11,12 @@ class ForbiddenBroadSuppress(Rule):
     doc = RuleDoc(
         summary="contextlib.suppress receives Exception or BaseException.",
         rationale=(
-            "It hides a misspelled attribute as well as the expected failure, and it "
-            "leaves no trace. BaseException also hides KeyboardInterrupt and task "
-            "cancellation. Ruff's BLE001 and S110 report the same mistake in an except "
-            "handler but not in suppress, and SIM105 even suggests suppress as the "
-            "replacement for a handler that passes. The rule resolves suppress, "
-            "Exception and BaseException through module-level imports, also with an "
-            "alias, and skips names that the module binds again. A broad class among "
-            "narrow ones counts. A tuple of exceptions that is unpacked from a variable "
-            "is not resolved, and tests are not checked."
+            "Suppressing Exception hides a misspelled attribute as well as the "
+            "expected failure, and it leaves no trace. BaseException also hides "
+            "KeyboardInterrupt and task cancellation. Ruff's BLE001 and S110 "
+            "report the same mistake in an except handler but not in suppress. A "
+            "broad class among narrow ones counts. A tuple of exceptions that is "
+            "unpacked from a variable is not resolved, and tests are not checked."
         ),
         bad=(
             "import contextlib\n\n"
@@ -34,18 +31,13 @@ class ForbiddenBroadSuppress(Rule):
             "        await client.close()"
         ),
         fix=(
-            "Remove suppress if the block cannot raise. Otherwise name the expected "
-            "exceptions. If the layer cannot import a library error, translate it to "
-            "a project error in the adapter. When stopping an asyncio task, call "
-            "task.cancel() then use results = await asyncio.gather(task, "
-            "return_exceptions=True). Inspect results[0] for a cleanup failure and "
-            "handle or log it. Cancellation of the waiting caller still propagates. "
-            "Catching CancelledError and passing can swallow that cancellation, "
-            "while except Exception does not catch asyncio.CancelledError. For "
-            "ordinary cleanup that must continue after an error, catch Exception "
-            "and log it with logger.exception. Never suppress BaseException. Enable "
-            "rules: {idioms/forbidden-broad-suppress: on}, or select "
-            "idioms/forbidden-broad-suppress."
+            "Remove suppress if the block cannot raise. Otherwise name the "
+            "expected exceptions. When stopping an asyncio task, call "
+            "task.cancel(), then await asyncio.gather(task, "
+            "return_exceptions=True) and check the result for a cleanup failure; "
+            "cancellation of the waiting caller still propagates. For cleanup "
+            "that must continue after an error, catch Exception and log it with "
+            "logger.exception. Never suppress BaseException."
         ),
         canonical="Suppress only named, expected exceptions, never Exception or BaseException",
         config=("rules", "overrides"),

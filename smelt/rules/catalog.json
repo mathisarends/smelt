@@ -1052,14 +1052,14 @@
     "fix_availability": "none",
     "summary": "A document exceeds the word budget set for its path.",
     "config": [
-      "docs.budgets",
+      "docs.prose_budgets",
       "project.exclude",
       "ignore"
     ],
     "before_edit": false,
     "instruction": "Keep each document within the word budget for its path",
     "activation": {
-      "description": "docs.budgets sets at least one file glob and word limit.",
+      "description": "docs.prose_budgets sets at least one file glob and word limit.",
       "option": null,
       "required": true
     }
@@ -1091,9 +1091,9 @@
     }
   },
   {
-    "target": "smelt.rules.structure.documents:ExcessParagraphWords",
-    "code": "docs/excess-paragraph-words",
-    "name": "docs/excess-paragraph-words",
+    "target": "smelt.rules.structure.documents:ForbiddenDocument",
+    "code": "docs/forbidden-document",
+    "name": "docs/forbidden-document",
     "category": "docs",
     "requires": [
       "files"
@@ -1102,17 +1102,16 @@
     "architecture_scoped": false,
     "scope": "project",
     "fix_availability": "none",
-    "summary": "A Markdown paragraph exceeds the configured word limit.",
+    "summary": "A Markdown file is not on the project's list of permitted documents.",
     "config": [
-      "rules",
-      "docs.markdown",
+      "docs.allow",
       "project.exclude",
       "ignore"
     ],
     "before_edit": true,
-    "instruction": "Keep Markdown paragraphs within the configured word limit",
+    "instruction": "Do not create this Markdown file; docs.allow does not permit its path",
     "activation": {
-      "description": "The docs/excess-paragraph-words entry sets max, including zero.",
+      "description": "docs.allow lists at least one file glob.",
       "option": null,
       "required": true
     }
@@ -1132,12 +1131,12 @@
     "summary": "A Markdown file has no matching word budget.",
     "config": [
       "docs.markdown",
-      "docs.budgets",
+      "docs.prose_budgets",
       "project.exclude",
       "ignore"
     ],
     "before_edit": true,
-    "instruction": "Give each Markdown page in scope a matching docs.budgets entry",
+    "instruction": "Give each Markdown page in scope a matching docs.prose_budgets entry",
     "activation": null
   },
   {

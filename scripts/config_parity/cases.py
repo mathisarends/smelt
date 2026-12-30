@@ -604,12 +604,13 @@ def _format_cases() -> Iterator[Case]:
         project
         + """\
 docs:
+  allow: [README.md, "docs\\\\**/*.md"]
   markdown: [README.md, "docs/**/*.md"]
-  budgets:
+  prose_budgets:
     README.md: 0
     "**/SKILL.md": 500
 rules:
-  docs/excess-paragraph-words: {max: 75}
+  docs/excess-instruction-words: {max: 75}
   docs/missing-document-budget: on
 architecture:
   features: app.features
@@ -659,8 +660,13 @@ overrides:
         yield Case(
             f"document budgets {budgets}",
             "smelt.yml",
-            project + f"docs:\n  budgets: {budgets}\n",
+            project + f"docs:\n  prose_budgets: {budgets}\n",
         )
+    yield Case(
+        "renamed document budgets",
+        "smelt.yml",
+        project + "docs:\n  budgets: {README.md: 400}\n",
+    )
     for directories in (
         "[examples, misc]",
         "[1]",

@@ -12,12 +12,12 @@ class DocumentContext:
     excluded: bool
     planned: bool
     markdown: bool
+    allowed: bool
     words: int | None
     pattern: str | None
     max_words: int | None
     remaining: int | None
     ignored: tuple[str, ...]
-    paragraph_limit: int | None
     instruction_limit: int | None
 
     @classmethod
@@ -34,29 +34,27 @@ class DocumentContext:
             excluded=raw["excluded"],
             planned=raw["planned"],
             markdown=raw["markdown"],
+            allowed=raw["allowed"],
             words=raw["words"],
             pattern=raw["pattern"],
             max_words=raw["max_words"],
             remaining=raw["remaining"],
             ignored=tuple(raw["ignored"]),
-            paragraph_limit=ctx.config.max_paragraph_words if raw["markdown"] else None,
             instruction_limit=instruction_limit,
         )
 
     def applies(self, name: str) -> bool:
-        if self.excluded or name in self.ignored:
-            return False
-        match name:
-            case "docs/excess-document-words":
-                return self.pattern is not None
-            case "docs/missing-document-budget":
-                return self.markdown
-            case "docs/excess-paragraph-words":
-                return self.paragraph_limit is not None
-            case "docs/excess-instruction-words":
-                return self.instruction_limit is not None
-            case _:
-                return False
+        applicable = {
+            "docs/excess-document-words": self.pattern is not None,
+            "docs/missing-document-budget": self.markdown,
+            "docs/forbidden-document": not self.allowed,
+            "docs/excess-instruction-words": self.instruction_limit is not None,
+        }
+        return (
+            not self.excluded
+            and name not in self.ignored
+            and applicable.get(name, False)
+        )
 
     def summary(self) -> str:
         if self.excluded:
@@ -75,8 +73,6 @@ class DocumentContext:
         return f"Budget {self.max_words:,} words ({self.pattern}) · {self.words or 0:,} used · {balance}"
 
     def instruction(self, name: str, canonical: str) -> str:
-        if name == "docs/excess-paragraph-words":
-            return f"Keep each Markdown paragraph within {self.paragraph_limit} words"
         if name == "docs/excess-instruction-words":
             return f"Keep instructions including @imports within {self.instruction_limit} words"
         return canonical

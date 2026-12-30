@@ -328,7 +328,7 @@ def test_gitignore_filters_inventory_but_keeps_index_and_new_sources(
             "smelt.yml": (
                 "version: 5\nproject: {source_roots: ['.']}\n"
                 "style: {file_naming: {yaml_extension: yml}}\n"
-                "docs: {budgets: {'**/*.md': 10}}\n"
+                "docs: {prose_budgets: {'**/*.md': 10}}\n"
             ),
             ".gitignore": "build/\nignored/\napp/generated/\ntests/temp/\n.harnessed/\n",
             "app/.gitignore": "*.tmp.py\n/drop*.py\n!drop_keep.py\n",
@@ -581,7 +581,7 @@ def test_staged_document_budget_reads_the_index(
     _git(repo, "add", ".")
     _git(repo, "commit", "-qm", "short readme")
     monkeypatch.chdir(repo)
-    staged = CONFIG + "docs:\n  budgets:\n    README.md: 2\n"
+    staged = CONFIG + "docs:\n  prose_budgets:\n    README.md: 2\n"
     write_project(repo, {"smelt.yml": staged, "README.md": "Three staged words.\n"})
     _git(repo, "add", ".")
     write_project(repo, {"smelt.yml": CONFIG, "README.md": "Short.\n"})
@@ -593,6 +593,26 @@ def test_staged_document_budget_reads_the_index(
         (v["rule"], v["path"], v["expected"]["words"]) for v in data["violations"]
     ] == [
         ("docs/excess-document-words", "README.md", 3),
+    ]
+
+
+def test_staged_check_reports_a_new_document_outside_the_list(
+    repo: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    config = CONFIG + "docs: {allow: [README.md]}\n"
+    write_project(repo, {"smelt.yml": config, "OLD_PLAN.md": "Committed.\n"})
+    _git(repo, "add", ".")
+    _git(repo, "commit", "-qm", "old plan")
+    monkeypatch.chdir(repo)
+    write_project(repo, {"SUMMARY.md": "Staged.\n"})
+    _git(repo, "add", ".")
+    write_project(repo, {"NOTES.md": "Not staged.\n"})
+
+    code, data = _check(repo, capsys)
+
+    assert code == 1
+    assert [(v["rule"], v["path"]) for v in data["violations"]] == [
+        ("docs/forbidden-document", "SUMMARY.md"),
     ]
 
 
@@ -1207,22 +1227,18 @@ def test_last_unpack_use_changes_unchanged_declarations(
     ]
 
 
-def test_staged_markdown_checks_use_index_policy_and_text(
+def test_staged_markdown_coverage_uses_the_index_policy(
     repo: Path,
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.chdir(repo)
-    staged = (
-        CONFIG
-        + "rules:\n  docs/missing-document-budget: on\n  docs/excess-paragraph-words: {max: 2}\n"
-    )
+    staged = CONFIG + "rules: {docs/missing-document-budget: on}\n"
     write_project(repo, {"smelt.yml": staged, "README.md": "Three staged words.\n"})
     _git(repo, "add", ".")
     write_project(repo, {"smelt.yml": CONFIG, "README.md": "Short.\n"})
     code, data = _check(repo, capsys)
     assert code == 1
-    assert {(v["rule"], v["path"]) for v in data["violations"]} == {
+    assert [(v["rule"], v["path"]) for v in data["violations"]] == [
         ("docs/missing-document-budget", "README.md"),
-        ("docs/excess-paragraph-words", "README.md"),
-    }
+    ]

@@ -11,33 +11,15 @@ class LoopInvariantCollection(Rule):
     doc = RuleDoc(
         summary="A membership lookup set is rebuilt in a loop from stable immutable inputs.",
         rationale=(
-            "Repeated lookup-set construction can turn one validation pass into "
-            "quadratic work and obscure a shared domain set. Smelt checks "
-            "homogeneous immutable tuple "
-            "literals, tuple[T, ...] annotations, or tuple fields of frozen "
-            "standard-library or Pydantic dataclasses in the same module. "
-            "Use frozen=True on the decorator. Scalar projections "
-            "may read directly declared fields of those frozen records. Annotations "
-            "are assumed to describe standard builtin values and these concrete "
-            "record types; runtime subclass overrides or frozen-state bypasses "
-            "are not proved safe. This is not a runtime immutability proof. "
-            "Records with bases, extra decorators or custom attribute access are "
-            "excluded, as are descriptors, unknown fields and imported record types. "
-            "Minimum snapshot evidence is a local @dataclass(frozen=True) record "
-            "with a plain id: str field and a tuple[Record, ...] input; the outer "
-            "iteration must also be a known tuple. For scalar fields, "
-            "Annotated[int, Field(ge=0)] and other literal Pydantic bounds "
-            "(ge, gt, le, lt) preserve the field type. Other metadata is skipped. "
-            "Only direct for loops with a simple name target in functions or "
-            "ordinary methods are reviewed; while and async loops are not inferred. "
-            "The body must consist of passive scalar/tuple expressions, simple "
-            "local assignments, conditionals, returns, breaks/continues or literal "
-            "builtin error raises. Unknown calls, mutation through aliases, "
-            "properties, nested loops/scopes, await/yield and uncertain operations "
-            "make it stay quiet. A single-generator set comprehension must produce "
-            "known builtin scalar values and appear on the right of in/not in. "
-            "Equivalent projections are grouped per loop, including renamed "
-            "comprehension variables. Tests are ignored."
+            "Building a lookup set again on every iteration can turn one "
+            "validation pass into quadratic work and obscure a shared domain set. "
+            "The rule reports a set comprehension on the right of in or not in "
+            "when a for loop rebuilds it from a tuple that cannot change. The "
+            "tuple must be a literal, annotated as tuple[T, ...] or a field of a "
+            "frozen dataclass in the same module. Smelt stays quiet when the loop "
+            "body contains anything it cannot prove harmless, such as an unknown "
+            "call, a nested loop or an await. It relies on the annotations and "
+            "does not prove immutability at run time. Tests are ignored."
         ),
         bad=(
             "def validate(wanted: tuple[str, ...], available: tuple[str, ...]):\n"
@@ -54,11 +36,9 @@ class LoopInvariantCollection(Rule):
             '            raise ValueError("Unknown name")'
         ),
         fix=(
-            "Build the lookup set once and reuse it. Preserve the "
-            "empty-loop case, guards, exception timing and evaluation order. "
-            "Moving construction before a loop or guard can evaluate code that "
-            "previously never ran. Keep lazy initialization at the first required "
-            "check when necessary."
+            "Build the lookup set once and reuse it. Moving the construction "
+            "before a loop or guard can evaluate code that previously never ran; "
+            "keep it lazy at the first check when that matters."
         ),
         canonical="Build a lookup set from stable inputs once, outside the loop",
         config=("rules", "overrides"),

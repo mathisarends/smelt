@@ -91,10 +91,24 @@ class ParameterDependentBranch(Rule):
     requires = frozenset({Index.TESTS})
     doc = RuleDoc(
         summary="A parametrized test checks an outcome only in a branch on its parameter.",
-        rationale="Parametrization promises one scenario with different data. A branch on the parameter turns the test into several scenarios that share one body, so a reader cannot see which checks belong to which case and a check in the branch does not run for the others. This opt-in rule reports a test when an if statement or a match on names from a direct pytest.mark.parametrize decorator encloses a recognized outcome check. The condition may read attributes and items of a parameter, but no other name. Branches that only prepare input, rebound parameters, indirect parameters, parametrized fixtures and class or module level marks are outside the check. By default conditional expressions are ignored. Set expected_values to true to also review a top-level assert whose right side selects two distinct scalar literals with a conditional expression. Equality accepts scalar literals, identity accepts True, False and None. The condition must read only direct parameters and constants. A local assigned once before the comparison and read only there also qualifies. An existing guarded check takes precedence.",
+        rationale=(
+            "Parametrization promises one scenario with different data. A branch "
+            "on the parameter turns the test into several scenarios that share "
+            "one body, so a reader cannot see which checks belong to which case. "
+            "The rule reports a test when an if or match that reads only names "
+            "from a direct pytest.mark.parametrize decorator encloses an outcome "
+            "check. Branches that only prepare input and marks on a class or "
+            "module are outside the check. Set expected_values on the rule entry "
+            "to true to also review an assert whose expected value is a "
+            "conditional expression on a parameter."
+        ),
         bad="@pytest.mark.parametrize('kind', ['file', 'directory'])\ndef test_delete(kind):\n    request = delete(kind)\n    assert request.method == 'DELETE'\n    if kind == 'directory':\n        assert request.params['recursive'] == 'true'",
         good="@pytest.mark.parametrize(\n    ('kind', 'params'),\n    [('file', {}), ('directory', {'recursive': 'true'})],\n)\ndef test_delete(kind, params):\n    request = delete(kind)\n    assert request.method == 'DELETE'\n    assert request.params == params",
-        fix="Pass the differing expectation as a parameter so every case runs the same checks, or write one test per scenario when setup or assertions differ.",
+        fix=(
+            "Pass the differing expectation as a parameter so every case runs the "
+            "same checks, or write one test per scenario when setup or assertions "
+            "differ."
+        ),
         canonical=(
             "Keep one scenario per parametrized test and pass expectations as parameters"
         ),

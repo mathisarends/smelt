@@ -11,7 +11,7 @@ A YAML ignore entry covers only a few places that a comment can cover.
 
 ## Why
 
-An ignore entry for a file also hides every later finding of its rule there, and a reader of the code never sees the exception. A comment covers one statement and stands beside it. This opt-in rule reports an entry for one rule whose paths and modules all name single Python files and whose hidden findings lie at one to three places in total. Entries with a wildcard or a directory describe a group of files and stay in YAML. So do entries for a rule family, for findings without a line, such as file names and document budgets, for layout/forbidden-comment, which accepts no comment as an exception, and for rules that judge a whole module and report it at its first import or definition: api/excess-package-import-paths, api/reexport-only-module, complexity/excess-module-imports, complexity/excess-private-definitions and layout/module-docstring-convention. Only a check of the whole project judges entries.
+An ignore entry for a file also hides every later finding of its rule there, and a reader of the code never sees the exception. A comment covers one statement and stands beside it. The rule reports an entry for one rule whose paths and modules all name single Python files and whose hidden findings lie at one to three places in total. Entries stay in YAML for a wildcard, a directory, a rule family, findings without a line, layout/forbidden-comment, and rules that judge a whole module: api/excess-package-import-paths, api/reexport-only-module, complexity/excess-module-imports, complexity/excess-private-definitions and layout/module-docstring-convention. Only a check of the whole project judges entries.
 
 ## Bad
 

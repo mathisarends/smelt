@@ -27,6 +27,22 @@ style:
   str_enum_values: explicit
   type_dispatch: {style: match, min_branches: 2}
 
+docs:
+  # Any other Markdown file is an error, so working notes cannot stay behind.
+  allow:
+    - "**/README.md"
+    - "**/AGENTS.md"
+    - "**/CLAUDE.md"
+    - CHANGELOG.md
+    - CONTRIBUTING.md
+    - "**/SKILL.md"
+    - "**/skills/**/*.md"
+  # Words outside code blocks. The lowest matching number applies,
+  # so a project changes one only under the same path.
+  prose_budgets:
+    AGENTS.md: 150
+    README.md: 400
+
 architecture:
   # Each layer may import only the libraries a project lists for it.
   third_party: {}
@@ -64,7 +80,6 @@ rules:
   complexity/repeated-numeric-factor: on
   complexity/unused-definition: on
   docs/excess-instruction-words: {max: 250}
-  docs/excess-paragraph-words: on
   idioms/bundled-instance-assignment: on
   idioms/conditional-dict-unpacking: on
   idioms/duplicate-narrowing-assert: on

@@ -110,6 +110,7 @@ class DocumentBrief(TypedDict):
     excluded: bool
     planned: bool
     markdown: bool
+    allowed: bool
     words: int | None
     pattern: str | None
     max_words: int | None
@@ -162,7 +163,7 @@ class FileIndex:
                 or naming.compose_basename is not None,
                 "import_roots": include_imports,
                 "instructions": config.max_instruction_words is not None,
-                "document_budgets": config.docs.budgets,
+                "document_budgets": config.docs.prose_budgets,
                 "forbidden_directories": project.forbidden_directories,
             },
         )

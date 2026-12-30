@@ -73,7 +73,7 @@ use serde_json::Value;
 pub const PORTED: [&str; 165] = [
     "docs/excess-document-words",
     "docs/excess-instruction-words",
-    "docs/excess-paragraph-words",
+    "docs/forbidden-document",
     "docs/missing-document-budget",
     "architecture/forbidden-layer-dependency",
     "architecture/cross-feature-import",

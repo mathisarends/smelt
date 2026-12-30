@@ -280,12 +280,11 @@ def test_markdown_context_shares_check_limits_and_handles_planned_targets(
 version: 5
 project: {root_packages: [app], exclude: {vendor/**: External}}
 docs:
-  budgets:
+  prose_budgets:
     "docs/**/*.md": 10
     "docs/page.md": 4
 rules:
   docs/missing-document-budget: on
-  docs/excess-paragraph-words: {max: 3}
   docs/excess-instruction-words: {max: 5}
   layout/definition-order: on
 """,
@@ -300,7 +299,7 @@ rules:
     assert "Budget 4 words (docs/page.md)" in out
     assert "3 used" in out
     assert "1 left" in out
-    assert "docs/excess-paragraph-words" in out
+    assert "docs/excess-document-words" in out
     assert "docs/excess-instruction-words" not in out
     code, out, err = run_cli(
         capsys,
@@ -315,11 +314,10 @@ rules:
     page, planned, module = json.loads(out)
     assert page["scope"] == "document"
     assert page["document"]["remaining"] == 1
-    assert page["document"]["paragraph_limit"] == 3
+    assert page["document"]["instruction_limit"] is None
     assert set(page["rules"]) == {
         "docs/excess-document-words",
         "docs/missing-document-budget",
-        "docs/excess-paragraph-words",
     }
     assert planned["planned"]
     assert planned["document"]["remaining"] == 10
@@ -329,13 +327,51 @@ rules:
     assert (code, err) == (0, "")
     assert "No matching budget" in out
     assert "docs/missing-document-budget" in out
-    assert "within 3 words" in out
     assert "layout/definition-order" not in out
+    code, out, err = run_cli(capsys, "context", "AGENTS.md", "--guide")
+    assert (code, err) == (0, "")
+    assert "within 5 words" in out
     code, out, err = run_cli(
         capsys, "context", "vendor/page.md", "--guide", "--format", "json"
     )
     assert (code, err) == (0, "")
     assert json.loads(out)["rules"] == []
+
+
+@pytest.mark.parametrize(
+    "view",
+    [
+        pytest.param((), id="summary"),
+        pytest.param(("--guide",), id="guide"),
+        pytest.param(("--verbose",), id="python-client"),
+    ],
+)
+def test_context_refuses_a_planned_document_the_project_does_not_permit(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    view: tuple[str, ...],
+) -> None:
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": """
+version: 5
+project: {root_packages: [app]}
+docs: {allow: [README.md]}
+""",
+            "app/__init__.py": "",
+        },
+    )
+    monkeypatch.chdir(tmp_path)
+
+    code, out, err = run_cli(capsys, "context", "PLAN.md", *view)
+    assert (code, err) == (0, "")
+    assert "docs/forbidden-document" in out
+
+    code, out, err = run_cli(capsys, "context", "README.md", *view)
+    assert (code, err) == (0, "")
+    assert "docs/forbidden-document" not in out
 
 
 def test_markdown_context_resolves_relative_paths_and_exceptions(
@@ -350,11 +386,11 @@ def test_markdown_context_resolves_relative_paths_and_exceptions(
 version: 5
 project: {root_packages: [app]}
 docs:
+  allow: [README.md, docs/start.md]
   markdown: ["docs/*.md"]
-  budgets: {docs/start.md: 2}
+  prose_budgets: {docs/start.md: 2}
 rules:
   docs/missing-document-budget: on
-  docs/excess-paragraph-words: {max: 5}
 ignore:
   - rule: docs/missing-document-budget
     paths: [docs/changes.md]
@@ -375,9 +411,7 @@ ignore:
     )
     assert (code, err) == (0, "")
     changes, outside = json.loads(out)
-    assert [rule["rule"] for rule in changes["rules"]] == [
-        "docs/excess-paragraph-words"
-    ]
+    assert [rule["rule"] for rule in changes["rules"]] == ["docs/forbidden-document"]
     assert outside["rules"] == []
 
 

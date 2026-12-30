@@ -45,10 +45,10 @@ def test_a_copy_holds_the_packaged_settings_and_names_its_release(
             id="base-class",
         ),
         pytest.param(
-            "rules: {docs/excess-paragraph-words: {max: 3}}",
+            "style: {errors: {base: app.AppError}}",
             1,
-            ["docs/excess-paragraph-words"],
-            id="paragraph-limit",
+            ["modeling/prefer-domain-exception"],
+            id="domain-exception",
         ),
     ],
 )
@@ -67,13 +67,15 @@ def test_shared_rules_are_binding_when_the_project_supplies_the_policy(
     )
     (project / "app").mkdir()
     (project / "app/__init__.py").write_text(
-        "from pydantic import BaseModel\nclass Model(BaseModel): ...\n",
+        "from pydantic import BaseModel\nclass Model(BaseModel): ...\n"
+        "class AppError(Exception): ...\n",
         encoding="utf-8",
     )
     (project / "app/users.py").write_text(
-        "from pydantic import BaseModel\nclass User(BaseModel): ...\n", encoding="utf-8"
+        "from pydantic import BaseModel\nclass User(BaseModel):\n"
+        "    def check(self) -> None:\n        raise RuntimeError('anonymous')\n",
+        encoding="utf-8",
     )
-    (project / "guide.md").write_text("Here are four words.\n", encoding="utf-8")
     capsys.readouterr()
 
     assert main(["check", "--format", "json"]) == status

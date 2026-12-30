@@ -12,7 +12,7 @@ An annotation is quoted where deferred evaluation makes quotes unnecessary.
 
 ## Why
 
-Quoted annotations such as list["BrowserWorkspaceTab"] are invisible to rename refactorings, read differently from their neighbors and need a decision at every forward reference. One module-level from __future__ import annotations, or a declared Python 3.14+ minimum, defers every annotation instead. This opt-in style review reports one finding per module that quotes annotations of parameters, returns or annotated assignments: on 3.14+ targets or with the future import, the quotes are redundant; otherwise the module should add the future import. Strings inside Literal and Annotated metadata are values, not annotations, and are ignored, as are quoted names in runtime expressions such as cast() or TypeVar(bound=...). A package contract with future_annotations: forbid keeps quotes on targets before 3.14. Tests are not checked.
+Quoted annotations such as list["BrowserWorkspaceTab"] are invisible to rename refactorings, read differently from their neighbors and need a decision at every forward reference. One module-level from __future__ import annotations, or a declared Python 3.14+ minimum, defers every annotation instead. The rule reports one finding per module that quotes annotations of parameters, returns or annotated assignments. Strings in Literal, Annotated metadata and runtime expressions such as cast() are ignored, and tests are not checked. A package contract with future_annotations: forbid keeps quotes on targets before 3.14.
 
 ## Bad
 
@@ -34,7 +34,7 @@ class BrowserHandoff(ABC):
 
 ## How to fix
 
-Remove the quotes; on targets before Python 3.14 add from __future__ import annotations first. The future import makes every annotation in the module a string at runtime, so verify runtime annotation consumers (dataclasses, Pydantic, FastAPI, dependency injection) and names imported only under TYPE_CHECKING. check --fix removes the quotes when the future import already defers the module's annotations; adding the import, and unquoting on 3.14+ targets where annotations are evaluated on access, needs --unsafe-fixes. Quoted text that is not a single-line expression is left for a manual edit. Enable rules: {typing/prefer-unquoted-annotations: on}, or select typing/prefer-unquoted-annotations.
+Remove the quotes; before Python 3.14 add from __future__ import annotations first. The import makes every annotation a string at runtime, so verify runtime consumers such as Pydantic, FastAPI and dependency injection. check --fix removes the quotes when the import already exists; the other cases need --unsafe-fixes.
 
 ## Config
 

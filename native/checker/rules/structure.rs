@@ -31,7 +31,6 @@ mod narrow_strings;
 mod navigation;
 mod open_mappings;
 pub mod package_imports;
-mod paragraphs;
 mod parallel_mappings;
 mod parameter_groups;
 mod private_access;
@@ -78,7 +77,7 @@ pub const STRUCTURE_RULES: [&str; 55] = [
     "visibility/redundant-private-delegate",
     "docs/excess-document-words",
     "docs/excess-instruction-words",
-    "docs/excess-paragraph-words",
+    "docs/forbidden-document",
     "docs/missing-document-budget",
     "architecture/unknown-layer",
     "architecture/unclassified-module",
@@ -148,7 +147,7 @@ pub const TEST_READING_RULES: [&str; 4] = [
 /// change at most the hint and the fix, so a module the check does not know adds no finding.
 pub const SINGLE_FILE_RULES: [&str; 11] = [
     "docs/excess-document-words",
-    "docs/excess-paragraph-words",
+    "docs/forbidden-document",
     "docs/missing-document-budget",
     "layout/excess-module-name-parts",
     "layout/file-name-convention",
@@ -176,7 +175,6 @@ pub struct StructureContext<'a> {
     pub file_naming: &'a FileNaming,
     /// The max of the root `docs/excess-instruction-words` entry.
     pub max_instruction_words: Option<u64>,
-    pub max_paragraph_words: Option<u64>,
     pub project: &'a Project,
     /// The declared minimum Python version of each source.
     pub targets: &'a PythonTargets,
@@ -351,8 +349,8 @@ fn rule_findings<'r>(
             "complexity/duplicate-function" => duplicate_functions::check(context),
             "complexity/duplicate-parameter-group" => parameter_groups::check(context),
             "docs/excess-document-words" => documents::check(context),
+            "docs/forbidden-document" => documents::forbidden(context),
             "docs/missing-document-budget" => documents::missing(context),
-            "docs/excess-paragraph-words" => paragraphs::check(context),
             "docs/excess-instruction-words" => instructions::check(context),
             "pydantic/mutable-field-in-frozen-model" => frozen::check(context),
             "pydantic/prefer-model" => models::check(context),

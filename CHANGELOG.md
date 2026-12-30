@@ -25,6 +25,34 @@ current configuration and complete rule contracts, see the [README](README.md),
   [layout/forbidden-directory](docs/rules/layout/forbidden-directory.md) reports them
   at any depth and with files of any type.
 
+### Documents
+
+- New rule [docs/forbidden-document](docs/rules/docs/forbidden-document.md) reports
+  every Markdown file that the new list [`docs.allow`](docs/configuration.md#permitted-markdown-files)
+  does not permit, such as an `IMPLEMENTATION_SUMMARY.md`. A project adds its
+  pages to an inherited list with `allow: {extend: [...]}`.
+- **Breaking change.** `docs.budgets` is now `docs.prose_budgets`. Rename the key
+  in `smelt.yml`; the old one is a configuration error.
+  `docs/excess-document-words` and `smelt context` no longer count code blocks
+  in `.md` files, so lower a budget that left room for examples. A table counts
+  the words in its cells, not the pipes that draw it.
+- **Breaking change.** `docs/excess-paragraph-words` was removed, also from
+  Smelt Policy. Agents repaired its findings by splitting a paragraph in two, so
+  the text stayed as long. A configuration that names the rule is rejected. Run
+  `smelt policy sync` if you use Smelt Policy, then `smelt config migrate --write`,
+  which deletes the entry from `smelt.yml`. Limit prose per file with
+  `docs.prose_budgets`. The JSON output of `smelt context` no longer has
+  `document.paragraph_limit`.
+  [Upgrade notes](docs/upgrading.md#remove-docsexcess-paragraph-words).
+- **Compatibility.** Smelt Policy permits every `README.md`, `AGENTS.md`,
+  `CLAUDE.md` and agent skill, plus the root `CHANGELOG.md` and
+  `CONTRIBUTING.md`. After `smelt policy sync`, any other Markdown file is an
+  error. Delete working notes and add the pages the project keeps with
+  `docs: {allow: {extend: [...]}}`.
+- **Compatibility.** Smelt Policy limits prose to 400 words for the root
+  `README.md` and to 150 for the root `AGENTS.md`. A project's own number for the
+  same path wins. Without one, expect findings after `smelt policy sync`.
+
 ## [0.41.0] - 2026-12-30
 
 [Upgrade from 0.40 to 0.41](docs/upgrading.md#upgrade-from-040-to-041).
@@ -112,7 +140,7 @@ Projects can also restrict which modules call a factory or import a package.
   at its default limit of 10 statements per branch. Expect new findings after
   `smelt policy sync`. Move a longer branch into a function named after its
   case, or handle the shorter case first with an early exit. A project can
-  [set its own limit](docs/policy.md#deviations).
+  [set its own limit](docs/policy-settings.md#deviations).
 
 ### Layout rules
 
@@ -204,7 +232,7 @@ migrate the two removed rules and the split inline argument rule.
 - After `smelt policy sync`, projects choose whether to enable
   `api/deep-reexport`, `api/misplaced-dunder-all`, `meta/uncovered-package-facade`
   and `typing/prefer-type-statement`. The base still prefers existing public
-  imports. See [policy settings](docs/policy.md#package-apis-and-type-aliases)
+  imports. See [policy settings](docs/policy-settings.md#package-apis-and-type-aliases)
   to retain the previous checks and review existing exceptions.
   The bundled skill now guides agents through unconfigured and disabled
   rules when adopting or reviewing conventions.
@@ -880,14 +908,14 @@ extends: [team.base.yml]
   rule's default of five. After the next `smelt policy sync`, production
   conditions with four or five terms are errors. Name the terms that answer one
   question, or return early for a separate case, and keep the evaluation order.
-  See [Conditions](docs/policy.md#conditions). To keep the old limit, add
+  See [Conditions](docs/policy-settings.md#conditions). To keep the old limit, add
   `rules: {complexity/excess-boolean-terms: {max: 5}}` to `smelt.yml`.
 - The shared Ruff settings accept `×` in strings, comments and docstrings, for
   example in `1920 × 1080`. `RUF001` to `RUF003` still report the en dash.
 - `smelt policy sync`, `check` and `show` manage the optional
   [shared settings](docs/policy.md). `smelt verify` checks managed copies,
   Ruff, formatting and Smelt in one pass. Install `smelt-cli[policy]` for Ruff.
-- `smelt policy show` marks [redundant settings](docs/policy.md#redundant-settings)
+- `smelt policy show` marks [redundant settings](docs/policy-settings.md#redundant-settings)
   in `smelt.yml`: entries, or parts such as `severity: error`, that a base or a
   default already provides. Workspace member rules are compared with the root.
 - `smelt policy sync` raises the version in the schema line of `smelt.yml`, in the
@@ -1236,7 +1264,7 @@ findings or require configuration edits.
   [layout/excess-module-name-parts](docs/rules/layout/excess-module-name-parts.md)
   counts underscore-separated words in filenames. Its default `max` is 2,
   with package overrides available down to 1.
-- [Markdown coverage](docs/configuration.md#markdown-coverage-and-paragraph-length)
+- [Markdown coverage](docs/configuration.md#markdown-coverage)
   adds two opt-in rules. `docs/missing-document-budget` reports pages outside
   all budgets. `docs/excess-paragraph-words` checks a project-defined paragraph
   limit. Scope either check using `docs.markdown`. Smelt checks its numbered

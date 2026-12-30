@@ -12,7 +12,7 @@ A frozen Pydantic model declares a mutable collection field.
 
 ## Why
 
-Freezing prevents reassignment. Changing a contained list, dict or set in place can invalidate a field validator without triggering it again. Smelt follows inheritance from BaseModel and BaseSettings across project modules, including direct imports and package re-exports. A literal ConfigDict(frozen=True) or SettingsConfigDict(frozen=True) freezes subclasses until an explicit frozen=False. With several bases, the last one that sets frozen decides, as in Pydantic. External bases, including Generic and ABC, and unresolved configurations stop the check. Smelt inspects the type in Annotated and checks built-in dict, list and set as the field type or a member of X | Y, Optional[X] or Union[X, Y], also behind a type alias that a project module defines once at its top level. External, generic and recursive aliases are skipped. Each field is reported once where declared, naming the first mutable member. This includes a field that a frozen model with several bases inherits from a mixin that is not frozen: the finding is in the mixin and names the first such model. A field that the bases declare differently is skipped. Smelt skips private attributes, class variables and abstract or nested collection types. A mutable payload may be intentional.
+Freezing prevents reassignment. Changing a contained list, dict or set in place can invalidate a field validator without triggering it again. The rule reports each field of a frozen model whose type is a built-in list, dict or set, also in a union or behind a project type alias. It follows frozen=True through project base classes. External bases, unresolved configurations, private attributes and nested collection types are skipped. A mutable payload may be intentional.
 
 ## Bad
 
@@ -34,7 +34,7 @@ class Snapshot(BaseModel):
 
 ## How to fix
 
-Review ownership. Consider a tuple for a list and a frozenset for a set. For a dict, annotate the field as Mapping[K, V] first, also for a JSON payload: Pydantic copies the input during validation and a type checker rejects writes, but the value stays a dict at run time. Where writes must fail at run time, Annotated[Mapping[K, V], AfterValidator(MappingProxyType)] is stronger. It has a cost on a Pydantic model: JSON output needs a custom serializer, and copy.deepcopy fails. Check defaults, copying, schemas and JSON output before changing a public model. When the finding names an alias, change the type in the alias, which repairs every field that uses it.
+Consider a tuple for a list and a frozenset for a set. For a dict, annotate the field as Mapping[K, V]: a type checker then rejects writes, but the value stays a dict at run time. Where writes must fail at run time, Annotated[Mapping[K, V], AfterValidator(MappingProxyType)] is stronger, but JSON output then needs a custom serializer and copy.deepcopy fails. When the finding names an alias, change the type in the alias.
 
 ## Config
 

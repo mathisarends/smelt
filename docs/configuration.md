@@ -19,7 +19,8 @@ discovery picks `smelt.yml`.
 | `architecture.packages` | Package APIs of root-owned packages | Optional entries for the root | Package APIs of member-owned packages | Each applicable package API constrains its callers. |
 | `architecture.members`, `architecture.import_graph`, `architecture.canonical_exports` | Workspace-wide | Optional defaults | Unavailable | The root governs member boundaries, graph options and canonical exports. |
 | `tests` | Workspace-wide | Optional defaults | Inherited | Apply from the root throughout the workspace. |
-| [`docs.budgets`](#document-word-budgets) | Workspace-wide | Optional defaults | Inherited | File globs are relative to the project root. |
+| [`docs.allow`](#permitted-markdown-files) | Workspace-wide | Optional list | Inherited | Globs are relative to the project root. |
+| [`docs.prose_budgets`](#document-word-budgets) | Workspace-wide | Optional defaults | Inherited | File globs are relative to the project root. |
 | `ignore` | Shared ignores | Optional defaults | Member-relative paths | Member ignores add to root ignores. |
 
 In the `extends` chain, mappings usually merge and lists replace unless they use `extend`. Each `rules`
@@ -33,26 +34,47 @@ A [family](rule-selection.md#families) or `ALL` can only be set to `off`.
 Every finding fails the check. For existing projects, see the
 [upgrade guide](upgrading.md#upgrade-to-yaml-version-5).
 
-## Document word budgets
+## Permitted Markdown files
 
-Set a maximum word count for each document you want to keep short. This
-example gives the root README a larger budget than individual skills.
+List the Markdown files the project keeps. Every other `.md` file is an error,
+so an agent cannot leave an `IMPLEMENTATION_SUMMARY.md` behind.
 
 ```yaml
 docs:
-  budgets:
-    AGENTS.md: 300
-    CLAUDE.md: 100
-    "**/SKILL.md": 500
-    CONTRIBUTING.md: 800
-    README.md: 1500
+  allow: [README.md, AGENTS.md, CHANGELOG.md, docs/quickstart.md, "docs/guides/*.md"]
+```
+
+A nonempty list enables [docs/forbidden-document](rules/docs/forbidden-document.md).
+The globs work like those of the budgets below. A name permits one page, so a
+new page needs a new entry. A glob permits every page in its folder. Exclude
+generated or vendored directories with a reasoned `project.exclude` entry.
+
+A project adds its pages to the list of a base:
+
+```yaml
+extends: [.smelt/base.yml]
+docs:
+  allow: {extend: [docs/quickstart.md, docs/errors.md]}
+```
+
+## Document word budgets
+
+Set a maximum word count for each kind of document.
+
+```yaml
+docs:
+  prose_budgets:
+    README.md: 400
+    AGENTS.md: 150
+    "docs/**/*.md": 400
 ```
 
 A nonempty map enables [docs/excess-document-words](rules/docs/excess-document-words.md).
 Use project-relative file paths. `README.md` matches only the root file,
 `docs/*.md` matches direct children, and `**/SKILL.md` includes the root
 and all subdirectories. Quote globs that start with `*`. If several patterns
-match, the smallest limit wins. Limits are nonnegative integers. Zero permits
+match, the smallest limit wins, so an entry for one page cannot raise the limit
+of its folder. To change an inherited limit, set the same pattern. Limits are nonnegative integers. Zero permits
 only an empty file or whitespace. The supported wildcards are `*` (within a
 segment), `?` (one non-separator), `**` (across segments) and `**/` (zero
 or more directories). Brackets and braces are configuration errors.
@@ -63,12 +85,13 @@ A matching but less restrictive budget still counts as used. Files without
 a matching budget remain unlimited unless you enable the coverage rule below.
 
 Each file contributes only its own whitespace-separated words, including
-headings, code and front matter. For example, a `CLAUDE.md` containing only
+headings and front matter. Code blocks in `.md` files do not count,
+so examples stay free. A table counts the words in its cells. For example, a `CLAUDE.md` containing only
 `@AGENTS.md` counts as one word. To limit the total including imported
 instructions, configure the separate [instruction budget](agent-workflow.md#budget-the-instruction-files).
-Both checks can run together.
+That budget counts code blocks too, because an agent loads them. Both checks can run together.
 
-### Markdown coverage and paragraph length
+### Markdown coverage
 
 Select pages independently of the budget patterns so new pages can reveal
 gaps. This project checks all guides but sets a budget only for the first series.
@@ -76,26 +99,19 @@ gaps. This project checks all guides but sets a budget only for the first series
 ```yaml
 docs:
   markdown: [README.md, "docs/**/*.md"]
-  budgets:
+  prose_budgets:
     README.md: 1500
     "docs/0*.md": 800
 rules:
   docs/missing-document-budget: on
-  docs/excess-paragraph-words: {state: on, max: 75}
 ```
 
 [docs/missing-document-budget](rules/docs/missing-document-budget.md) reports
 `docs/20-routers.md`. Add a suitable budget or use a reasoned `ignore` for a
 deliberately unlimited file. Declaring budgets alone leaves this rule off.
 
-[docs/excess-paragraph-words](rules/docs/excess-paragraph-words.md) reviews
-paragraphs, including those in lists and block quotes. Set `max` to enable it.
-A line wrap does not start a new paragraph. Headings, tables, front matter,
-code blocks and HTML blocks stay outside this count. Debt and changed checks
-recognize a paragraph after rewrapping or moving it within its file.
-
-Both rules default to all `.md` files outside project exclusions. `docs.markdown`
-narrows just these two checks. Explicit file budgets and instruction budgets
+The rule defaults to all `.md` files outside project exclusions. `docs.markdown`
+narrows just this check. Explicit file budgets and instruction budgets
 keep their own paths. `smelt context docs/20-routers.md --guide` shows the
 limits for a page, even one that does not exist yet.
 
@@ -231,7 +247,7 @@ Run `smelt check --config runtime/smelt.yml` from the repository root, or
   of the file in each of them.
 - Mappings merge recursively. Explicit child values win. Lists replace the entire
   inherited list, including `[]`. `{extend: [...]}`
-  [adds to a list of checks](#adding-to-an-inherited-list) instead; allowances,
+  [adds to a list of checks](#adding-to-an-inherited-list) or to `docs.allow` instead; other allowances,
   exclusions and ignores never append. `smelt config show`
   [names the inherited entries](#inspecting-the-resolved-policy) a list drops. An empty mapping leaves inherited keys in place. Scalars and `null`
   replace inherited values; the result must satisfy the field's type.
@@ -287,7 +303,8 @@ list already has stays where it is. These lists accept `extend`:
 | List | An entry adds |
 | --- | --- |
 | `architecture.import_graph.cycles` | A scope that must stay free of cycles |
-| `docs.markdown` | Files that need a budget and short paragraphs |
+| `docs.allow` | A Markdown file the project keeps |
+| `docs.markdown` | Files that need a budget |
 | `project.forbidden_directories` | A forbidden directory name |
 | `style.dataclass_options` | A required dataclass option |
 | `style.forbidden_class_affixes` | A forbidden prefix or suffix |
@@ -295,7 +312,8 @@ list already has stays where it is. These lists accept `extend`:
 | `style.third_party_reexports` | A library whose facade imports are checked |
 | `tests.forbidden_mock_paths` | Test files that must not mock |
 
-Every entry of these lists adds a check. Lists that permit something, such as
+Every entry of these lists adds a check, except in `docs.allow`: each project
+keeps its own pages, so it names them beside the shared ones. Other lists that permit something, such as
 `ignore`, `project.exclude` and the lists in `architecture.third_party`, have to be written whole,
 so that a file shows every exception it relies on. A package override or a
 workspace member has no base to extend and writes its complete list too.

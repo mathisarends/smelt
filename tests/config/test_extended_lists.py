@@ -46,6 +46,16 @@ def test_extend_adds_new_entries_after_the_inherited_ones(tmp_path: Path) -> Non
     assert loaded.dropped_entries() == ()
 
 
+def test_a_project_adds_its_pages_to_the_permitted_documents(tmp_path: Path) -> None:
+    loaded = _load(
+        tmp_path,
+        PROJECT + "docs: {allow: {extend: [docs/quickstart.md]}}\n",
+        base=BASE + "docs: {allow: [README.md]}\n",
+    )
+
+    assert loaded.config.docs.allow == ("README.md", "docs/quickstart.md")
+
+
 def test_each_entry_names_the_file_that_declared_it_first(tmp_path: Path) -> None:
     loaded = _load(
         tmp_path,
