@@ -1,30 +1,30 @@
 # Upgrading Smelt
 
-## Upgrading from 0.40.0 or earlier
+## Upgrade from 0.40 to 0.41
 
-Use a clean checkout and keep a copy of the old configuration. The current CLI
-reads YAML version 5. The version-specific instructions below describe the
-releases that originally shipped those migrations.
+Use a clean checkout. Smelt 0.41 reads YAML version 5 only. For versions 1
+through 4, first preview `uvx --from smelt-cli==0.40.0 smelt config migrate` and
+apply it with `--write`. The same pinned command accepts `--review-v3` for
+version 2 and `--review-v5` for versions 3 and 4.
 
-1. For YAML versions 1 through 4, use the last converter before upgrading.
-   Preview with `uvx --from smelt-cli==0.40.0 smelt config migrate` and
-   review the diff. The same pinned command accepts `--review-v3` for v2
-   or `--review-v5` for v3 and v4. Resolve conflicts, add `--write` to
-   the migration command and review all local bases and workspace members.
-2. If the project configured `debt`, use the old release to inspect the
-   baseline with `smelt debt --show --format json` and see all outstanding
-   findings with `smelt check --no-debt`. Archive the file if needed.
-   Remove the `debt` key from every base, project and member. Smelt rejects
-   that key and leaves existing files untouched. Do not copy findings into
-   blanket ignores.
-3. Upgrade the pinned release. Preview `smelt config migrate` and apply with
-   `smelt config migrate --write` to [split inline layer settings](#split-inline-layer-settings)
-   and update v5 selectors, including removal of `meta/resolved-debt`.
-   Run `smelt check` to review all findings.
-   Use `--changed` or `--staged` for a comparison against Git. Neither
-   command stores findings. JSON report v4 retains `summary.in_debt` as zero.
+1. If the project configures `debt`, use 0.40 to review the baseline with
+   `smelt debt --show --format json` and all outstanding findings with
+   `smelt check --no-debt`. Then remove the `debt` key from every base,
+   project and member. Do not copy findings into blanket ignores.
+2. Pin `smelt-cli==0.41.0` in your project, [hooks and CI](integrations.md),
+   update the lockfile and replace the commands in the table below.
+3. If you use Smelt Policy or name a FastAPI, FastAPI Canon or Dishka check,
+   [load the rule packs](#move-library-checks-to-project-rules). Then run
+   `smelt extensions sync` and `smelt policy sync`.
+4. Preview `smelt config migrate` and apply it with `--write`. It
+   [splits inline layer settings](#split-inline-layer-settings),
+   [lists libraries by importer](#list-libraries-by-importer) and updates rule
+   selectors. It stops for the few settings that need a decision.
+5. Run `smelt check`. A package named like a layer may show new findings.
+   Refresh a project skill with `smelt skill install --force`.
 
-Update scripts and hooks before switching the pin.
+Full checks show all findings. Use `--changed` or `--staged` to compare against
+Git. JSON report v4 retains `summary.in_debt` as zero.
 
 | Previous use | Current use |
 | --- | --- |
@@ -109,7 +109,7 @@ In JSON, `smelt context` returns `reserved_libraries` instead of `importers`, an
 
 ## Move library checks to project rules
 
-After 0.40, FastAPI, FastAPI Canon and Dishka checks move to
+Since 0.41, FastAPI, FastAPI Canon and Dishka checks are
 [optional packs](project-rules.md#load-a-rule-pack). Their rule IDs stay
 the same. An old configuration that names one of them needs its pack.
 Syncing Smelt Policy removes five checks from the shared base. To keep
