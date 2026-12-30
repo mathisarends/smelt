@@ -10,7 +10,13 @@ from smelt.engine.briefing_text import render_briefing
 from smelt.engine.check import CheckOptions, CheckOutcome
 from smelt.engine.coverage_brief import PlannedPlacement
 from smelt.engine.targets import TargetError, resolve_target
-from tests.helpers import MEMBER_ARCHITECTURES, check, coverage_of, write_project
+from tests.helpers import (
+    MEMBER_ARCHITECTURES,
+    check,
+    coverage_of,
+    instructions,
+    write_project,
+)
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -949,4 +955,43 @@ def test_a_rule_from_a_base_names_that_file(tmp_path: Path) -> None:
     assert detail["source"] == "base.yml"
     assert "(base.yml: rules.modeling/prefer-error-name)" in (
         render_briefing(briefing, ctx)
+    )
+
+
+def test_a_briefing_shows_which_entry_grants_an_inherited_layer(tmp_path: Path) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": """
+                version: 5
+                project: {root_packages: [app]}
+                rules: {architecture/forbidden-layer-dependency: on}
+                architecture:
+                  layer_root: app
+                  layer_access: inherited
+                  layers:
+                    kernel: []
+                    hooks: [kernel]
+                    tracing: []
+                    runtime: [hooks, tracing]
+                """,
+            "app/__init__.py": "",
+            "app/kernel.py": "",
+            "app/hooks.py": "",
+            "app/tracing.py": "",
+            "app/runtime.py": "",
+        },
+    )
+    outcome = check(root)
+    target = resolve_target(outcome.context, "app/runtime.py")
+    briefing = build_briefing(outcome.context, target, outcome.report)
+
+    runtime = briefing.to_json()["layers"][3]
+    assert runtime["may_depend_on"] == ["hooks", "tracing", "kernel"]
+    assert runtime["inherited"] == {"kernel": "hooks"}
+    text = render_briefing(briefing, outcome.context)
+    assert " *runtime → hooks (+ kernel), tracing" in text
+    rule = "architecture/forbidden-layer-dependency"
+    assert instructions(root, "app/runtime.py")[rule].startswith(
+        "From layer runtime, import only hooks, tracing or kernel;"
     )

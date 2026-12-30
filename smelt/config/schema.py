@@ -129,7 +129,7 @@ def _describe_architecture(definitions: dict[str, Any]) -> None:
     fields = definitions.pop("LayerConfig")["properties"]
     arch["layers"]["additionalProperties"] = fields["may_depend_on"]
     arch["layers"]["description"] = (
-        "Each layer and the exact list of other layers it may import."
+        "Each layer and the list of other layers it may import. layer_access decides whether their permissions count too."
     )
     arch["layer_modules"] = {
         "type": "object",

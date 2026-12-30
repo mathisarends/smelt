@@ -157,6 +157,7 @@ SINGLE: JsonObject = {
             "application": ["domain"],
             "infrastructure": ["application", "domain"],
         },
+        "layer_access": "inherited",
         "feature_paths": {"domain": "domain", "application": "application"},
         "layer_modules": {"infrastructure": ["app.infra"]},
         "third_party": {
@@ -706,6 +707,9 @@ overrides:
         "third_party: {'app.*.a': [x.y, x]}",
         "third_party: {ghost.a: [x]}",
         "layer_root: null",
+        "layer_root: app\n  layer_access: exact\n  layers: {core: [api], api: [core]}",
+        "layer_root: app\n  layer_access: inherited\n  layers: {core: [api], api: [core]}",
+        "layer_access: transitive",
         "layer_root: app\n  layers: {core: [], api: [core]}\n  layer_modules: {api: [app.core]}",
         "layer_root: app\n  shared: [app.core]\n  layers: {core: []}",
         "features: app.features\n  layers: {features: [], core: []}",

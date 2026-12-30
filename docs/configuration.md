@@ -39,6 +39,21 @@ With `third_party` set, layers need permission to import a library.
 Only adapters can import `httpx` in this example. Use `everywhere` for
 shared dependencies.
 
+## Inherit permissions
+
+```yaml
+architecture:
+  layer_root: billing
+  layer_access: inherited
+  layers:
+    domain: []
+    application: [domain]
+    adapters: [application]
+```
+
+`adapters` may import `domain` through `application`. The default `exact`
+is stricter and permits only listed layers. Libraries are never inherited.
+
 ## Restrict entry points by consumer
 
 In [billing.yml](billing.yml), `public: ["."]` exposes the domain package

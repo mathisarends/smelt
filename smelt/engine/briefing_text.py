@@ -273,8 +273,7 @@ def _placement(briefing: Briefing) -> str:
 def _layer_lines(briefing: Briefing) -> list[str]:
     name_width = max(len(layer.name) for layer in briefing.architecture.layers) + 2
     deps = {
-        layer.name: " → " + (", ".join(layer.may_depend_on) or "(nothing)")
-        for layer in briefing.architecture.layers
+        layer.name: f" → {layer.access()}" for layer in briefing.architecture.layers
     }
     dep_width = max(len(text) for text in deps.values()) + 2
     exempt = (

@@ -7,12 +7,13 @@ use super::yaml::Yaml;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, HashMap};
 
-const NON_LAYOUT: [&str; 8] = [
+const NON_LAYOUT: [&str; 9] = [
     "packages",
     "canonical_exports",
     "optional_import_entries",
     "optional_imports",
     "import_graph",
+    "layer_access",
     "layer_root",
     "members",
     "third_party",
@@ -312,10 +313,19 @@ impl<'a> Checker<'a> {
             seen.entry(path.to_owned()).or_insert_with(|| name.clone());
         }
         if let Some(cycle) = find_layer_cycle(&architecture["layers"]) {
-            self.diagnostics.push(Issue::new(
-                format!("{}.layers", self.location),
-                format!("cyclic layer dependencies: {}", cycle.join(" -> ")),
-            ));
+            let location = format!("{}.layers", self.location);
+            let message = format!("cyclic layer dependencies: {}", cycle.join(" -> "));
+            if architecture["layer_access"] == "inherited" {
+                self.errors.push(Issue::new(
+                    location,
+                    format!(
+                        "{message}; remove an entry, because layer_access: inherited would give \
+                         all of them the same permissions"
+                    ),
+                ));
+            } else {
+                self.diagnostics.push(Issue::new(location, message));
+            }
         }
     }
 

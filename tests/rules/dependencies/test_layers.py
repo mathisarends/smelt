@@ -698,6 +698,95 @@ class TestListedLibraries:
         )
 
 
+STACKED_LAYERS = """
+version: 5
+project: {root_packages: [app]}
+architecture:
+  layer_root: app
+  layers:
+    kernel: []
+    hooks: [kernel]
+    runtime: [hooks]
+  third_party:
+    kernel: [httpx]
+  import_graph: {transitive: true}
+"""
+STACKED_FILES = {
+    "app/__init__.py": "",
+    "app/kernel.py": "import httpx\n",
+    "app/hooks.py": "from app.kernel import httpx\n",
+    "app/runtime.py": "",
+}
+INHERITED = "  layer_access: inherited\n"
+
+
+@pytest.mark.parametrize(
+    ("statement", "message"),
+    [
+        pytest.param(
+            "from app import kernel", "runtime must not depend on kernel", id="direct"
+        ),
+        pytest.param(
+            "from app import hooks",
+            "runtime must not depend on kernel (indirectly)",
+            id="transitive",
+        ),
+    ],
+)
+def test_layer_access_decides_whether_permissions_are_inherited(
+    tmp_path: Path, statement: str, message: str
+) -> None:
+    files = {**STACKED_FILES, "app/runtime.py": f"{statement}\n"}
+    root = write_project(tmp_path, {**files, "smelt.yml": STACKED_LAYERS})
+    [exact] = violations(root, ONLY_ARC001)
+    write_project(root, {"smelt.yml": STACKED_LAYERS + INHERITED})
+
+    assert exact.message == message
+    assert violations(root, ONLY_ARC001) == []
+
+
+def test_inherited_access_keeps_reverse_imports_and_libraries_closed(
+    tmp_path: Path,
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            **STACKED_FILES,
+            "smelt.yml": STACKED_LAYERS + INHERITED,
+            "app/kernel.py": "from app import runtime\n",
+            "app/hooks.py": "",
+            "app/runtime.py": "import httpx\n",
+        },
+    )
+
+    found = violations(root, ONLY_ARC001)
+
+    assert [(violation.path, violation.message) for violation in found] == [
+        ("app/kernel.py", "kernel must not depend on runtime"),
+        (
+            "app/runtime.py",
+            "runtime must not import httpx (runtime allows no third-party packages)",
+        ),
+    ]
+
+
+def test_a_refused_import_lists_the_inherited_layers(tmp_path: Path) -> None:
+    layers = STACKED_LAYERS.replace("runtime: [hooks]", "runtime: [hooks]\n    api: []")
+    root = write_project(
+        tmp_path,
+        {
+            **STACKED_FILES,
+            "smelt.yml": layers + INHERITED,
+            "app/api.py": "",
+            "app/runtime.py": "from app import api\n",
+        },
+    )
+
+    [found] = violations(root, ONLY_ARC001)
+
+    assert found.expected == {"may_depend_on": ["hooks", "kernel"]}
+
+
 def test_a_layer_open_to_any_library_reports_nothing(tmp_path: Path) -> None:
     root = _third_party_project(tmp_path, "any", "import fastapi\nimport httpx\n")
 

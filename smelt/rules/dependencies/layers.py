@@ -20,6 +20,8 @@ class ForbiddenLayerDependency(Rule):
             "used without the database, HTTP client or framework behind it. With "
             "architecture.import_graph.transitive, the allowlist also applies to every "
             "reachable layer, including paths through allowed layers and helpers. "
+            "With architecture.layer_access: inherited, a layer may also import what the "
+            "layers it lists may import. "
             "A library reached through a module whose layer may import it belongs to that "
             "layer; other paths still count. Indirect findings include a shortest import "
             "chain. Once architecture.third_party is set, a layer may import only the "
@@ -48,6 +50,7 @@ class ForbiddenLayerDependency(Rule):
         ),
         config=(
             "architecture.layers.<layer>",
+            "architecture.layer_access",
             "architecture.feature_paths.<layer>",
             "architecture.root_paths.<layer>",
             "architecture.layer_root",

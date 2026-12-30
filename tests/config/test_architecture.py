@@ -3,7 +3,9 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
+from smelt.config import ConfigError, parse_config
 from smelt.config.architecture import (
+    ArchitectureConfig,
     CrossFeatureConfig,
     FeaturesConfig,
     LayerConfig,
@@ -161,3 +163,54 @@ class TestPackageBoundary:
     def test_counting_tests_needs_an_export_threshold(self) -> None:
         with pytest.raises(ValidationError, match="requires min_importers_to_export"):
             PackageBoundary(match="app", count_tests=True)
+
+
+def _architecture(access: str, layers: dict[str, list[str]]) -> ArchitectureConfig:
+    config, _ = parse_config(
+        {
+            "version": 5,
+            "project": {"root_packages": ["app"]},
+            "architecture": {
+                "layer_root": "app",
+                "layer_access": access,
+                "layers": layers,
+            },
+        }
+    )
+    return config.architecture
+
+
+STACK = {
+    "kernel": [],
+    "hooks": ["kernel"],
+    "tracing": ["kernel"],
+    "runtime": ["hooks", "tracing"],
+    "session": ["runtime", "hooks"],
+}
+
+
+def test_each_inherited_layer_names_the_first_entry_that_grants_it() -> None:
+    architecture = _architecture("inherited", STACK)
+
+    assert architecture.inherited_layers("session") == {
+        "tracing": "runtime",
+        "kernel": "runtime",
+    }
+    assert architecture.inherited_layers("kernel") == {}
+
+
+def test_exact_lists_grant_nothing_else() -> None:
+    assert _architecture("exact", STACK).inherited_layers("session") == {}
+
+
+def test_a_cycle_is_an_error_only_when_access_is_inherited() -> None:
+    cycle = {"a": ["b"], "b": ["c"], "c": ["a"]}
+
+    assert _architecture("exact", cycle).layers["c"].may_depend_on == ("a",)
+    with pytest.raises(ConfigError) as caught:
+        _architecture("inherited", cycle)
+    assert [str(issue) for issue in caught.value.issues] == [
+        "architecture.layers: cyclic layer dependencies: a -> b -> c -> a; "
+        "remove an entry, because layer_access: inherited would give all of them "
+        "the same permissions"
+    ]

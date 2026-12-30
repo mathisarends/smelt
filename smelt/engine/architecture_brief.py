@@ -13,6 +13,8 @@ from .policy_briefs import policy_source
 from .targets import target_package
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from smelt.analysis.context import AnalysisContext
     from smelt.config import LoadedConfig
     from smelt.config.architecture import (
@@ -30,15 +32,24 @@ class LayerBrief:
     name: str
     package: str | None
     may_depend_on: tuple[str, ...]
+    inherited: Mapping[str, str]
     third_party: str | None
 
     def to_json(self) -> dict[str, Any]:
         return {
             "name": self.name,
             "package": self.package,
-            "may_depend_on": list(self.may_depend_on),
+            "may_depend_on": [*self.may_depend_on, *self.inherited],
+            "inherited": dict(self.inherited),
             "third_party": self.third_party,
         }
+
+    def access(self) -> str:
+        return ", ".join(map(self._entry, self.may_depend_on)) or "(nothing)"
+
+    def _entry(self, listed: str) -> str:
+        granted = [name for name, entry in self.inherited.items() if entry == listed]
+        return f"{listed} (+ {', '.join(granted)})" if granted else listed
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -101,6 +112,7 @@ def _layers(model: ArchitectureModel, feature: str | None) -> tuple[LayerBrief, 
             if feature is not None or not model.has_features
             else None,
             tuple(layer.may_depend_on),
+            model.config.architecture.inherited_layers(name),
             _third_party(model.config.architecture, name),
         )
         for name, layer in model.layers.items()
