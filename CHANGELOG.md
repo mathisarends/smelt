@@ -7,6 +7,10 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- File discovery respects repository `.gitignore` files and skips nested Git
+  checkouts. Tracked files remain eligible. Full checks report redundant
+  `project.exclude` entries with [`meta/redundant-exclusion`](docs/rules/meta/redundant-exclusion.md).
+
 ## [0.41.0] - 2026-12-30
 
 [Upgrade from 0.40 to 0.41](docs/upgrading.md#upgrade-from-040-to-041).

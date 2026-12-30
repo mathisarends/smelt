@@ -309,6 +309,10 @@ pub fn canonicalize(path: &Path) -> io::Result<PathBuf> {
     }
 }
 
+pub fn is_snapshot(path: &Path) -> bool {
+    mounted(path).is_some()
+}
+
 pub fn is_dir(path: &Path) -> bool {
     match mounted(path) {
         Some((overlay, relative)) => overlay.directories.contains_key(&relative),
@@ -327,6 +331,14 @@ pub fn exists(path: &Path) -> bool {
     match mounted(path) {
         Some((overlay, relative)) => exists_in(&overlay, &relative),
         None => path.exists(),
+    }
+}
+
+/// Git does not follow symbolic links when reading ignore files.
+pub fn is_real_file(path: &Path) -> bool {
+    match mounted(path) {
+        Some((overlay, relative)) => overlay.files.contains_key(&relative),
+        None => fs::symlink_metadata(path).is_ok_and(|metadata| metadata.is_file()),
     }
 }
 

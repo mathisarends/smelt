@@ -133,6 +133,21 @@ later entry. All applicable API boundaries still constrain callers. With
 `extends`, use named maps when a child should amend individual entries. An
 override or package list replaces the corresponding list from a base.
 
+## Git and project exclusions
+
+In a Git checkout, Smelt skips untracked files ignored by the repository's
+`.gitignore` files, including those in subdirectories. New files are checked
+before `git add`. A tracked file stays eligible even under an ignored directory.
+Nested Git checkouts have their own inventory. Global Git excludes and
+`.git/info/exclude` have no effect. Outside Git, Smelt uses its normal directory
+walk. Staged checks read only the index.
+
+Use `project.exclude` for deliberate exceptions such as versioned test fixtures.
+If `.gitignore` contains `build/`, you can omit `build/**` unless the index
+contains files there. On a full check,
+[`meta/redundant-exclusion`](rules/meta/redundant-exclusion.md) points to the
+matching ignore file and line.
+
 ## A small Python project
 
 For a project containing `src/harnessed/` and `tests/`:

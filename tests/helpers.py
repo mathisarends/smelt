@@ -53,6 +53,7 @@ RULES_SINCE_V3 = frozenset(
         "layout/module-logger-name-convention",
         "meta/empty-project-rule-scope",
         "meta/empty-project-rule-target",
+        "meta/redundant-exclusion",
         "meta/unknown-project-rule-package",
         "meta/unused-project-rule-exclusion",
         "modeling/excess-literal-key-lookups",
