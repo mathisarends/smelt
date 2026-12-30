@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from copy import deepcopy
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
@@ -65,6 +66,16 @@ class PolicyEdits:
                 return False
             owner = owner[key]
         return True
+
+    def inherit_ignores(self, base: PolicyEdits | None) -> None:
+        if base is None:
+            self._root["ignore"] = CommentedSeq()
+            return
+        self._root["ignore"] = deepcopy(base._original.tree["ignore"])
+        self.note(
+            "Copied inherited ignore entries to keep mirror exceptions local. "
+            "Review this list when the base changes."
+        )
 
     def ignore(self, *, rule: str, paths: Iterable[str], reason: str) -> None:
         entry = CommentedMap(rule=rule, paths=list(paths), reason=reason)

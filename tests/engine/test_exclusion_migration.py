@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from smelt.config.locations import raw_config
 from smelt.engine.config_migration import migrated_config, validate_migration
 from tests.helpers import write_project
 
@@ -155,8 +156,82 @@ def test_the_entry_joins_the_ignore_list_that_applies(tmp_path: Path) -> None:
         },
     )
 
-    assert after["base.yml"] == "tests: {layout: mirror}\n"
+    assert "tests/e2e/**" in after["base.yml"]
     assert "tests/e2e/**" in after["smelt.yml"]
+
+
+def test_local_paths_stay_out_of_a_shared_ignore_list(tmp_path: Path) -> None:
+    shared = (
+        "ignore:\n"
+        "  - rule: layout/file-name-convention\n"
+        "    paths: [app/x.py]\n"
+        "    reason: A tool needs this name.\n"
+    )
+    common = "extends: base.yml\n" + _HEAD
+    root = write_project(
+        tmp_path,
+        {
+            "app/__init__.py": "",
+            "base.yml": shared,
+            "smelt.yml": common
+            + "tests: {layout: mirror, mirror_exclude: [tests/e2e/**]}\n",
+            "sibling.yml": common,
+        },
+    )
+    path = root / "smelt.yml"
+    sibling = root / "sibling.yml"
+    before = raw_config(sibling)
+    files = migrated_config(path)
+    validate_migration(path, files)
+    for file, entry in files.items():
+        file.write_bytes(entry.content)
+
+    assert (root / "base.yml").read_text(encoding="utf-8") == shared
+    assert raw_config(sibling) == before
+    assert "tests/e2e/**" in files[path].after
+    assert "app/x.py" in files[path].after
+
+
+def test_empty_override_cancels_only_the_inherited_mirror_paths(tmp_path: Path) -> None:
+    after = _migrate(
+        tmp_path,
+        {
+            "base.yml": (
+                "tests: {layout: mirror, mirror_exclude: [tests/e2e/**]}\n"
+                "ignore:\n"
+                "  - rule: layout/file-name-convention\n"
+                "    paths: [app/x.py]\n"
+                "    reason: A tool needs this name.\n"
+            ),
+            "smelt.yml": "extends: base.yml\n"
+            + _HEAD
+            + "tests: {mirror_exclude: []}\n",
+        },
+    )
+
+    assert "tests/e2e/**" in after["base.yml"]
+    assert "tests/e2e/**" not in after["smelt.yml"]
+    assert "app/x.py" in after["smelt.yml"]
+
+
+def test_independent_bases_combine_only_in_the_project(tmp_path: Path) -> None:
+    after = _migrate(
+        tmp_path,
+        {
+            "tests.yml": "tests: {layout: mirror, mirror_exclude: [tests/e2e/**]}\n",
+            "style.yml": (
+                "ignore:\n"
+                "  - rule: layout/file-name-convention\n"
+                "    paths: [app/x.py]\n"
+                "    reason: A tool needs this name.\n"
+            ),
+            "smelt.yml": "extends: [tests.yml, style.yml]\n" + _HEAD,
+        },
+    )
+
+    assert "tests/e2e/**" not in after["style.yml"]
+    assert "tests/e2e/**" in after["smelt.yml"]
+    assert "app/x.py" in after["smelt.yml"]
 
 
 def test_an_empty_list_leaves_no_entry(tmp_path: Path) -> None:
