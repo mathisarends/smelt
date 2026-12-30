@@ -12,7 +12,7 @@ A test consists of several pytest.raises blocks with separate calls.
 
 ## Why
 
-When the first input stops raising, pytest ends the test. The later cases get no result, and none of them can be selected on its own. This opt-in rule reports a test whose whole body is two or more pytest.raises blocks, each with exactly one call and no two calls alike. The call must name an imported or local function, a constructor, a class method of a project class or a function of an imported module, and its arguments must be built from literals, directly parametrized arguments and further calls of this kind. Methods of an existing object, fixture values, captured exceptions (as error), repeated calls, setup, later checks and nested functions are outside the check, because they often belong to one lifecycle. A function can still keep hidden state, so the rule cannot determine that the cases are independent.
+When the first input stops raising, pytest ends the test. The later cases get no result, and none of them can be selected on its own. The rule reports a test whose whole body is two or more pytest.raises blocks, each with exactly one call to a function, constructor or class method and no two calls alike. Methods of an existing object, fixture values, setup and later checks are outside the check, because they often belong to one lifecycle. A function can still keep hidden state, so the rule cannot determine that the cases are independent.
 
 ## Bad
 
@@ -42,7 +42,7 @@ def test_date_rejects_month_outside_calendar_range(month):
 
 ## How to fix
 
-Parametrize cases that share an operation and the shape of the expected error, and name each case with pytest.param(..., id=...). Write separate tests when the operations or the error contracts differ; do not add callbacks or conditional checks to fit them into one table. Keep every exception type, match and relevant side effect.
+Parametrize cases that share an operation and the shape of the expected error, and name each case with pytest.param(..., id=...). Write separate tests when the operations or the error contracts differ. Keep every exception type and match.
 
 ## Config
 

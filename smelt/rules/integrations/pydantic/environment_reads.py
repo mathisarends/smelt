@@ -13,18 +13,15 @@ class PreferSettings(Rule):
     doc = RuleDoc(
         summary="Code that could use pydantic-settings reads an environment variable directly.",
         rationale=(
-            "A direct read bypasses the settings classes: the value has no type, a "
-            "missing or malformed value surfaces at the read instead of at startup, and "
-            "no single place lists what a deployment must provide. "
+            "A direct read bypasses the settings classes: the value has no type, "
+            "a missing or malformed value surfaces at the read instead of at "
+            "startup, and no single place lists what a deployment must provide. "
             "The rule reports os.getenv(...), os.environ.get(...) and reading "
-            "os.environ[...], also through import aliases. It reports only where the "
-            "root package that contains the module, or a package below it, imports "
-            "pydantic_settings. "
-            "Writing or deleting a variable, membership tests, copying the environment "
-            "and passing it to a subprocess are not reads of one setting. Names bound "
-            "more than once in a file, star imports, other names for os.environ, mapping "
-            "parameters and tests are skipped. The rule cannot tell an application "
-            "setting from a variable that the platform or another tool defines."
+            "os.environ[...] in a root package that imports pydantic_settings "
+            "somewhere. Writing a variable, membership tests, passing the "
+            "environment to a subprocess and tests are not reported. The rule "
+            "cannot tell an application setting from a variable that the platform "
+            "or another tool defines."
         ),
         bad=(
             "import os\n\n"
@@ -38,18 +35,13 @@ class PreferSettings(Rule):
             "def port(settings: ServerSettings) -> int:\n    return settings.port"
         ),
         fix=(
-            "Declare the variable as a field of a settings class and pass the settings or "
-            "the value to the code that needs it. Check env_prefix and aliases, so that the "
-            "variable keeps its name. A fallback becomes a field default; type a "
-            "credential as pydantic/prefer-secret-type asks. "
-            "Check how the old code read empty and boolean values, because a field parses "
-            'them differently: bool(os.getenv(...)) is true for "false" and "0", a bool '
-            "field is not. An empty value for a bool or int field fails at startup unless "
-            "SettingsConfigDict(env_ignore_empty=True) keeps the default. State a changed "
-            "meaning in the change description instead of changing it silently. "
-            "For a variable such as "
-            "NO_COLOR or XDG_CACHE_HOME, and for an entry point that runs before the "
-            "settings exist, add an ignore entry or an inline exception with that reason."
+            "Declare the variable as a field of a settings class and pass the "
+            "value to the code that needs it. Check env_prefix and aliases, so "
+            "that the variable keeps its name. A field parses empty and boolean "
+            'values differently: bool(os.getenv(...)) is true for "false", a bool '
+            "field is not, and an empty value for a bool or int field fails at "
+            "startup unless env_ignore_empty=True is set. Keep the read of a "
+            "variable such as NO_COLOR with a reasoned exception."
         ),
         canonical="Read environment variables through pydantic-settings classes",
         config=("rules", "overrides"),

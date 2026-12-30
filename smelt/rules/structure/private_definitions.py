@@ -11,19 +11,13 @@ class ExcessPrivateDefinitions(Rule):
     doc = RuleDoc(
         summary="A module contains more private definitions than the configured limit.",
         rationale=(
-            "A growing collection of private models and helpers can make a module's "
-            "responsibility harder to understand. This opt-in review counts private "
-            "classes, sync/async functions and PEP 695 type aliases directly in a "
-            "production module body. A leading underscore marks privacy; dunders "
-            "are excluded. Repeated declarations of the same name and kind, including "
-            "overloads, count once at their first declaration. Private uppercase "
-            "assignments with values are listed separately as constants and never "
-            "contribute to the limit. Imports, ordinary assignment-style type aliases, "
-            "methods, nested/local definitions and definitions inside control-flow "
-            "statements are excluded. Package initializers are checked too. A few "
-            "models beside their consumer remain valid at the default limit of 12. "
-            "Even a larger cohesive model tree or parser may be intentional: this "
-            "metric does not infer cohesion, separable groups or safe extraction."
+            "A growing collection of private models and helpers can make a "
+            "module's responsibility harder to understand. The rule counts the "
+            "private classes, functions and type aliases directly in a production "
+            "module body. Private constants are listed but never count, and "
+            "methods and nested definitions are excluded. A larger cohesive model "
+            "tree or parser may be intentional, because the count does not "
+            "measure cohesion."
         ),
         bad=(
             "# With rules: {complexity/excess-private-definitions: {state: on, max: 2}}\n"
@@ -38,17 +32,11 @@ class ExcessPrivateDefinitions(Rule):
             "class AuthenticationState: ..."
         ),
         fix=(
-            "Review the listed definitions for a cohesive group that deserves its "
-            "own module, carrying its constants and validators with it. Choose a "
-            "name describing that responsibility; models.py is only one possibility. "
-            "Preserve import direction, initialization, framework registration and "
-            "module visibility when moving code. Do not make helpers public or "
-            "extract arbitrary fragments merely to lower the count. Keep deliberate "
-            "cohesive implementations with a reasoned suppression or package override. "
-            "No automatic rewrite is performed. Enable rules: "
-            "{complexity/excess-private-definitions: on} or select complexity/excess-private-definitions; "
-            "set max on the entry, in the root or a style override's rules. "
-            "The limit defaults to 12; zero is supported."
+            "Look for a cohesive group among the listed definitions that deserves "
+            "its own module, and move its constants and validators with it. Do "
+            "not make helpers public or extract arbitrary fragments merely to "
+            "lower the count. Set max on the rule entry to change the limit of "
+            "12."
         ),
         canonical=(
             "Keep private definitions per module within the limit; split "

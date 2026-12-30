@@ -12,7 +12,7 @@ A function accepts more positional parameters than its package allows.
 
 ## Why
 
-Call sites such as connect(user, run, tab, True) do not say which value is which, and swapping two arguments of the same type still type-checks. The max of the rule entry is the limit (5 when omitted); parameters after that limit must be keyword-only so every call names them. self and cls are not counted, nor are *args and **kwargs. Dunder methods, @overload and @override definitions are exempt because their signatures are dictated elsewhere, and tests are not checked. A rule pack can declare HTTP handlers whose arguments are supplied by name. Smelt recognizes module-level handlers on a directly constructed application or router assigned once. Positional-only parameters count like any other positional parameter. When every method of a project Protocol matches, including annotations, the same finding belongs to the Protocol alone. Additional parameters, missing methods, another limit or a contract outside the rule's scope keep the implementation in review. Data protocols and inherited contracts are outside this structural comparison.
+Call sites such as connect(user, run, tab, True) do not say which value is which, and swapping two arguments of the same type still type-checks. The rule reports a function with more positional parameters than max (5 when omitted), so that calls name the rest. self, cls, *args and **kwargs do not count. Signatures dictated elsewhere are exempt, such as dunder methods and @override definitions, and tests are not checked. When every method of a project Protocol matches, the finding belongs to the Protocol alone.
 
 ## Bad
 
@@ -30,7 +30,7 @@ def connect(user_id: UUID, *, run_id: UUID, tab_id: UUID) -> None:
 
 ## How to fix
 
-Insert * after the last allowed positional parameter, then pass the remaining arguments by keyword at every call site. Callbacks whose positional signature is fixed by a framework keep it with a reasoned suppression. Findings carry the * insertion as a suggestion that check --diff --suggestions shows and --fix never applies, because call sites must change too; positional-only parameters and functions with *args get none. Enable it with rules: {complexity/excess-positional-parameters: {state: on, max: 3}}; an entry in a style override's rules refines the limit for that package.
+Insert * after the last allowed positional parameter, then pass the remaining arguments by keyword at every call site. check --diff --suggestions shows the insertion; --fix never applies it because call sites must change too. Keep a callback whose signature a framework fixes with a reasoned suppression.
 
 ## Config
 

@@ -12,7 +12,7 @@ A test asserts how long the code took.
 
 ## Why
 
-Run time depends on the machine and its load, so an upper limit fails at random and a lower limit makes every run wait. The review recognizes assert comparisons and unittest comparison assertions on the difference of two clock readings: time.time, monotonic, perf_counter and process_time with their _ns variants, timeit.default_timer, the asyncio loop's time, anyio and trio current_time, and datetime.now or utcnow. The readings and the difference can have names, be converted with arithmetic, round, int, float, abs or total_seconds, or come from a same-file helper that returns the time it measured. Comparing a reading with a deadline, such as assert monotonic() < deadline, is allowed, and so is comparing it with a timestamp the code recorded. Tests that patch or freeze the clock, or use trio's autojump_clock or mock_clock, are not reported. Timer objects, durations the code reports about itself, readings kept in containers and helpers in other files are not inferred.
+Run time depends on the machine and its load, so an upper limit fails at random and a lower limit makes every run wait. The rule reports an assertion on the difference of two clock readings, also when a helper in the same file measures it. Comparing a reading with a deadline, such as assert monotonic() < deadline, is allowed. Tests that patch or freeze the clock are not reported. Timer objects, durations the code reports about itself and helpers in other files are not seen.
 
 ## Bad
 

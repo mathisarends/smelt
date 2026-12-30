@@ -11,20 +11,15 @@ class ForeignPackageReexport(Rule):
     doc = RuleDoc(
         summary="A package initializer re-exports a name defined outside its package.",
         rationale=(
-            "A package initializer is the public API of the code below it. Re-exporting "
-            "a sibling's or parent's name gives it a second import path that the "
-            "owning package does not control: callers couple to the forwarding "
-            "package, and a move in the owner breaks them through a module they "
-            "never chose. The opt-in rule checks "
-            "unconditional relative and absolute from-imports in production "
-            "__init__.py files whose source module is a project module outside the "
-            "initializer's package. A name counts as a re-export when a static "
-            "__all__ lists it or a same-name alias marks it; renamed imports count "
-            "through __all__. Composition roots and declared wiring modules assemble "
-            "names they do not own and are skipped, because "
-            "architecture/composition-root-leak guards their importers. Guarded or "
-            "rebound bindings, star imports, dynamic export lists and third-party "
-            "sources are outside its inference."
+            "A package initializer is the public API of the code below it. "
+            "Re-exporting a sibling's or parent's name gives it a second import "
+            "path that the owning package does not control, so a move in the "
+            "owner breaks callers through a module they never chose. The rule "
+            "reports a from-import in a production __init__.py when the source is "
+            "a project module outside the package and a static __all__ or a "
+            "same-name alias exports the name. Composition roots and declared "
+            "wiring modules are skipped because they assemble names they do not "
+            "own. Star imports and dynamic export lists are not seen."
         ),
         bad=(
             "# app/assembly/__init__.py\n"
@@ -40,11 +35,10 @@ class ForeignPackageReexport(Rule):
             "from .tools import agent_server"
         ),
         fix=(
-            "Import the names from their owning package where they are used, or export "
-            "them from a package that contains the defining module. When the module "
-            "assembles the application, declare it as the composition root or a wiring "
-            "module instead. Check published import paths and import cycles before "
-            "removing a re-export."
+            "Import the names from their owning package where they are used, or "
+            "export them from a package that contains the defining module. When "
+            "the module assembles the application, declare it as the composition "
+            "root or a wiring module instead."
         ),
         canonical="Re-export only names defined inside the package",
         config=("rules", "architecture.composition_root", "architecture.wiring"),

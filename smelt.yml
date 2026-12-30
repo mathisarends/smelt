@@ -84,6 +84,8 @@ docs:
   markdown: [README.md, CONTRIBUTING.md, "docs/??-*.md"]
   prose_budgets:
     "docs/0*.md": 400
+    "docs/rules/**/*.md": 300
+    "docs/integrations/**/*.md": 300
     CLAUDE.md: 100
     "**/SKILL.md": 500
     CONTRIBUTING.md: 800
@@ -126,3 +128,7 @@ ignore:
     reason: >-
       Each command imports only the implementation modules it uses. A facade would
       load a whole layer and slow down every start of the CLI.
+
+  - rule: docs/excess-document-words
+    paths: [docs/rules/README.md]
+    reason: The generated index lists every rule.

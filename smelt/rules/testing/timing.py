@@ -13,10 +13,28 @@ class UnboundedTestWait(Rule):
     requires = frozenset({Index.TESTS})
     doc = RuleDoc(
         summary="A known test wait has no local deadline, or the scheduler clock is replaced.",
-        rationale="A wedged subprocess or known Event.wait can hang a suite. This opt-in review aid checks subprocess.run/call/check_call/check_output and typed Popen wait/communicate calls for their own timeout, and awaited asyncio Event/Task/Future or subprocess Process waits for enclosing wait_for or timeout contexts. Async processes come from awaited create_subprocess_exec/shell factories or explicit Process annotations, including known fixture returns. Each wait/communicate needs its own guard; an earlier bounded read or a preceding kill does not bound a later exit wait. Configured qualified timeout helpers can supply guards, also as a decorator of the test. A pytest.mark.timeout with a limit on the test, its class or in the module's pytestmark bounds every wait of the test, including a synchronous subprocess. The nearest mark wins, and timeout(0) or timeout(None) sets no deadline. The mark needs the pytest-timeout plugin, which is not checked. One direct call to an unambiguous, undecorated, non-generator same-file helper is followed, including nested helpers and async helpers explicitly awaited or passed to asyncio.run. Findings identify the operation inside that helper and its caller. An enclosing caller deadline can bound async waits but never a synchronous subprocess. Uncalled definitions, unexecuted coroutines, callbacks, imported helper bodies, further helper calls, fixture execution, marks inherited from a base class, runner deadlines configured outside the test file and general task flow remain outside inference. Replacing the time method on a known running asyncio loop is reported separately because deadlines on that same clock can stop too. Controlled domain clocks and a single sleep(0) yield are not prohibited. Set rules.tests/unbounded-wait.polling_loops to true to also review a while loop whose only statement is an awaited asyncio.sleep with a literal numeric delay, including zero, and whose condition reads a state: a name, attribute, item or length, alone, negated, compared or combined with and/or. A negated predicate with no arguments, such as while not ready() or while not event.is_set(), also qualifies. When the awaited work fails before it changes that state, such a loop never ends. Ordering against anything but a literal can be a deadline and stays quiet, as do other calls, unconditional loops, loops with another statement and variable delays.",
+        rationale=(
+            "A wedged subprocess or event wait can hang a suite. The rule reports "
+            "subprocess calls without their own timeout, and awaited asyncio "
+            "events, tasks, futures and processes without an enclosing wait_for "
+            "or timeout context. A pytest.mark.timeout with a limit bounds every "
+            "wait of the test but needs the pytest-timeout plugin, which is not "
+            "checked. Smelt follows one call to a helper in the same file; "
+            "deadlines set outside the test file are not seen, and "
+            "tests.timeout_helpers lists your own guards. Replacing the clock of "
+            "a running event loop is reported too, because deadlines on that "
+            "clock can stop. Set polling_loops on the rule entry to true to also "
+            "review while loops that only sleep until a state changes."
+        ),
         bad="def test_import():\n    subprocess.run([sys.executable, '-c', 'import app'], check=True)",
         good="def test_import():\n    result = subprocess.run([sys.executable, '-c', 'import app'], capture_output=True, timeout=10, check=False)\n    assert result.returncode == 0, result.stderr",
-        fix="Use a timeout at the blocking process boundary or around a known async wait. When replacing the scheduler clock, retain an independent real-time guard such as a parent-process timeout. For a polling loop, await a public completion signal within a deadline chosen for the test, or put the loop inside that deadline. Do not expose private state to get a signal. Preserve bounded polling at real external boundaries. Findings sharing the same helper operation and diagnosis form a shared_helper presentation group with one repair and every affected test call site. JSON retains individual findings and identities; grouping does not change suppression, finding totals or changed/staged scope.",
+        fix=(
+            "Use a timeout at the blocking process call or around the async wait. "
+            "When replacing the scheduler clock, keep an independent real-time "
+            "guard such as a parent-process timeout. For a polling loop, await a "
+            "public completion signal within a deadline, or put the loop inside "
+            "that deadline. Do not expose private state to get a signal."
+        ),
         canonical="Bound every wait in tests with a timeout",
         config=(
             "rules",
@@ -36,16 +54,14 @@ class RealTimeWait(Rule):
     doc = RuleDoc(
         summary="A test or fixture sleeps for a fixed time.",
         rationale=(
-            "A fixed sleep guesses how long the code needs. Too short, the test fails on a loaded machine; long enough, every run pays for it. "
-            "The review recognizes time.sleep and awaited asyncio.sleep, anyio.sleep and trio.sleep, including import aliases, in tests, pytest fixtures, unittest and xunit setup functions, "
-            "and in same-file helpers that a test calls, awaits or passes to asyncio.run. "
-            "sleep(0) only yields and is allowed. So are sleeps that simulate something slow: in nested functions and lambdas handed to the code under test, in methods other than tests and setup functions, "
-            "in coroutines passed to create_task or wait_for, and inside pytest.raises or assertRaises, where the expected error interrupts them. "
-            "Tests that use trio's autojump_clock or mock_clock skip the time and are not reported. "
-            "A sleep in a loop that waits for a state is not reported, because such loops mostly wait for a browser, server or database that sends no signal: "
-            "a while loop whose condition reads a state, and an endless while loop or a loop over range, itertools.count or itertools.repeat that a branch or a successful try leaves with break or return. "
-            "A sleep in a loop with a fixed count or duration and no conditional exit is reported. "
-            "Helpers in other files, further helper calls and durations that are zero only at run time are not inferred."
+            "A fixed sleep guesses how long the code needs. Too short, the test "
+            "fails on a loaded machine; long enough, every run pays for it. The "
+            "rule reports time.sleep and awaited asyncio, anyio and trio sleeps "
+            "in tests, fixtures, setup functions and helpers in the same file. "
+            "sleep(0) is allowed, and so are sleeps that simulate something slow "
+            "inside a double or a background task. A polling loop that ends when "
+            "a state changes is not reported, because it mostly waits for a "
+            "browser, server or database that sends no signal."
         ),
         bad=(
             "async def test_publishes_the_order():\n"
@@ -65,7 +81,12 @@ class RealTimeWait(Rule):
             "    async with asyncio.timeout(1):\n"
             "        assert await received.get() == 'order-1'"
         ),
-        fix="Wait for an asyncio.Event, future, queue or task that the code signals, with a deadline around it. For code that waits by itself, inject a clock or a sleep function and advance it. A shorter sleep is not a fix: it makes the test less reliable.",
+        fix=(
+            "Wait for an asyncio.Event, future, queue or task that the code "
+            "signals, with a deadline around it. For code that waits by itself, "
+            "inject a clock or a sleep function and advance it. A shorter sleep "
+            "makes the test less reliable."
+        ),
         canonical="Wait for an event, future or queue, or inject a clock; do not sleep",
         smell="The sleep gives background work time to finish, or lets a real timeout expire.",
         no_smell="A suite against a real device, browser or recording may need time to pass; exempt its directory with one reasoned ignore entry instead of a suppression for each sleep.",
@@ -85,13 +106,14 @@ class ElapsedTimeAssertion(Rule):
     doc = RuleDoc(
         summary="A test asserts how long the code took.",
         rationale=(
-            "Run time depends on the machine and its load, so an upper limit fails at random and a lower limit makes every run wait. "
-            "The review recognizes assert comparisons and unittest comparison assertions on the difference of two clock readings: time.time, monotonic, perf_counter and process_time with their _ns variants, "
-            "timeit.default_timer, the asyncio loop's time, anyio and trio current_time, and datetime.now or utcnow. "
-            "The readings and the difference can have names, be converted with arithmetic, round, int, float, abs or total_seconds, or come from a same-file helper that returns the time it measured. "
-            "Comparing a reading with a deadline, such as assert monotonic() < deadline, is allowed, and so is comparing it with a timestamp the code recorded. "
-            "Tests that patch or freeze the clock, or use trio's autojump_clock or mock_clock, are not reported. "
-            "Timer objects, durations the code reports about itself, readings kept in containers and helpers in other files are not inferred."
+            "Run time depends on the machine and its load, so an upper limit "
+            "fails at random and a lower limit makes every run wait. The rule "
+            "reports an assertion on the difference of two clock readings, also "
+            "when a helper in the same file measures it. Comparing a reading with "
+            "a deadline, such as assert monotonic() < deadline, is allowed. Tests "
+            "that patch or freeze the clock are not reported. Timer objects, "
+            "durations the code reports about itself and helpers in other files "
+            "are not seen."
         ),
         bad=(
             "async def test_loads_pages_in_parallel():\n"
@@ -106,7 +128,12 @@ class ElapsedTimeAssertion(Rule):
             "        await load(['a', 'b', 'c'], client)\n"
             "    assert client.most_open_requests == 3"
         ),
-        fix="Assert what makes the code fast or slow: the number of calls, the order of events, or that work overlaps. Inject a clock to check a delay. Move real speed measurements to a separate benchmark suite. A wider limit is not a fix.",
+        fix=(
+            "Assert what makes the code fast or slow: the number of calls, the "
+            "order of events, or that work overlaps. Inject a clock to check a "
+            "delay. Move real speed measurements to a separate benchmark suite. A "
+            "wider limit is not a fix."
+        ),
         canonical="Assert events or call counts, not how long the code took",
         smell="The limit stands for a behaviour the test could check directly, such as caching, concurrency or an early return.",
         no_smell="A benchmark measures time on purpose; keep it in a separate suite that tests.quality_exclude lists, or give its suppression that reason.",
