@@ -47,6 +47,7 @@ RULES_SINCE_V3 = frozenset(
         "layout/duplicate-module-prefix",
         "layout/excess-module-name-parts",
         "layout/forbidden-comment",
+        "layout/forbidden-directory",
         "layout/forbidden-docstring",
         "layout/forbidden-nested-class",
         "layout/misplaced-local-helper",

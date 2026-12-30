@@ -23,6 +23,7 @@ _MODELINE = re.compile(
 
 _REASON = {"type": "string", "minLength": 1, "pattern": r"\S"}
 _LIST_SECTIONS = {
+    "project": "ProjectConfig",
     "architecture.import_graph": "ImportsConfig",
     "docs": "DocsConfig",
     "style": "StyleConfig",

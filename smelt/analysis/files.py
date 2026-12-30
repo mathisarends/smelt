@@ -128,6 +128,7 @@ class FileIndex:
     missing_root_packages: tuple[str, ...] = ()
     yaml_paths: tuple[str, ...] = ()
     document_paths: tuple[str, ...] = ()
+    forbidden_directories: tuple[str, ...] = ()
     document_briefs: Mapping[str, DocumentBrief] = field(default_factory=_no_files)
     import_roots: Mapping[str, frozenset[str]] = field(default_factory=_no_files)
     store: SourceStore = field(default_factory=SourceStore, repr=False)
@@ -162,6 +163,7 @@ class FileIndex:
                 "import_roots": include_imports,
                 "instructions": config.max_instruction_words is not None,
                 "document_budgets": config.docs.budgets,
+                "forbidden_directories": project.forbidden_directories,
             },
         )
         if "error" in inventory:
@@ -215,6 +217,7 @@ class FileIndex:
             missing_root_packages=tuple(inventory["missing_root_packages"]),
             yaml_paths=tuple(inventory["yaml_paths"]),
             document_paths=tuple(inventory.get("document_paths", ())),
+            forbidden_directories=tuple(inventory["forbidden_directories"]),
             document_briefs=MappingProxyType(inventory.get("document_briefs", {})),
             import_roots=MappingProxyType(import_roots),
             store=store,
@@ -282,3 +285,4 @@ class FileIndex:
         yield from self.all_python_paths()
         yield from self.yaml_paths
         yield from self.document_paths
+        yield from self.forbidden_directories

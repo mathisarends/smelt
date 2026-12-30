@@ -69,6 +69,7 @@ See [library integrations](../integrations/README.md) and [project rules](../pro
 | [layout/excess-module-name-parts](layout/excess-module-name-parts.md) | layout | explicit |
 | [layout/file-name-convention](layout/file-name-convention.md) | layout | policy |
 | [layout/forbidden-comment](layout/forbidden-comment.md) | layout | policy |
+| [layout/forbidden-directory](layout/forbidden-directory.md) | layout | policy |
 | [layout/forbidden-docstring](layout/forbidden-docstring.md) | layout | policy |
 | [layout/forbidden-nested-class](layout/forbidden-nested-class.md) | layout | explicit |
 | [layout/import-style-convention](layout/import-style-convention.md) | layout | policy |

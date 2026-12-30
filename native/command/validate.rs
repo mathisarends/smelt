@@ -14,7 +14,7 @@ pub struct Inventory {
     pub sources: HashMap<String, String>,
     pub modules: HashSet<String>,
     pub packages: HashSet<String>,
-    /// Every source, test and checked YAML path.
+    /// Every source, test and checked YAML path, and each forbidden directory.
     pub check_paths: Vec<String>,
     missing_root_packages: HashSet<String>,
 }
@@ -33,7 +33,7 @@ impl Inventory {
         for test in files["tests"].as_array().into_iter().flatten() {
             check_paths.push(text(test, "path"));
         }
-        for key in ["yaml_paths", "document_paths"] {
+        for key in ["yaml_paths", "document_paths", "forbidden_directories"] {
             for path in files[key].as_array().into_iter().flatten() {
                 check_paths.push(path.as_str().unwrap_or_default().to_owned());
             }

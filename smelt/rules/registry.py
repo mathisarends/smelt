@@ -91,6 +91,7 @@ _IMPLEMENTATIONS = (
     "smelt.rules.structure.call_order:CallerBeforeCallee",
     "smelt.rules.structure.exports:PackageOnlyDunderAll",
     "smelt.rules.structure.file_naming:FileNameConvention",
+    "smelt.rules.structure.directories:ForbiddenDirectory",
     "smelt.rules.structure.documents:ExcessDocumentWords",
     "smelt.rules.structure.documents:ExcessParagraphWords",
     "smelt.rules.structure.documents:MissingDocumentBudget",

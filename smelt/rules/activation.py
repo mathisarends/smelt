@@ -66,6 +66,11 @@ POLICIES = {
         ),
         keys=("style.file_naming",),
     ),
+    "layout/forbidden-directory": PolicyActivation(
+        "project.forbidden_directories names at least one directory.",
+        lambda config: bool(config.project.forbidden_directories),
+        keys=("project.forbidden_directories",),
+    ),
     "layout/workspace-layout-convention": PolicyActivation(
         "project.workspace is uv and project.workspace_layout selects flat or src.",
         lambda config: (
