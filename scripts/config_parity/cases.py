@@ -661,6 +661,23 @@ overrides:
             "smelt.yml",
             project + f"docs:\n  budgets: {budgets}\n",
         )
+    for directories in (
+        "[examples, misc]",
+        "[1]",
+        "['']",
+        "[' examples']",
+        "[..]",
+        "[app/examples]",
+        "['example*']",
+        "examples",
+        "{examples: Use docs.}",
+    ):
+        yield Case(
+            f"forbidden directories {directories}",
+            "smelt.yml",
+            "version: 5\nproject: {root_packages: [app], "
+            f"forbidden_directories: {directories}}}\n",
+        )
     for fields in (
         "layers: {core: []}\n  root_paths: {core: core}",
         "layers: {core: []}\n  root_paths: {core: '.'}",

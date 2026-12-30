@@ -86,6 +86,8 @@ pub struct FileIndex {
     markdown: Vec<PathPattern>,
     include_markdown: bool,
     document_paths: OnceLock<Vec<String>>,
+    forbidden_names: Vec<String>,
+    forbidden_directories: OnceLock<Vec<String>>,
 }
 
 impl FileIndex {
@@ -204,6 +206,8 @@ impl FileIndex {
                 })
                 .collect::<Result<_, String>>()?,
             document_paths: OnceLock::new(),
+            forbidden_names: project.forbidden_directories.clone(),
+            forbidden_directories: OnceLock::new(),
         })
     }
 
@@ -223,6 +227,7 @@ impl FileIndex {
             .collect();
         inventory["yaml_paths"] = json!(if yaml { self.yaml_paths() } else { &[] });
         inventory["document_paths"] = json!(self.document_paths());
+        inventory["forbidden_directories"] = json!(self.forbidden_directories());
         inventory
     }
 
@@ -357,6 +362,34 @@ impl FileIndex {
                 path.extension()
                     .is_some_and(|suffix| suffix == "yaml" || suffix == "yml")
             })
+        })
+    }
+
+    /// The outermost directories with a name `project.forbidden_directories` lists.
+    /// A directory without a file below it does not count, because Git has none.
+    pub fn forbidden_directories(&self) -> &[String] {
+        self.forbidden_directories.get_or_init(|| {
+            if self.forbidden_names.is_empty() {
+                return Vec::new();
+            }
+            let files = self.discover_paths(|_, path| self.forbidden_parent(path).is_some());
+            let directories: BTreeSet<&str> = files
+                .iter()
+                .filter_map(|path| self.forbidden_parent(path))
+                .collect();
+            directories.into_iter().map(str::to_owned).collect()
+        })
+    }
+
+    /// The outermost forbidden directory that holds the file at `path`.
+    fn forbidden_parent<'p>(&self, path: &'p str) -> Option<&'p str> {
+        path.match_indices('/').find_map(|(end, _)| {
+            let directory = &path[..end];
+            let name = file_name(Path::new(directory));
+            self.forbidden_names
+                .iter()
+                .any(|forbidden| forbidden == name)
+                .then_some(directory)
         })
     }
 

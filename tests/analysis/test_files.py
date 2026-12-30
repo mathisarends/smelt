@@ -30,6 +30,7 @@ def _index(root: Path, **inventory: object) -> FileIndex:
         "test_support": [],
         "missing_root_packages": [],
         "yaml_paths": [],
+        "forbidden_directories": [],
     }
     return FileIndex.from_inventory(root, CONFIG, empty | inventory)
 
