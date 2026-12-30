@@ -7,6 +7,10 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- File discovery respects repository `.gitignore` files and skips nested Git
+  checkouts. Tracked files remain eligible. Full checks report redundant
+  `project.exclude` entries with [`meta/redundant-exclusion`](docs/rules/meta/redundant-exclusion.md).
+
 ### Documents
 
 - New rule [docs/forbidden-document](docs/rules/docs/forbidden-document.md) reports
@@ -22,7 +26,8 @@ current configuration and complete rule contracts, see the [README](README.md),
   the text stayed as long. A configuration that names the rule is rejected. Run
   `smelt policy sync` if you use Smelt Policy, then `smelt config migrate --write`,
   which deletes the entry from `smelt.yml`. Limit prose per file with
-  `docs.prose_budgets`.
+  `docs.prose_budgets`. The JSON output of `smelt context` no longer has
+  `document.paragraph_limit`.
   [Upgrade notes](docs/upgrading.md#remove-docsexcess-paragraph-words).
 - **Compatibility.** Smelt Policy permits every `README.md`, `AGENTS.md`,
   `CLAUDE.md` and agent skill, plus the root `CHANGELOG.md` and

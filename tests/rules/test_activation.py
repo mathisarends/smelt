@@ -14,6 +14,7 @@ BASELINE = {
     "meta/unused-suppression",
     "meta/missing-suppression-reason",
     "meta/missing-rule-policy",
+    "meta/redundant-exclusion",
     "meta/uncovered-package-facade",
 }
 

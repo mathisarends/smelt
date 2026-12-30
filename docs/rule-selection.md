@@ -116,7 +116,7 @@ and [reasoned member exceptions](configuration.md#reasoned-member-exceptions).
 
 | Mode | Activation |
 | --- | --- |
-| `default` | Baseline checks: `architecture/unknown-layer`, `meta/unused-suppression`, `meta/missing-suppression-reason`, `meta/missing-rule-policy` and `meta/uncovered-package-facade` |
+| `default` | Baseline checks: `architecture/unknown-layer`, `meta/unused-suppression`, `meta/missing-suppression-reason`, `meta/missing-rule-policy`, `meta/redundant-exclusion` and `meta/uncovered-package-facade` |
 | `policy` | A rule that checks a declared policy, such as architecture/forbidden-layer-dependency for `architecture.layers`; declaring the policy enables it |
 | `explicit` | Every other rule; enable it with `rules` or CLI selection |
 

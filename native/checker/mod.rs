@@ -7,6 +7,7 @@ mod contracts;
 mod coverage_report;
 mod facade_coverage;
 mod files;
+mod gitignore;
 mod guide;
 mod ignores;
 mod meta;
@@ -65,12 +66,13 @@ const CATALOG: &str = include_str!("../../smelt/rules/catalog.json");
 const ANALYSIS_STACK_BYTES: usize = 256 * 1024 * 1024;
 /// The strict-coverage guard, which ignores and suppressions cannot hide.
 /// Meta findings about the configuration rather than a file's findings.
-const CONFIGURATION_FINDINGS: [&str; 7] = [
+const CONFIGURATION_FINDINGS: [&str; 8] = [
     "meta/unknown-project-rule-package",
     "meta/unused-project-rule-exclusion",
     "meta/empty-project-rule-scope",
     "meta/empty-project-rule-target",
     "meta/missing-rule-policy",
+    "meta/redundant-exclusion",
     "meta/uncovered-package-facade",
     "meta/unused-allowance",
 ];
@@ -1263,6 +1265,9 @@ fn check_files(
                 request,
                 configured: &configured,
             };
+            if let Some(rule) = meta_rule("meta/redundant-exclusion") {
+                configuration.extend(meta::redundant_exclusions(request, &files, rule));
+            }
             if let Some(rule) = meta_rule("meta/missing-rule-policy") {
                 configuration.extend(missing_rule_policies(&inputs, rule));
             }
