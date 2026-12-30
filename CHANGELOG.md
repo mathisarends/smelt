@@ -23,6 +23,11 @@ current configuration and complete rule contracts, see the [README](README.md),
   emit the new format. Set `features.layer_paths: by_name` to reuse layer
   names as feature paths. Workspace member boundaries still use `may_depend_on`.
 
+- [Declare feature dependencies](docs/architecture.md#feature-dependencies) with
+  `cross_feature.dependencies` and the layers each feature offers with
+  `cross_feature.exposes`. An import needs both entries and must follow `layers`.
+  Findings name the missing entry. `cross_feature.allow` is unchanged. A policy
+  uses one of the two forms.
 - [Write library rules in Python](docs/project-rules.md#ship-rules-with-a-library)
   with `RulePack`. Run `smelt extensions build` to generate the JSON for
   your wheel and add `--check` to verify it in CI.

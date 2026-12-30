@@ -1284,6 +1284,43 @@ def test_partial_checks_leave_allowances_unassessed(
     assert "meta/unused-allowance" not in {v["rule"] for v in data["violations"]}
 
 
+@pytest.mark.parametrize("output", ["text", "json"])
+def test_native_feature_dependencies_match_python(tmp_path: Path, output: str) -> None:
+    if not NATIVE.is_file():
+        pytest.skip("install the native client")
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": """
+            version: 5
+            project: {root_packages: [app]}
+            architecture:
+              features: {root: app.features, layer_paths: by_name}
+              layers: {contracts: [], application: [contracts]}
+              cross_feature:
+                dependencies: {orders: [users]}
+                exposes: {users: [contracts]}
+            rules: {meta/unused-allowance: on}
+        """,
+            "app/__init__.py": "",
+            "app/features/__init__.py": "",
+            "app/features/orders/__init__.py": "",
+            "app/features/orders/application/__init__.py": "",
+            "app/features/orders/application/place.py": "import app.features.users.application\n",
+            "app/features/users/__init__.py": "",
+            "app/features/users/application/__init__.py": "",
+            "app/features/users/contracts/__init__.py": "",
+        },
+    )
+    args = ("--show-coverage", "--format", output)
+    code, report, fell_back = _check(root, args, native=True)
+
+    assert (code, report) == _check(root, args, native=False)[:2]
+    assert not fell_back
+    assert b"users does not expose application" in report
+    assert b"exposes.users[0]" in report
+
+
 def _changed_repository(tmp_path: Path) -> tuple[Path, list[Path]]:
     root = tmp_path / "project"
     shutil.copytree(FIXTURES / "rust_parity_architecture", root)

@@ -29,7 +29,8 @@ pub(super) fn collect(
 ) -> Vec<Usage> {
     let model = context.model;
     let cross = &model.config.cross_feature;
-    if !cross.deny_by_default || cross.allow.is_empty() {
+    let grants = cross.grants();
+    if !cross.deny_by_default || grants.is_empty() {
         return Vec::new();
     }
     let prefix = if scope.is_empty() {
@@ -43,16 +44,14 @@ pub(super) fn collect(
             .is_some_and(|module| model.owns(module))
             && (item["type_checking"] != true || model.config.import_graph.include_type_checking)
     });
-    let mut usage: Vec<_> = cross
-        .allow
+    let mut usage: Vec<_> = grants
         .iter()
-        .enumerate()
-        .map(|(index, allowance)| {
-            let key = format!("{prefix}architecture.cross_feature.allow[{index}]");
+        .map(|(entry, grant)| {
+            let key = format!("{prefix}architecture.cross_feature.{entry}");
             Usage {
                 source: context.request.policy_source(&key),
                 key,
-                label: allowance.label(),
+                label: grant.label(),
                 incomplete,
                 edges: BTreeMap::new(),
             }
@@ -74,20 +73,21 @@ pub(super) fn collect(
         let (Some(left), Some(right)) = (source.layer.as_deref(), target.layer.as_deref()) else {
             continue;
         };
-        let matches: Vec<_> = cross
-            .allow
+        let matches: Vec<_> = grants
             .iter()
             .enumerate()
-            .filter_map(|(i, entry)| entry.matches((from, left), (to, right)).then_some(i))
+            .filter_map(|(i, (_, grant))| grant.matches((from, left), (to, right)).then_some(i))
             .collect();
         let detail = item.detail();
         for &index in &matches {
             let key = (detail.importer.clone(), detail.imported.clone());
             let edge = usage[index].edges.entry(key).or_default();
+            // An import needs its dependency and its exposed layer; only
+            // allowances can stand in for one another.
             edge.overlaps = matches
                 .iter()
                 .copied()
-                .filter(|other| *other != index)
+                .filter(|other| *other != index && !cross.by_feature())
                 .collect();
             edge.locations.insert((
                 context.files.sources[&detail.importer].path.clone(),

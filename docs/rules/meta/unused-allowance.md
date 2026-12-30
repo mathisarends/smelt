@@ -33,6 +33,8 @@ Review the usage report with the policy owner. Keep and document intended future
 ## Config
 
 - `architecture.cross_feature.allow`
+- `architecture.cross_feature.dependencies`
+- `architecture.cross_feature.exposes`
 - `architecture.import_graph.transitive`
 - `architecture.import_graph.type_checking`
 

@@ -545,6 +545,24 @@ fn pairs_well_formed(value: &mut Value) -> Result<(), String> {
     Ok(())
 }
 
+fn one_cross_feature_form(out: &mut Out) -> Result<(), String> {
+    let filled = |key: &str| match out.get(key) {
+        Some(Value::Array(items)) => !items.is_empty(),
+        Some(Value::Object(entries)) => !entries.is_empty(),
+        _ => false,
+    };
+    if !filled("dependencies") && !filled("exposes") {
+        return Ok(());
+    }
+    if filled("allow") {
+        return Err("set either `allow` or `dependencies` with `exposes`".to_owned());
+    }
+    if out.get("default").and_then(Value::as_str) == Some("allow") {
+        return Err("`dependencies` and `exposes` are only valid with `default: deny`".to_owned());
+    }
+    Ok(())
+}
+
 static CROSS_FEATURE: LazyLock<ModelDef> = LazyLock::new(|| {
     ModelDef::new(
         "CrossFeatureConfig",
@@ -555,8 +573,11 @@ static CROSS_FEATURE: LazyLock<ModelDef> = LazyLock::new(|| {
                 checked(list(Ty::StrOr(&ALLOWANCE)), pairs_well_formed),
                 json!([]),
             ),
+            with_default("dependencies", dict(list(Ty::Str)), json!({})),
+            with_default("exposes", dict(list(Ty::Str)), json!({})),
         ],
     )
+    .after(one_cross_feature_form)
 });
 
 const INCLUDE_IGNORE: &[&str] = &["include", "ignore"];

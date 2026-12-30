@@ -338,6 +338,13 @@ impl<'a> Checker<'a> {
                 self.check_layer(&path, &name);
             }
         }
+        let exposes = architecture["cross_feature"]["exposes"].as_object();
+        for (feature, layers) in exposes.into_iter().flatten() {
+            for (index, name) in string_list(Some(layers)).iter().enumerate() {
+                let key = format!("exposes.{feature}[{index}]");
+                self.check_layer(&format!("{}.cross_feature.{key}", self.location), name);
+            }
+        }
     }
 
     fn check_layer(&mut self, path: &str, name: &str) {

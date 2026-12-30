@@ -142,6 +142,25 @@ class TestMissingPaths:
             '(did you mean "billing"?)'
         ]
 
+    def test_unknown_features_in_dependencies_and_exposes(self, tmp_path: Path) -> None:
+        issues = _issues(
+            tmp_path,
+            "  features: {root: app.features}\n"
+            "  cross_feature:\n"
+            "    dependencies: {billng: [billing], billing: [billin]}\n"
+            "    exposes: {billig: [domain]}\n",
+        )
+
+        assert issues == [
+            f"architecture.cross_feature.{key}: unknown feature "
+            f'"{name}" (did you mean "billing"?)'
+            for key, name in (
+                ("dependencies.billng", "billng"),
+                ("dependencies.billing[0]", "billin"),
+                ("exposes.billig", "billig"),
+            )
+        ]
+
     def test_mistyped_features_root(self, tmp_path: Path) -> None:
         issues = _issues(tmp_path, "  features: {root: app.featurez}\n")
 

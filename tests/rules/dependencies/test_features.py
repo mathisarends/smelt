@@ -293,6 +293,240 @@ class TestCrossFeatureImport:
         )
 
 
+BY_FEATURE = """
+version: 5
+project:
+  root_packages: [gw]
+architecture:
+  features: {root: gw.features, layer_paths: by_name}
+  shared: [gw.shared]
+  layers:
+    contracts: []
+    application: [contracts]
+    presentation: [application, contracts]
+  cross_feature:
+    dependencies:
+      billing: [voice]
+      reports: [billing]
+    exposes:
+      voice: [contracts, presentation]
+      billing: [application]
+"""
+
+
+def _by_feature(tmp_path: Path, files: dict[str, str], *, extra: str = "") -> Path:
+    modules = {
+        f"gw/features/{feature}/{layer}/{name}.py": ""
+        for feature in ("voice", "billing", "reports")
+        for layer in ("contracts", "application", "presentation")
+        for name in ("__init__", "api")
+    }
+    packages = {
+        "gw/__init__.py": "",
+        "gw/shared/__init__.py": "",
+        "gw/features/__init__.py": "",
+        **{
+            f"gw/features/{feature}/__init__.py": ""
+            for feature in ("voice", "billing", "reports")
+        },
+    }
+    return write_project(
+        tmp_path, {"smelt.yml": BY_FEATURE + extra, **packages, **modules, **files}
+    )
+
+
+class TestFeatureDependencies:
+    @pytest.mark.parametrize(
+        ("importer", "target"),
+        [
+            pytest.param(
+                "billing/application", "voice.contracts", id="lower-layer-exposed"
+            ),
+            pytest.param(
+                "billing/presentation", "voice.presentation", id="same-layer-exposed"
+            ),
+            pytest.param(
+                "billing/contracts", "voice.contracts", id="same-innermost-layer"
+            ),
+        ],
+    )
+    def test_a_dependency_may_use_the_exposed_layers(
+        self, tmp_path: Path, importer: str, target: str
+    ) -> None:
+        root = _by_feature(
+            tmp_path,
+            {f"gw/features/{importer}/use.py": f"import gw.features.{target}.api\n"},
+        )
+
+        assert violations(root) == []
+
+    @pytest.mark.parametrize(
+        ("importer", "target", "reason"),
+        [
+            pytest.param(
+                "voice/application",
+                "billing.application",
+                "feature voice must not import feature billing "
+                "(application -> application): voice does not depend on billing",
+                id="reverse-direction",
+            ),
+            pytest.param(
+                "reports/application",
+                "voice.contracts",
+                "feature reports must not import feature voice "
+                "(application -> contracts): reports does not depend on voice",
+                id="dependency-of-a-dependency",
+            ),
+            pytest.param(
+                "billing/application",
+                "voice.application",
+                "feature billing must not import feature voice "
+                "(application -> application): voice does not expose application",
+                id="private-layer",
+            ),
+            pytest.param(
+                "billing/application",
+                "voice.presentation",
+                "feature billing must not import feature voice "
+                "(application -> presentation): "
+                "layer application must not import presentation",
+                id="exposed-but-above-the-importing-layer",
+            ),
+            pytest.param(
+                "voice/contracts",
+                "reports.application",
+                "feature voice must not import feature reports "
+                "(contracts -> application): voice does not depend on reports; "
+                "reports does not expose application; "
+                "layer contracts must not import application",
+                id="every-reason",
+            ),
+        ],
+    )
+    def test_a_finding_names_each_missing_permission(
+        self, tmp_path: Path, importer: str, target: str, reason: str
+    ) -> None:
+        root = _by_feature(
+            tmp_path,
+            {f"gw/features/{importer}/use.py": f"import gw.features.{target}.api\n"},
+        )
+
+        [found] = violations(root)
+
+        assert (found.code, found.message) == (
+            "architecture/cross-feature-import",
+            reason,
+        )
+
+    @pytest.mark.parametrize(
+        ("importer", "target", "hint"),
+        [
+            pytest.param(
+                "reports/application",
+                "voice.contracts",
+                "Move the shared concept into gw.shared. If reports may rely on voice, "
+                "that is a policy decision rather than a bug: add voice to "
+                "architecture.cross_feature.dependencies.reports.",
+                id="missing-dependency",
+            ),
+            pytest.param(
+                "billing/application",
+                "voice.application",
+                "Import voice.contracts instead. Move the shared concept into gw.shared. "
+                "If billing may rely on voice, that is a policy decision rather than a "
+                "bug: add application to architecture.cross_feature.exposes.voice.",
+                id="private-layer",
+            ),
+            pytest.param(
+                "billing/application",
+                "voice.presentation",
+                "Import voice.contracts instead. Move the shared concept into gw.shared.",
+                id="no-policy-entry-lifts-a-layer-rule",
+            ),
+            pytest.param(
+                "voice/application",
+                "reports.application",
+                "Move the shared concept into gw.shared. If voice may rely on reports, "
+                "that is a policy decision rather than a bug: add reports to "
+                "architecture.cross_feature.dependencies.voice and add application to "
+                "architecture.cross_feature.exposes.reports.",
+                id="both-entries",
+            ),
+        ],
+    )
+    def test_the_hint_names_the_entry_that_would_permit_the_import(
+        self, tmp_path: Path, importer: str, target: str, hint: str
+    ) -> None:
+        root = _by_feature(
+            tmp_path,
+            {f"gw/features/{importer}/use.py": f"import gw.features.{target}.api\n"},
+        )
+
+        [found] = violations(root)
+
+        assert found.hint == hint
+
+    def test_a_finding_carries_the_lists_of_both_features(self, tmp_path: Path) -> None:
+        root = _by_feature(
+            tmp_path,
+            {
+                "gw/features/billing/application/use.py": "import gw.features.voice.application.api\n"
+            },
+        )
+
+        [found] = violations(root)
+
+        assert found.expected == {
+            "dependencies": ["voice"],
+            "exposes": ["contracts", "presentation"],
+        }
+
+    def test_transitive_imports_need_their_own_dependency(self, tmp_path: Path) -> None:
+        root = _by_feature(
+            tmp_path,
+            {
+                "gw/features/reports/application/use.py": "import gw.features.billing.application.api\n",
+                "gw/features/billing/application/api.py": "import gw.features.voice.contracts.api\n",
+            },
+            extra="  import_graph: {transitive: true}\n",
+        )
+
+        [found] = violations(
+            root, CheckOptions(select=("architecture/cross-feature-import",))
+        )
+
+        assert found.edge == "reports.application -> voice.contracts"
+        assert [link.imported for link in found.import_chain] == [
+            "gw.features.billing.application.api",
+            "gw.features.voice.contracts.api",
+        ]
+
+    def test_unused_entries_are_reported_by_their_own_key(self, tmp_path: Path) -> None:
+        root = _by_feature(
+            tmp_path,
+            {
+                "gw/features/billing/application/use.py": "import gw.features.voice.contracts.api\n"
+            },
+        )
+
+        report = check(root, CheckOptions(select=("meta/unused-allowance",))).report
+
+        assert [found.message for found in report.violations] == [
+            f"architecture.cross_feature.{entry} has no observed cross-feature imports"
+            for entry in (
+                "dependencies.reports[0] (reports -> billing)",
+                "exposes.billing[0] (billing.application)",
+                "exposes.voice[1] (voice.presentation)",
+            )
+        ]
+        usage = {
+            entry["key"].removeprefix("architecture.cross_feature."): entry["status"]
+            for entry in coverage_of(report)["allowance_usage"]
+        }
+        assert usage["dependencies.billing[0]"] == "used"
+        assert usage["exposes.voice[0]"] == "used"
+
+
 class TestSharedImportsFeature:
     def test_distinct_indirect_targets_keep_their_own_violations(
         self, tmp_path: Path

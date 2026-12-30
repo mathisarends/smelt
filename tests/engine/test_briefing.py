@@ -719,6 +719,8 @@ class TestFeatureBriefing:
                     "target_layer": "application",
                 }
             ],
+            "dependencies": {},
+            "exposes": {},
         }
         assert data["policy_hash"] == coverage_of(outcome.report)["policy_hash"]
 

@@ -84,6 +84,61 @@ def test_planned_module_guide_renders_the_governing_policy(project: Path) -> Non
     )
 
 
+@pytest.mark.parametrize(
+    ("path", "instruction"),
+    [
+        pytest.param(
+            "app/features/orders/application/new.py",
+            "From orders.application, import other features only through "
+            "users.contracts or stock.contracts",
+            id="exposed-layers-the-importer-may-use",
+        ),
+        pytest.param(
+            "app/features/users/application/new.py",
+            "From users.application, import no other feature",
+            id="no-dependencies",
+        ),
+    ],
+)
+def test_guide_names_the_features_a_module_may_import(
+    tmp_path: Path, path: str, instruction: str
+) -> None:
+    features = {
+        f"app/features/{feature}/{layer}/__init__.py": ""
+        for feature in ("orders", "users", "stock")
+        for layer in ("contracts", "application", "presentation")
+    }
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": """
+                version: 5
+                project: {root_packages: [app]}
+                architecture:
+                  features: {root: app.features, layer_paths: by_name}
+                  layers:
+                    contracts: []
+                    application: [contracts]
+                    presentation: [application, contracts]
+                  cross_feature:
+                    dependencies: {orders: [users, stock]}
+                    exposes: {users: [contracts, presentation], stock: [contracts]}
+            """,
+            "app/__init__.py": "",
+            "app/features/__init__.py": "",
+            **{
+                f"app/features/{f}/__init__.py": ""
+                for f in ("orders", "users", "stock")
+            },
+            **features,
+        },
+    )
+
+    instructions = _instructions(guide(root, path))
+
+    assert instructions["architecture/cross-feature-import"] == instruction
+
+
 def test_route_guidance_distinguishes_plain_fastapi_and_canon(project: Path) -> None:
     add_packs(project, "fastapi", "fastapi-canon")
     add_rules(

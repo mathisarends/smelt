@@ -122,11 +122,6 @@ class LayerConfig(FrozenInputModel):
         return self
 
 
-class LayerPair(NamedTuple):
-    source: str
-    target: str
-
-
 class FeatureLayerEdge(NamedTuple):
     source_feature: str
     source_layer: str
@@ -170,6 +165,14 @@ class CrossFeatureConfig(FrozenInputModel):
         default_factory=tuple,
         description='Allowed imports: "layer -> layer" for all features, or {from: feature.layer, to: feature.layer}.',
     )
+    dependencies: Mapping[str, tuple[str, ...]] = Field(
+        default_factory=dict,
+        description="The other features each feature may import. Each import also needs a layer the target lists in `exposes`. Use instead of `allow`.",
+    )
+    exposes: Mapping[str, tuple[str, ...]] = Field(
+        default_factory=dict,
+        description="The layers each feature offers to the features that depend on it. `layers` still decides which importing layer may use them.",
+    )
 
     @field_validator("allow")
     @classmethod
@@ -182,36 +185,31 @@ class CrossFeatureConfig(FrozenInputModel):
                 raise ValueError(msg)
         return values
 
-    def pairs(self) -> frozenset[LayerPair]:
-        result: set[LayerPair] = set()
-        for value in self.allow:
-            if not isinstance(value, str):
-                continue
-            match = _LAYER_PAIR.match(value)
-            if match:
-                result.add(LayerPair(match.group(1), match.group(2)))
-        return frozenset(result)
-
-    def allows(
-        self,
-        source_feature: str,
-        source_layer: str,
-        target_feature: str,
-        *,
-        target_layer: str,
-    ) -> bool:
-        if LayerPair(source_layer, target_layer) in self.pairs():
-            return True
-        edge = FeatureLayerEdge(
-            source_feature, source_layer, target_feature, target_layer
-        )
-        return any(
-            isinstance(value, CrossFeatureAllowance) and value.components() == edge
-            for value in self.allow
-        )
+    @model_validator(mode="after")
+    def _one_form(self) -> Self:
+        if not self.dependencies and not self.exposes:
+            return self
+        if self.allow:
+            msg = "set either `allow` or `dependencies` with `exposes`"
+            raise ValueError(msg)
+        if self.default == "allow":
+            msg = "`dependencies` and `exposes` are only valid with `default: deny`"
+            raise ValueError(msg)
+        return self
 
     def labels(self) -> list[str]:
-        return [str(value) for value in self.allow]
+        labels = [str(value) for value in self.allow]
+        for source, targets in self.dependencies.items():
+            labels += [f"{source} -> {name} ({self._offer(name)})" for name in targets]
+        return labels
+
+    def to_json(self) -> dict[str, object]:
+        return {
+            "default": self.default,
+            "allow": self.entries(),
+            "dependencies": {name: list(v) for name, v in self.dependencies.items()},
+            "exposes": {name: list(v) for name, v in self.exposes.items()},
+        }
 
     def entries(self) -> list[dict[str, str | None]]:
         found: list[dict[str, str | None]] = []
@@ -228,6 +226,9 @@ class CrossFeatureConfig(FrozenInputModel):
                     }
                 )
         return found
+
+    def _offer(self, feature: str) -> str:
+        return ", ".join(self.exposes.get(feature, ())) or "exposes nothing"
 
 
 type CycleScope = Literal["features", "layers", "siblings", "modules"]

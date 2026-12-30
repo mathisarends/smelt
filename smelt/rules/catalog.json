@@ -311,9 +311,11 @@
     "architecture_scoped": true,
     "scope": "source",
     "fix_availability": "none",
-    "summary": "A feature imports another feature outside the allowed layer pairs.",
+    "summary": "A feature imports another feature without permission.",
     "config": [
       "architecture.cross_feature.default",
+      "architecture.cross_feature.dependencies",
+      "architecture.cross_feature.exposes",
       "architecture.cross_feature.allow",
       "architecture.import_graph.transitive",
       "architecture.import_graph.type_checking"
@@ -2000,6 +2002,8 @@
     "summary": "No observed cross-feature dependency uses a default-deny allowance.",
     "config": [
       "architecture.cross_feature.allow",
+      "architecture.cross_feature.dependencies",
+      "architecture.cross_feature.exposes",
       "architecture.import_graph.transitive",
       "architecture.import_graph.type_checking"
     ],

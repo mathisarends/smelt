@@ -68,10 +68,7 @@ def effective_coverage(
             for name, layer in architecture.layers.items()
         },
         "imports": architecture.import_graph.model_dump(mode="json"),
-        "cross_feature": {
-            "default": architecture.cross_feature.default,
-            "allow": architecture.cross_feature.entries(),
-        },
+        "cross_feature": architecture.cross_feature.to_json(),
         "contracts": [
             _contract_brief(config, entry).to_json() for entry in facts["contracts"]
         ],
@@ -127,7 +124,7 @@ def policy_hash(
     elif not config.extensions:
         policy.pop("extensions", None)
     _drop_unset_options(policy, config)
-    _drop_empty_layer_modules(policy)
+    _drop_empty_layout_lists(policy)
     if len(config.rule_layers) > 1:
         policy["rule_layers"] = [
             {key: _json_value(value) for key, value in layer.items()}
@@ -151,7 +148,7 @@ def _drop_unset_options(policy: dict[str, Any], config: SmeltConfig) -> None:
         policy["project"].pop("workspace", None)
 
 
-def _drop_empty_layer_modules(policy: dict[str, Any]) -> None:
+def _drop_empty_layout_lists(policy: dict[str, Any]) -> None:
     members = policy.get("members", {}).values()
     for owner in (policy, *members):
         if owner["architecture"] is None:
@@ -159,6 +156,10 @@ def _drop_empty_layer_modules(policy: dict[str, Any]) -> None:
         for layer in owner["architecture"]["layers"].values():
             if not layer["modules"]:
                 layer.pop("modules")
+        cross_feature = owner["architecture"]["cross_feature"]
+        for key in ("dependencies", "exposes"):
+            if not cross_feature[key]:
+                cross_feature.pop(key)
 
 
 def _contract_brief(config: SmeltConfig, entry: Mapping[str, Any]) -> ContractBrief:

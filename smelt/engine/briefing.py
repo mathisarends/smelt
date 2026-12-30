@@ -118,10 +118,7 @@ class Briefing:
             "features": list(architecture.features),
             "layers": [layer.to_json() for layer in architecture.layers],
             "cross_feature": architecture.cross_feature,
-            "cross_feature_policy": {
-                "default": cross_feature.default,
-                "allow": cross_feature.entries(),
-            }
+            "cross_feature_policy": cross_feature.to_json()
             if cross_feature is not None
             else None,
             "shared": list(architecture.shared),

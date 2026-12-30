@@ -67,9 +67,10 @@ impl<'a> Site<'a> {
 type Guidance = fn(&CatalogRule, &Site<'_>) -> Option<String>;
 
 /// The rules whose instruction depends on the target.
-const VARYING: [(&str, Guidance); 40] = [
+const VARYING: [(&str, Guidance); 41] = [
     ("api/forbidden-module-import", entry_points),
     ("api/reexport-convention", reexports),
+    ("architecture/cross-feature-import", foreign_features),
     ("architecture/forbidden-layer-dependency", layer_imports),
     ("architecture/shared-imports-feature", feature_imports),
     ("architecture/unknown-layer", declared_layers),
@@ -188,6 +189,37 @@ fn layer_imports(rule: &CatalogRule, site: &Site<'_>) -> Option<String> {
     Some(format!(
         "From layer {name}, import only {}; reach other layers through a port",
         listed(&layer.may_depend_on, "or")
+    ))
+}
+
+/// The features and layers a module may import under `dependencies` and `exposes`.
+fn foreign_features(rule: &CatalogRule, site: &Site<'_>) -> Option<String> {
+    let config = site.model.config;
+    let cross = &config.cross_feature;
+    let place = site
+        .info
+        .filter(|info| !info.wiring && cross.deny_by_default && cross.by_feature())
+        .and_then(|info| info.feature.as_deref().zip(info.layer.as_deref()));
+    let Some((feature, layer)) = place else {
+        return Some(rule.instruction.clone());
+    };
+    let usable: Vec<String> = cross
+        .dependencies_of(feature)
+        .iter()
+        .flat_map(|target| {
+            cross
+                .exposed_by(target)
+                .iter()
+                .filter(|name| config.may_import_layer(layer, name))
+                .map(move |name| format!("{target}.{name}"))
+        })
+        .collect();
+    if usable.is_empty() {
+        return Some(format!("From {feature}.{layer}, import no other feature"));
+    }
+    Some(format!(
+        "From {feature}.{layer}, import other features only through {}",
+        listed(&usable, "or")
     ))
 }
 

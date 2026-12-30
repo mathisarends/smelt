@@ -82,7 +82,9 @@ architecture:
 ```
 
 Layers apply inside every feature. A forbidden feature import names the
-`allow` entry that would permit it, so the decision is explicit.
+`allow` entry that would permit it, so the decision is explicit. With many
+features, declare [what each one uses and offers](architecture.md#feature-dependencies)
+instead of single pairs.
 
 ## See what applies to a file
 

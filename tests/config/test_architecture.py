@@ -87,23 +87,39 @@ class TestLayerConfig:
 
 
 class TestCrossFeatureConfig:
-    def test_a_layer_pair_applies_to_every_feature(self) -> None:
-        config = CrossFeatureConfig(allow=("application -> application",))
-
-        assert config.allows(
-            "orders", "application", "cart", target_layer="application"
-        )
-        assert not config.allows("orders", "domain", "cart", target_layer="domain")
-
-    def test_a_feature_allowance_applies_to_that_pair_only(self) -> None:
+    def test_dependencies_read_as_labels_with_the_exposed_layers(self) -> None:
         config = CrossFeatureConfig.model_validate(
-            {"allow": [{"from": "orders.application", "to": "cart.domain"}]}
+            {
+                "dependencies": {"orders": ["cart", "users"]},
+                "exposes": {"cart": ["contracts", "domain"]},
+            }
         )
 
-        assert config.allows("orders", "application", "cart", target_layer="domain")
-        assert not config.allows(
-            "billing", "application", "cart", target_layer="domain"
-        )
+        assert config.labels() == [
+            "orders -> cart (contracts, domain)",
+            "orders -> users (exposes nothing)",
+        ]
+
+    @pytest.mark.parametrize(
+        ("spec", "message"),
+        [
+            pytest.param(
+                {"allow": ["app -> app"], "dependencies": {"orders": ["cart"]}},
+                "set either `allow` or `dependencies` with `exposes`",
+                id="both-forms",
+            ),
+            pytest.param(
+                {"default": "allow", "exposes": {"cart": ["domain"]}},
+                "only valid with `default: deny`",
+                id="open-default",
+            ),
+        ],
+    )
+    def test_one_form_decides_the_policy(
+        self, spec: dict[str, object], message: str
+    ) -> None:
+        with pytest.raises(ValidationError, match=message):
+            CrossFeatureConfig.model_validate(spec)
 
     def test_allowances_read_as_labels_and_fields(self) -> None:
         config = CrossFeatureConfig.model_validate(

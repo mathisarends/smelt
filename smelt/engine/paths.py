@@ -202,21 +202,38 @@ def _architecture_views(ctx: AnalysisContext) -> list[tuple[AnalysisContext, str
     ]
 
 
+class _NamedFeature(NamedTuple):
+    key: str
+    feature: str
+
+
 def _unknown_allowed_features(ctx: AnalysisContext, location: str) -> list[ConfigIssue]:
-    issues: list[ConfigIssue] = []
-    for index, allowance in enumerate(ctx.config.architecture.cross_feature.allow):
+    cross = ctx.config.architecture.cross_feature
+    named: list[_NamedFeature] = []
+    for index, allowance in enumerate(cross.allow):
         if not isinstance(allowance, CrossFeatureAllowance):
             continue
-        for key, value in (("from", allowance.source), ("to", allowance.target)):
-            feature = value.split(".")[0]
-            if feature not in ctx.model.features:
-                issues.append(
-                    ConfigIssue(
-                        f"{location}.cross_feature.allow[{index}].{key}",
-                        f'unknown feature "{feature}"{did_you_mean(feature, ctx.model.features)}',
-                    )
-                )
-    return issues
+        edge = allowance.components()
+        named += [
+            _NamedFeature(f"allow[{index}].from", edge.source_feature),
+            _NamedFeature(f"allow[{index}].to", edge.target_feature),
+        ]
+    for source, targets in cross.dependencies.items():
+        named.append(_NamedFeature(f"dependencies.{source}", source))
+        named += [
+            _NamedFeature(f"dependencies.{source}[{index}]", target)
+            for index, target in enumerate(targets)
+        ]
+    named += [_NamedFeature(f"exposes.{feature}", feature) for feature in cross.exposes]
+    known = ctx.model.features
+    return [
+        ConfigIssue(
+            f"{location}.cross_feature.{key}",
+            f'unknown feature "{feature}"{did_you_mean(feature, known)}',
+        )
+        for key, feature in named
+        if feature not in known
+    ]
 
 
 def _unmatched_member_globs(ctx: AnalysisContext) -> list[ConfigIssue]:
