@@ -6,19 +6,20 @@ use super::renames::{removal, replacement, retired_hint, safe_replacement, split
 use super::rules::CONFIG_ONLY_RULES;
 use super::settings::CatalogRule;
 use super::source::SourceText;
-use super::suppressions::{Kind, Suppression, directive_edit};
+use super::suppressions::{Kind, Suppression, directive_edit, retired_edit};
 use super::violation::Violation;
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
 
 /// The meta rules evaluated after filtering rather than by a rule check.
-pub const META_RULES: [&str; 10] = [
+pub const META_RULES: [&str; 11] = [
     "meta/unknown-project-rule-package",
     "meta/unused-project-rule-exclusion",
     "meta/empty-project-rule-scope",
     "meta/empty-project-rule-target",
     "meta/unused-suppression",
     "meta/missing-suppression-reason",
+    "meta/prefer-inline-suppression",
     "meta/missing-rule-policy",
     "meta/redundant-exclusion",
     "meta/uncovered-package-facade",
@@ -145,7 +146,7 @@ impl SuppressionAudit<'_> {
                 found.push(violation(
                     rule, path, suppression,
                     "invalid inline suppression".to_owned(), Value::Null,
-                    format!("Put `ignore-next` on its own line before the statement, or write `ignore[{name}]` beside it."),
+                    format!("Write `ignore[{name}]`. Beside code it covers that statement, on its own line the next one."),
                     None,
                 ));
             } else if let Some(code) = &suppression.rule
@@ -164,6 +165,14 @@ impl SuppressionAudit<'_> {
                         || self.checked.contains(code.as_str()))
                 {
                     found.push(unused(rule, path, text, suppression, remaining));
+                } else if suppression.kind == Kind::Next {
+                    found.push(violation(
+                        rule, path, suppression,
+                        format!("`ignore-next` is retired ({name})"), Value::Null,
+                        "Write `ignore`; on its own line it covers the next statement. `smelt check --fix` updates the comment.".to_owned(),
+                        retired_edit(text, suppression)
+                            .map(|edit| fix("safe", "Replace ignore-next by ignore", vec![edit])),
+                    ));
                 }
             } else {
                 found.push(violation(
@@ -253,17 +262,11 @@ fn unused(
             edit.map(|edit| fix("safe", "Remove the unused suppression", vec![edit])),
         );
     };
-    let hint = if suppression.kind == Kind::Next {
+    let hint = if suppression.alone {
         format!(
-            "`ignore-next` covers {}, but the finding is on line {line}. Put it directly \
+            "This directive covers {}, but the finding is on line {line}. Put it directly \
              above that statement; only comment lines may stand between them.",
             suppression.covered_lines()
-        )
-    } else if suppression.covers_only_itself() {
-        format!(
-            "A comment on its own line covers only that line. To cover the finding on \
-             line {line}, write `# smelt: ignore-next[{name}] -- <reason>` directly \
-             above its statement, or move this directive to the end of line {line}."
         )
     } else {
         format!(

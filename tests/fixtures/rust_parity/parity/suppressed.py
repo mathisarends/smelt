@@ -46,6 +46,6 @@ def below_decorator(a, b, c):
     return a, b, c
 
 
-# smelt: ignore[complexity/excess-positional-parameters] -- a comment above does not reach the next line
-def not_covered(a, b, c):
+# smelt: ignore[complexity/excess-positional-parameters] -- a comment above covers the next statement
+def covered_from_above(a, b, c):
     return a, b, c

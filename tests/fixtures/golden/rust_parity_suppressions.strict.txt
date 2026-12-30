@@ -41,6 +41,7 @@ meta/missing-suppression-reason audit/cases.py:24:44 suppression without a reaso
 meta/missing-suppression-reason audit/cases.py:46:19 suppression without a reason
 meta/missing-suppression-reason audit/unknown.py:10:16 suppression without a reason
 meta/missing-suppression-reason tests/test_cases.py:8:25 suppression without a reason
+meta/prefer-inline-suppression smelt.yml:None:None ignore entry ignore[0] (complexity/excess-positional-parameters) covers only one place: audit/ignored.py:4
 meta/unused-suppression audit/cases.py:12:41 fix unknown suppression identifiers (CPX)
 meta/unused-suppression audit/cases.py:16:40 fix unknown suppression identifiers (cpx003)
 meta/unused-suppression audit/cases.py:20:43 invalid inline suppression

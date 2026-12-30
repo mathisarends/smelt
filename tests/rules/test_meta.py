@@ -11,6 +11,8 @@ from tests.helpers import check, violations, write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from smelt.diagnostics.violation import Violation
+
 CONFIG = "version: 5\nproject: {root_packages: [app], test_roots: [tests]}\n"
 TOOL_REASON = CheckOptions(select=("meta/missing-tool-suppression-reason",))
 SUPPORT_CONFIG = (
@@ -351,3 +353,158 @@ def test_fix_renames_a_rule_that_moved_to_its_library_family(tmp_path: Path) -> 
     )
     report = check(tmp_path).report
     assert (report.violations, report.suppressed) == ((), 1)
+
+
+POSITIONAL = "complexity/excess-positional-parameters"
+INLINE = "meta/prefer-inline-suppression"
+WIDE = "def call(first, second): ...\n"
+
+
+def _entry(
+    root: Path, scope: str, files: dict[str, str], *, rule: str = POSITIONAL
+) -> list[Violation]:
+    write_project(
+        root,
+        {
+            "smelt.yml": (
+                f"{CONFIG}rules:\n  {INLINE}: on\n  {POSITIONAL}: {{max: 1}}\n"
+                "  complexity/excess-private-definitions: {max: 1}\n"
+                "style: {comments: forbid}\n"
+                f"ignore:\n  - {{rule: {rule}, {scope}, reason: The host calls it.}}\n"
+            ),
+            "app/__init__.py": "",
+            **files,
+        },
+    )
+    return violations(root)
+
+
+@pytest.mark.parametrize(
+    "scope", ["paths: [app/api.py]", "modules: [app.api]"], ids=["path", "module"]
+)
+def test_an_entry_for_a_few_places_belongs_beside_the_code(
+    tmp_path: Path, scope: str
+) -> None:
+    [finding] = _entry(tmp_path, scope, {"app/api.py": f"{WIDE}\n\n{WIDE}"})
+
+    assert (finding.code, finding.path, finding.line, finding.message) == (
+        INLINE,
+        "smelt.yml",
+        None,
+        f"ignore entry ignore[0] ({POSITIONAL}) covers only 2 places: "
+        "app/api.py:1, app/api.py:4",
+    )
+    assert finding.expected == {
+        "key": "ignore[0]",
+        "rule": POSITIONAL,
+        "reason": "The host calls it.",
+        "places": [
+            {"path": "app/api.py", "line": 1},
+            {"path": "app/api.py", "line": 4},
+        ],
+    }
+    assert finding.hint is not None
+    assert f"`# smelt: ignore[{POSITIONAL}] -- The host calls it.`" in finding.hint
+
+
+def test_the_suggested_comment_replaces_the_entry(tmp_path: Path) -> None:
+    [finding] = _entry(tmp_path, "paths: [app/api.py]", {"app/api.py": WIDE})
+    assert finding.hint is not None
+    comment = finding.hint.split("`")[1]
+    config = tmp_path / "smelt.yml"
+    policy = config.read_text(encoding="utf-8").partition("ignore:\n")[0]
+
+    write_project(tmp_path, {"smelt.yml": policy, "app/api.py": f"{comment}\n{WIDE}"})
+
+    report = check(tmp_path).report
+    assert (report.violations, report.suppressed) == ((), 1)
+
+
+@pytest.mark.parametrize(
+    ("scope", "source", "rule"),
+    [
+        ("paths: ['app/*.py']", WIDE, POSITIONAL),
+        ("paths: [app]", WIDE, POSITIONAL),
+        ("modules: ['app.**']", WIDE, POSITIONAL),
+        ("paths: [app/api.py]", WIDE * 4, POSITIONAL),
+        ("paths: [app/api.py]", WIDE, "complexity"),
+        ("paths: [app/api.py]", "# Vendored.\nvalue = 1\n", "layout/forbidden-comment"),
+        (
+            "paths: [app/api.py]",
+            "def _read(): ...\n\n\ndef _write(): ...\n",
+            "complexity/excess-private-definitions",
+        ),
+    ],
+    ids=[
+        "wildcard-path",
+        "directory",
+        "wildcard-module",
+        "four-places",
+        "rule-family",
+        "rule-without-inline-exceptions",
+        "limit-for-the-module",
+    ],
+)
+def test_an_entry_that_a_comment_cannot_replace_stays(
+    tmp_path: Path, scope: str, source: str, rule: str
+) -> None:
+    assert _entry(tmp_path, scope, {"app/api.py": source}, rule=rule) == []
+
+
+def test_three_places_in_several_files_are_still_few(tmp_path: Path) -> None:
+    [finding] = _entry(
+        tmp_path,
+        "paths: [app/api.py, app/cli.py]",
+        {"app/api.py": WIDE * 2, "app/cli.py": WIDE},
+    )
+
+    assert finding.message.endswith(
+        "covers only 3 places: app/api.py:1, app/api.py:2, app/cli.py:1"
+    )
+
+
+def test_an_entry_that_also_leaves_out_facade_evidence_stays(
+    tmp_path: Path,
+) -> None:
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": (
+                "version: 5\nproject: {root_packages: [app]}\n"
+                f"rules: {{{INLINE}: on, api/prefer-facade-import: on}}\n"
+                "ignore:\n  - {rule: api/prefer-facade-import, modules: [app.cli], "
+                "reason: The command loads one module.}\n"
+            ),
+            "app/__init__.py": "",
+            "app/orders/__init__.py": "",
+            "app/orders/service.py": "class Service: ...\n",
+            "app/billing/__init__.py": (
+                "from app.billing.invoice import Invoice as Invoice\n"
+            ),
+            "app/billing/invoice.py": "class Invoice: ...\n",
+            "app/cli.py": (
+                "from app.billing.invoice import Invoice\n"
+                "from app.orders.service import Service\n"
+            ),
+        },
+    )
+
+    outcome = check(tmp_path)
+
+    assert (outcome.report.violations, outcome.report.ignored) == ((), 1)
+
+
+def test_selecting_the_rule_alone_still_judges_the_entries(tmp_path: Path) -> None:
+    source = "# Vendored.\n" + WIDE
+    everything = _entry(tmp_path, "paths: [app/api.py]", {"app/api.py": source})
+
+    selected = violations(tmp_path, CheckOptions(select=(INLINE,)))
+
+    assert [found.code for found in everything] == ["layout/forbidden-comment", INLINE]
+    assert [found.code for found in selected] == [INLINE]
+
+
+def test_a_path_limited_check_does_not_judge_entries(tmp_path: Path) -> None:
+    _entry(tmp_path, "paths: [app/api.py]", {"app/api.py": WIDE})
+
+    assert violations(tmp_path, CheckOptions(paths=("app/api.py",))) == []

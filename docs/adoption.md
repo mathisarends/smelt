@@ -65,17 +65,20 @@ from gateway.infra.sql import Repo  # smelt: ignore[architecture/forbidden-layer
 
 Give one full rule name and a reason. The comment covers its whole statement, but a
 comment on a function signature does not cover the body.
+[Where an exception belongs](configuration.md#where-an-exception-belongs) says when
+to use the YAML policy instead.
 
 ## Silence the statement below
 
 ```python
-# smelt: ignore-next[complexity/excess-positional-parameters] -- Python supplies all five import arguments positionally.
+# smelt: ignore[complexity/excess-positional-parameters] -- Python supplies all five import arguments positionally.
 @functools.wraps(original)
 def _import(name, globals_=None, locals_=None, fromlist=(), level=0):
     ...
 ```
 
-Use `ignore-next` when the reason does not fit beside the code. A blank line after
+Put the comment on its own line when the reason does not fit beside the code. Before
+a decorator it also covers the header of the decorated definition. A blank line after
 the comment ends its effect.
 
 ## Exempt files

@@ -1,4 +1,4 @@
-modules: 389, suppressed: 9, in debt: 0
+modules: 389, suppressed: 10, in debt: 0
 coverage: {"excluded": 0, "facade": 42, "governed": 0, "test_support": 1, "unclassified": 347, "uncovered": 1} complete=False
 api/misplaced-dunder-all parity/async_contexts/kept_by_string.py:4:1 declare __all__ in __init__.py instead of an ordinary module
 api/misplaced-dunder-all parity/export_forms.py:10:9 declare __all__ in __init__.py instead of an ordinary module
@@ -562,7 +562,6 @@ complexity/excess-positional-parameters parity/signatures.py:91:5 fix method acc
 complexity/excess-positional-parameters parity/signatures.py:98:5 fix build accepts 3 positional parameters; style allows 2
 complexity/excess-positional-parameters parity/silenced/nested.py:7:1 fix reported accepts 3 positional parameters; style allows 2
 complexity/excess-positional-parameters parity/suppressed.py:45:1 fix below_decorator accepts 3 positional parameters; style allows 2
-complexity/excess-positional-parameters parity/suppressed.py:50:1 fix not_covered accepts 3 positional parameters; style allows 2
 complexity/excess-positional-parameters parity/unit_durations.py:82:1 parameters accepts 6 positional parameters; style allows 2
 complexity/excess-private-definitions parity/private_many.py:24:1 Module parity.private_many contains 14 private definitions (limit 12): 5 classes, 7 functions, 2 type aliases; review its responsibilities
 complexity/excess-private-definitions parity/relaxed/thresholds.py:24:1 Module parity.relaxed.thresholds contains 2 private definitions (limit 1): 0 classes, 2 functions, 0 type aliases; review its responsibilities
@@ -1209,7 +1208,7 @@ complexity/unused-definition parity/stateful.py:75:1 class ExplicitlyMutable has
 complexity/unused-definition parity/suppressed.py:24:1 function hidden_function has no observed use
 complexity/unused-definition parity/suppressed.py:28:1 function spanning_signature has no observed use
 complexity/unused-definition parity/suppressed.py:36:1 function closing_comment has no observed use
-complexity/unused-definition parity/suppressed.py:50:1 function not_covered has no observed use
+complexity/unused-definition parity/suppressed.py:50:1 function covered_from_above has no observed use
 complexity/unused-definition parity/tuples.py:34:6 type alias Modern has no observed use
 complexity/unused-definition parity/tuples.py:35:6 type alias Generic has no observed use
 complexity/unused-definition parity/tuples.py:38:1 function signature has no observed use
@@ -1705,6 +1704,8 @@ meta/missing-tool-suppression-reason parity/broad_handlers.py:257:24 `noqa` hide
 meta/missing-tool-suppression-reason parity/broad_handlers.py:265:24 `type: ignore` hides a type-checker finding without saying why
 meta/missing-tool-suppression-reason parity/broad_handlers.py:94:24 `noqa` hides a linter finding without saying why
 meta/missing-tool-suppression-reason parity/broad_handlers.py:98:24 `noqa` hides a linter finding without saying why
+meta/prefer-inline-suppression smelt.yml:None:None ignore entry ignore[0] (complexity/excess-positional-parameters) covers only one place: parity/ignored.py:7
+meta/prefer-inline-suppression smelt.yml:None:None ignore entry ignore[1] (tests/private-access) covers only one place: parity_tests/nested/service_test.py:1
 meta/unused-suppression parity/broad_handlers.py:166:24 invalid inline suppression
 meta/unused-suppression parity/file_level.py:1:1 invalid inline suppression
 meta/unused-suppression parity/suppressed.py:12:40 fix unknown suppression identifiers (cpx)
@@ -1712,7 +1713,6 @@ meta/unused-suppression parity/suppressed.py:13:41 invalid inline suppression
 meta/unused-suppression parity/suppressed.py:14:41 fix unused suppression (complexity/excess-positional-parameters)
 meta/unused-suppression parity/suppressed.py:3:19 fix unused suppression (complexity/forbidden-nested-conditional)
 meta/unused-suppression parity/suppressed.py:44:9 fix unused suppression (complexity/excess-positional-parameters)
-meta/unused-suppression parity/suppressed.py:49:1 unused suppression (complexity/excess-positional-parameters)
 meta/unused-suppression parity/suppressed.py:5:11 fix unused suppression (complexity/excess-positional-parameters)
 modeling/anonymous-tuple-record parity/tuples.py:10:11 tuple[int, int] leaves its fields unnamed (repeated element type)
 modeling/anonymous-tuple-record parity/tuples.py:15:19 tuple[int, int, str] leaves its fields unnamed (repeated element type)

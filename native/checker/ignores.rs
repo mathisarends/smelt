@@ -1,10 +1,11 @@
-//! The scoped `ignore` entries of `smelt.yml`: the findings they hide, and the entries that hide none.
+//! The scoped `ignore` entries of `smelt.yml`: the findings they hide, the entries that hide none and those that belong beside the code.
 use super::STRICT_COVERAGE;
 use super::config::{IgnoreEntry, Request};
 use super::coverage_report::OmittedMember;
+use super::meta::META_RULES;
 use super::patterns::{ModulePattern, PathPattern};
 use super::rule_policy::rules_with_policy;
-use super::rules::reads_one_file;
+use super::rules::{CONFIG_ONLY_RULES, MODULE_WIDE_RULES, reads_one_file};
 use super::settings::{CatalogRule, Settings};
 use super::violation::Violation;
 use serde_json::{Value, json};
@@ -12,6 +13,10 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::iter::once;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
+
+/// How many places an entry may hide before one shared reason in YAML reads better
+/// than a comment beside each of them.
+const MAX_INLINE_PLACES: usize = 3;
 
 /// What a run checked, which decides the entries it may call unused.
 pub struct CheckedScope<'a> {
@@ -83,6 +88,16 @@ pub struct IgnoreUsage {
     /// A meta/unused-suppression finding per entry that hid nothing, and per pattern
     /// that hid nothing in the other entries.
     pub unused: Vec<Violation>,
+    /// A meta/prefer-inline-suppression finding per entry that hid only a few places.
+    pub inline: Vec<Violation>,
+}
+
+/// The meta rules that judge entries, each when active.
+pub struct EntryRules<'a> {
+    /// meta/unused-suppression.
+    pub unused: Option<&'a CatalogRule>,
+    /// meta/prefer-inline-suppression.
+    pub inline: Option<&'a CatalogRule>,
 }
 
 pub struct Ignores<'a> {
@@ -118,8 +133,27 @@ pub struct IgnoreRule<'a> {
     pub codes: BTreeSet<String>,
     modules: Vec<Tracked<ModulePattern>>,
     paths: Vec<Tracked<PathPattern>>,
-    /// The findings this entry hid; one an earlier entry hides is not counted again.
-    hidden_by_path: Mutex<BTreeMap<String, usize>>,
+    hidden: Mutex<Hidden>,
+}
+
+/// The findings an entry hid; one an earlier entry hides is not counted again.
+#[derive(Default)]
+struct Hidden {
+    by_path: BTreeMap<String, usize>,
+    /// The path and line of each finding that a comment beside the code can hide.
+    places: BTreeSet<(String, usize)>,
+    /// Whether the entry also hid something no such comment reaches.
+    needs_entry: bool,
+}
+
+/// Whether a comment beside the code can hide `violation` and keeps doing so when
+/// unrelated code in the file changes.
+fn accepts_comment(violation: &Violation) -> bool {
+    let code = violation.code.as_str();
+    violation.path.ends_with(".py")
+        && !META_RULES.contains(&code)
+        && !CONFIG_ONLY_RULES.contains(&code)
+        && !MODULE_WIDE_RULES.contains(&code)
 }
 
 impl<'a> IgnoreRule<'a> {
@@ -143,6 +177,23 @@ impl<'a> IgnoreRule<'a> {
                 .filter(|item| item.pattern.matches(module))
                 .for_each(Tracked::mark);
         }
+    }
+
+    /// The places this entry hid when a comment beside each of them can replace it.
+    ///
+    /// A wildcard or a directory states a convention for a group of files, and a comment
+    /// names one rule rather than a family.
+    fn inline_places(&self) -> Option<Vec<(String, usize)>> {
+        let entry = self.entry;
+        let names_modules = entry.modules.iter().all(|module| !module.contains('*'));
+        let names_files = entry
+            .paths
+            .iter()
+            .all(|path| path.ends_with(".py") && !path.contains(['*', '?']));
+        let hidden = self.hidden.lock().expect("ignore counts");
+        let few = (1..=MAX_INLINE_PLACES).contains(&hidden.places.len());
+        (self.codes.len() == 1 && names_modules && names_files && few && !hidden.needs_entry)
+            .then(|| hidden.places.iter().cloned().collect())
     }
 
     /// Each pattern that hid nothing, after the kind of its list.
@@ -170,7 +221,7 @@ impl<'a> Ignores<'a> {
         for entry in &request.ignore_entries {
             entries.push(IgnoreRule {
                 entry,
-                hidden_by_path: Mutex::default(),
+                hidden: Mutex::default(),
                 codes: settings.matching_codes(&entry.rule),
                 modules: entry
                     .modules
@@ -212,7 +263,10 @@ impl<'a> Ignores<'a> {
     /// entry is then in use although it hides no finding.
     pub fn excludes(&self, evidence: &Violation) -> bool {
         self.matching(evidence)
-            .inspect(|entry| entry.mark(evidence))
+            .inspect(|entry| {
+                entry.hidden.lock().expect("ignore counts").needs_entry = true;
+                entry.mark(evidence);
+            })
             .is_some()
     }
 
@@ -220,37 +274,55 @@ impl<'a> Ignores<'a> {
     pub fn hides(&self, violation: &Violation) -> bool {
         self.matching(violation)
             .inspect(|entry| {
-                let mut counts = entry.hidden_by_path.lock().expect("ignore counts");
-                *counts.entry(violation.path.clone()).or_default() += 1;
+                let mut hidden = entry.hidden.lock().expect("ignore counts");
+                *hidden.by_path.entry(violation.path.clone()).or_default() += 1;
+                match violation.line.filter(|_| accepts_comment(violation)) {
+                    Some(line) => {
+                        hidden.places.insert((violation.path.clone(), line));
+                    }
+                    None => hidden.needs_entry = true,
+                }
                 entry.mark(violation);
             })
             .is_some()
     }
 
-    /// What each entry hid, and the entries and patterns that hid nothing.
+    /// What each entry hid, the entries and patterns that hid nothing, and the
+    /// entries that belong beside the code.
     ///
-    /// An entry is judged only when `unused` is set, which a scoped run never does,
-    /// and when `scope` holds every rule and file that decides whether it is in use.
+    /// An entry is judged only by the `rules` that are set, which a scoped run never
+    /// does, and when `scope` holds every rule and file that decides about it.
     pub fn usage(
         &self,
         request: &Request,
         scope: &CheckedScope<'_>,
-        unused: Option<&CatalogRule>,
+        rules: &EntryRules<'_>,
     ) -> Result<IgnoreUsage, String> {
         let mut usage = IgnoreUsage::default();
         for rule in &self.entries {
             let entry = rule.entry;
-            let counts = rule.hidden_by_path.lock().expect("ignore counts");
+            let counts = rule.hidden.lock().expect("ignore counts").by_path.clone();
             let hidden: usize = counts.values().sum();
             usage.ignored += hidden;
             let source = request.policy_source(&entry.key);
             usage.entries.push(json!({
                 "key": entry.key, "source": source, "rule": entry.rule,
                 "modules": entry.modules, "paths": entry.paths, "reason": entry.reason,
-                "ignored": hidden, "ignored_by_path": &*counts,
+                "ignored": hidden, "ignored_by_path": counts,
             }));
+            if let Some(meta) = rules.inline
+                && let Some(places) = rule.inline_places()
+                && scope.knows_files_of(rule)?
+            {
+                usage
+                    .inline
+                    .push(inline_finding(meta, source.clone(), entry, &places));
+            }
             let idle = rule.unused_patterns();
-            let Some(meta) = unused.filter(|_| !idle.is_empty() && scope.ran_rules_of(rule)) else {
+            let Some(meta) = rules
+                .unused
+                .filter(|_| !idle.is_empty() && scope.ran_rules_of(rule))
+            else {
                 continue;
             };
             if !scope.knows_files_of(rule)? {
@@ -295,7 +367,45 @@ impl<'a> Ignores<'a> {
     }
 }
 
-/// A meta/unused-suppression finding about the configuration file `path`.
+/// The meta/prefer-inline-suppression finding about `entry` in the configuration file `path`.
+fn inline_finding(
+    rule: &CatalogRule,
+    path: String,
+    entry: &IgnoreEntry,
+    places: &[(String, usize)],
+) -> Violation {
+    let listed: Vec<String> = places
+        .iter()
+        .map(|(path, line)| format!("{path}:{line}"))
+        .collect();
+    let (count, target) = match places.len() {
+        1 => ("one place".to_owned(), "the statement"),
+        count => (format!("{count} places"), "each statement"),
+    };
+    let message = format!(
+        "ignore entry {} ({}) covers only {count}: {}",
+        entry.key,
+        entry.rule,
+        listed.join(", ")
+    );
+    let expected = json!({
+        "key": entry.key, "rule": entry.rule, "reason": entry.reason,
+        "places": places
+            .iter()
+            .map(|(path, line)| json!({"path": path, "line": line}))
+            .collect::<Vec<_>>(),
+    });
+    let reason: Vec<&str> = entry.reason.split_whitespace().collect();
+    let hint = format!(
+        "Write `# smelt: ignore[{}] -- {}` on its own line directly above {target}, then \
+         remove the entry. The entry also hides every later finding of its rule in these files.",
+        entry.rule,
+        reason.join(" ")
+    );
+    finding(rule, path, message, expected, &hint)
+}
+
+/// A finding of the meta rule `rule` about the configuration file `path`.
 fn finding(
     rule: &CatalogRule,
     path: String,

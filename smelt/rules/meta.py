@@ -37,8 +37,9 @@ class UnusedSuppression(_EngineRule):
         fix=(
             "Remove an unused comment or ignore entry, or the single path or "
             "module the finding names. When the finding names the line it missed, "
-            "move the directive there. An invalid directive never hides a "
-            "finding."
+            "move the directive there, or put it on its own line directly above the "
+            "statement. `smelt check --fix` rewrites the retired `ignore-next`. An "
+            "invalid directive never hides a finding."
         ),
         canonical="Remove suppressions that no longer match a finding",
         smell="A suppression is stale or names an unknown rule.",
@@ -63,6 +64,56 @@ class SuppressionWithoutReason(_EngineRule):
         good="from app.infra import Db  # smelt: ignore[architecture/forbidden-layer-dependency] -- migration tracked in #123",
         fix="Append ` -- <reason>` to the comment.",
         canonical="Give every smelt suppression comment a -- reason",
+        config=("rules", "ignore"),
+    )
+
+
+class PreferInlineSuppression(_EngineRule):
+    name = "meta/prefer-inline-suppression"
+    code = name
+    enabled_by_default = False
+    doc = RuleDoc(
+        summary="A YAML ignore entry covers only a few places that a comment can cover.",
+        rationale=(
+            "An ignore entry for a file also hides every later finding of its rule "
+            "there, and a reader of the code never sees the exception. A comment "
+            "covers one statement and stands beside it. The rule reports an entry for "
+            "one rule whose paths and modules all name single Python files and whose "
+            "hidden findings lie at one to three places in total. Entries stay in YAML "
+            "for a wildcard, a directory, a rule family, findings without a line, "
+            "layout/forbidden-comment, and rules that judge a whole module: "
+            "api/excess-package-import-paths, "
+            "api/reexport-only-module, complexity/excess-module-imports, "
+            "complexity/excess-private-definitions and layout/module-docstring-convention. "
+            "Only a check of the whole project judges entries."
+        ),
+        example_language="yaml",
+        bad=(
+            "ignore:\n"
+            "  - rule: layout/forbidden-docstring\n"
+            "    paths: [tests/test_tools.py]\n"
+            "    reason: Proves that no docstring reaches the model."
+        ),
+        good=(
+            "# tests/test_tools.py\n"
+            "# smelt: ignore[layout/forbidden-docstring] -- Proves that no docstring reaches the model.\n"
+            '"""Developer documentation."""'
+        ),
+        fix=(
+            "Write `# smelt: ignore[<rule>] -- <reason>` on its own line directly "
+            "above each statement the finding lists, then remove the entry. Check first "
+            "whether the code can follow the rule instead. No file is rewritten."
+        ),
+        canonical=(
+            "Write an exception for up to three places as a smelt comment beside the code; "
+            "keep YAML ignore entries for whole files and groups of files"
+        ),
+        smell="An ignore entry names a file to excuse one line of it.",
+        no_smell=(
+            "The entry covers a directory, a file name, a limit for the whole module "
+            "or more than three places. Exclude generated files in project.exclude, "
+            "because their generator drops the comment."
+        ),
         config=("rules", "ignore"),
     )
 
