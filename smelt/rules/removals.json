@@ -9,6 +9,7 @@
   "SMT350": "a comment does not make a swallowed error visible",
   "SMT903": "persistent debt baselines were removed",
   "TST012": "a test file at the mirrored path does not show that the module is tested",
+  "docs/excess-paragraph-words": "splitting a paragraph does not shorten the text",
   "frameworks/forbidden-settings-default": "defaults in settings classes are fine",
   "idioms/missing-broad-except-reason": "a comment does not make a swallowed error visible",
   "idioms/missing-interface-docstring": "a required docstring often only repeats the signature",

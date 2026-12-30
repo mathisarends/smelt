@@ -657,6 +657,20 @@ declares `plugins` is a configuration error, even with an empty list.
 Python code can no longer import `Rule`, `calls` or `references` from
 `smelt.rules`. Policies without `plugins` keep their findings and policy hash.
 
+## Remove docs/excess-paragraph-words
+
+The release after 0.41 removes `docs/excess-paragraph-words` without a
+replacement. Splitting a paragraph in two satisfied the rule and left the text as
+long. Limit the prose of a file with `docs.prose_budgets`.
+
+1. In a project with Smelt Policy, run `smelt policy sync`. The old copy of
+   the base names the rule.
+2. Use `smelt config migrate --write` to remove the rule from `rules`,
+   `overrides` and `ignore`. Preview it without `--write`: a comment right after
+   a removed entry is deleted as well.
+
+Paragraphs you already split can stay as they are.
+
 ## Remove idioms/prefer-callable-instance
 
 Smelt 0.38 removes `idioms/prefer-callable-instance` without a

@@ -243,7 +243,7 @@ fn reserves_libraries(architecture: &Value) -> bool {
 
 const PROJECT_RULES: Activation = config(|config| truthy(&config["extensions"]));
 
-static POLICIES: [(&str, Activation); 54] = [
+static POLICIES: [(&str, Activation); 53] = [
     ("meta/unknown-project-rule-package", PROJECT_RULES),
     ("meta/unused-project-rule-exclusion", PROJECT_RULES),
     ("meta/empty-project-rule-scope", PROJECT_RULES),
@@ -445,10 +445,6 @@ static POLICIES: [(&str, Activation); 54] = [
     (
         "docs/excess-instruction-words",
         config(max_instruction_words),
-    ),
-    (
-        "docs/excess-paragraph-words",
-        config(|config| is_set(&config["rules"]["docs/excess-paragraph-words"]["max"])),
     ),
     (
         "tests/missing-case-id",

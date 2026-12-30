@@ -80,7 +80,6 @@ rules:
   complexity/repeated-numeric-factor: on
   complexity/unused-definition: on
   docs/excess-instruction-words: {max: 250}
-  docs/excess-paragraph-words: on
   idioms/bundled-instance-assignment: on
   idioms/conditional-dict-unpacking: on
   idioms/duplicate-narrowing-assert: on

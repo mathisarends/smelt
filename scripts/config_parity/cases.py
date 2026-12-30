@@ -610,7 +610,7 @@ docs:
     README.md: 0
     "**/SKILL.md": 500
 rules:
-  docs/excess-paragraph-words: {max: 75}
+  docs/excess-instruction-words: {max: 75}
   docs/missing-document-budget: on
 architecture:
   features: app.features

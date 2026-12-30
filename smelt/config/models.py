@@ -144,7 +144,6 @@ LIMIT_RULES = {
     "max_patches_per_test": "tests/excess-patches",
     "max_uncovered_facade_callers": "meta/uncovered-package-facade",
     "max_instruction_words": "docs/excess-instruction-words",
-    "max_paragraph_words": "docs/excess-paragraph-words",
 }
 type _PolicyReason = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1)
@@ -1030,7 +1029,7 @@ class DocsConfig(FrozenInputModel):
     )
     markdown: tuple[str, ...] = Field(
         default_factory=lambda: ("**/*.md",),
-        description="Markdown file globs for budget coverage and paragraph limits. File budgets and instruction limits retain their own paths.",
+        description="Markdown file globs that docs/missing-document-budget covers. File budgets and instruction limits retain their own paths.",
     )
     prose_budgets: Mapping[
         str, Annotated[int, Field(ge=0, le=2**63 - 1, strict=True)]
@@ -1165,10 +1164,6 @@ class SmeltConfig(FrozenInputModel):
     @property
     def max_patches_per_test(self) -> int | None:
         return _rule_limits(self.rules).get("max_patches_per_test")
-
-    @property
-    def max_paragraph_words(self) -> int | None:
-        return _rule_limits(self.rules).get("max_paragraph_words")
 
     @property
     def max_instruction_words(self) -> int | None:
