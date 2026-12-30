@@ -1,16 +1,33 @@
-# Smelt
+<h1 align="center">Smelt</h1>
 
-Enforce your project's Python conventions with `smelt.yml`.
+<p align="center"><strong>Statically verify code style and architecture in Python.</strong></p>
+
+<p align="center">
+  <a href="#get-started">Get started</a> &nbsp; · &nbsp;
+  <a href="https://github.com/mathisarends/smelt/blob/main/docs/rules/README.md">Rule catalog</a> &nbsp; · &nbsp;
+  <a href="https://github.com/mathisarends/smelt/blob/main/docs/README.md">Documentation</a>
+</p>
+
+![Smelt flags an infrastructure import in checkout.py. The developer replaces it with an interface from the domain layer.](docs/assets/smelt.svg?raw=true)
+
+Define your conventions in `smelt.yml`. Smelt checks Python source without
+running it and shows where a rule broke and how to fix it.
+
+## Get started
 
 ```bash
 uv tool install smelt-cli   # Python 3.12+
-smelt init
-smelt check
+smelt init                  # Draft smelt.yml from your project layout
+smelt check                 # Check the project
 ```
 
-Review the layout that `smelt init` found. For example, in a `shop` package,
-allow application code to import domain code and keep database adapters in
-infrastructure.
+Review the generated [configuration](docs/configuration.md). Every finding
+from an enabled rule fails the check.
+
+## Architecture
+
+Define the layers in `smelt.yml`. Here, checkout can import from `domain`,
+but importing from `infrastructure` triggers the error shown above.
 
 ```yaml
 architecture:
@@ -21,20 +38,35 @@ architecture:
     infrastructure: [domain, application]
 ```
 
-An import in the other direction produces a finding with a repair.
+## Code style
 
-```text
-src/shop/application/checkout.py:2:42  architecture/forbidden-layer-dependency
-  application must not depend on infrastructure
-    from shop.infrastructure.database import SqlOrderRepository
-  Allowed: application → domain
-  Repair: Move what application needs into a layer it may depend on (domain), or invert
-          the dependency behind an abstraction.
+Pick a rule from the [catalog](docs/rules/README.md) and enable it
+under `rules` in the same file.
+
+```yaml
+rules:
+  idioms/fallback-on-falsy-value: on
 ```
 
-Run `smelt check --changed` while editing and `smelt check --staged` before
-committing. Run the full check in CI and after changing policy.
+[This rule](docs/rules/idioms/fallback-on-falsy-value.md) flags a fallback that
+would replace a valid value like `0` with the default.
 
-[Configuration](docs/configuration.md) | [Rules](docs/rules/README.md) ?
-[Hooks and CI](docs/integrations.md) | [All guides](docs/README.md) ?
+```diff
+ def retry_limit(retries: int | None = None) -> int:
+-    return retries or 3
++    return retries if retries is not None else 3
+```
+
+## Everyday checks
+
+| When | Command |
+| --- | --- |
+| Before editing a file | `smelt context src/shop/application/checkout.py` |
+| During development | `smelt check --changed` |
+| Before a commit | `smelt check --staged` |
+| In CI | `smelt check` |
+
+## Guides
+
+[Agents, hooks and CI](docs/integrations.md) | [All guides](docs/README.md) |
 [Upgrading](docs/upgrading.md#upgrade-from-040-to-041) | [Changelog](CHANGELOG.md)
