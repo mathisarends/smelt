@@ -11,7 +11,7 @@ from smelt.engine.targets import resolve_target
 from tests.helpers import check, violations, write_project
 
 
-def test_importer_star_matches_one_segment_before_a_module_or_subtree(
+def test_a_star_stands_for_one_segment_of_a_module_and_its_subtree(
     tmp_path: Path,
 ) -> None:
     use = "from fastapi_canon import Feature as Section"
@@ -22,9 +22,9 @@ def test_importer_star_matches_one_segment_before_a_module_or_subtree(
                 version: 5
                 project: {root_packages: [app]}
                 architecture:
-                  importers:
-                    fastapi_canon.Feature:
-                      only: ["app.features.*.feature", "app.features.*.jobs.**"]
+                  third_party:
+                    app.features.*.feature: [fastapi_canon.Feature]
+                    app.features.*.jobs: [fastapi_canon.Feature]
             """,
             "app/__init__.py": "",
             "app/features/alerts/feature.py": use,
@@ -44,22 +44,23 @@ def test_importer_star_matches_one_segment_before_a_module_or_subtree(
     found = result.report.violations
     assert [(v.code, v.source_module) for v in found] == [
         ("architecture/forbidden-importer", "app.features.alerts.feature_extra"),
-        ("architecture/forbidden-importer", "app.features.archive.feature.other"),
         ("architecture/forbidden-importer", "app.features.extra.nested.feature"),
         ("architecture/forbidden-importer", "app.features.feature"),
         ("architecture/forbidden-importer", "app.features.orders.jobs_extra"),
     ]
     assert found[0].expected is not None
-    assert found[0].expected["only"] == [
+    assert found[0].expected["modules"] == [
         "app.features.*.feature",
-        "app.features.*.jobs.**",
+        "app.features.*.jobs",
     ]
     target = resolve_target(result.context, "app/features/orders/feature.py")
     brief = build_briefing(result.context, target, result.report)
     assert "app.features.*.feature" in render_briefing(brief, result.context)
 
 
-def test_only_direct_importers_need_permission(tmp_path: Path) -> None:
+def test_only_modules_that_import_a_reserved_library_themselves_need_an_entry(
+    tmp_path: Path,
+) -> None:
     root = write_project(
         tmp_path,
         {
@@ -69,10 +70,9 @@ def test_only_direct_importers_need_permission(tmp_path: Path) -> None:
             project: {root_packages: [app]}
             architecture:
               import_graph: {transitive: true, type_checking: ignore}
-              importers:
-                yaml:
-                  only: [app.skills.files, app.adapters.**]
-                  reason: Keep parsing in the adapter.
+              third_party:
+                app.skills.files: [yaml]
+                app.adapters: [yaml]
         """,
             "app/__init__.py": "",
             "app/skills/__init__.py": "",
@@ -89,65 +89,36 @@ def test_only_direct_importers_need_permission(tmp_path: Path) -> None:
     found = result.report.violations
     assert [(v.code, v.source_module, v.line) for v in found] == [
         ("architecture/forbidden-importer", "app.load", 1),
-        ("architecture/forbidden-importer", "app.skills.files.child", 1),
         ("architecture/forbidden-importer", "app.skills.other", 2),
     ]
+    assert found[-1].message == (
+        "app.skills.other must not import yaml (only app.skills.files, app.adapters may)"
+    )
     assert found[-1].expected == {
-        "dependency": "yaml",
-        "only": ["app.skills.files", "app.adapters.**"],
-        "key": "architecture.importers.yaml",
+        "library": "yaml",
+        "modules": ["app.skills.files", "app.adapters"],
+        "layers": [],
+        "key": "architecture.third_party.app.skills.files",
         "source": "base.yml",
-        "reason": "Keep parsing in the adapter.",
     }
     target = resolve_target(result.context, "app/adapters/reader.py")
     brief = build_briefing(
         result.context, target, result.report, loaded=load_config(root / "smelt.yml")
     )
-    assert brief.to_json()["importers"]["yaml"]["source"] == "base.yml"
+    assert brief.to_json()["reserved_libraries"] == {
+        "app.skills.files": {"libraries": ["yaml"], "source": "base.yml"},
+        "app.adapters": {"libraries": ["yaml"], "source": "base.yml"},
+    }
     rendered = render_briefing(brief, result.context)
-    assert "Direct importers of yaml (base.yml): app.skills.files, app.adapters.**" in (
-        rendered
-    )
-    assert "Keep parsing in the adapter." in rendered
+    assert "Libraries reserved for app.adapters (base.yml): yaml" in rendered
+    assert "1 library owner declared elsewhere" in rendered
 
 
-def test_relative_import_and_independent_layer_policy(tmp_path: Path) -> None:
+def test_a_reserved_library_can_be_left_unchecked(tmp_path: Path) -> None:
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": """
-            version: 5
-            project: {root_packages: [app]}
-            architecture:
-              layers:
-                domain: []
-                infra: []
-              root_paths:
-                domain: domain
-                infra: infra
-              importers:
-                app.infra: {only: [app.domain.adapter]}
-        """,
-            "app/__init__.py": "",
-            "app/domain/__init__.py": "",
-            "app/infra/__init__.py": "",
-            "app/infra/db.py": "",
-            "app/domain/adapter.py": "from ..infra import db\n",
-            "app/domain/other.py": "if TYPE_CHECKING:\n    from ..infra import db\n",
-        },
-    )
-    assert [(v.code, v.source_module) for v in violations(root)] == [
-        ("architecture/forbidden-layer-dependency", "app.domain.adapter"),
-        ("architecture/forbidden-importer", "app.domain.other"),
-        ("architecture/forbidden-layer-dependency", "app.domain.other"),
-    ]
-
-
-def test_importer_policy_can_be_disabled(tmp_path: Path) -> None:
-    root = write_project(
-        tmp_path,
-        {
-            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\narchitecture: {importers: {yaml: {only: []}}}\nrules: {architecture/forbidden-importer: off}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\narchitecture: {third_party: {app.files: [yaml]}}\nrules: {architecture/forbidden-importer: off}\n",
             "app/__init__.py": "import yaml\n",
         },
     )
@@ -171,7 +142,6 @@ def test_named_exports_are_checked_before_local_aliases(tmp_path: Path) -> None:
                     api:
                       app.orders.**: [current_user]
               canonical_exports: {app.auth.impl.Settings: app.auth.api.CookieSettings}
-              importers: {app.auth.api: {only: [app.orders.**, app.main]}}
         """,
             "app/__init__.py": "",
             "app/auth/__init__.py": "",
@@ -217,26 +187,6 @@ def test_named_exports_are_checked_before_local_aliases(tmp_path: Path) -> None:
     assert "api.yml" in render_briefing(brief, result.context)
 
 
-def test_allowed_export_does_not_grant_module_access(tmp_path: Path) -> None:
-    root = write_project(
-        tmp_path,
-        {
-            "smelt.yml": """
-            version: 5
-            project: {root_packages: [app]}
-            architecture:
-              packages:
-                auth: {match: app.auth, public: ['.'], symbols: {'.': {app.caller: [read]}}}
-              importers: {app.auth: {only: []}}
-        """,
-            "app/__init__.py": "",
-            "app/auth/__init__.py": "def read(): pass\n",
-            "app/caller.py": "from .auth import read\n",
-        },
-    )
-    assert [v.code for v in violations(root)] == ["architecture/forbidden-importer"]
-
-
 _NO_MATCH = "matches no analyzed import, installed module or declared dependency"
 
 
@@ -258,14 +208,8 @@ def _project(tmp_path: Path, architecture: str, **files: str) -> Path:
     )
 
 
-def test_a_misspelled_importer_dependency_is_reported_with_a_suggestion(
-    tmp_path: Path,
-) -> None:
-    root = _project(
-        tmp_path,
-        "  importers:\n"
-        "                yamll: {only: [app.other], reason: One module owns parsing.}",
-    )
+def test_a_misspelled_library_is_reported_with_a_suggestion(tmp_path: Path) -> None:
+    root = _project(tmp_path, "  third_party: {app.other: [yamll]}")
 
     report = check(root).report
 
@@ -273,7 +217,7 @@ def test_a_misspelled_importer_dependency_is_reported_with_a_suggestion(
     assert report.configuration_diagnostics == (
         ConfigurationDiagnostic(
             "smelt.yml",
-            "architecture.importers.yamll",
+            "architecture.third_party.app.other",
             f"yamll {_NO_MATCH}; did you mean yaml?",
         ),
     )
@@ -284,7 +228,7 @@ def test_an_import_beyond_the_top_level_package_is_no_suggestion(
 ) -> None:
     root = _project(
         tmp_path,
-        "  importers:\n                yamll: {only: [app.other]}",
+        "  third_party: {app.other: [yamll]}",
         **{"app/m.py": "from ..yaml import load\n"},
     )
 
@@ -314,11 +258,7 @@ def test_an_optional_import_that_matches_nothing_is_reported(tmp_path: Path) -> 
 def test_known_dependencies_nobody_imports_yet_stay_silent(tmp_path: Path) -> None:
     root = _project(
         tmp_path,
-        "  importers:\n"
-        "                pytest: {only: [app.other]}\n"
-        "                some_lib: {only: [app.other]}\n"
-        "                fancy: {only: [app.other]}\n"
-        "                app.other: {only: [app.m]}",
+        "  third_party: {app.other: [pytest, some_lib, fancy]}",
         **{
             "pyproject.toml": """
             [project]
@@ -335,56 +275,69 @@ def test_known_dependencies_nobody_imports_yet_stay_silent(tmp_path: Path) -> No
 
 
 def test_limited_checks_do_not_judge_policy_names(tmp_path: Path) -> None:
-    root = _project(
-        tmp_path,
-        "  importers:\n                yamll: {only: [app.other]}",
-    )
+    root = _project(tmp_path, "  third_party: {app.other: [yamll]}")
 
     report = check(root, CheckOptions(paths=("app/m.py",))).report
 
     assert report.configuration_diagnostics == ()
 
 
-def test_one_policy_governs_a_group_of_dependencies(tmp_path: Path) -> None:
+_RESERVED = CheckOptions(select=("architecture/forbidden-importer",))
+
+
+def test_the_most_specific_entry_decides_who_may_import_a_library(
+    tmp_path: Path,
+) -> None:
     root = _project(
         tmp_path,
-        "  importers:\n"
-        "                mcp-client:\n"
-        "                  dependencies: [yaml, json5]\n"
-        "                  only: [app.other]\n"
-        "                  reason: The client owns parsing.",
-        **{"app/other.py": "import yaml\nimport json5\n", "app/n.py": "import json5\n"},
+        "  third_party:\n"
+        "                app.db: [sqlalchemy]\n"
+        "                app.tables: [sqlalchemy.orm]",
+        **{
+            "app/m.py": "",
+            "app/db.py": "import sqlalchemy\nfrom sqlalchemy.orm import Session\n",
+            "app/tables.py": "from sqlalchemy.orm import Mapped\nimport sqlalchemy\n",
+        },
     )
 
-    found = violations(root, CheckOptions(select=("architecture/forbidden-importer",)))
+    found = violations(root, _RESERVED)
 
-    assert [(v.source_module, v.target_module) for v in found] == [
-        ("app.m", "yaml"),
-        ("app.n", "json5"),
+    assert [(v.source_module, v.line, v.message) for v in found] == [
+        (
+            "app.db",
+            2,
+            "app.db must not import sqlalchemy.orm (only app.tables may)",
+        ),
+        (
+            "app.tables",
+            2,
+            "app.tables must not import sqlalchemy (only app.db may)",
+        ),
     ]
-    assert found[1].expected == {
-        "dependency": "json5",
-        "policy": "mcp-client",
-        "only": ["app.other"],
-        "reason": "The client owns parsing.",
-        "source": "smelt.yml",
-        "key": "architecture.importers.mcp-client",
-    }
 
 
-def test_a_dependency_belongs_to_one_importer_policy(tmp_path: Path) -> None:
+def test_a_layer_may_share_a_library_with_a_module(tmp_path: Path) -> None:
     root = _project(
         tmp_path,
-        "  importers:\n"
-        "                yaml: {only: [app.m]}\n"
-        "                parsers: {dependencies: [yaml], only: [app.other]}",
+        "  layers: {adapters: [], domain: []}\n"
+        "              layer_modules: {adapters: [app.adapters], domain: [app.domain]}\n"
+        "              third_party: {adapters: [yaml], app.m: [yaml]}",
+        **{
+            "app/adapters.py": "import yaml\n",
+            "app/domain.py": "import yaml\n",
+            "app/other.py": "import yaml\n",
+        },
     )
 
-    with pytest.raises(
-        ConfigError,
-        match=r"yaml is governed by both importers\.yaml and importers\.parsers",
-    ):
-        check(root)
+    found = violations(root)
+
+    assert [(v.code, v.source_module) for v in found] == [
+        ("architecture/forbidden-importer", "app.domain"),
+        ("architecture/forbidden-importer", "app.other"),
+    ]
+    assert found[0].message == (
+        "app.domain must not import yaml (only app.m, layer adapters may)"
+    )
 
 
 _OWNED = """
@@ -401,19 +354,15 @@ architecture:
     skills: [app.skills]
     core: [app.core]
   third_party:
-    cli: {default: deny}
-    skills: {default: deny, allow: [yaml]}
-    core: {default: deny}
-  importers:
-    yaml: {only: [app.*.files], indirect: INDIRECT}
+    app.*.files: [yaml]
 """
 
 
-def _owned(tmp_path: Path, indirect: str, files: dict[str, str]) -> Path:
+def _owned(tmp_path: Path, files: dict[str, str]) -> Path:
     return write_project(
         tmp_path,
         {
-            "smelt.yml": _OWNED.replace("INDIRECT", indirect),
+            "smelt.yml": _OWNED,
             "app/__init__.py": "",
             "app/cli.py": "import app.skills.loader\n",
             "app/skills/__init__.py": "",
@@ -433,23 +382,30 @@ _LAYERS = CheckOptions(
 )
 
 
-@pytest.mark.parametrize(("indirect", "reported"), [("deny", True), ("allow", False)])
-def test_layers_reach_an_owned_dependency_through_its_owner_only_when_allowed(
-    tmp_path: Path, indirect: str, reported: bool
-) -> None:
-    root = _owned(tmp_path, indirect, {})
+def test_layers_reach_a_reserved_library_through_its_module(tmp_path: Path) -> None:
+    root = _owned(tmp_path, {})
 
-    found = violations(root, _LAYERS)
+    assert violations(root, _LAYERS) == []
 
-    assert [(v.code, v.source_module) for v in found] == (
-        [("architecture/forbidden-layer-dependency", "app.cli")] if reported else []
+
+def test_layers_reach_a_library_through_a_layer_that_lists_it(tmp_path: Path) -> None:
+    root = _owned(tmp_path, {"app/skills/other.py": "import json5\n"})
+    write_project(
+        root,
+        {
+            "smelt.yml": _OWNED + "    skills: [json5]\n",
+            "app/cli.py": "import app.skills.other\n",
+        },
     )
 
+    assert violations(root, _LAYERS) == []
 
-def test_a_path_around_the_owner_still_needs_a_grant(tmp_path: Path) -> None:
+
+def test_a_path_around_the_reserved_module_is_reported_where_it_starts(
+    tmp_path: Path,
+) -> None:
     root = _owned(
         tmp_path,
-        "allow",
         {
             "app/cli.py": "import app.skills.loader\nimport app.core\n",
             "app/core.py": "import app.skills.other\n",
@@ -461,20 +417,15 @@ def test_a_path_around_the_owner_still_needs_a_grant(tmp_path: Path) -> None:
 
     assert sorted((v.code, v.source_module) for v in found) == [
         ("architecture/forbidden-importer", "app.skills.other"),
-        ("architecture/forbidden-layer-dependency", "app.cli"),
-        ("architecture/forbidden-layer-dependency", "app.core"),
         ("architecture/forbidden-layer-dependency", "app.core"),
     ]
-    cli = next(v for v in found if v.source_module == "app.cli")
-    assert [link.importer for link in cli.import_chain] == [
-        "app.cli",
-        "app.core",
-        "app.skills.other",
-    ]
+    assert found[0].target_module == "app.skills.other"
 
 
-def test_context_shows_the_effective_rule_for_other_layers(tmp_path: Path) -> None:
-    root = _owned(tmp_path, "allow", {})
+def test_context_shows_reserved_libraries_to_the_modules_that_own_them(
+    tmp_path: Path,
+) -> None:
+    root = _owned(tmp_path, {})
     result = check(root)
 
     def rendered(path: str) -> str:
@@ -487,13 +438,10 @@ def test_context_shows_the_effective_rule_for_other_layers(tmp_path: Path) -> No
         )
         return render_briefing(brief, result.context)
 
-    assert (
-        "Reach yaml only through app.*.files (smelt.yml); this layer needs no third_party grant for that"
-        in rendered("app/cli.py")
-    )
-    assert "Direct importers of yaml (smelt.yml): app.*.files" in rendered(
+    assert "Libraries reserved for app.*.files (smelt.yml): yaml" in rendered(
         "app/skills/files.py"
     )
+    assert "Libraries reserved" not in rendered("app/cli.py")
 
 
 def test_an_import_beyond_the_top_level_package_is_no_dependency(
@@ -506,8 +454,7 @@ def test_an_import_beyond_the_top_level_package_is_no_dependency(
             version: 5
             project: {root_packages: [app]}
             architecture:
-              importers:
-                yaml: {only: [app.adapter]}
+              third_party: {app.adapter: [yaml]}
             """,
             "app/__init__.py": "",
             "app/broken.py": "from .. import yaml\n",

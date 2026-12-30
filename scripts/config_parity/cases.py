@@ -160,8 +160,10 @@ SINGLE: JsonObject = {
         "feature_paths": {"domain": "domain", "application": "application"},
         "layer_modules": {"infrastructure": ["app.infra"]},
         "third_party": {
-            "domain": {"default": "deny", "allow": ["pydantic"]},
-            "infrastructure": "allow",
+            "everywhere": ["attrs"],
+            "domain": ["pydantic"],
+            "infrastructure": "any",
+            "app.*.jobs": ["redis"],
         },
         "cross_feature": {
             "default": "deny",
@@ -435,9 +437,9 @@ def workspace_cases(generator: random.Random, limit: int) -> Iterator[Case]:
     root = WORKSPACE_ROOT | {"version": 5}
     yield Case("v4 workspace", "smelt.yml", dump(root))
     yield Case(
-        "v4 workspace default on v3 member layers",
+        "v4 workspace that closes its member layers",
         "smelt.yml",
-        dump(root | {"architecture": {"default_third_party": "deny"}}),
+        dump(root | {"architecture": {"third_party": {}}}),
     )
     member = WORKSPACE_MEMBER | {
         "version": 5,
@@ -610,8 +612,7 @@ rules:
   docs/excess-paragraph-words: {max: 75}
   docs/missing-document-budget: on
 architecture:
-  features: {root: app.features, layer_paths: by_name}
-  default_third_party: deny
+  features: app.features
   layers:
     core: []
     domain: []
@@ -619,8 +620,10 @@ architecture:
   feature_paths: {core: ".", api: presentation}
   layer_modules: {api: [app.platform]}
   third_party:
-    domain: {allow: [pydantic]}
-    api: {default: allow, deny: [sqlalchemy]}
+    everywhere: [attrs]
+    domain: [pydantic]
+    api: any
+    app.features.*.api.jobs: [redis]
   cross_feature:
     allow: {orders.api: [billing.domain, catalog.domain]}
   optional_imports:
@@ -662,12 +665,33 @@ overrides:
         "layers: {core: []}\n  root_paths: {core: core}",
         "layers: {core: []}\n  root_paths: {core: '.'}",
         "layers: {core: []}\n  layer_modules: {core: [app.core]}\n  third_party: {core: []}",
-        "layers: {core: []}\n  third_party: {ghost: deny}",
+        "layers: {core: []}\n  third_party: {core: any}",
+        "layers: {core: []}\n  third_party: {core: deny}",
+        "layers: {core: []}\n  third_party: {core: {default: deny, allow: [x]}}",
+        "layers: {core: []}\n  third_party: {core: x}",
+        "layers: {core: []}\n  third_party: {core: [not-dotted, 1]}",
+        "layers: {core: []}\n  third_party: {cor: [x]}",
+        "layers: {core: []}\n  third_party: [x]",
+        "layers: {everywhere: []}",
+        "third_party: null",
+        "third_party: {}",
+        "third_party: {everywhere: any}",
+        "third_party: {everywhere: [x], app.a: [x]}",
+        "third_party: {app.a: any}",
+        "third_party: {app.a: [x, app.b]}",
+        "third_party: {app.a.**: [x]}",
+        "third_party: {app.a*: [x]}",
+        "third_party: {'app.*.a': [x.y, x]}",
+        "third_party: {ghost.a: [x]}",
+        "layer_root: null",
+        "layer_root: app\n  layers: {core: [], api: [core]}\n  layer_modules: {api: [app.core]}",
+        "layer_root: app\n  shared: [app.core]\n  layers: {core: []}",
+        "features: app.features\n  layers: {features: [], core: []}",
         "layer_modules: {ghost: [app.ghost]}",
-        "features: {root: app.f, layer_paths: wrong}",
-        "features: {root: app.f, layer_paths: by_name}\n  layers: {api: [ghost]}",
-        "features: {root: app.f, layer_paths: by_name}\n  layers: {api: [], core: []}\n  feature_paths: {core: api}",
-        "features: {root: app.f, layer_paths: by_name}\n  layers: {api: [], core: []}\n  feature_paths: {api: core}",
+        "features: {root: app.f, layer_paths: by_name}",
+        "features: app.f\n  layers: {api: [ghost]}",
+        "features: app.f\n  layers: {api: [], core: []}\n  feature_paths: {core: api}",
+        "features: app.f\n  layers: {api: [], core: []}\n  feature_paths: {api: core}",
         "layers: {core: {root_path: '.'}}",
         "features: {root: app.features}\n  layers: {api: {feature_path: '.'}}",
         "packages: {a: {match: app.a, public: ['.', api], public_by_consumer: {app.b.**: ['.']}}}",
@@ -676,11 +700,9 @@ overrides:
         "packages: {a: {match: app.a, public: [api], public_by_consumer: {app.*: []}}}",
         "layers: {core: {feature_path: core}}",
         "layers: {core: {path: core}}",
-        "default_third_party: none",
+        "default_third_party: deny",
         "layer_root: app/invalid",
-        "importers: {sdk: {only: ['app.features.*.feature', 'app.*.jobs.**']}}",
-        "importers: {sdk: {only: ['app.feat*.feature']}}",
-        "importers: {sdk: {only: ['app.**.feature']}}",
+        "importers: {sdk: {only: [app.features]}}",
         "cross_feature: {allow: {a.api: []}}",
         "layers: {api: []}\n  cross_feature: {dependencies: {a: [b], c: []}, exposes: {b: [api]}}",
         "layers: {api: []}\n  cross_feature: {exposes: {b: [ghost]}}",

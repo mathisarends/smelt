@@ -128,17 +128,13 @@ def test_member_architecture_follows_only_its_own_import_paths(
             "services/api/smelt.yml": """
                 architecture:
                   layers:
-                    domain: [infra]
-                    infra: []
-                  root_paths:
-                    domain: domain
-                    infra: infra
-                  third_party:
-                    domain: {default: deny}
+                    domain: []
+                  layer_root: api
+                  third_party: {}
                 """,
             "services/api/src/api/domain/remote.py": "import core.model\n",
-            "services/api/src/api/domain/local.py": "import api.infra.client\n",
-            "services/api/src/api/infra/client.py": "import requests\n",
+            "services/api/src/api/domain/local.py": "import api.tools.client\n",
+            "services/api/src/api/tools/client.py": "import requests\n",
         },
     )
     found = violations(

@@ -169,7 +169,9 @@ def build_briefing(
         module_kind=info.kind if info else None,
         layer=info.layer if info else None,
         layer_assignment=layer_assignment(info, loaded, architecture_key),
-        architecture=architecture_brief(ctx, target, info, loaded=loaded),
+        architecture=architecture_brief(
+            ctx, target, info, loaded=loaded, architecture_key=architecture_key
+        ),
         policies=module_policies(ctx, target, module=module, path=path),
         rules=MappingProxyType(rules),
         rule_details=MappingProxyType(rule_details),

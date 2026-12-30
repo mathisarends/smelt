@@ -322,15 +322,6 @@ def test_show_distinguishes_dropped_options_and_extendable_lists(
         version: 5
         extends: [.smelt/base.yml]
         project: {root_packages: [app]}
-        architecture:
-          layers:
-            web: []
-            data: []
-          layer_modules:
-            web: [app]
-            data: [app.data]
-          third_party:
-            data: allow
         style:
           forbidden_class_affixes: [Base, Abstract, Impl, Api]
           forbidden_names: [helpers, util, extras]
@@ -344,43 +335,11 @@ def test_show_distinguishes_dropped_options_and_extendable_lists(
     before = (project / "smelt.yml").read_bytes()
     code, out, err = run_cli(capsys, "policy", "show")
     assert code == 0, err
-    assert "web inherits default_third_party: deny from .smelt/base.yml" in out
-    assert "data inherits" not in out
     assert 'tests/unbounded-wait = "on"  (drops polling_loops: true)' in out
     assert "drops exception_loops" not in out
     assert '{extend: ["Api"]}' in out
     assert out.count("{extend:") == 1
     assert (project / "smelt.yml").read_bytes() == before
-
-
-def test_show_explains_member_defaults(
-    project: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    write_project(
-        project,
-        {
-            "pyproject.toml": '[tool.uv.workspace]\nmembers = ["libs/*"]\n',
-            "smelt.yml": "version: 5\nextends: [.smelt/base.yml]\nproject: {workspace: uv}\n",
-            "libs/shop/pyproject.toml": '[project]\nname = "shop"\n',
-            "libs/shop/src/shop/__init__.py": "",
-            "libs/shop/smelt.yml": """\
-            architecture:
-              default_third_party: deny
-              layers:
-                domain: []
-              layer_modules:
-                domain: [shop]
-            """,
-            "libs/billing/src/billing/__init__.py": "",
-            "libs/billing/pyproject.toml": '[project]\nname = "billing"\n',
-            "libs/billing/smelt.yml": "architecture: {layers: {web: []}, layer_modules: {web: [billing]}}\n",
-        },
-    )
-    assert main(["policy", "sync"]) == 0
-    code, out, err = run_cli(capsys, "policy", "show")
-    assert code == 0, err
-    assert 'architecture.default_third_party = "deny"  (redundant)' in out
-    assert "web inherits default_third_party: deny from .smelt/base.yml" in out
 
 
 def _schema_line(version: str) -> str:

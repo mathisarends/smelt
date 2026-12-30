@@ -168,15 +168,8 @@ def layer_assignment(
         return None
     binding = info.layer_binding
     key = f"{architecture_key}.{binding.key}"
-    if key not in loaded.origins:
-        for section, setting in (
-            ("feature_paths.", "features.layer_paths"),
-            ("layer_modules.", "layer_root"),
-        ):
-            fallback = f"{architecture_key}.{setting}"
-            if binding.key.startswith(section) and fallback in loaded.origins:
-                key = fallback
-                break
+    if binding.key.startswith("feature_paths.") and key not in loaded.origins:
+        key = f"{architecture_key}.layers.{binding.layer}"
     return LayerAssignment(
         key,
         policy_source(loaded, key),

@@ -28,7 +28,8 @@ style:
   type_dispatch: {style: match, min_branches: 2}
 
 architecture:
-  default_third_party: deny
+  # Each layer may import only the libraries a project lists for it.
+  third_party: {}
   import_graph:
     cycles: [modules]
 

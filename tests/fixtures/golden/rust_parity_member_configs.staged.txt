@@ -1,9 +1,7 @@
 modules: 32, suppressed: 0, in debt: 0
-coverage: {"excluded": 1, "facade": 10, "governed": 11, "test_support": 0, "unclassified": 11, "uncovered": 0} complete=False
+coverage: {"excluded": 1, "facade": 9, "governed": 14, "test_support": 0, "unclassified": 9, "uncovered": 0} complete=False
 architecture/cross-feature-import libs/core/src/core/features/one/__init___copy.py:1:31 member=libs/core feature one must not import feature two ((feature root) -> (feature root))
 architecture/shared-imports-feature src/app/shared/__init___copy.py:1:40 member=. shared module app.shared.__init___copy must not import feature orders
-architecture/uncovered-source libs/core/src/core/application/__init__.py:None:None member=libs/core libs/core/src/core/application/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source libs/core/src/core/application/__init___copy.py:None:None member=libs/core libs/core/src/core/application/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 architecture/uncovered-source libs/core/src/core/features/one/__init___copy.py:None:None member=libs/core libs/core/src/core/features/one/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 architecture/uncovered-source libs/core/src/core/features/one/legacy.py:None:None member=libs/core libs/core/src/core/features/one/legacy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 architecture/uncovered-source libs/core/src/core/features/one/legacy_copy.py:None:None member=libs/core libs/core/src/core/features/one/legacy_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.

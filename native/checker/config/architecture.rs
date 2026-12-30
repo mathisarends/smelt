@@ -5,53 +5,44 @@ use serde_json::Value;
 
 const DEFAULT_CYCLE_SCOPES: [&str; 3] = ["features", "layers", "siblings"];
 
-pub struct ImporterPolicy {
-    /// The key: the dependency itself, or the name of a group of dependencies.
-    pub name: String,
-    pub dependencies: Vec<String>,
-    only: Vec<ModulePattern>,
-    pub reason: Option<String>,
-    /// `indirect: allow`: reaching a dependency through an allowed importer needs no
-    /// third-party grant.
-    pub indirect_allowed: bool,
+/// The `third_party` key whose libraries every layer may import.
+pub const EVERYWHERE: &str = "everywhere";
+
+/// A library that `third_party` lists for modules, so no other module may import it.
+pub struct ReservedLibrary {
+    pub library: String,
+    /// The `third_party` keys that list it.
+    pub modules: Vec<String>,
+    patterns: Vec<ModulePattern>,
 }
 
-impl ImporterPolicy {
-    fn from_config(name: &str, policy: &Value) -> Result<Self, String> {
-        Ok(Self {
-            name: name.to_owned(),
-            dependencies: if policy["dependencies"].is_array() {
-                string_list(policy.get("dependencies"))
-            } else {
-                vec![name.to_owned()]
-            },
-            only: string_list(policy.get("only"))
-                .iter()
-                .map(|pattern| ModulePattern::new(pattern))
-                .collect::<Result<_, _>>()?,
-            reason: policy["reason"].as_str().map(str::to_owned),
-            indirect_allowed: policy["indirect"] == "allow",
-        })
+impl ReservedLibrary {
+    /// Whether `module` is one of the listed modules or lies below one.
+    pub fn listed_for(&self, module: &str) -> bool {
+        self.patterns.iter().any(|pattern| pattern.matches(module))
     }
 
-    /// The dependency of this policy that `name` lies within.
-    pub fn governs(&self, name: &str) -> Option<&str> {
-        self.dependencies
-            .iter()
-            .find(|dependency| is_within(name, dependency))
-            .map(String::as_str)
-    }
-
-    /// Whether `module` is one of the allowed direct importers.
-    pub fn allows(&self, module: &str) -> bool {
-        self.only.iter().any(|pattern| pattern.matches(module))
-    }
-
-    pub fn patterns(&self) -> Vec<String> {
-        self.only
-            .iter()
-            .map(|pattern| pattern.pattern().to_owned())
-            .collect()
+    fn all(section: &Value, layers: &[Layer]) -> Result<Vec<Self>, String> {
+        let mut found: Vec<Self> = Vec::new();
+        for (key, libraries) in section.as_object().into_iter().flatten() {
+            if key == EVERYWHERE || layers.iter().any(|layer| layer.name == *key) {
+                continue;
+            }
+            for library in string_list(Some(libraries)) {
+                let pattern = ModulePattern::new(&format!("{key}.**"))?;
+                if let Some(entry) = found.iter_mut().find(|entry| entry.library == library) {
+                    entry.modules.push(key.clone());
+                    entry.patterns.push(pattern);
+                } else {
+                    found.push(Self {
+                        library,
+                        modules: vec![key.clone()],
+                        patterns: vec![pattern],
+                    });
+                }
+            }
+        }
+        Ok(found)
     }
 }
 
@@ -63,12 +54,16 @@ pub struct OptionalImports {
 
 pub struct Architecture {
     pub optional_imports: Vec<OptionalImports>,
-    pub importers: Vec<ImporterPolicy>,
+    /// The libraries `third_party` lists for modules.
+    pub reserved: Vec<ReservedLibrary>,
     pub features: Option<Features>,
     pub shared: Vec<String>,
     pub composition_root: Vec<String>,
     pub wiring: Vec<ModulePattern>,
     pub layers: Vec<Layer>,
+    /// The package beside the features whose children belong to the layer they are
+    /// named after.
+    layer_package: Option<String>,
     pub cross_feature: CrossFeature,
     pub import_graph: ImportGraphPolicy,
     /// `architecture.members`: a member path glob and the member globs it may import.
@@ -85,8 +80,8 @@ impl Architecture {
             .as_object()
             .into_iter()
             .flatten()
-            .map(|(name, layer)| Layer::from_config(name, layer))
-            .collect();
+            .map(|(name, layer)| Layer::from_config(name, layer, &section["third_party"]))
+            .collect::<Vec<_>>();
         let shared = string_list(section.get("optional_import_entries"));
         Ok(Self {
             optional_imports: section["optional_imports"]
@@ -108,12 +103,8 @@ impl Architecture {
                     }
                 })
                 .collect(),
-            importers: section["importers"]
-                .as_object()
-                .into_iter()
-                .flatten()
-                .map(|(name, policy)| ImporterPolicy::from_config(name, policy))
-                .collect::<Result<_, _>>()?,
+            reserved: ReservedLibrary::all(&section["third_party"], &layers)?,
+            layer_package: layer_package(section).map(str::to_owned),
             features: Features::from_config(&section["features"]),
             shared: string_list(section.get("shared")),
             composition_root: string_list(section.get("composition_root")),
@@ -168,7 +159,64 @@ impl Architecture {
                 .is_some_and(|layer| layer.may_depend_on.iter().any(|name| name == target))
     }
 
-    /// The explicit module prefixes of each layer, in declaration order.
+    /// Whether `module` in `layer` may import the external `name`. A module outside the
+    /// layers may import every library that is not reserved.
+    pub fn permits_library(&self, module: &str, layer: Option<&str>, name: &str) -> bool {
+        let Some(reserved) = self.reservation(name) else {
+            return layer
+                .and_then(|layer| self.layer(layer))
+                .is_none_or(|layer| layer.may_import(name));
+        };
+        reserved.listed_for(module)
+            || layer
+                .and_then(|layer| self.layer(layer)?.libraries.as_ref())
+                .is_some_and(|libraries| {
+                    libraries.iter().any(|library| {
+                        is_within(library, &reserved.library) && is_within(name, library)
+                    })
+                })
+    }
+
+    /// The layers that list the reserved `library` or a part of it.
+    pub fn layers_listing(&self, library: &str) -> Vec<&str> {
+        let lists = |layer: &&Layer| {
+            let listed = layer.libraries.iter().flatten();
+            listed.into_iter().any(|entry| is_within(entry, library))
+        };
+        let layers = self.layers.iter().filter(lists);
+        layers.map(|layer| layer.name.as_str()).collect()
+    }
+
+    /// The most specific reserved library that `name` lies within.
+    pub fn reservation(&self, name: &str) -> Option<&ReservedLibrary> {
+        self.reserved
+            .iter()
+            .filter(|entry| is_within(name, &entry.library))
+            .max_by_key(|entry| entry.library.len())
+    }
+
+    /// Every module prefix that places a layer. A setting wins over the layer name.
+    pub fn layer_prefixes(&self) -> Vec<(String, &str)> {
+        let features = self.features.as_ref().and_then(|spec| spec.root.as_deref());
+        let mut prefixes: Vec<(String, &str)> = self
+            .module_bindings()
+            .map(|(prefix, layer)| (prefix.to_owned(), layer))
+            .collect();
+        for layer in &self.layers {
+            let Some(package) = &self.layer_package else {
+                break;
+            };
+            let prefix = format!("{package}.{}", layer.name);
+            if features != Some(prefix.as_str())
+                && !prefixes.iter().any(|(other, _)| *other == prefix)
+            {
+                prefixes.push((prefix, &layer.name));
+            }
+        }
+        prefixes
+    }
+
+    /// The module prefixes `layer_modules` declares, in declaration order.
     pub fn module_bindings(&self) -> impl Iterator<Item = (&str, &str)> {
         self.layers.iter().flat_map(|layer| {
             layer
@@ -177,6 +225,15 @@ impl Architecture {
                 .map(|prefix| (prefix.as_str(), layer.name.as_str()))
         })
     }
+}
+
+/// The package that holds one child package or module per layer.
+pub fn layer_package(section: &Value) -> Option<&str> {
+    let above_features = || {
+        let (package, _) = section["features"]["root"].as_str()?.rsplit_once('.')?;
+        Some(package)
+    };
+    section["layer_root"].as_str().or_else(above_features)
 }
 
 pub struct Features {
@@ -201,48 +258,33 @@ pub struct Layer {
     pub path: Option<String>,
     pub modules: Vec<String>,
     pub may_depend_on: Vec<String>,
-    pub third_party: ThirdParty,
+    /// The libraries it may import; `None` for every library that is not reserved.
+    pub libraries: Option<Vec<String>>,
 }
 
 impl Layer {
-    fn from_config(name: &str, section: &Value) -> Self {
+    fn from_config(name: &str, section: &Value, third_party: &Value) -> Self {
+        let mut libraries = string_list(third_party.get(EVERYWHERE));
+        for library in string_list(third_party.get(name)) {
+            if !libraries.contains(&library) {
+                libraries.push(library);
+            }
+        }
+        let open = third_party.is_null() || third_party[name] == "any";
         Self {
             name: name.to_owned(),
             path: section["path"].as_str().map(str::to_owned),
             modules: string_list(section.get("modules")),
             may_depend_on: string_list(section.get("may_depend_on")),
-            third_party: ThirdParty::from_config(&section["third_party"]),
-        }
-    }
-}
-
-pub struct ThirdParty {
-    pub deny_by_default: bool,
-    pub default_source: Option<String>,
-    pub allow: Vec<String>,
-    pub deny: Vec<String>,
-}
-
-impl ThirdParty {
-    fn from_config(section: &Value) -> Self {
-        let default = section.as_str().or_else(|| section["default"].as_str());
-        Self {
-            deny_by_default: default == Some("deny"),
-            default_source: None,
-            allow: string_list(section.get("allow")),
-            deny: string_list(section.get("deny")),
+            libraries: (!open).then_some(libraries),
         }
     }
 
-    /// Whether this policy rejects any of the imported `names`.
-    pub fn denies(&self, names: &[&str]) -> bool {
-        let listed =
-            |name: &str, entries: &[String]| entries.iter().any(|entry| is_within(name, entry));
-        if self.deny_by_default {
-            !names.iter().all(|name| listed(name, &self.allow))
-        } else {
-            names.iter().any(|name| listed(name, &self.deny))
-        }
+    /// Whether the layer may import `name` when no module reserves it.
+    fn may_import(&self, name: &str) -> bool {
+        self.libraries
+            .as_ref()
+            .is_none_or(|libraries| libraries.iter().any(|library| is_within(name, library)))
     }
 }
 

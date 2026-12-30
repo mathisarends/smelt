@@ -298,7 +298,7 @@ version: 5
 project:
   root_packages: [gw]
 architecture:
-  features: {root: gw.features, layer_paths: by_name}
+  features: gw.features
   shared: [gw.shared]
   layers:
     contracts: []

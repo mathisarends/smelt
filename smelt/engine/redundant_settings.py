@@ -31,14 +31,12 @@ _UNCOMPARED = frozenset({"version", "extends", "project", "rules"})
 class SettingsReview(NamedTuple):
     redundant: dict[Path, tuple[Location, ...]]
     bases: tuple[Path, ...]
-    inherited: dict[Path, list[str]]
     dropped: dict[Location, JsonObject]
     extensions: dict[Location, list[str]]
 
 
 def review_settings(config: Path) -> SettingsReview:
     find = _FindRedundant(config)
-    inherited = find.inherited_layers()
     base = find.base_options()
     dropped = _dropped_options(base, find.document)
     extensions = _extensions(base, find.document)
@@ -49,7 +47,6 @@ def review_settings(config: Path) -> SettingsReview:
     return SettingsReview(
         repeated,
         tuple(base.files[:-1]),
-        inherited,
         dropped,
         extensions,
     )
@@ -130,16 +127,6 @@ class _FindRedundant:
             for key in self._drafts.document(root)
             if key not in _UNCOMPARED
         ]
-        default = ("architecture", "default_third_party")
-        inherited = (
-            _at(compose_config(root, self._drafts).raw, default) if members else None
-        )
-        if inherited is not None:
-            sections.extend(
-                _Entry(file, default)
-                for file in members
-                if _at(self._drafts.document(file), default) == inherited
-            )
         return self._each(sections) + self._rules([root]) + self._rules(members)
 
     def base_options(self) -> ConfigComposition:
@@ -150,32 +137,6 @@ class _FindRedundant:
             return compose_config(self._path, self._drafts)
         finally:
             self._drafts.restore(before)
-
-    def inherited_layers(self) -> dict[Path, list[str]]:
-        loaded = self._loaded
-        source = loaded.origins.get("architecture.default_third_party")
-        notes: dict[Path, list[str]] = {}
-        if source is None:
-            return notes
-        for file, member in self.files.items():
-            prefix = f"members.{member}." if member else ""
-            if file.as_posix() == source:
-                continue
-            if member and f"{prefix}architecture.default_third_party" in loaded.origins:
-                continue
-            arch = (
-                loaded.config.members[member].architecture
-                if member
-                else loaded.config.architecture
-            )
-            if arch is None:
-                continue
-            for name, layer in arch.layers.items():
-                if f"{prefix}architecture.third_party.{name}" not in loaded.origins:
-                    notes.setdefault(file, []).append(
-                        f"{name} inherits default_third_party: {layer.third_party.default} from {loaded.display_source(source)}"
-                    )
-        return notes
 
     def _rules(self, files: Iterable[Path]) -> list[_Entry]:
         entries: list[_Entry] = []

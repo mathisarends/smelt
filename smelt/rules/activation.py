@@ -75,9 +75,11 @@ POLICIES = {
         keys=("project.workspace_layout",),
     ),
     "architecture/forbidden-importer": PolicyActivation(
-        "architecture.importers specifies who may directly import a dependency.",
-        lambda config: bool(config.architecture.importers),
-        keys=("architecture.importers",),
+        "architecture.third_party lists libraries for a module.",
+        lambda config: any(
+            libraries for _, libraries in config.architecture.module_libraries()
+        ),
+        keys=("architecture.third_party",),
     ),
     "api/forbidden-symbol-import": PolicyActivation(
         "A package restricts named imports from a public entry point for specific consumers.",

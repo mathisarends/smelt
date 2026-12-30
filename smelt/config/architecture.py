@@ -17,8 +17,10 @@ from .patterns import DOTTED_NAME, check_dotted, escapes_root
 
 type Policy = Literal["allow", "deny"]
 type TypeCheckingEdges = Literal["include", "ignore"]
+type Libraries = Literal["any"] | tuple[str, ...]
 
-_POLICY_NAME = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.-]*$")
+EVERYWHERE = "everywhere"
+
 _LAYER_PAIR = re.compile(r"^\s*([A-Za-z_][\w.]*)\s*->\s*([A-Za-z_][\w.]*)\s*$")
 _FEATURE_LAYER = re.compile(r"^([A-Za-z_]\w*)\.([A-Za-z_]\w*)$")
 
@@ -59,30 +61,6 @@ class FeaturesConfig(FrozenInputModel):
         return self
 
 
-class ThirdPartyPolicy(FrozenInputModel):
-    default: Policy = "allow"
-    allow: tuple[str, ...] = Field(default_factory=tuple)
-    deny: tuple[str, ...] = Field(default_factory=tuple)
-
-    @model_validator(mode="before")
-    @classmethod
-    def _expand_short_form(cls, data: object) -> object:
-        if data in ("allow", "deny"):
-            return {"default": data}
-        return data
-
-    @model_validator(mode="after")
-    def _entries_match_default(self) -> Self:
-        if self.default == "allow" and self.allow:
-            msg = "`allow` is only valid with `default: deny`"
-            raise ValueError(msg)
-        if self.default == "deny" and self.deny:
-            msg = "`deny` is only valid with `default: allow`"
-            raise ValueError(msg)
-        check_dotted([*self.allow, *self.deny])
-        return self
-
-
 type LayerName = str
 
 
@@ -98,10 +76,6 @@ class LayerConfig(FrozenInputModel):
     may_depend_on: tuple[str, ...] = Field(
         default_factory=tuple, description="Layers this layer may import."
     )
-    third_party: ThirdPartyPolicy = Field(
-        default_factory=ThirdPartyPolicy,
-        description="Which third-party packages the layer may import (architecture/forbidden-layer-dependency).",
-    )
 
     @field_validator("path")
     @classmethod
@@ -114,12 +88,6 @@ class LayerConfig(FrozenInputModel):
     @classmethod
     def _modules_are_dotted(cls, values: tuple[str, ...]) -> tuple[str, ...]:
         return check_dotted(values)
-
-    @model_validator(mode="after")
-    def _has_placement(self) -> Self:
-        if self.path is None and not self.modules:
-            raise ValueError("a layer requires path or modules")
-        return self
 
 
 class FeatureLayerEdge(NamedTuple):
@@ -288,7 +256,7 @@ class MemberBoundaryConfig(FrozenInputModel):
         return tuple(dict.fromkeys(_member_pattern(value) for value in values))
 
 
-def _is_module_pattern(value: str) -> bool:
+def is_module_pattern(value: str) -> bool:
     return all(
         segment == "*" or DOTTED_NAME.fullmatch(segment) is not None
         for segment in value.split(".")
@@ -303,7 +271,7 @@ class PackageTarget(FrozenInputModel):
     @field_validator("match")
     @classmethod
     def _package_pattern(cls, value: str) -> str:
-        if not _is_module_pattern(value):
+        if not is_module_pattern(value):
             raise ValueError(
                 "must be a dotted package pattern with whole-segment * wildcards"
             )
@@ -447,43 +415,6 @@ class LayerBinding:
     key: str
 
 
-class ImporterPolicy(FrozenInputModel):
-    dependencies: tuple[str, ...] | None = Field(
-        default=None,
-        min_length=1,
-        description="Import roots this policy governs; the key then names the policy. Omitted: the key is the one dependency.",
-    )
-    only: tuple[str, ...] = Field(
-        description="Importer module patterns. A whole-segment * matches exactly one segment. A trailing .** includes the matched module and all its descendants.",
-        examples=[["app.features.*.feature", "app.adapters.**"]],
-    )
-    reason: (
-        Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)] | None
-    ) = None
-    indirect: Policy = Field(
-        default="deny",
-        description="allow: with import_graph.transitive, a layer that reaches these dependencies only through an allowed importer needs no third_party grant. Direct imports and paths that avoid every allowed importer stay checked.",
-    )
-
-    @field_validator("dependencies")
-    @classmethod
-    def _dependency_names(
-        cls, values: tuple[str, ...] | None
-    ) -> tuple[str, ...] | None:
-        if values is None:
-            return None
-        return tuple(dict.fromkeys(check_dotted(values)))
-
-    @field_validator("only")
-    @classmethod
-    def _selectors(cls, values: tuple[str, ...]) -> tuple[str, ...]:
-        for value in values:
-            if not _is_module_pattern(value.removesuffix(".**")):
-                msg = f'"{value}" must be a dotted module pattern with whole-segment * wildcards and an optional trailing .**'
-                raise ValueError(msg)
-        return values
-
-
 class OptionalImports(FrozenInputModel):
     entries: tuple[str, ...] = Field(
         default_factory=tuple,
@@ -535,9 +466,13 @@ class ArchitectureConfig(FrozenInputModel):
         default_factory=dict,
         description="Optional extras and the entry modules that must not load them eagerly (architecture/eager-optional-import).",
     )
-    importers: Mapping[str, ImporterPolicy] = Field(
-        default_factory=dict,
-        description="Dependencies and their permitted direct importers (architecture/forbidden-importer).",
+    layer_root: str | None = Field(
+        default=None,
+        description="Package whose child named like a layer belongs to that layer. Defaults to the package that holds features.root.",
+    )
+    third_party: Mapping[str, Libraries] | None = Field(
+        default=None,
+        description="Which libraries `everywhere`, a layer or a dotted module may import. A layer may import only what is listed for it; a library listed for a module is reserved for that module, the modules below it and layers that list it too. `any` opens a layer. Omitted: no restriction.",
     )
     import_graph: ImportsConfig = Field(
         default_factory=ImportsConfig,
@@ -566,15 +501,16 @@ class ArchitectureConfig(FrozenInputModel):
                 "canonical_exports",
                 "optional_import_entries",
                 "optional_imports",
-                "importers",
                 "import_graph",
+                "layer_root",
                 "members",
+                "third_party",
             }
         )
 
     @property
     def has_module_bindings(self) -> bool:
-        return any(layer.modules for layer in self.layers.values())
+        return bool(self.module_bindings() or self.default_bindings())
 
     def module_bindings(self) -> list[LayerBinding]:
         bindings: list[LayerBinding] = []
@@ -585,26 +521,43 @@ class ArchitectureConfig(FrozenInputModel):
             )
         return bindings
 
-    @field_validator("importers")
-    @classmethod
-    def _dependencies(
-        cls, values: Mapping[str, ImporterPolicy]
-    ) -> Mapping[str, ImporterPolicy]:
-        owners: dict[str, str] = {}
-        for name, policy in values.items():
-            if policy.dependencies is None:
-                check_dotted([name])
-            elif not _POLICY_NAME.fullmatch(name):
-                raise ValueError(
-                    f'"{name}" must be a policy name of letters, digits, ".", "_" or "-"'
-                )
-            for dependency in policy.dependencies or [name]:
-                if dependency in owners:
-                    raise ValueError(
-                        f"{dependency} is governed by both importers.{owners[dependency]} and importers.{name}"
-                    )
-                owners[dependency] = name
-        return values
+    def default_bindings(self) -> list[LayerBinding]:
+        features_root = self.features.root if self.features else None
+        package = self.layer_root or (features_root or "").rpartition(".")[0]
+        if not package:
+            return []
+        bindings = [
+            LayerBinding(f"{package}.{layer}", layer, f"layers.{layer}")
+            for layer in self.layers
+        ]
+        return [binding for binding in bindings if binding.prefix != features_root]
+
+    def required_bindings(self) -> list[LayerBinding]:
+        if self.features is not None:
+            return self.module_bindings()
+        unplaced = {
+            name
+            for name, layer in self.layers.items()
+            if layer.path is None and not layer.modules
+        }
+        defaults = [
+            binding for binding in self.default_bindings() if binding.layer in unplaced
+        ]
+        return [*self.module_bindings(), *defaults]
+
+    def libraries_of(self, layer: LayerName) -> tuple[str, ...] | None:
+        if self.third_party is None or self.third_party.get(layer) == "any":
+            return None
+        everywhere = self.third_party.get(EVERYWHERE, ())
+        own = self.third_party.get(layer, ())
+        return tuple(dict.fromkeys([*everywhere, *own]))
+
+    def module_libraries(self) -> list[tuple[str, tuple[str, ...]]]:
+        return [
+            (key, tuple(libraries))
+            for key, libraries in (self.third_party or {}).items()
+            if key != EVERYWHERE and key not in self.layers
+        ]
 
     def optional_entries(self, extra: str) -> list[str]:
         policy = self.optional_imports[extra]
@@ -656,7 +609,7 @@ class ArchitectureConfig(FrozenInputModel):
     @classmethod
     def _wiring_patterns(cls, values: tuple[str, ...]) -> tuple[str, ...]:
         for value in values:
-            if not _is_module_pattern(value):
+            if not is_module_pattern(value):
                 msg = f'"{value}" must be a dotted module pattern with whole-segment * wildcards'
                 raise ValueError(msg)
         return values

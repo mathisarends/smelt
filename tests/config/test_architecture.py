@@ -6,12 +6,10 @@ from pydantic import ValidationError
 from smelt.config.architecture import (
     CrossFeatureConfig,
     FeaturesConfig,
-    ImporterPolicy,
     LayerConfig,
     MemberBoundaryConfig,
     PackageBoundary,
     PackageTarget,
-    ThirdPartyPolicy,
 )
 
 
@@ -46,34 +44,7 @@ class TestFeaturesConfig:
             FeaturesConfig(pattern=pattern)
 
 
-class TestThirdPartyPolicy:
-    def test_a_bare_policy_is_its_default(self) -> None:
-        assert ThirdPartyPolicy.model_validate("deny") == ThirdPartyPolicy(
-            default="deny"
-        )
-
-    @pytest.mark.parametrize(
-        ("spec", "message"),
-        [
-            ({"allow": ["httpx"]}, "`allow` is only valid with `default: deny`"),
-            (
-                {"default": "deny", "deny": ["httpx"]},
-                "`deny` is only valid with `default: allow`",
-            ),
-        ],
-    )
-    def test_entries_must_differ_from_the_default(
-        self, spec: dict[str, object], message: str
-    ) -> None:
-        with pytest.raises(ValidationError, match=message):
-            ThirdPartyPolicy.model_validate(spec)
-
-
 class TestLayerConfig:
-    def test_a_layer_needs_a_path_or_modules(self) -> None:
-        with pytest.raises(ValidationError, match="a layer requires path or modules"):
-            LayerConfig()
-
     @pytest.mark.parametrize(
         "spec",
         [
@@ -190,17 +161,3 @@ class TestPackageBoundary:
     def test_counting_tests_needs_an_export_threshold(self) -> None:
         with pytest.raises(ValidationError, match="requires min_importers_to_export"):
             PackageBoundary(match="app", count_tests=True)
-
-
-class TestImporterPolicy:
-    def test_whole_segments_can_vary_inside_an_importer(self) -> None:
-        selectors = ("app.*", "app.*.feature", "app.*.adapters.**")
-        assert ImporterPolicy(only=selectors).only == selectors
-
-    @pytest.mark.parametrize(
-        "selector",
-        ["app/cli", "app.**.cli", "app.feat*.feature", "app..cli", "**", "app.**.**"],
-    )
-    def test_wildcards_need_a_whole_segment(self, selector: str) -> None:
-        with pytest.raises(ValidationError, match="whole-segment"):
-            ImporterPolicy(only=(selector,))

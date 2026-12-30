@@ -1,4 +1,5 @@
 //! Cross-field policy checks, as in `smelt.config.validation`.
+use super::architecture::EVERYWHERE;
 use super::errors::{Issue, did_you_mean};
 use super::models::{ARCHITECTURE, SMELT};
 use super::schema::{Validator, string_list};
@@ -6,14 +7,15 @@ use super::yaml::Yaml;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, HashMap};
 
-const NON_LAYOUT: [&str; 7] = [
+const NON_LAYOUT: [&str; 8] = [
     "packages",
     "canonical_exports",
     "optional_import_entries",
     "optional_imports",
-    "importers",
     "import_graph",
+    "layer_root",
     "members",
+    "third_party",
 ];
 
 /// Validate references with a complete layer namespace even if other keys failed.
@@ -408,6 +410,7 @@ impl<'a> Checker<'a> {
         for (path, module) in named {
             self.check_scope(&path, &module);
         }
+        self.reserved_libraries();
         self.overlapping_sets(&bindings);
         self.check_bindings(&bindings);
     }
@@ -464,6 +467,48 @@ impl<'a> Checker<'a> {
                         binding.prefix, parent.layer, parent.prefix, parent.key
                     ),
                 ));
+            }
+        }
+    }
+
+    fn reserved_libraries(&mut self) {
+        let architecture = self.architecture;
+        let layers = self.layer_names();
+        for (key, libraries) in architecture["third_party"]
+            .as_object()
+            .into_iter()
+            .flatten()
+        {
+            if key == EVERYWHERE || layers.contains(key) {
+                continue;
+            }
+            let path = format!("{}.third_party.{key}", self.location);
+            if !key.contains('.')
+                && !self.roots.contains(key)
+                && !self.member_owners.contains_key(key)
+            {
+                let known: Vec<&str> = std::iter::once(EVERYWHERE)
+                    .chain(layers.iter().map(String::as_str))
+                    .collect();
+                self.error(
+                    path,
+                    format!(
+                        "\"{key}\" is neither a layer nor a module of this project{}",
+                        did_you_mean(key, &known)
+                    ),
+                );
+                continue;
+            }
+            self.check_scope(&path, key);
+            for library in string_list(Some(libraries)) {
+                if self.roots.iter().any(|root| root == first(&library)) {
+                    self.error(
+                        path.clone(),
+                        format!(
+                            "\"{library}\" is part of this project; limit who imports it under architecture.packages"
+                        ),
+                    );
+                }
             }
         }
     }

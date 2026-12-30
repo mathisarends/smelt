@@ -1,18 +1,16 @@
 //! Layer, feature, third-party, shared and composition-root boundaries.
 use super::{
-    BoundaryImport, GraphContext, ImportFinding, import_links, import_violation, join, skip_import,
+    BoundaryImport, GraphContext, ImportFinding, import_links, import_violation, imported_names,
+    join, skip_import,
 };
 use crate::checker::analysis::architecture::{ArchitectureModel, ModuleInfo, ModuleKind};
 use crate::checker::analysis::imports::ImportDetail;
 use crate::checker::analysis::stdlib::is_stdlib;
-use crate::checker::config::architecture::{
-    Architecture, ImporterPolicy, MissingGrant, ThirdParty,
-};
+use crate::checker::config::architecture::{Architecture, MissingGrant};
 use crate::checker::settings::CatalogRule;
 use crate::checker::violation::Violation;
 use serde_json::{Value, json};
-use std::borrow::Cow;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 
 const SHARED_MAY_IMPORT: &str = "shared code and third-party packages, no feature";
 const CENTRAL_MAY_IMPORT: &str =
@@ -343,10 +341,9 @@ pub fn check_third_party(
     context: &GraphContext<'_>,
     imports: &[BoundaryImport<'_>],
 ) -> Vec<Violation> {
+    let config = context.model.config;
     let mut reported: HashSet<(&str, &str)> = HashSet::new();
-    // A module reaches many names of one owner, and all of them share its chain.
-    let mut chains: HashMap<(&str, &str), Option<Vec<&ImportDetail>>> = HashMap::new();
-    let mut own_paths: HashMap<&str, Vec<Vec<&ImportDetail>>> = HashMap::new();
+    let unowned = unowned_imports(context);
     let mut found = Vec::new();
     for item in imports {
         if !item.target.external
@@ -355,88 +352,58 @@ pub fn check_third_party(
         {
             continue;
         }
-        let Some(source) = context.model.info(&item.first.importer) else {
+        let importer = item.first.importer.as_str();
+        let Some(layer) = grid_layer(context, importer) else {
             continue;
         };
-        if !source.in_grid() {
-            continue;
-        }
-        let Some(layer) = source.layer.as_deref() else {
-            continue;
-        };
-        let Some(policy) = context.model.config.layer(layer).map(|l| &l.third_party) else {
+        let Some(libraries) = config
+            .layer(&layer)
+            .and_then(|spec| spec.libraries.as_ref())
+        else {
             continue;
         };
         let names = imported_names(item.target);
-        if !policy.denies(&names) {
+        // architecture/forbidden-importer reports the libraries a module reserves.
+        if names.iter().all(|name| {
+            config.reservation(name).is_some()
+                || config.permits_library(importer, Some(&layer), name)
+        }) {
             continue;
         }
-        let mut chain = Cow::Borrowed(&item.chain);
-        let mut first = item.first;
-        // Wiring joins layers. Leave a framework imported by another layer
-        // to that layer's own policy, keeping direct and same-layer checks.
-        if source.wiring && !item.chain.is_empty() && owned_elsewhere(context, layer, item.target) {
-            // The shortest path may hide one through a helper of this layer.
-            let paths = own_paths
-                .entry(&item.first.importer)
-                .or_insert_with(|| paths_in_layer(context, &item.first.importer, layer));
-            let Some(path) = paths.iter().find(|path| {
-                path.last().is_some_and(|last| {
-                    last.imported == item.target.imported && last.names == item.target.names
-                })
-            }) else {
+        let key = (importer, item.target.imported.as_str());
+        let (first, chain) = if item.chain.is_empty() {
+            (item.first, Vec::new())
+        } else {
+            // Reaching the library through a module that may use it needs no permission.
+            if reported.contains(&key)
+                || !unowned.contains(&(item.target.imported.as_str(), &item.target.names))
+            {
+                continue;
+            }
+            let Some(path) = unowned_chain(context, importer, item.target) else {
                 continue;
             };
-            first = path[0];
-            chain = Cow::Owned(path.clone());
-        }
-        if !item.chain.is_empty()
-            && let Some(owner) = indirect_owner(context, &names)
-        {
-            // Reaching the dependency through an allowed importer needs no grant; a
-            // path around every allowed importer still does.
-            let around = chains
-                .entry((&item.first.importer, &owner.name))
-                .or_insert_with(|| chain_around(context, &item.first.importer, owner));
-            let Some(path) = around else {
-                continue;
-            };
-            chain = Cow::Owned(path.clone());
-        }
-        let key = (item.first.importer.as_str(), item.target.imported.as_str());
-        if !item.chain.is_empty() && reported.contains(&key) {
-            continue;
-        }
+            (path[0], path)
+        };
         reported.insert(key);
+        let indirect = !chain.is_empty();
+        let links = import_links(&chain);
         let detail = BoundaryImport {
             first,
             target: item.target,
-            chain: chain.to_vec(),
+            chain: chain.clone(),
         }
         .detail();
         let (mut message, expected, hint) = if item.target.leaves_top_level_package() {
-            outside_package(layer, &detail, &chain)
-        } else if let Some(source) = &policy.default_source {
-            let package = detail.top_level();
-            let mut expected = third_party_expected(policy);
-            expected["default_source"] = json!(source);
-            (
-                format!(
-                    "{layer} must not import {package} (inherits default_third_party: deny from {source})"
-                ),
-                expected,
-                format!(
-                    "For an open outer layer set third_party: {{{layer}: allow}}. For a closed layer, grant only the needed packages with third_party: {{{layer}: {{allow: [{package}]}}}} or move the import to an allowed layer."
-                ),
-            )
+            outside_package(&layer, &detail, &chain)
         } else {
             (
-                third_party_message(layer, &detail, policy),
-                third_party_expected(policy),
-                third_party_hint(context, &detail, layer),
+                third_party_message(&layer, &detail, libraries),
+                json!({"third_party": libraries}),
+                third_party_hint(context, &detail, &layer),
             )
         };
-        if !item.chain.is_empty() {
+        if indirect {
             message.push_str(" (indirectly)");
         }
         found.push(import_violation(
@@ -447,7 +414,7 @@ pub fn check_third_party(
                 message,
                 expected,
                 hint: Some(hint),
-                chain: import_links(&chain),
+                chain: links,
                 edge: None,
             },
         ));
@@ -455,79 +422,53 @@ pub fn check_third_party(
     found
 }
 
-/// Whether a layer other than `layer` makes this third-party import and allows it.
-fn owned_elsewhere(context: &GraphContext<'_>, layer: &str, detail: &ImportDetail) -> bool {
-    let Some(owner) = context.model.info(&detail.importer) else {
-        return false;
-    };
-    owner
-        .layer
-        .as_deref()
-        .filter(|other| *other != layer)
-        .and_then(|other| context.model.config.layer(other))
-        .is_some_and(|other| !other.third_party.denies(&imported_names(detail)))
+/// The layer whose rules `module` follows; `None` outside the feature and layer grid.
+fn grid_layer(context: &GraphContext<'_>, module: &str) -> Option<String> {
+    let info = context.model.info(module)?;
+    info.in_grid().then(|| info.layer.clone()).flatten()
 }
 
-/// The indirect paths from `module` to third-party imports no other layer owns.
-fn paths_in_layer<'a>(
-    context: &GraphContext<'a>,
-    module: &str,
-    layer: &str,
-) -> Vec<Vec<&'a ImportDetail>> {
-    let model = context.model;
-    let mut paths = context.imports.shortest_chains_from(
-        module,
-        model.config.import_graph.include_type_checking,
-        model.scope_roots(),
-    );
-    paths.retain(|path| {
-        path.len() > 1
-            && path
-                .last()
-                .is_some_and(|last| last.external && !owned_elsewhere(context, layer, last))
-    });
-    paths
+/// Whether the layer of `module` lets it make this external import.
+fn owns_import(context: &GraphContext<'_>, module: &str, detail: &ImportDetail) -> bool {
+    grid_layer(context, module).is_some_and(|layer| {
+        imported_names(detail).iter().all(|name| {
+            context
+                .model
+                .config
+                .permits_library(module, Some(&layer), name)
+        })
+    })
 }
 
-/// The importer policy with `indirect: allow` that governs every one of `names`.
-fn indirect_owner<'c>(context: &GraphContext<'c>, names: &[&str]) -> Option<&'c ImporterPolicy> {
+/// The external imports that at least one module makes without a permission. Only
+/// these can reach another module by a path that needs one.
+fn unowned_imports<'a>(context: &GraphContext<'a>) -> HashSet<(&'a str, &'a [String])> {
+    if !context.model.config.import_graph.transitive {
+        return HashSet::new();
+    }
     context
-        .request
-        .architecture
-        .importers
-        .iter()
-        .filter(|policy| policy.indirect_allowed)
-        .find(|policy| names.iter().all(|name| policy.governs(name).is_some()))
+        .imports
+        .all_imports()
+        .filter(|detail| detail.external && !owns_import(context, &detail.importer, detail))
+        .map(|detail| (detail.imported.as_str(), detail.names.as_slice()))
+        .collect()
 }
 
-/// The shortest chain from `module` to a dependency of `owner` that enters no
-/// allowed importer of `owner`.
-fn chain_around<'a>(
+/// The shortest indirect chain from `module` to `target` that enters no module whose
+/// layer may import it.
+fn unowned_chain<'a>(
     context: &GraphContext<'a>,
     module: &str,
-    owner: &ImporterPolicy,
+    target: &ImportDetail,
 ) -> Option<Vec<&'a ImportDetail>> {
     let model = context.model;
     context.imports.shortest_chain_avoiding(
         module,
         model.config.import_graph.include_type_checking,
         model.scope_roots(),
-        |entered| !owner.allows(entered),
-        |detail| {
-            !skip_import(context, detail)
-                && imported_names(detail)
-                    .iter()
-                    .any(|name| owner.governs(name).is_some())
-        },
+        |entered| !owns_import(context, entered, target),
+        |detail| detail.imported == target.imported && detail.names == target.names,
     )
-}
-
-fn imported_names(detail: &ImportDetail) -> Vec<&str> {
-    if detail.names.is_empty() {
-        vec![detail.imported.as_str()]
-    } else {
-        detail.names.iter().map(String::as_str).collect()
-    }
 }
 
 /// The message, expectation and hint for a relative import that names no module. No
@@ -553,43 +494,36 @@ fn outside_package(
     )
 }
 
-fn third_party_message(layer: &str, detail: &ImportDetail, policy: &ThirdParty) -> String {
+fn third_party_message(layer: &str, detail: &ImportDetail, libraries: &[String]) -> String {
     let package = detail.top_level();
-    if policy.deny_by_default {
-        let suffix = if policy.allow.is_empty() {
-            format!("{layer} allows no third-party packages")
-        } else {
-            format!("{layer} allows only: {}", policy.allow.join(", "))
-        };
-        return format!("{layer} must not import {package} ({suffix})");
-    }
-    format!(
-        "{layer} must not import {package} (denied: {})",
-        join(&policy.deny)
-    )
-}
-
-fn third_party_expected(policy: &ThirdParty) -> Value {
-    if policy.deny_by_default {
-        json!({"third_party": {"default": "deny", "allow": policy.allow}})
+    let suffix = if libraries.is_empty() {
+        format!("{layer} allows no third-party packages")
     } else {
-        json!({"third_party": {"default": "allow", "deny": policy.deny}})
-    }
+        format!("{layer} allows only: {}", libraries.join(", "))
+    };
+    format!("{layer} must not import {package} ({suffix})")
 }
 
 fn third_party_hint(context: &GraphContext<'_>, detail: &ImportDetail, layer: &str) -> String {
     let names = imported_names(detail);
-    let welcoming: Vec<String> = context
-        .model
-        .config
+    let config = context.model.config;
+    let welcoming: Vec<String> = config
         .layers
         .iter()
-        .filter(|candidate| candidate.name != layer && !candidate.third_party.denies(&names))
-        .map(|candidate| candidate.name.clone())
+        .filter(|other| {
+            other.name != layer
+                && names
+                    .iter()
+                    .all(|name| config.permits_library(&detail.importer, Some(&other.name), name))
+        })
+        .map(|other| other.name.clone())
         .collect();
     let package = detail.top_level();
     if welcoming.is_empty() {
-        return format!("No layer allows {package}; add it to a layer's third_party policy.");
+        return format!(
+            "No layer may import {package}. List it in architecture.third_party for {layer}, or \
+             for the one module that should use it."
+        );
     }
     format!(
         "Keep {package} in a layer that allows it ({}) and let {layer} depend on an abstraction.",

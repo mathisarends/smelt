@@ -362,18 +362,18 @@
       "imports"
     ],
     "enabled_by_default": false,
-    "architecture_scoped": false,
+    "architecture_scoped": true,
     "scope": "source",
     "fix_availability": "none",
-    "summary": "A module imports a dependency reserved for other direct importers.",
+    "summary": "A module imports a library that is reserved for another module.",
     "config": [
-      "architecture.importers",
+      "architecture.third_party.<module>",
       "architecture.import_graph.type_checking"
     ],
     "before_edit": false,
-    "instruction": "Import restricted dependencies directly only in their declared adapters",
+    "instruction": "Import a reserved library only in the module that owns it",
     "activation": {
-      "description": "architecture.importers specifies who may directly import a dependency.",
+      "description": "architecture.third_party lists libraries for a module.",
       "option": null,
       "required": true
     }
@@ -393,13 +393,12 @@
     "summary": "A layer imports a forbidden internal or third-party dependency.",
     "config": [
       "architecture.layers.<layer>",
-      "architecture.features.layer_paths",
       "architecture.feature_paths.<layer>",
       "architecture.root_paths.<layer>",
       "architecture.layer_root",
       "architecture.layer_modules.<layer>",
       "architecture.third_party.<layer>",
-      "architecture.default_third_party",
+      "architecture.third_party.everywhere",
       "architecture.import_graph.transitive",
       "architecture.import_graph.type_checking"
     ],

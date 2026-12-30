@@ -15,7 +15,7 @@ discovery picks `smelt.yml`.
 | `overrides` | Root-owned packages | Optional entries | Member-owned packages | The closest matching package that sets an option wins. |
 | `style.forbidden_names`, `style.file_naming` | Workspace-wide | Optional defaults | Inherited | Apply from the root throughout the workspace. |
 | `architecture.features`, `layers`, `shared`, `composition_root`, `wiring`, `cross_feature` | Root-owned packages | Optional defaults for the root | Member-owned packages | Each project declares its own local layout. |
-| `architecture.default_third_party` | Workspace default | Optional default | Inherited or overridden | `third_party.<layer>.default` wins. |
+| [`architecture.third_party`](architecture.md#third-party-libraries) | Root-owned packages | Optional entries for the root | Member-owned packages | Declared at the root, it closes the layers of every member. Each member lists its own libraries. |
 | `architecture.packages` | Package APIs of root-owned packages | Optional entries for the root | Package APIs of member-owned packages | Each applicable package API constrains its callers. |
 | `architecture.members`, `architecture.import_graph`, `architecture.canonical_exports` | Workspace-wide | Optional defaults | Unavailable | The root governs member boundaries, graph options and canonical exports. |
 | `tests` | Workspace-wide | Optional defaults | Inherited | Apply from the root throughout the workspace. |
@@ -280,7 +280,7 @@ list already has stays where it is. These lists accept `extend`:
 | `tests.forbidden_mock_paths` | Test files that must not mock |
 
 Every entry of these lists adds a check. Lists that permit something, such as
-`ignore`, `project.exclude` and `architecture.third_party.<layer>.allow`, have to be written whole,
+`ignore`, `project.exclude` and the lists in `architecture.third_party`, have to be written whole,
 so that a file shows every exception it relies on. A package override or a
 workspace member has no base to extend and writes its complete list too.
 
@@ -558,13 +558,13 @@ A member's `architecture` describes its own features, layers and boundaries:
 ```yaml
 # services/api/smelt.yml
 architecture:
-  features: {root: api.features, layer_paths: by_name}
+  features: api.features
   shared: [api.common]
   layers:
     domain: []
     application: [domain]
   third_party:
-    domain: deny
+    application: [httpx]
 ```
 
 - Root layers and features govern packages owned by the root project. A member
@@ -574,9 +574,9 @@ architecture:
 - Every module it names (`features`, `shared`, `composition_root`, `layer_modules`,
   `wiring`) must lie inside the member's own packages. Layers without features
   span the member's packages, not the whole workspace.
-- A [layer's third-party default](architecture.md#layer-placement-and-permissions)
-  falls back to the member's `architecture.default_third_party`, then the root's
-  value, including a value supplied by a base. Otherwise it defaults to `allow`.
+- A member lists its own [libraries](architecture.md#third-party-libraries). Without a
+  `third_party` map its layers may import every library, unless the root or one of its
+  bases declares one: then they may import none.
 - Local layer, feature, shared and wiring rules judge dependencies between
   packages of the same owner. Third-party policies apply to imports by that
   owner's layers. Between owners, use `architecture.members` for dependency

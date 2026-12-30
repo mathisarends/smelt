@@ -177,13 +177,21 @@ fn missing_modules(architecture: &Value, inventory: &Inventory) -> Result<(), ()
             return Err(());
         }
     }
-    for layer in architecture["layers"]
-        .as_object()
-        .into_iter()
-        .flatten()
-        .map(|(_, layer)| layer)
-    {
-        if !texts(&layer["modules"]).all(|module| inventory.modules.contains(module)) {
+    let layer_root = architecture["layer_root"]
+        .as_str()
+        .filter(|_| features.is_null());
+    for (name, layer) in architecture["layers"].as_object().into_iter().flatten() {
+        let mut modules: Vec<String> = texts(&layer["modules"]).map(str::to_owned).collect();
+        if modules.is_empty()
+            && layer["path"].is_null()
+            && let Some(package) = layer_root
+        {
+            modules.push(format!("{package}.{name}"));
+        }
+        if !modules
+            .iter()
+            .all(|module| inventory.modules.contains(module))
+        {
             return Err(());
         }
     }

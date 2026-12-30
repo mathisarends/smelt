@@ -15,9 +15,7 @@ class TestLoading:
     def test_loads_gateway_fixture(self) -> None:
         loaded = load_config(FIXTURES / "gateway" / "smelt.yml")
 
-        domain = loaded.config.architecture.layers["domain"]
-        assert domain.third_party.default == "deny"
-        assert domain.third_party.allow == ("pydantic",)
+        assert loaded.config.architecture.libraries_of("domain") == ("pydantic",)
         assert loaded.root == (FIXTURES / "gateway").resolve()
 
     def test_version_1_points_to_the_migration(self, tmp_path: Path) -> None:

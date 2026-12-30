@@ -215,7 +215,7 @@ the conventions for the target. Each entry in `rule_details` gives the `state`,
 activation source and any exception reason. For production targets, the `--verbose`
 view focuses on the source policy. It presents package APIs separately from
 style settings. Of the dependency policies it lists only those that concern the
-target: the `architecture.importers` entries whose `only` list matches it, the
+target: the libraries `architecture.third_party` reserves for its module, the
 `architecture.optional_imports` extras that name it as an entry, and the entry
 points that load it at startup, with the extras they must not load. One line
 counts the others; `--format json` lists them all and adds `loaded_at_startup_by`.

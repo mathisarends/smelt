@@ -9,6 +9,10 @@
         "features": {
           "anyOf": [
             {
+              "type": "string",
+              "description": "Short form of {root: <package>}: the package whose direct child packages are the features."
+            },
+            {
               "$ref": "#/$defs/FeaturesConfig"
             },
             {
@@ -81,13 +85,34 @@
             }
           }
         },
-        "importers": {
-          "additionalProperties": {
-            "$ref": "#/$defs/ImporterPolicy"
-          },
-          "description": "Dependencies and their permitted direct importers (architecture/forbidden-importer).",
-          "title": "Importers",
-          "type": "object"
+        "layer_root": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Package whose child named like a layer belongs to that layer. Defaults to the package that holds features.root.",
+          "title": "Layer Root"
+        },
+        "third_party": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "$ref": "#/$defs/Libraries"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Which libraries `everywhere`, a layer or a dotted module may import. A layer may import only what is listed for it; a library listed for a module is reserved for that module, the modules below it and layers that list it too. `any` opens a layer. Omitted: no restriction.",
+          "title": "Third Party"
         },
         "import_graph": {
           "$ref": "#/$defs/ImportsConfig",
@@ -121,27 +146,9 @@
           "title": "Canonical Exports",
           "type": "object"
         },
-        "layer_root": {
-          "type": "string",
-          "description": "Place layers without a path or modules under this package by layer name."
-        },
-        "default_third_party": {
-          "enum": [
-            "allow",
-            "deny"
-          ],
-          "default": "allow",
-          "description": "Default for external imports in each layer. Members inherit the workspace value unless they set their own. An explicit third_party.<layer>.default takes precedence."
-        },
-        "third_party": {
-          "type": "object",
-          "additionalProperties": {
-            "$ref": "#/$defs/ThirdPartyPolicy",
-            "description": "Which third-party packages the layer may import (architecture/forbidden-layer-dependency)."
-          }
-        },
         "layer_modules": {
           "type": "object",
+          "description": "Modules of a layer that its name does not place: a layer named env already covers env inside every feature and beside the features package.",
           "additionalProperties": {
             "description": "Qualified module names or package prefixes outside the feature grid assigned to this layer.",
             "items": {
@@ -153,7 +160,7 @@
         },
         "feature_paths": {
           "type": "object",
-          "description": "Dotted path per layer inside each feature, or '.' for its package initializer.",
+          "description": "Dotted path inside each feature for a layer whose path differs from its name, or '.' for the feature's package initializer.",
           "additionalProperties": {
             "type": "string",
             "minLength": 1
@@ -381,12 +388,6 @@
           "description": "Also treat the direct child modules of the features package as features, beside its child packages.",
           "title": "Include Modules",
           "type": "boolean"
-        },
-        "layer_paths": {
-          "enum": [
-            "by_name"
-          ],
-          "description": "Use each layer name as its path inside every feature unless feature_paths overrides it."
         }
       },
       "title": "FeaturesConfig",
@@ -498,62 +499,6 @@
         }
       ]
     },
-    "ImporterPolicy": {
-      "additionalProperties": false,
-      "properties": {
-        "dependencies": {
-          "anyOf": [
-            {
-              "items": {
-                "type": "string"
-              },
-              "minItems": 1,
-              "type": "array"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Import roots this policy governs; the key then names the policy. Omitted: the key is the one dependency.",
-          "title": "Dependencies"
-        },
-        "only": {
-          "description": "Importer module patterns. A whole-segment * matches exactly one segment. A trailing .** includes the matched module and all its descendants.",
-          "examples": [
-            [
-              "app.features.*.feature",
-              "app.adapters.**"
-            ]
-          ],
-          "items": {
-            "type": "string"
-          },
-          "title": "Only",
-          "type": "array"
-        },
-        "reason": {
-          "anyOf": [
-            {
-              "minLength": 1,
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Reason"
-        },
-        "indirect": {
-          "$ref": "#/$defs/Policy",
-          "default": "deny",
-          "description": "allow: with import_graph.transitive, a layer that reaches these dependencies only through an allowed importer needs no third_party grant. Direct imports and paths that avoid every allowed importer stay checked."
-        }
-      },
-      "title": "ImporterPolicy",
-      "type": "object"
-    },
     "ImportsConfig": {
       "additionalProperties": false,
       "description": "Which imports the dependency rules look at.",
@@ -605,6 +550,20 @@
     },
     "LayerName": {
       "type": "string"
+    },
+    "Libraries": {
+      "anyOf": [
+        {
+          "const": "any",
+          "type": "string"
+        },
+        {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      ]
     },
     "MemberBoundaryConfig": {
       "additionalProperties": false,
@@ -4259,42 +4218,6 @@
       "title": "TestsConfig",
       "type": "object"
     },
-    "ThirdPartyPolicy": {
-      "anyOf": [
-        {
-          "enum": [
-            "allow",
-            "deny"
-          ],
-          "type": "string"
-        },
-        {
-          "additionalProperties": false,
-          "properties": {
-            "default": {
-              "$ref": "#/$defs/Policy",
-              "default": "allow"
-            },
-            "allow": {
-              "items": {
-                "type": "string"
-              },
-              "title": "Allow",
-              "type": "array"
-            },
-            "deny": {
-              "items": {
-                "type": "string"
-              },
-              "title": "Deny",
-              "type": "array"
-            }
-          },
-          "title": "ThirdPartyPolicy",
-          "type": "object"
-        }
-      ]
-    },
     "TypeCheckingEdges": {
       "enum": [
         "include",
@@ -4788,8 +4711,8 @@
         "min_keys": false
       },
       "title": "architecture/forbidden-importer",
-      "description": "A module imports a dependency reserved for other direct importers. Run `smelt explain architecture/forbidden-importer --verbose` for the rationale and analysis limits.",
-      "markdownDescription": "A module imports a dependency reserved for other direct importers.\n\n**Problem**\n```python\n# app/skills/other.py\nfrom yaml import safe_load\n```\n\n**Preferred**\n```python\n# app/skills/other.py\nfrom app.skills.files import read_document\n```\n\nRoute the operation through a permitted module, or move the dependency-specific code there. If every feature owns an adapter, list `app.features.*.adapter` in `only`. The `*` matches one segment. Append `.**` to include descendants.\n\nRun `smelt explain architecture/forbidden-importer --verbose` for the rationale and analysis limits.",
+      "description": "A module imports a library that is reserved for another module. Run `smelt explain architecture/forbidden-importer --verbose` for the rationale and analysis limits.",
+      "markdownDescription": "A module imports a library that is reserved for another module.\n\n**Problem**\n```python\n# app/skills/other.py\nfrom yaml import safe_load\n```\n\n**Preferred**\n```python\n# app/skills/other.py\nfrom app.skills.files import read_document\n```\n\nCall the module that owns the library, or move the code that needs the library there. If every feature owns an adapter, use a module such as `app.features.*.adapter` as the key. A `*` matches one segment.\n\nRun `smelt explain architecture/forbidden-importer --verbose` for the rationale and analysis limits.",
       "examples": [
         "on"
       ]
@@ -4809,7 +4732,7 @@
       },
       "title": "architecture/forbidden-layer-dependency",
       "description": "A layer imports a forbidden internal or third-party dependency. Run `smelt explain architecture/forbidden-layer-dependency --verbose` for the rationale and analysis limits.",
-      "markdownDescription": "A layer imports a forbidden internal or third-party dependency.\n\n**Problem**\n```python\n# voice/application/session.py\nfrom gateway.features.voice.infra.sql import SqlVoiceSessionRepository\n```\n\n**Preferred**\n```python\n# voice/application/session.py\nfrom gateway.features.voice.application.ports import VoiceSessionRepository\n\n# gateway/bootstrap.py wires SqlVoiceSessionRepository to the port\n```\n\nDepend on an abstraction (a port) owned by the importing layer or an allowed layer, and wire the concrete implementation in the composition root. For external packages, inspect the default with smelt policy show. An open outer layer can declare third_party: {api: allow}. A closed layer can grant specific packages with third_party: {api: {default: deny, allow: [httpx]}}.\n\nRun `smelt explain architecture/forbidden-layer-dependency --verbose` for the rationale and analysis limits.",
+      "markdownDescription": "A layer imports a forbidden internal or third-party dependency.\n\n**Problem**\n```python\n# voice/application/session.py\nfrom gateway.features.voice.infra.sql import SqlVoiceSessionRepository\n```\n\n**Preferred**\n```python\n# voice/application/session.py\nfrom gateway.features.voice.application.ports import VoiceSessionRepository\n\n# gateway/bootstrap.py wires SqlVoiceSessionRepository to the port\n```\n\nDepend on an abstraction (a port) owned by the importing layer or an allowed layer, and wire the concrete implementation in the composition root. If the layer should use the library, list it, as in third_party: {api: [httpx]}. List it for one module to keep it out of the rest of the layer. `any` instead of a list opens a layer to every library no module reserves.\n\nRun `smelt explain architecture/forbidden-layer-dependency --verbose` for the rationale and analysis limits.",
       "examples": [
         "on"
       ]

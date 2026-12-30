@@ -27,30 +27,18 @@ architecture:
     cli: [analysis, config, diagnostics, engine, model, rules]
 
   third_party:
-    config: {allow: [pydantic, pydantic_core, yaml]}
-    analysis: {allow: [packaging]}
-    diagnostics: {allow: [pydantic]}
-    engine: {allow: [pydantic, ruamel, yaml]}
-
-  # Other layers may reach these packages through their owners, not import them.
-  importers:
-    packaging:
-      only: [smelt.analysis.**]
-      indirect: allow
-    pydantic:
-      dependencies: [pydantic, pydantic_core]
-      only: [smelt.config.**, smelt.diagnostics.**, smelt.engine.**]
-      indirect: allow
-    yaml:
-      only: [smelt.config.**, smelt.engine.**, scripts.config_parity.cases]
-      indirect: allow
-    ruamel.yaml:
-      only:
-        - smelt.engine.merge_keys
-        - smelt.engine.migration
-        - smelt.engine.policy_document
-        - smelt.engine.rules.renaming
-      indirect: allow
+    config: [pydantic, pydantic_core, yaml]
+    analysis: [packaging]
+    diagnostics: [pydantic]
+    engine: [pydantic, yaml]
+    smelt.engine.library_migration: [ruamel.yaml]
+    smelt.engine.merge_keys: [ruamel.yaml]
+    smelt.engine.migration: [ruamel.yaml]
+    smelt.engine.placement_migration: [ruamel.yaml]
+    smelt.engine.policy_document: [ruamel.yaml]
+    smelt.engine.policy_edits: [ruamel.yaml]
+    smelt.engine.rules.renaming: [ruamel.yaml]
+    scripts.config_parity.cases: [yaml]
 
   import_graph:
     type_checking: include

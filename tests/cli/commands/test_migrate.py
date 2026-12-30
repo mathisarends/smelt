@@ -56,15 +56,15 @@ architecture:
     assert path.read_text(encoding="utf-8") == before
     assert main([*args, "--write"]) == 0
     after = path.read_text(encoding="utf-8")
-    assert _document(after)["architecture"] == {
-        "third_party": {"api": {"allow": ["httpx"]}}
-    }
+    assert _document(after)["architecture"] == {"third_party": {"api": ["httpx"]}}
     assert "# import direction" in (tmp_path / "base.yml").read_text(encoding="utf-8")
-    api = load_config(path).config.architecture.layers["api"]
+    arch = load_config(path).config.architecture
+    api = arch.layers["api"]
     assert api.may_depend_on == ("domain",)
     assert api.modules == ("app.web",)
     assert api.path == "presentation"
-    assert api.third_party.allow == ("httpx",)
+    assert arch.libraries_of("api") == ("httpx",)
+    assert arch.libraries_of("domain") == ()
     assert main([*args, "--write"]) == 0
     assert path.read_text(encoding="utf-8") == after
 

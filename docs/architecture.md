@@ -11,7 +11,7 @@ project:
   test_roots: [backend/tests, libs/agent/tests]
 
 architecture:
-  features: {root: backend.features, layer_paths: by_name}
+  features: backend.features
   shared: [backend.shared, backend.env]  # importable everywhere, imports no feature
   composition_root: [backend.main, backend.app]
   wiring: [backend.features.*.infrastructure.di]
@@ -33,14 +33,16 @@ tests:
   mirror: "{root}/{path}/test_{module}.py"
 ```
 
-- **Layers** hold inside every feature: `domain` must not import `infrastructure`.
+- **Layers** are found by name, in every feature and beside the features root:
+  `backend.features.orders.domain` and `backend.domain` are both `domain`. `domain`
+  must not import `infrastructure`.
 - **Features** may only import each other through `cross_feature`. Declare
   [what each feature uses and offers](#feature-dependencies), or list exact pairs in
   `cross_feature.allow`. The string form
   in a list allows a layer pair for all features. A map names the importer on the
   left and all its allowed targets on the right. The reverse direction needs its own entry.
-- **Central packages** such as a platform or a workspace library belong in their
-  layer's `layer_modules` list. The layer rules then apply between them and the features (a feature's domain
+- **Central packages** with another name, such as a platform or a workspace library,
+  belong in their layer's `layer_modules` list. The layer rules then apply between them and the features (a feature's domain
   must not import `backend.platform`), and they must not import features.
 - **Features inside a layer**: `layer_modules` may include the features root, such as
   plugins in `app.plugins` under the `plugins` layer. Each feature keeps that layer and
@@ -69,9 +71,9 @@ chain and confidence, never applied silently.
 In a uv workspace it lists every declared member with the packages it found or why it
 skipped it (`tool.uv.workspace.exclude`, no Python package); namespace packages without
 `__init__.py` count under `src/` and where `tool.uv.build-backend` declares them.
-Its starter policy explicitly allows third-party packages and checks direct imports.
-Review these decisions: to keep frameworks out of the core, set e.g.
-`domain: {default: deny, allow: [pydantic]}` under `architecture.third_party`.
+Its starter policy allows every library and checks direct imports. To keep
+frameworks out of the core, say
+[who may import which library](#third-party-libraries).
 Set `architecture.import_graph.transitive: true` to check indirect dependencies through
 all reachable project modules, including helpers, facades and allowed layers:
 
@@ -79,14 +81,16 @@ all reachable project modules, including helpers, facades and allowed layers:
 architecture:
   import_graph:
     transitive: true
+  layer_root: app
   layers: {domain: []}
-  root_paths: {domain: domain}
   third_party:
-    domain: {default: allow, deny: [sqlalchemy, fastapi]}
+    domain: [pydantic]
 ```
 
 A chain such as `app.domain.model → app.shared.utils → sqlalchemy` now violates
-the domain's third-party policy even though its own imports look clean. Layer,
+the domain's third-party policy even though its own imports look clean. A chain
+through a module that may import the library is fine: whoever uses the adapter does
+not need the library behind it. Layer,
 cross-feature, shared and composition-root rules also check reachable targets.
 Findings point at the originating import and include a deterministic shortest
 chain; JSON includes the source line of every hop. Cycles terminate safely, and
@@ -122,88 +126,73 @@ calls with computed targets, relative names, ambiguous arguments or missing
 local modules under `coverage.unresolved_imports` when present. Such calls add
 no edge. Smelt never executes the loader.
 
-### Restrict direct importers
+### Third-party libraries
 
-Keep a dependency behind an adapter even when the entire layer may use it.
-
-```yaml
-architecture:
-  importers:
-    yaml:
-      only: [app.skills.files, app.adapters.**]
-    fastapi_canon.Feature:
-      only: ["app.features.*.feature"]
-```
-
-This activates [architecture/forbidden-importer](rules/architecture/forbidden-importer.md). In a uv workspace declare it at
-the root. The dependency includes dotted descendants (`yaml.events`, but
-not `yaml_tools`).
-
-Each entry in `only` matches a full module name. A whole-segment `*` matches
-exactly one segment. For example, `app.features.*.feature` allows
-`app.features.orders.feature` and `app.features.alerts.feature`. It excludes
-`app.features.feature` and `app.features.orders.api.feature`. A trailing
-`.**` also allows descendants, so `app.features.*.jobs.**` covers both
-`app.features.orders.jobs` and `app.features.orders.jobs.send`.
-
-The `fastapi_canon.Feature` policy checks `from fastapi_canon import Feature`,
-including aliases. It allows `import fastapi_canon as canon` because that
-statement imports the module. To restrict `canon.Feature()` itself while
-allowing type annotations, use a [call rule](project-rules.md#restrict-where-a-call-is-allowed).
-
-An empty list denies all direct production imports. Function-local imports
-and aliases count.
-Type-only imports follow the graph setting. Indirect consumers can call
-the adapter even with transitive checking on. All other boundaries still
-apply to the adapter.
-
-Omit `reason` when it would just repeat `only`. Add it to explain an exception,
-name the API callers should use, or describe a constraint. For example,
-`reason: Use app.skills.files.read_document to preserve source locations.`
-Smelt shows the reason in `smelt context TARGET --verbose` for allowed importers and in the
-hint for a forbidden import.
-
-When one integration owns several import roots, name the policy and list them
-under `dependencies` instead of repeating the policy per root. Findings name the
-matched dependency and the policy:
+`architecture.third_party` says who may import which library:
 
 ```yaml
 architecture:
-  importers:
-    mcp-client:
-      dependencies: [fastmcp, mcp, jsonschema, httpx]
-      only: [app.plugins.mcp.**]
+  features: app.features
+  layers:
+    domain: []
+    infrastructure: [domain]
+    presentation: [domain]
+  third_party:
+    everywhere: [pydantic]
+    infrastructure: [httpx, sqlalchemy]
+    presentation: [fastapi, fastapi_canon]
+    # Callers use TokenIssuer.
+    app.features.auth.infrastructure.jwt: [jwt]
+    app.features.*.feature: [fastapi_canon.Feature]
 ```
 
-A dependency belongs to one policy at most; the single-dependency form above
-stays valid.
+| Key | Who may import the listed libraries |
+| --- | --- |
+| `everywhere` | Every layer. |
+| A layer name | That layer, in addition to `everywhere`. |
+| A dotted module | That module and the modules below it. The library is then reserved for them. |
 
-With `import_graph.transitive: true`, every layer that reaches an owner still
-needs the dependency in its `third_party` policy, because "this layer must not
-even load it" can matter for startup cost or optional extras. When ownership is
-the only concern, set `indirect: allow` on the importer policy:
+A layer may import only what is listed for it. `third_party: {}` therefore allows no
+library, and omitting the map allows all of them. Standard library imports are never
+checked. Write `any` instead of a list to open a layer to every library that is not
+reserved.
 
-```yaml
-architecture:
-  importers:
-    yaml:
-      only: [app.skills.files]
-      indirect: allow  # default deny
-```
+**Reserved libraries.** Listing `jwt` under a module keeps every other module away from
+it, including shared modules and the composition root. A layer that lists the library
+too may still import it. Other libraries stay open to modules outside the layers.
+Only the import itself is checked, so any module may use the owner of the library
+even with transitive checking on.
 
-A layer that reaches `yaml` only through an allowed importer then needs no
-grant. Direct imports stay checked by the importer's own layer and by
-architecture/forbidden-importer, and a path that avoids every allowed importer is
-still reported, with that path as its chain. architecture/eager-optional-import
-is unaffected. `smelt context TARGET --verbose` shows modules outside the owner that they may
-reach the dependency only through it.
+**Module keys.** A whole-segment `*` matches exactly one segment:
+`app.features.*.feature` covers `app.features.orders.feature`, but neither
+`app.features.feature` nor `app.features.orders.api.feature`.
 
-A misspelled dependency would switch the policy off. After a complete check,
-a name that matches no analyzed import, first-party module, installed module
+**Parts of a library.** An entry covers everything below it: `yaml` includes
+`yaml.events`, but not `yaml_tools`. The most specific entry decides, so only
+`app.features.*.feature` may write `from fastapi_canon import Feature` above, although
+`presentation` lists `fastapi_canon`. `import fastapi_canon as canon` stays allowed. To
+restrict `canon.Feature()` itself, use a
+[call rule](project-rules.md#restrict-where-a-call-is-allowed).
+
+[architecture/forbidden-layer-dependency](rules/architecture/forbidden-layer-dependency.md)
+checks the lists of the layers and
+[architecture/forbidden-importer](rules/architecture/forbidden-importer.md) the reserved
+libraries. Function-local imports and aliases count. Type-only imports follow the graph
+setting. Explain an entry with a YAML comment when callers need to know what to use instead.
+
+The map covers libraries only. To limit who imports a package of your own, declare its
+[public entry points](#restrict-entry-points-by-consumer).
+
+A misspelled library would switch its entry off. After a complete check, a library
+listed for a module that matches no analyzed import, installed module
 or declared dependency produces a configuration diagnostic, with a close match when
 there is one. A name the project metadata or the environment knows stays
-silent, so a policy can keep out a dependency nobody imports yet.
+silent, so a policy can keep out a library nobody imports yet.
 `--changed`, `--staged` and path-limited checks do not judge names.
+
+In a uv workspace, an entry holds in the member that declares it. A root that declares
+`third_party`, even as `{}` from a base, closes the layers of every member. Each member
+then lists its own libraries.
 
 ### Keep optional extras out of startup
 
@@ -222,7 +211,7 @@ Distribution names do not reliably identify import roots. The check follows
 unconditional imports and re-exports from the listed modules, independently
 of the graph's transitive and type-only settings. It reports the first import
 on a shortest path to each optional dependency. Import names that match
-nothing are reported as for [importers](#restrict-direct-importers).
+nothing are reported as for [libraries](#third-party-libraries).
 
 When several extras protect the same public entry points, declare them once.
 Use `add_entries` to extend the defaults or `entries` to replace them for
@@ -348,7 +337,7 @@ Declare which features use each other and which layers each one offers.
 
 ```yaml
 architecture:
-  features: {root: app.features, layer_paths: by_name}
+  features: app.features
   layers:
     contracts: []
     application: [contracts]
@@ -388,7 +377,7 @@ intended feature relationships explicitly. A global `application -> application`
 that dependency between **every** feature.
 
 `smelt context TARGET --verbose` describes the policy that applies to its target, including wiring and
-composition-root exceptions, third-party defaults and direct/transitive coverage. It
+composition-root exceptions, allowed libraries and direct/transitive coverage. It
 accepts feature names, dotted module names and source paths, including planned `.py`
 files under existing source packages. For a new feature, context projects the feature
 and layer from the declared architecture and sets `feature_planned` in JSON. If a
@@ -399,21 +388,22 @@ and `analysis_error` in JSON). Central and wiring modules have explicit JSON fla
 
 ## Layer placement and permissions
 
-`layer_root` supplies the package for a layer with no explicit
-placement. In this example, `kernel` covers `sdk.kernel`. The two packages
-under `layer_modules.contracts` replace the inferred `sdk.contracts` binding.
+A layer is found by its name, so most layers need no placement:
+
+| Layout | Where `domain` is found |
+| --- | --- |
+| `features: app.features` | `app.features.<feature>.domain` and `app.domain` |
+| `layer_root: sdk` | `sdk.domain` |
+
+`layer_modules` adds packages with other names:
 
 ```yaml
 architecture:
   layer_root: sdk
-  default_third_party: deny
   layers:
     kernel: []
     contracts: [kernel]
     application: [contracts]
-  third_party:
-    contracts: {allow: [pydantic]}
-    application: {default: allow, deny: [fastapi, sqlalchemy]}
   layer_modules:
     contracts: [sdk.errors, sdk.models]
 ```
@@ -426,24 +416,11 @@ checks reachable targets against each layer's list.
 - A row grants only its listed targets. An empty list grants no access to
   other layers. In an extending policy, each list replaces the inherited row.
 - `layer_modules` names fully qualified prefixes. The longest match wins.
-- `root_paths` places a layer inside **each** root package. For feature layouts,
-  use `feature_paths` instead. Set `features.layer_paths: by_name` to use each
-  layer name inside every feature. Explicit `feature_paths` entries override
-  that choice. Either layout can add central packages with `layer_modules`.
-  A path or module binding replaces the fallback from `layer_root`.
-- Each settings map uses names declared under `layers`. Under `third_party`,
-  use `allow`, `deny` or a policy mapping per layer. Its `default` takes
-  precedence over the member's
-  `architecture.default_third_party`, then the workspace root's value, including
-  one from a base. Without a setting, the default is `allow`. With a deny default,
-  the `allow` list grants exceptions. With an allow default, the `deny` list
-  blocks packages. The example permits Pydantic in `contracts` and blocks
-  FastAPI and SQLAlchemy in `application`. Standard library imports are unaffected.
-
-In a uv workspace, a root `default_third_party: deny` also governs layers in
-members that declare their own layout. A member can therefore grant a layer
-`third_party: {api: {allow: [httpx]}}` without repeating the default. The member still
-declares its own layers and placement.
+- An explicit setting wins over the name. `shared` and `composition_root` do too.
+- `feature_paths` gives a layer another path inside every feature, such as
+  `presentation: api`. `root_paths` places a layer inside **each** root package of a
+  layout without features.
+- Each settings map uses names declared under `layers`.
 
 ### Classify feature package initializers
 
@@ -451,7 +428,7 @@ Use `feature_paths: {contracts: "."}` to give the feature package itself a layer
 
 ```yaml
 architecture:
-  features: {root: app.features, layer_paths: by_name}
+  features: app.features
   layers:
     contracts: []
     application: [contracts]

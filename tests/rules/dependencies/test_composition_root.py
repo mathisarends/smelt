@@ -22,7 +22,7 @@ architecture:
   root_paths:
     application: application
   third_party:
-    application: {default: allow, deny: [dishka]}
+    application: []
 """
 
 

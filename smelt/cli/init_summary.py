@@ -70,7 +70,7 @@ def violation_summary(path: Path) -> str:
 
 def _architecture_summary(inferred: InferredConfig) -> list[str]:
     lines = [
-        "boundary coverage: direct imports only; third-party packages allowed (review architecture.third_party and import_graph.transitive)"
+        "boundary coverage: direct imports only; third-party packages unrestricted (review architecture.third_party and import_graph.transitive)"
     ]
     if inferred.features:
         lines.append(f"features: {', '.join(inferred.features)}")

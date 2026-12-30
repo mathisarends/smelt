@@ -2,6 +2,7 @@
 //!
 //! The generated catalog carries each activation's option and whether its
 //! policy is required; a test keeps this table in step with it.
+use super::config::architecture::{EVERYWHERE, layer_package};
 use serde_json::{Value, json};
 
 /// What declares a rule's policy.
@@ -229,6 +230,17 @@ const fn optional(name: &'static str, accept: fn(&Value) -> bool) -> Activation 
     }
 }
 
+/// Whether `third_party` lists libraries for a module, which reserves them.
+fn reserves_libraries(architecture: &Value) -> bool {
+    architecture["third_party"]
+        .as_object()
+        .into_iter()
+        .flatten()
+        .any(|(key, libraries)| {
+            key != EVERYWHERE && architecture["layers"].get(key).is_none() && truthy(libraries)
+        })
+}
+
 const PROJECT_RULES: Activation = config(|config| truthy(&config["extensions"]));
 
 static POLICIES: [(&str, Activation); 53] = [
@@ -255,7 +267,7 @@ static POLICIES: [(&str, Activation); 53] = [
     ),
     (
         "architecture/forbidden-importer",
-        config(|config| truthy(&config["architecture"]["importers"])),
+        config(|config| reserves_libraries(&config["architecture"])),
     ),
     (
         "api/forbidden-symbol-import",
@@ -278,6 +290,8 @@ static POLICIES: [(&str, Activation); 53] = [
         config(|config| {
             truthy(&config["architecture"]["shared"])
                 || layers(config).any(|layer| truthy(&layer["modules"]))
+                || (layers(config).next().is_some()
+                    && layer_package(&config["architecture"]).is_some())
         }),
     ),
     (

@@ -315,7 +315,7 @@ pub fn findings<'r>(
     );
     let per_rule: Vec<Result<Vec<Violation>, String>> = rules
         .par_iter()
-        .map(|rule| rule_findings(rule, context, &boundary, &enabled))
+        .map(|rule| rule_findings(rule, context, scope, &boundary, &enabled))
         .collect();
     let mut found = Vec::new();
     for raised in per_rule {
@@ -335,6 +335,7 @@ pub fn findings<'r>(
 fn rule_findings<'r>(
     rule: &'r CatalogRule,
     context: &GraphContext<'_>,
+    scope: &str,
     boundary: &[BoundaryImport<'_>],
     enabled: &impl Fn(&'r CatalogRule, &str, &str) -> bool,
 ) -> Result<Vec<Violation>, String> {
@@ -342,7 +343,9 @@ fn rule_findings<'r>(
     let mut found = Vec::new();
     {
         let raised = match rule.code.as_str() {
-            "architecture/forbidden-importer" => permissions::check_importers(rule, context),
+            "architecture/forbidden-importer" => {
+                permissions::check_reserved_libraries(rule, context, scope)
+            }
             "api/forbidden-symbol-import" => permissions::check_symbols(rule, context),
             "architecture/eager-optional-import" => optional::check(rule, context),
             "architecture/forbidden-layer-dependency" => {
@@ -380,6 +383,24 @@ fn rule_findings<'r>(
         }
     }
     Ok(found)
+}
+
+/// What the keys of the architecture in `scope` start with: a member's path or nothing.
+fn policy_prefix(scope: &str) -> String {
+    if scope.is_empty() {
+        String::new()
+    } else {
+        format!("members.{scope}.")
+    }
+}
+
+/// The dotted names an import binds, or the module it names.
+fn imported_names(detail: &ImportDetail) -> Vec<&str> {
+    if detail.names.is_empty() {
+        vec![detail.imported.as_str()]
+    } else {
+        detail.names.iter().map(String::as_str).collect()
+    }
 }
 
 fn skip_import(context: &GraphContext<'_>, detail: &ImportDetail) -> bool {

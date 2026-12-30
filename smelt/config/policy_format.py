@@ -1,9 +1,12 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Never
+from typing import TYPE_CHECKING
 
-from .errors import ConfigError, ConfigIssue
-from .patterns import DOTTED_NAME
+from .architecture import EVERYWHERE
+from .errors import ConfigError, invalid
+from .optional_imports import expand_extras
+from .patterns import is_dotted
+from .third_party import MIGRATE, check_third_party
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -11,27 +14,26 @@ if TYPE_CHECKING:
     from .documents import JsonObject
 
 _FORMAT_VERSION = 5
+_REMOVED = {
+    "default_third_party": f"use third_party, which allows only what it lists. {MIGRATE}",
+    "importers": f"list the libraries under the importing modules in third_party. {MIGRATE}",
+    "optional_import_entries": "use optional_imports.default_entries in version 5",
+}
+_UNPLACED = {
+    "feature_paths": "set feature_paths or layer_modules",
+    "root_paths": "set root_paths, layer_modules or architecture.layer_root",
+}
 
 
 def export_policy(data: JsonObject) -> JsonObject:
     arch = data.get("architecture")
     if not isinstance(arch, dict):
         return data
-    placement = "feature_paths" if arch.get("features") is not None else "root_paths"
     if isinstance(layers := arch.get("layers"), dict):
-        for name, layer in layers.items():
-            if not isinstance(layer, dict):
-                continue
-            layers[name] = layer.get("may_depend_on", [])
-            for field, section in (
-                ("path", placement),
-                ("modules", "layer_modules"),
-                ("third_party", "third_party"),
-            ):
-                if value := layer.get(field):
-                    entries = arch.setdefault(section, {})
-                    if isinstance(entries, dict):
-                        entries[name] = value
+        _export_layers(arch, layers)
+    features = arch.get("features")
+    if isinstance(features, dict) and features.keys() == {"root"}:
+        arch["features"] = features["root"]
     arch.pop("optional_import_entries", None)
     if "optional_imports" in arch:
         arch["optional_imports"] = {"extras": arch["optional_imports"]}
@@ -49,24 +51,33 @@ def expand_policy(raw: JsonObject, source: str | None) -> JsonObject:
         raise ConfigError(exc.issues, source) from exc
 
 
+def _export_layers(arch: JsonObject, layers: JsonObject) -> None:
+    by_name = arch.get("features") is not None
+    placement = "feature_paths" if by_name else "root_paths"
+    for name, layer in layers.items():
+        if not isinstance(layer, dict):
+            continue
+        layers[name] = layer.get("may_depend_on", [])
+        if by_name and layer.get("path") == name:
+            del layer["path"]
+        for field, section in (("path", placement), ("modules", "layer_modules")):
+            if value := layer.get(field):
+                entries = arch.setdefault(section, {})
+                if isinstance(entries, dict):
+                    entries[name] = value
+
+
 def _members(members: JsonObject, arch: JsonValue) -> JsonObject:
-    default = arch.get("default_third_party") if isinstance(arch, dict) else None
+    closed = isinstance(arch, dict) and arch.get("third_party") is not None
     expanded = members.copy()
     for name, data in members.items():
         if not isinstance(data, dict):
             continue
         member = data.copy()
-        if isinstance(default, str):
-            _inherit_third_party(member, default)
+        if closed and isinstance(local := member.get("architecture"), dict):
+            member["architecture"] = {"third_party": {}} | local
         expanded[name] = _scope(member, f"members.{name}.")
     return expanded
-
-
-def _inherit_third_party(member: JsonObject, default: str) -> None:
-    arch = member.get("architecture")
-    if not isinstance(arch, dict) or "default_third_party" in arch:
-        return
-    member["architecture"] = arch | {"default_third_party": default}
 
 
 def _scope(raw: JsonObject, prefix: str) -> JsonObject:
@@ -89,93 +100,87 @@ def _scope(raw: JsonObject, prefix: str) -> JsonObject:
 
 
 def _architecture(raw: JsonObject, prefix: str) -> JsonObject:
+    for key, message in _REMOVED.items():
+        if key in raw:
+            invalid(prefix + key, message)
     arch = raw.copy()
-    root = arch.pop("layer_root", None)
-    if "layer_root" in raw and not (
-        isinstance(root, str) and DOTTED_NAME.fullmatch(root)
-    ):
-        _invalid(prefix + "layer_root", "expected a dotted package name")
-    default = arch.pop("default_third_party", "allow")
-    if default not in ("deny", "allow"):
-        _invalid(prefix + "default_third_party", "expected allow or deny")
-    _expand_layers(arch, prefix, root=root, default=default)
+    if isinstance(features := raw.get("features"), str):
+        arch["features"] = {"root": features}
+    _expand_layers(arch, prefix)
+    if raw.get("third_party") is not None:
+        check_third_party(arch, prefix)
     if isinstance(rows := raw.get("packages"), list):
         arch["packages"] = _targets(rows, prefix + "packages")
     cross = raw.get("cross_feature")
     if isinstance(cross, dict) and isinstance(allow := cross.get("allow"), dict):
         arch["cross_feature"] = cross | {"allow": _edges(allow, prefix)}
-    if "optional_import_entries" in raw:
-        _invalid(
-            prefix + "optional_import_entries",
-            "use optional_imports.default_entries in version 5",
-        )
     if isinstance(optional := raw.get("optional_imports"), dict):
-        arch["optional_imports"] = _extras(optional, prefix + "optional_imports")
+        arch["optional_imports"] = expand_extras(optional, prefix + "optional_imports")
     return arch
 
 
-def _expand_layers(
-    arch: JsonObject, prefix: str, *, root: JsonValue, default: JsonValue
-) -> None:
-    paths_key, by_name = _placement(arch, prefix)
-    layers = arch.get("layers", {})
-    if not isinstance(layers, dict):
-        _invalid(prefix + "layers", "expected a mapping of layers to target lists")
+def _expand_layers(arch: JsonObject, prefix: str) -> None:
+    rooted = arch.get("layer_root") is not None
+    if rooted and not is_dotted(arch["layer_root"]):
+        invalid(prefix + "layer_root", "expected a dotted package name")
+    paths_key = _placement(arch, prefix)
+    layers = _declared_layers(arch, prefix)
     paths = _settings(arch, paths_key, prefix=prefix, layers=layers)
     modules = _settings(arch, "layer_modules", prefix=prefix, layers=layers)
-    policies = _settings(arch, "third_party", prefix=prefix, layers=layers)
+    if paths_key == "feature_paths":
+        paths = {name: name for name in layers if is_dotted(name)} | paths
     expanded: JsonObject = {}
     for name, targets in layers.items():
         location = f"{prefix}layers.{name}"
         if not isinstance(targets, list):
-            _invalid(
+            invalid(
                 location,
-                "expected a list of layer names. Run smelt config migrate --write to split inline settings",
+                f"expected a list of layer names. {MIGRATE} to split inline settings",
             )
+        placed = name in paths or name in modules or (rooted and is_dotted(name))
+        if not placed:
+            invalid(location, _UNPLACED[paths_key])
         layer: JsonObject = {"may_depend_on": targets}
         if name in modules:
             layer["modules"] = modules[name]
-        if name in paths or by_name:
-            path = paths.get(name, name)
-            if not isinstance(path, str) or not (
-                DOTTED_NAME.fullmatch(path)
-                or (paths_key == "feature_paths" and path == ".")
-            ):
-                _invalid(
-                    f"{prefix}{paths_key}.{name}" if name in paths else location,
-                    "expected a dotted layer path",
-                )
-            layer["path"] = path
-        elif name not in modules:
-            if root is None:
-                _invalid(
-                    location,
-                    f"set {paths_key}, layer_modules or architecture.layer_root",
-                )
-            layer["modules"] = [f"{root}.{name}"]
-        policy = policies.get(name, {})
-        layer["third_party"] = (
-            {"default": default} | policy if isinstance(policy, dict) else policy
-        )
+        if name in paths:
+            layer["path"] = _layer_path(paths[name], f"{prefix}{paths_key}.{name}")
         expanded[name] = layer
     if "layers" in arch:
         arch["layers"] = expanded
 
 
-def _placement(arch: JsonObject, prefix: str) -> tuple[str, bool]:
+def _declared_layers(arch: JsonObject, prefix: str) -> JsonObject:
+    layers = arch.get("layers", {})
+    if not isinstance(layers, dict):
+        invalid(prefix + "layers", "expected a mapping of layers to target lists")
+    if EVERYWHERE in layers:
+        invalid(
+            f"{prefix}layers.{EVERYWHERE}",
+            f"rename this layer; third_party.{EVERYWHERE} means all layers",
+        )
+    return layers
+
+
+def _layer_path(path: JsonValue, location: str) -> JsonValue:
+    if not is_dotted(path) and (path != "." or ".feature_paths." not in location):
+        invalid(location, "expected a dotted layer path")
+    return path
+
+
+def _placement(arch: JsonObject, prefix: str) -> str:
     features = arch.get("features")
-    by_name = False
     if isinstance(features, dict) and "layer_paths" in features:
-        by_name = True
-        options = features.copy()
-        if options.pop("layer_paths") != "by_name":
-            _invalid(prefix + "features.layer_paths", "expected by_name")
-        arch["features"] = options
-    paths_key = "feature_paths" if features is not None else "root_paths"
-    other = "root_paths" if features is not None else "feature_paths"
+        invalid(
+            prefix + "features.layer_paths",
+            f"remove it; features place layers by name unless feature_paths differs. {MIGRATE}",
+        )
+    paths_key, other = "root_paths", "feature_paths"
+    if features is not None:
+        paths_key, other = other, paths_key
     if other in arch:
-        _invalid(prefix + other, f"use {paths_key} in this architecture")
-    return paths_key, by_name
+        invalid(prefix + other, f"use {paths_key} in this architecture")
+    return paths_key
 
 
 def _settings(
@@ -183,10 +188,10 @@ def _settings(
 ) -> JsonObject:
     settings = arch.pop(key, {})
     if not isinstance(settings, dict):
-        _invalid(prefix + key, "expected a mapping keyed by layer")
+        invalid(prefix + key, "expected a mapping keyed by layer")
     for name in settings:
         if name not in layers:
-            _invalid(f"{prefix}{key}.{name}", f'unknown layer "{name}"')
+            invalid(f"{prefix}{key}.{name}", f'unknown layer "{name}"')
     return settings
 
 
@@ -194,7 +199,7 @@ def _edges(allow: JsonObject, prefix: str) -> list[JsonValue]:
     edges: list[JsonValue] = []
     for source, targets in allow.items():
         if not isinstance(targets, list) or not targets:
-            _invalid(
+            invalid(
                 f"{prefix}cross_feature.allow.{source}",
                 "expected a non-empty list of feature.layer targets",
             )
@@ -202,42 +207,12 @@ def _edges(allow: JsonObject, prefix: str) -> list[JsonValue]:
     return edges
 
 
-def _extras(raw: JsonObject, path: str) -> JsonObject:
-    entries = raw.get("default_entries", [])
-    extras = raw.get("extras")
-    if raw.keys() - {"default_entries", "extras"} or not isinstance(extras, dict):
-        _invalid(path, "expected extras and optional default_entries in version 5")
-    if not isinstance(entries, list) or not all(
-        isinstance(v, str) and DOTTED_NAME.fullmatch(v) for v in entries
-    ):
-        _invalid(path + ".default_entries", "expected a list of dotted module names")
-    expanded: JsonObject = {}
-    for name, extra in extras.items():
-        location = f"{path}.extras.{name}"
-        if not isinstance(extra, dict):
-            _invalid(location, "expected an extra mapping")
-        policy = extra.copy()
-        if "entries" in policy and "add_entries" in policy:
-            _invalid(location, "choose entries or add_entries, not both")
-        additions = policy.pop("add_entries", [])
-        if not isinstance(additions, list):
-            _invalid(location + ".add_entries", "expected a list of module names")
-        policy.setdefault("entries", [*entries, *additions])
-        if policy["entries"] == []:
-            _invalid(
-                location,
-                "at least one entry is required after applying default_entries",
-            )
-        expanded[name] = policy
-    return expanded
-
-
 def _targets(rows: list[JsonValue], path: str) -> JsonObject:
     result: JsonObject = {}
     for index, row in enumerate(rows):
         location = f"{path}[{index}]"
         if not isinstance(row, dict):
-            _invalid(location, "expected a policy mapping")
+            invalid(location, "expected a policy mapping")
         for target in _patterns(row.get("match"), location + ".match"):
             name = f"{target}#{index}" if target in result else target
             result[name] = row | {"match": target}
@@ -252,9 +227,5 @@ def _patterns(match: JsonValue, path: str) -> list[str]:
         else []
     )
     if not patterns or patterns != declared:
-        _invalid(path, "expected a package pattern or a non-empty list of patterns")
+        invalid(path, "expected a package pattern or a non-empty list of patterns")
     return patterns
-
-
-def _invalid(path: str, message: str) -> Never:
-    raise ConfigError([ConfigIssue(path, message)])

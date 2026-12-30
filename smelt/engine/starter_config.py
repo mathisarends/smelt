@@ -81,20 +81,16 @@ def _rules_block() -> list[str]:
 def _architecture(inferred: InferredConfig) -> list[str]:
     out: list[str] = []
     if inferred.features_root is not None:
-        out.append("  features:")
         out.append(
-            f"    root: {inferred.features_root}  # every direct child package is a feature"
+            f"  features: {inferred.features_root}  # every direct child package is a feature"
         )
     elif inferred.features_pattern is not None:
         out.append("  features:")
         out.append(f'    pattern: "{inferred.features_pattern}"')
     else:
-        out.append("  # features:")
         out.append(
-            "  #   root: myapp.features  # every direct child package is a feature"
+            "  # features: myapp.features  # every direct child package is a feature"
         )
-    if inferred.has_features and inferred.layers:
-        out.append("    layer_paths: by_name")
     if inferred.shared:
         out.append(
             f"  shared: {_list(inferred.shared)}  # importable everywhere; must not import features"
@@ -123,14 +119,11 @@ def _architecture(inferred: InferredConfig) -> list[str]:
 
 def _layer_lines(inferred: InferredConfig) -> list[str]:
     if not inferred.layers:
-        paths_key = "feature_paths" if inferred.has_features else "root_paths"
-        return [
-            "  # layers:",
-            "  #   domain: []",
-            "  #   application: [domain]",
-            f"  # {paths_key}: {{domain: domain, application: application}}",
-        ]
-    lines = ["  default_third_party: allow", "  layers:"]
+        draft = ["  # layers:", "  #   domain: []", "  #   application: [domain]"]
+        if not inferred.has_features:
+            draft.append("  # root_paths: {domain: domain, application: application}")
+        return draft
+    lines = ["  layers:"]
     lines.extend(
         f"    {layer.name}: {_list(layer.may_depend_on)}" for layer in inferred.layers
     )
@@ -148,10 +141,13 @@ def _layer_lines(inferred: InferredConfig) -> list[str]:
         for layer in inferred.layers:
             if modules := _layer_modules(inferred.modules, layer.name):
                 lines.append(f"    {layer.name}: {_list(modules)}")
-    if any(layer.name == "domain" for layer in inferred.layers):
-        lines.extend(
-            ["  # third_party:", "  #   domain: {default: deny, allow: [pydantic]}"]
-        )
+    lines.extend(
+        [
+            "  # third_party:  # each layer may then import only the libraries listed for it",
+            "  #   everywhere: [pydantic]",
+            f"  #   {inferred.layers[-1].name}: [httpx]",
+        ]
+    )
     return lines
 
 

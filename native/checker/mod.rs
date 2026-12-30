@@ -76,7 +76,8 @@ const CONFIGURATION_FINDINGS: [&str; 7] = [
 ];
 const STRICT_COVERAGE: &str = "architecture/uncovered-source";
 /// The rules each architecture of a uv workspace runs for its own files.
-const ARCHITECTURE_SCOPED: [&str; 8] = [
+const ARCHITECTURE_SCOPED: [&str; 9] = [
+    "architecture/forbidden-importer",
     "architecture/forbidden-layer-dependency",
     "architecture/cross-feature-import",
     "architecture/import-cycle",

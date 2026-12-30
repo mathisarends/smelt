@@ -74,16 +74,17 @@ def test_minimal_configuration_runs_only_the_small_baseline() -> None:
         pytest.param(
             {
                 "architecture": {
-                    "layers": {"domain": {"path": "domain", "third_party": "deny"}}
+                    "layers": {"domain": {"path": "domain"}},
+                    "third_party": {},
                 }
             },
             {"architecture/forbidden-layer-dependency"},
-            id="deny-third-party",
+            id="closed-layers",
         ),
         pytest.param(
-            {"architecture": {"importers": {"yaml": {"only": []}}}},
+            {"architecture": {"third_party": {"app.files": ["yaml"]}}},
             {"architecture/forbidden-importer"},
-            id="restricted-importer",
+            id="reserved-library",
         ),
         pytest.param(
             {

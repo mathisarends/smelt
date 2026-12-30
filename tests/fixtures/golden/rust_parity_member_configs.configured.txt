@@ -1,10 +1,11 @@
 modules: 27, suppressed: 0, in debt: 0
-coverage: {"excluded": 1, "facade": 10, "governed": 9, "test_support": 0, "unclassified": 8, "uncovered": 0} complete=False
+coverage: {"excluded": 1, "facade": 9, "governed": 11, "test_support": 0, "unclassified": 7, "uncovered": 0} complete=False
 api/missing-required-module src/app/features/billing/__init__.py:None:None member=. contract "slices" on app.features.billing is missing required module app.features.billing.domain
 architecture/composition-root-leak src/app/features/orders/application/__init__.py:2:22 member=. app.features.orders.application must not import the composition root app.main
 architecture/cross-feature-import libs/core/src/core/features/one/__init__.py:1:31 member=libs/core feature one must not import feature two ((feature root) -> (feature root))
 architecture/cross-feature-import libs/core/src/core/features/two/__init__.py:1:31 member=libs/core feature two must not import feature one ((feature root) -> (feature root))
 architecture/cross-feature-import src/app/features/orders/application/__init__.py:1:46 member=. feature orders must not import feature billing (application -> application)
+architecture/forbidden-layer-dependency libs/core/src/core/domain/__init__.py:2:30 member=libs/core domain must not depend on application
 architecture/forbidden-layer-dependency src/app/features/orders/domain/__init__.py:1:8 member=. domain must not import requests (domain allows no third-party packages)
 architecture/forbidden-layer-dependency src/app/features/orders/domain/__init__.py:2:45 member=. domain must not depend on application
 architecture/shared-imports-feature libs/core/src/core/shared/__init__.py:1:31 member=libs/core shared module core.shared must not import feature one

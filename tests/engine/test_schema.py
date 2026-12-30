@@ -34,9 +34,8 @@ def test_editor_uses_the_current_placements_and_extras() -> None:
         "third_party",
     } <= arch.keys()
     assert arch["layers"]["additionalProperties"]["type"] == "array"
-    assert definitions["FeaturesConfig"]["properties"]["layer_paths"]["enum"] == [
-        "by_name"
-    ]
+    assert not {"importers", "default_third_party"} & arch.keys()
+    assert "layer_paths" not in definitions["FeaturesConfig"]["properties"]
     assert definitions["OptionalImports"]["not"] == {
         "required": ["entries", "add_entries"]
     }

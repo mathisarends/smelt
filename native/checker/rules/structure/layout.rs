@@ -19,15 +19,15 @@ pub fn check_unknown_layers(context: &StructureContext<'_>) -> Vec<StructureFind
         .iter()
         .map(|layer| layer.name.as_str())
         .collect();
+    let placed = model.config.layer_prefixes();
     let walk = LayerWalk { context, layers };
     let mut found = Vec::new();
     for container in model.grid_containers() {
         let prefix = format!("{container}.");
         let mut scoped = paths.clone();
         scoped.extend(
-            model
-                .config
-                .module_bindings()
+            placed
+                .iter()
                 .filter_map(|(binding, _)| binding.strip_prefix(prefix.as_str()))
                 .map(|rest| rest.split('.').collect::<Vec<&str>>()),
         );

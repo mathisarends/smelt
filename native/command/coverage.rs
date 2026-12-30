@@ -15,14 +15,15 @@ const SUMMARY: [&str; 5] = [
     "unexplained_exclusions",
     "discovery_errors",
 ];
-const NON_LAYOUT: [&str; 7] = [
+const NON_LAYOUT: [&str; 8] = [
     "packages",
     "canonical_exports",
     "optional_import_entries",
     "optional_imports",
-    "importers",
     "import_graph",
+    "layer_root",
     "members",
+    "third_party",
 ];
 /// The policy options `describe_contract` lists when a contract sets them.
 const DESCRIBED_OPTIONS: [&str; 27] = [
@@ -138,11 +139,7 @@ pub fn effective(config: &Value, layers: &[Value], strict: bool, mut facts: Valu
             "wiring": architecture["wiring"],
         }),
     );
-    let mut third_party = Map::new();
-    for (name, layer) in architecture["layers"].as_object().into_iter().flatten() {
-        third_party.insert(name.clone(), layer["third_party"].clone());
-    }
-    report.insert("third_party".into(), Value::Object(third_party));
+    report.insert("third_party".into(), architecture["third_party"].clone());
     report.insert("imports".into(), architecture["import_graph"].clone());
     let cross_feature = &architecture["cross_feature"];
     report.insert(

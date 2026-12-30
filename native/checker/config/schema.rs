@@ -19,7 +19,6 @@ fn public_location(location: &[Segment]) -> String {
         let section = match field.as_str() {
             "may_depend_on" => "layers",
             "modules" => "layer_modules",
-            "third_party" => "third_party",
             _ => return format_loc(location),
         };
         let mut path = location[..=offset].to_vec();
@@ -117,6 +116,8 @@ pub enum Ty {
     Version,
     List(Box<Ty>),
     NonEmptyList(Box<Ty>),
+    /// One fixed word instead of a list.
+    ListOr(&'static str, Box<Ty>),
     Dict(Box<Ty>),
     Opt(Box<Ty>),
     Model(ModelRef),
@@ -417,6 +418,10 @@ impl Validator {
                 Some(value)
             }
             Ty::Dict(item) => self.mapping(item, input),
+            Ty::ListOr(word, item) => match input.as_str() {
+                Some(text) if text == *word => Some(Value::String(text.to_owned())),
+                _ => self.sequence(item, input),
+            },
             Ty::Opt(item) => {
                 if matches!(input, Yaml::Null) {
                     return Some(Value::Null);

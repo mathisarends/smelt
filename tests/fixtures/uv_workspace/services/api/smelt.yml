@@ -1,5 +1,5 @@
 architecture:
-  features: {root: api.features, layer_paths: by_name}
+  features: api.features
   layers:
     domain: []
     application: [domain]

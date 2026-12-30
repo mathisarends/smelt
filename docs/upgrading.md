@@ -43,15 +43,69 @@ Update scripts and hooks before switching the pin.
 Run `smelt config migrate` and review the diff before `smelt config migrate --write`.
 The file still uses `version: 5`. Each old `may_depend_on` list becomes the layer
 row itself. Missing lists become `[]` unless a base supplies the row.
-The migration moves `modules` and `third_party` to `architecture.layer_modules`
-and `architecture.third_party` keyed by layer. It keeps explicit `feature_path`
-and `root_path` values in `feature_paths` and `root_paths`.
+The migration moves `modules` to `architecture.layer_modules`. It keeps
+`feature_path` and `root_path` in `feature_paths` and `root_paths` when they
+differ from the layer name.
 
-For a repeated [feature layout](architecture.md#layer-placement-and-permissions),
-you can then set `features.layer_paths: by_name` and drop matching paths.
-This assigns a feature path to every layer, including layers with central modules.
-Keep explicit paths if some layers belong only to central packages. Review
+Layers are now [found by name](architecture.md#layer-placement-and-permissions), in
+every feature and directly beside the features root. A package such as `app.domain`
+that was unclassified before gets the rules of `domain`. Review
 `smelt config show --sources` and run `smelt check --strict-coverage`.
+
+## List libraries by importer
+
+[`architecture.third_party`](architecture.md#third-party-libraries) now says who may
+import which library. It replaces `default_third_party`, `importers`,
+`{allow: [...]}` and `{default: deny}`. `smelt config migrate --write` rewrites them:
+
+```yaml
+# Before
+architecture:
+  default_third_party: deny
+  features: {root: app.features}
+  importers:
+    jwt: {only: [app.features.auth.infrastructure.jwt]}
+  layers:
+    domain:
+      path: domain
+      third_party: {allow: [pydantic]}
+    infrastructure:
+      path: infrastructure
+      may_depend_on: [domain]
+      third_party: {allow: [httpx, jwt, pydantic]}
+
+# After
+architecture:
+  features: app.features
+  layers:
+    domain: []
+    infrastructure: [domain]
+  third_party:
+    everywhere: [pydantic]
+    infrastructure: [httpx]
+    app.features.auth.infrastructure.jwt: [jwt]
+```
+
+Two settings need a decision first, and the migration names them:
+
+- An `importers` entry for a package of your own. Limit its callers with
+  [`public_by_consumer`](architecture.md#restrict-entry-points-by-consumer).
+- A `deny` list. List the libraries the layer may import, or write `any`.
+
+Some checks change:
+
+- A module entry also covers the modules below it. `only` named a single module
+  unless it ended in `.**`.
+- When whole layers owned a library, it stays in their lists only. Modules outside the
+  layers may then import it. Add an entry for a module to reserve it again.
+- An entry of a workspace root moves to the member that owns the module, and holds there.
+- A layer no longer needs permission for a library it reaches through a module that may
+  import it. This was `indirect: allow`. Expect fewer findings with
+  `import_graph.transitive: true`.
+- A `reason` becomes a YAML comment.
+
+In JSON, `smelt context` returns `reserved_libraries` instead of `importers`, and
+`coverage.third_party` contains the declared map.
 
 ## Move library checks to project rules
 
@@ -598,7 +652,7 @@ declares `plugins` is a configuration error, even with an empty list.
    [`banned-api`](https://docs.astral.sh/ruff/settings/#lint_flake8-tidy-imports_banned-api)
    and enable `TID251`. Exempt paths with `per-file-ignores`; Ruff does not know
    Smelt's layers. To restrict who imports a package, use
-   [`architecture.importers`](architecture.md#restrict-direct-importers).
+   [`architecture.third_party`](architecture.md#third-party-libraries).
 
 Python code can no longer import `Rule`, `calls` or `references` from
 `smelt.rules`. Policies without `plugins` keep their findings and policy hash.

@@ -81,7 +81,7 @@ def test_direct_loader_and_separate_direct_import_policy(tmp_path: Path) -> None
         root,
         {
             "smelt.yml": _CONFIG
-            + "  importers: {sounddevice: {only: [app.cli, app.plugin]}}\n",
+            + "  third_party: {app.cli: [sounddevice], app.plugin: [sounddevice]}\n",
             "app/cli.py": "from importlib import import_module as load\nsdk = load('sounddevice')\n",
         },
     )

@@ -201,62 +201,6 @@ class TestRootPackages:
             parse_config({"version": 5, "project": {}}, root=tmp_path)
 
 
-class TestThirdPartyPolicy:
-    def test_short_form_expands_to_default(self) -> None:
-        raw = _with(
-            architecture={
-                "layers": {"domain": []},
-                "root_paths": {"domain": "domain"},
-                "third_party": {"domain": "deny"},
-            }
-        )
-
-        config, _ = parse_config(raw)
-
-        policy = config.architecture.layers["domain"].third_party
-        assert (policy.default, policy.allow, policy.deny) == ("deny", (), ())
-
-    def test_default_is_allow(self) -> None:
-        config, _ = parse_config(
-            _with(
-                architecture={
-                    "layers": {"domain": []},
-                    "root_paths": {"domain": "domain"},
-                }
-            )
-        )
-
-        assert config.architecture.layers["domain"].third_party.default == "allow"
-
-    def test_allow_list_requires_default_deny(self) -> None:
-        raw = _with(
-            architecture={
-                "layers": {"domain": []},
-                "root_paths": {"domain": "domain"},
-                "third_party": {"domain": {"allow": ["x"]}},
-            }
-        )
-
-        with pytest.raises(
-            ConfigError, match="`allow` is only valid with `default: deny`"
-        ):
-            parse_config(raw)
-
-    def test_deny_list_requires_default_allow(self) -> None:
-        raw = _with(
-            architecture={
-                "layers": {"domain": []},
-                "root_paths": {"domain": "domain"},
-                "third_party": {"domain": {"default": "deny", "deny": ["x"]}},
-            }
-        )
-
-        with pytest.raises(
-            ConfigError, match="`deny` is only valid with `default: allow`"
-        ):
-            parse_config(raw)
-
-
 class TestFeatures:
     def test_requires_exactly_one_of_root_or_pattern(self) -> None:
         raw = _with(

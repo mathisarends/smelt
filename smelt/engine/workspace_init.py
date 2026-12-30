@@ -100,7 +100,6 @@ def _member_draft(inferred: InferredConfig, *, schema: str, versioned: bool) -> 
     data = yaml.safe_load(render_config(inferred))
     architecture = data.get("architecture", {})
     architecture.pop("import_graph", None)
-    architecture.pop("default_third_party", None)
     if inferred.layer_gaps:
         for key in (
             "layers",

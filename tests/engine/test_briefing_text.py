@@ -33,7 +33,7 @@ class TestFeatureText:
             "\n"
             "Layers:\n"
             "  domain         → (nothing)            third-party: only pydantic\n"
-            "  application    → domain               third-party: not fastapi, sqlalchemy, dishka\n"
+            "  application    → domain               third-party: none\n"
             "  infrastructure → domain, application  third-party: all allowed\n"
             "  presentation   → application          third-party: all allowed\n"
             "Cross-feature:    only application → application\n"
