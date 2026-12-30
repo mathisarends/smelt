@@ -84,11 +84,11 @@ docs:
   markdown: [README.md, CONTRIBUTING.md, "docs/??-*.md"]
   prose_budgets:
     "docs/0*.md": 400
+    "docs/rules/**/*.md": 300
+    "docs/integrations/**/*.md": 300
     CLAUDE.md: 100
     "**/SKILL.md": 500
     CONTRIBUTING.md: 800
-    "docs/rules/**/*.md": 300
-    "docs/integrations/**/*.md": 300
 
 tests:
   layout: mirror
