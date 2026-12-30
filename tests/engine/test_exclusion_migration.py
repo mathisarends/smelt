@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from smelt.config.locations import raw_config
-from smelt.engine.config_migration import migrated_config, validate_migration
+from smelt.engine.config_migration import migrated_config, review_migration
 from tests.helpers import write_project
 
 if TYPE_CHECKING:
@@ -20,7 +20,7 @@ def _migrate(tmp_path: Path, files: dict[str, str]) -> dict[str, str]:
     root = write_project(tmp_path, {"app/__init__.py": "", **policies})
     path = root / "smelt.yml"
     migrated = migrated_config(path)
-    validate_migration(path, migrated)
+    review_migration(path, migrated)
     return {
         file.relative_to(root).as_posix(): entry.after.removeprefix(_HEAD)
         for file, entry in migrated.items()
@@ -182,7 +182,7 @@ def test_local_paths_stay_out_of_a_shared_ignore_list(tmp_path: Path) -> None:
     sibling = root / "sibling.yml"
     before = raw_config(sibling)
     files = migrated_config(path)
-    validate_migration(path, files)
+    review_migration(path, files)
     for file, entry in files.items():
         file.write_bytes(entry.content)
 
@@ -214,7 +214,16 @@ def test_empty_override_cancels_only_the_inherited_mirror_paths(tmp_path: Path) 
     assert "app/x.py" in after["smelt.yml"]
 
 
-def test_independent_bases_combine_only_in_the_project(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    "bases",
+    [
+        pytest.param("[tests.yml, style.yml]", id="tests-first"),
+        pytest.param("[style.yml, tests.yml]", id="style-first"),
+    ],
+)
+def test_independent_bases_combine_only_in_the_project(
+    tmp_path: Path, bases: str
+) -> None:
     after = _migrate(
         tmp_path,
         {
@@ -225,10 +234,11 @@ def test_independent_bases_combine_only_in_the_project(tmp_path: Path) -> None:
                 "    paths: [app/x.py]\n"
                 "    reason: A tool needs this name.\n"
             ),
-            "smelt.yml": "extends: [tests.yml, style.yml]\n" + _HEAD,
+            "smelt.yml": f"extends: {bases}\n" + _HEAD,
         },
     )
 
+    assert "app/x.py" not in after["tests.yml"]
     assert "tests/e2e/**" not in after["style.yml"]
     assert "tests/e2e/**" in after["smelt.yml"]
     assert "app/x.py" in after["smelt.yml"]

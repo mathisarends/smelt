@@ -507,3 +507,102 @@ def test_migration_requires_explicit_baseline_removal_before_writing(
     assert (tmp_path / "accepted.json").read_text(
         encoding="utf-8"
     ) == "retained for review"
+
+
+def _layer_changes(
+    root: Path, capsys: pytest.CaptureFixture[str], architecture: str
+) -> list[str]:
+    config = "version: 5\nproject: {root_packages: [app]}\n"
+    path = root / "smelt.yml"
+    path.write_text(config + textwrap.dedent(architecture), encoding="utf-8")
+    assert main(["--config", str(path), "config", "migrate"]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    return [line for line in lines if line.startswith("Layer changes")]
+
+
+def test_migrate_names_modules_that_change_their_layer(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write_project(
+        tmp_path,
+        {
+            "app/__init__.py": "",
+            "app/events.py": "",
+            "app/domain.py": "",
+            "app/features/__init__.py": "",
+            "app/features/chat/__init__.py": "",
+            "app/features/chat/events.py": "",
+            "app/features/chat/domain.py": "",
+        },
+    )
+
+    changes = _layer_changes(
+        tmp_path,
+        capsys,
+        """\
+        architecture:
+          features: {root: app.features}
+          layers:
+            domain: {feature_path: domain}
+            features: {modules: [app.features]}
+            events: {modules: [app.events]}
+        """,
+    )
+
+    assert changes == [
+        "Layer changes from none to domain: app.domain.",
+        "Layer changes from features to events: app.features.chat.events.",
+    ]
+
+
+@pytest.mark.parametrize(
+    "layers",
+    [
+        pytest.param(
+            "{layer_root: app, layers: {base: {}, web: {may_depend_on: [base]}}}",
+            id="layer-root",
+        ),
+        pytest.param(
+            "{layers: {base: {root_path: base}, web: {modules: [app.web]}}}",
+            id="paths-and-modules",
+        ),
+        pytest.param(
+            "{layer_root: app, layers: {base: [], web: [base]}}", id="already-migrated"
+        ),
+    ],
+)
+def test_migrate_reports_no_layer_change_when_each_module_keeps_its_place(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], layers: str
+) -> None:
+    write_project(
+        tmp_path,
+        {"app/__init__.py": "", "app/base/__init__.py": "", "app/web/views.py": ""},
+    )
+
+    assert _layer_changes(tmp_path, capsys, f"architecture: {layers}\n") == []
+
+
+def test_migrate_names_layer_changes_of_a_workspace_member(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write_project(
+        tmp_path,
+        {
+            "pyproject.toml": '[tool.uv.workspace]\nmembers = ["api"]\n',
+            "smelt.yml": "version: 5\nproject: {workspace: uv}\n",
+            "api/pyproject.toml": '[project]\nname = "api"\nversion = "1"\n',
+            "api/smelt.yml": (
+                "architecture:\n"
+                "  features: {root: api.features}\n"
+                "  layers: {domain: {feature_path: domain}}\n"
+            ),
+            "api/src/api/__init__.py": "",
+            "api/src/api/domain.py": "",
+            "api/src/api/features/__init__.py": "",
+            "api/src/api/features/chat/__init__.py": "",
+            "api/src/api/features/chat/domain.py": "",
+        },
+    )
+
+    assert main(["--config", str(tmp_path / "smelt.yml"), "config", "migrate"]) == 0
+    assert "Layer changes from none to domain: api.domain." in capsys.readouterr().out

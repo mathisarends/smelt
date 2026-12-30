@@ -44,7 +44,11 @@ def take_importers(
             (name for name in libraries if name.split(".")[0] in first_party), None
         )
         if own is not None:
-            message = f"{own} is part of this project, and third_party covers libraries only. Limit who imports it with public_by_consumer under architecture.packages, remove this entry and migrate again."
+            callers = [
+                selector.removesuffix(".**") for selector in policy.get("only") or ()
+            ]
+            excluded = ", ".join(f'"{name}"' for name in dict.fromkeys([own, *callers]))
+            message = f'{own} is part of this project, and third_party covers libraries only. Remove this entry and migrate again. If your layers do not limit who imports {own}, give it a layer of its own or forbid imports.to_package("{own}").excluding_package({excluded}) in a project rule.'
             raise ConfigError([ConfigIssue(f"architecture.importers.{name}", message)])
         reason = str(policy.get("reason") or "").splitlines()
         modules = tuple(

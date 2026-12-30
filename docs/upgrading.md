@@ -27,7 +27,8 @@ a reason. Recheck copied entries when the base changes.
    before syncing Smelt Policy.
 4. Preview `smelt config migrate`, resolve any manual decisions and apply
    with `--write`. Check the resulting [layers and libraries](configuration.md).
-   Packages named after layers can now pick up new restrictions.
+   Review the modules whose layer changes. Packages named after layers
+   can pick up new restrictions.
 5. Run `smelt check --strict-coverage`. Refresh installed skills with
    `smelt skill install --force`.
 
@@ -53,6 +54,22 @@ Run `smelt extensions sync`, then `smelt policy sync` if you use the
 managed base. Run `smelt extensions check` and a full `smelt check`.
 Commit the snapshots with the policy. Load the relevant packs even if you
 only use their handler or injection exemptions.
+
+## Restrict callers of a local package
+
+Remove the old `importers` entry if layers already limit the callers.
+Otherwise give the package its own layer or add a [project rule](project-rules.md).
+For `app.library: {only: [app.client]}`, use
+
+```python
+from smelt.rules import forbid, imports
+
+forbid(
+    "project/library-callers",
+    imports.to_package("app.library").excluding_package("app.library", "app.client"),
+    hint="Import app.library only from app.client.",
+)
+```
 
 ## Migration reference
 

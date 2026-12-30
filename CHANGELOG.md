@@ -19,6 +19,11 @@ current configuration and complete rule contracts, see the [README](README.md),
   files, and prints the comment that replaces it. Entries for directories, file names,
   whole modules and more than three places stay in YAML. Smelt Policy enables the
   rule, so expect findings after `smelt policy sync`.
+- Enable [`layout/misplaced-local-helper`](docs/rules/layout/misplaced-local-helper.md)
+  in [Smelt Policy](docs/policy.md). Expect findings in production code after
+  `smelt policy sync`. Move a helper that uses nothing from the enclosing function
+  to module level, and one that uses only `self` to a private method. A project
+  that already enables the rule can delete its entry.
 - File discovery respects repository `.gitignore` files and skips nested Git
   checkouts. Tracked files remain eligible. Full checks report redundant
   `project.exclude` entries with [`meta/redundant-exclusion`](docs/rules/meta/redundant-exclusion.md).
@@ -26,6 +31,13 @@ current configuration and complete rule contracts, see the [README](README.md),
   `project.forbidden_directories: [examples]`.
   [layout/forbidden-directory](docs/rules/layout/forbidden-directory.md) reports them
   at any depth and with files of any type.
+- `smelt config migrate` keeps the `layer_modules` entry of a layer that covers the
+  features root. It used to drop the entry, which left the modules without a layer and
+  hid forbidden imports. It now also names the modules whose layer changes
+  ([#918](https://github.com/mathisarends/smelt/issues/918)).
+- For an `importers` entry on a package of your own, `smelt config migrate` now
+  recommends a layer or a project rule with the names filled in. `public_by_consumer`
+  could not express that limit ([#920](https://github.com/mathisarends/smelt/issues/920)).
 
 ### Test layout
 
