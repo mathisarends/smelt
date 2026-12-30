@@ -7,6 +7,11 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- New opt-in rule [meta/prefer-inline-suppression](docs/rules/meta/prefer-inline-suppression.md)
+  reports a YAML `ignore` entry that covers at most three places in single Python
+  files, and prints the comment that replaces it. Entries for directories, file names,
+  whole modules and more than three places stay in YAML. Smelt Policy enables the
+  rule, so expect findings after `smelt policy sync`.
 - File discovery respects repository `.gitignore` files and skips nested Git
   checkouts. Tracked files remain eligible. Full checks report redundant
   `project.exclude` entries with [`meta/redundant-exclusion`](docs/rules/meta/redundant-exclusion.md).

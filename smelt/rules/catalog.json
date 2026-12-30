@@ -1966,6 +1966,25 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.meta:PreferInlineSuppression",
+    "code": "meta/prefer-inline-suppression",
+    "name": "meta/prefer-inline-suppression",
+    "category": "meta",
+    "requires": [],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "project",
+    "fix_availability": "none",
+    "summary": "A YAML ignore entry covers only a few places that a comment can cover.",
+    "config": [
+      "rules",
+      "ignore"
+    ],
+    "before_edit": false,
+    "instruction": "Write an exception for up to three places as a smelt comment beside the code; keep YAML ignore entries for whole files and groups of files",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.meta:RedundantExclusion",
     "code": "meta/redundant-exclusion",
     "name": "meta/redundant-exclusion",

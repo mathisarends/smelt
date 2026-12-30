@@ -45,8 +45,10 @@ from gateway.infra.sql import Repo  # smelt: ignore[architecture/forbidden-layer
 ```
 
 Use one full rule name and a nonempty reason. Codes, families, lists,
-`ignore-file` and blanket directives leave the finding visible. For a file
-exception use a reasoned `ignore` entry with `paths` in the YAML policy.
+`ignore-file` and blanket directives leave the finding visible. For a whole file
+or a group of files use a reasoned `ignore` entry with `paths` in the YAML policy.
+[Where an exception belongs](configuration.md#where-an-exception-belongs) says when
+to use which.
 
 Comments within a logical statement cover that statement,
 including its continuation lines, so formatting a long call or signature does

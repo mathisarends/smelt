@@ -1705,6 +1705,8 @@ meta/missing-tool-suppression-reason parity/broad_handlers.py:257:24 `noqa` hide
 meta/missing-tool-suppression-reason parity/broad_handlers.py:265:24 `type: ignore` hides a type-checker finding without saying why
 meta/missing-tool-suppression-reason parity/broad_handlers.py:94:24 `noqa` hides a linter finding without saying why
 meta/missing-tool-suppression-reason parity/broad_handlers.py:98:24 `noqa` hides a linter finding without saying why
+meta/prefer-inline-suppression smelt.yml:None:None ignore entry ignore[0] (complexity/excess-positional-parameters) covers only one place: parity/ignored.py:7
+meta/prefer-inline-suppression smelt.yml:None:None ignore entry ignore[1] (tests/private-access) covers only one place: parity_tests/nested/service_test.py:1
 meta/unused-suppression parity/broad_handlers.py:166:24 invalid inline suppression
 meta/unused-suppression parity/file_level.py:1:1 invalid inline suppression
 meta/unused-suppression parity/suppressed.py:12:40 fix unknown suppression identifiers (cpx)

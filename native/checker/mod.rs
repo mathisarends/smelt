@@ -39,7 +39,7 @@ use coverage_report::ReportInputs;
 use facade_coverage::{FacadeInputs, uncovered_facades, uncovered_imports};
 use files::{FileIndex, SourceFile};
 pub(crate) use guide::{Entry, Guide, guides};
-use ignores::{CheckedScope, Ignores};
+use ignores::{CheckedScope, EntryRules, Ignores};
 use meta::{META_RULES, SuppressionAudit};
 use patterns::PathPattern;
 use rayon::prelude::*;
@@ -77,6 +77,9 @@ const CONFIGURATION_FINDINGS: [&str; 8] = [
     "meta/unused-allowance",
 ];
 const STRICT_COVERAGE: &str = "architecture/uncovered-source";
+/// The meta rules that judge suppressions of other rules. Selected alone, each still
+/// runs every enabled rule and reports only its own findings.
+const AUDIT_RULES: [&str; 2] = ["meta/unused-suppression", "meta/prefer-inline-suppression"];
 /// The rules each architecture of a uv workspace runs for its own files.
 const ARCHITECTURE_SCOPED: [&str; 9] = [
     "architecture/forbidden-importer",
@@ -718,10 +721,12 @@ fn check_files(
         .partition(|rule| META_RULES.contains(&rule.code.as_str()));
     // A standalone audit needs the same inline evidence as a configured run. A
     // combined selection intentionally scopes that evidence to the other rules.
-    let audit_only = request.select == ["meta/unused-suppression"]
-        && meta_rules
-            .iter()
-            .any(|rule| rule.code == "meta/unused-suppression");
+    let audited = match request.select.as_slice() {
+        [only] => AUDIT_RULES.into_iter().find(|code| code == only),
+        _ => None,
+    }
+    .filter(|code| meta_rules.iter().any(|rule| rule.code == *code));
+    let audit_only = audited.is_some();
     if audit_only {
         active = settings
             .active(&[])
@@ -1240,8 +1245,8 @@ fn check_files(
             violations.extend(found);
             suppressed += hidden;
         }
-        if audit_only {
-            violations.retain(|v| v.code == "meta/unused-suppression" || v.code == STRICT_COVERAGE);
+        if let Some(code) = audited {
+            violations.retain(|v| v.code == code || v.code == STRICT_COVERAGE);
         }
         // The text each fix was planned against, so applying it can tell an edit since.
         let digests: BTreeMap<String, String> = violations
@@ -1349,8 +1354,12 @@ fn check_files(
                 .collect(),
             omitted: &omitted,
         };
-        let unused_ignore = meta_rule("meta/unused-suppression").filter(|_| configuration_findings);
-        let usage = ignores.usage(request, &scope, unused_ignore)?;
+        let entry_rule = |code: &str| meta_rule(code).filter(|_| configuration_findings);
+        let entry_rules = EntryRules {
+            unused: entry_rule("meta/unused-suppression"),
+            inline: entry_rule("meta/prefer-inline-suppression"),
+        };
+        let usage = ignores.usage(request, &scope, &entry_rules)?;
         if !usage.entries.is_empty() {
             coverage["ignores"] = Value::Array(usage.entries);
         }
@@ -1365,6 +1374,7 @@ fn check_files(
             usage
                 .unused
                 .into_iter()
+                .chain(usage.inline)
                 .filter(|item| !ignores.covers(item)),
         );
         // An omitted workspace member's imports are unknown.

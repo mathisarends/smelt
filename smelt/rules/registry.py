@@ -203,6 +203,7 @@ _IMPLEMENTATIONS = (
     "smelt.rules.meta:UnusedAllowance",
     "smelt.rules.meta:UnusedSuppression",
     "smelt.rules.meta:SuppressionWithoutReason",
+    "smelt.rules.meta:PreferInlineSuppression",
     "smelt.rules.meta:MissingToolSuppressionReason",
     "smelt.rules.meta:MissingRulePolicy",
     "smelt.rules.meta:RedundantExclusion",
