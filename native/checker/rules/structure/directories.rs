@@ -11,7 +11,6 @@ pub fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
             StructureFinding {
                 message: format!("directory name \"{name}\" is forbidden: {path}/"),
                 path: path.clone(),
-                hint: "Move or delete the files in this directory.".to_owned(),
                 ..StructureFinding::default()
             }
         })
