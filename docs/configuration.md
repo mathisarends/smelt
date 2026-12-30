@@ -937,13 +937,13 @@ Source-convention options such as `future_annotations` or
 `dataclass_options` can be set directly under `style` for the whole project and
 overridden in `overrides`. Enable the matching rule in `rules`, or in the
 override's `rules` to check only those packages; see
-[project-wide options](structure.md#project-wide-options-and-package-overrides).
+[project-wide options](source-conventions.md#project-wide-options-and-package-overrides).
 
 A rule that counts something takes its limit as `max` in its own entry, for
 example `complexity/excess-positional-parameters: {state: on, max: 3}`.
 An entry in a style override's or member's `rules` may set only `max`; it keeps
 the inherited state and refines the limit for those files. Families and
-`ALL` take no `max`. See [limits](structure.md#limits).
+`ALL` take no `max`. See [limits](source-conventions.md#limits).
 
 ```bash
 smelt check --select visibility/prefer-private-symbol,tests/unbounded-wait

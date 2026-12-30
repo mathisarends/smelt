@@ -89,7 +89,7 @@ architecture:
 Two settings need a decision first, and the migration names them:
 
 - An `importers` entry for a package of your own. Limit its callers with
-  [`public_by_consumer`](architecture.md#restrict-entry-points-by-consumer).
+  [`public_by_consumer`](structure.md#restrict-entry-points-by-consumer).
 - A `deny` list. List the libraries the layer may import, or write `any`.
 
 Some checks change:
@@ -148,12 +148,12 @@ Keep YAML version 5. Pin `smelt-cli==0.40.0` in your project,
    Review longer branches before switching CI. If you keep a project skill,
    save local edits and refresh it with `smelt skill install --force`.
 2. Run `smelt check` from the project root. If you enabled either optional
-   [layout rule](structure.md), review classes that call `super()` and helpers
+   [layout rule](rules/README.md), review classes that call `super()` and helpers
    with quoted annotations. Small classes used in a single test can now stay
    local under the [nested class rule](rules/layout/forbidden-nested-class.md).
 
 The new [import and call selectors](project-rules.md#check-direct-imports)
-and [consumer restrictions](architecture.md#restrict-entry-points-by-consumer)
+and [consumer restrictions](structure.md#restrict-entry-points-by-consumer)
 apply only when configured.
 
 ## Upgrade from 0.38 to 0.39
@@ -221,7 +221,7 @@ rules:
    reconcile the entries first. Review expanded YAML ignores and remove
    any that no longer hide a finding.
 3. Replace the old selector in scripts and inline suppressions with the
-   [rule for that argument](structure.md). Smelt leaves comments alone
+   [rule for that argument](rules/README.md). Smelt leaves comments alone
    because the old name cannot identify which exception you intended.
    Review recorded debt for the old name and rerun `smelt check`.
 
@@ -780,7 +780,7 @@ filters has a matching rule. Review the conditional rule separately.
    smelt check --select TYP011,IDM010,IDM011,FWK006 --show-hints
    ```
 
-   See [records and keyword arguments](structure.md#records-and-keyword-arguments)
+   See [records and keyword arguments](source-conventions.md#project-wide-options-and-package-overrides)
    for a configuration that limits FWK006 to input packages. Keep `TypedDict`
    where callers require a mapping. When rewriting `**` expressions, preserve
    evaluation order, key precedence and the difference between an omitted
@@ -1989,7 +1989,7 @@ cycle witness does not establish import safety.
 type aliases without observed external use or public-signature evidence. Exports,
 analyzed callers and public annotations preserve names. Excluded and external
 consumers remain unassessed. Review the API before renaming. See the full
-[source conventions](structure.md) for both rules and their limits.
+[source conventions](source-conventions.md) for both rules and their limits.
 
 ### Changes in findings under existing policies
 

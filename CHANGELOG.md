@@ -124,8 +124,8 @@ Projects can also restrict which modules call a factory or import a package.
   restrict calls to specific modules with `calls.to(...).only_in_modules(...)`.
   One pattern can cover all features, including new ones.
 - Assign feature package initializers to a layer with
-  [`feature_path: "."`](docs/architecture.md#classify-feature-package-initializers).
-  Narrow [public entry points by consumer](docs/architecture.md#restrict-entry-points-by-consumer)
+  [`feature_path: "."`](docs/architecture.md#other-paths-inside-a-feature).
+  Narrow [public entry points by consumer](docs/structure.md#restrict-entry-points-by-consumer)
   with `public_by_consumer` while other callers migrate.
 - [Project rules](docs/project-rules.md#check-direct-imports) can restrict direct
   imports by source and target package, layer and feature, and require callers
@@ -288,7 +288,7 @@ migrate the two removed rules and the split inline argument rule.
 
 ### Mappings, records and signatures
 
-- [Declare an open mapping](docs/structure.md#open-mappings) once with
+- [Declare an open mapping](docs/source-conventions.md#open-mappings) once with
   `# smelt: open-mapping -- <reason>` above a `type` or `TypeAlias` declaration.
   The two untyped dictionary checks follow that alias across modules.
   `typing/untyped-dict-return` also accepts direct returns from
@@ -1454,7 +1454,7 @@ Entries marked **Compatibility** can change findings under an existing policy.
   and private definitions, and `check --fix` moves them with their comments. They
   stay below the module header and never cross an execution barrier such as the
   module logger. It wins over `constants_exempt` and is off by default. See
-  [definition order](docs/structure.md#definition-order-with-execution-dependencies).
+  [definition order](docs/source-conventions.md#definition-order).
   [#540](https://github.com/mathisarends/smelt/issues/540)
 - New opt-in `style.module_logger_name` sets the name modules bind
   `logging.getLogger(__name__)` to, such as `logger` or `_logger`, and enables
@@ -1472,11 +1472,11 @@ Entries marked **Compatibility** can change findings under an existing policy.
   keeps none, for a library that publishes the class docstring but not the
   field strings, as Pydantic does by default. `docstring_readers` still decides
   about class docstrings and decorated functions. Omitted, nothing changes. See
-  the [migration example](docs/structure.md#docstrings).
+  the [migration example](docs/source-conventions.md#comments-and-docstrings).
   [#539](https://github.com/mathisarends/smelt/issues/539)
 - `smelt context --guide` names the configured docstring readers that keep
   docstrings under `docstrings: interfaces` and `forbid`.
-- The [importer guide](docs/architecture.md#restrict-direct-importers) now
+- The [importer guide](docs/architecture.md#third-party-libraries) now
   recommends omitting `reason` when `only` already explains the policy.
   Import checks are unchanged.
 
@@ -1715,7 +1715,7 @@ before-and-after example.
   `third_party` under `import_graph.transitive: true`; direct imports and
   paths that avoid every allowed importer stay reported. `smelt context` JSON
   lists `importers.<name>.dependencies` and `indirect`. Existing policies keep
-  their results. [Details](docs/architecture.md#restrict-direct-importers).
+  their results. [Details](docs/architecture.md#third-party-libraries).
 - New opt-in [`complexity/unused-definition`](docs/rules/complexity/unused-definition.md)
   reports functions, methods, classes, constants and type aliases that no
   analyzed module, test or entry point uses, private ones included, and
@@ -1790,7 +1790,7 @@ before-and-after example.
   module or declared dependency; did you mean yaml?`. A misspelled name no
   longer switches its policy off without a word. Names the project metadata or
   the environment knows stay silent. JSON reports list the warning under
-  `configuration_diagnostics`. [Details](docs/architecture.md#restrict-direct-importers).
+  `configuration_diagnostics`. [Details](docs/architecture.md#third-party-libraries).
   **Compatibility:** with `--fail-on warning`, a check fails on such a name.
 - An unused exception next to a finding of its rule names the line of that
   finding. **Compatibility:** `--fix` no longer deletes such a reasoned
@@ -1899,7 +1899,7 @@ that raises your hook and CI pins.
   `importlib.import_module` and `__import__`. Existing policies can report new
   findings. Inspect unresolved calls with `check --show-coverage --format json`.
 - `smelt check` compiles `tests.mirror` once when package contracts set
-  [`test_access: mirrored`](docs/structure.md#suggestions-to-bundle-implementation-imports). In a
+  [`test_access: mirrored`](docs/structure.md#let-tests-reach-the-internals). In a
   workspace with 223 modules, the full check dropped from 3.4 to 0.2 seconds.
 
 ## [0.24.0] - 2026-12-12
@@ -2417,7 +2417,7 @@ the JSON fix report, third-party import suggestions and facade suppressions.
   list. Smelt warns about redundant descendants, `smelt init` writes grouped
   assignments, and `smelt context` reports which assignment a planned module
   inherits. ARC011 respects explicit assignments when checking layout. See the
-  [library layout guide](docs/architecture.md#libraries-and-mixed-package-layouts).
+  [library layout guide](docs/architecture.md#layer-placement-and-permissions).
 - Enable [LAY011](docs/rules/layout/misplaced-module-logger.md) with `layout/misplaced-module-logger: warning`
   to keep module loggers immediately after imports and before constants.
 - Set `style.reexports` to `all` or `alias` to have [VIS008](docs/rules/api/reexport-convention.md)
@@ -2738,7 +2738,7 @@ not.
   options as `null` instead of their former defaults (1, 2, 12, `module`,
   `explicit` and the full kind and exemption lists). The defaults are unchanged
   and documented in the schema and in
-  [structure.md](docs/structure.md#project-wide-options-and-package-overrides).
+  [source-conventions.md](docs/source-conventions.md#project-wide-options-and-package-overrides).
 - **Conflict detection.** Two equally specific overrides that set different
   values of any shared option for the same package are now a configuration
   error. Before, only import style, docstring, future-annotation, private-module,
@@ -3456,7 +3456,7 @@ then refresh `.smelt.schema.json`. Upgrading from 0.1.x also requires the
   an annotations future import for forward references in their chosen public-first
   order. Eager dependencies still take priority when the import is absent. `Self`
   requires a subclass-preserving return contract; no automatic replacement of a
-  matching class-name annotation is suggested. See [definition ordering](docs/structure.md#definition-order-with-execution-dependencies).
+  matching class-name annotation is suggested. See [definition ordering](docs/source-conventions.md#definition-order).
 
 ### Test evidence and package contracts
 
@@ -3476,7 +3476,7 @@ then refresh `.smelt.schema.json`. Upgrading from 0.1.x also requires the
   facade, with definition location, importer lists, other re-exports and a bounded
   cycle check. Tests count only with `count_tests: true`; type-checking-only
   imports and uncertain exports are skipped. No automatic API or import changes.
-  See [facade reviews](docs/structure.md#suggestions-to-bundle-implementation-imports).
+  See [facade reviews](docs/structure.md#suggest-a-facade).
 - Overlapping SMT108/SMT109 thresholds now choose the most specific pattern per
   concrete package, removing duplicate hints and allowing exact overrides of
   wildcard contracts. Equally specific conflicting settings are config errors.

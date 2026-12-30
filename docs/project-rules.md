@@ -317,7 +317,7 @@ allows `app.root` and `app.orders.presentation.router` but excludes
 
 ## Check direct imports
 
-Use [package contracts](architecture.md#restrict-entry-points-by-consumer)
+Use [package contracts](structure.md#restrict-entry-points-by-consumer)
 when a package owns its interface. Use an import selector to combine caller
 and target conditions under a local rule name.
 

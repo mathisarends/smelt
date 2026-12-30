@@ -26,7 +26,8 @@ the [README](../README.md).
 | Enabling and selecting rules | [Rule activation](rule-selection.md) |
 | Every rule | [Rule catalog](rules/README.md) (generated) |
 | Layers, features, coverage | [Architecture as code](architecture.md) |
-| Package APIs, code conventions | [Package APIs and source conventions](structure.md) |
+| What a package offers | [Package APIs](structure.md) |
+| Code conventions and limits | [Source conventions](source-conventions.md) |
 | Test rules | [Test policies](testing.md) |
 | Commands | [Commands](cli.md) |
 | Report formats and exit codes | [Reports](reports.md) |

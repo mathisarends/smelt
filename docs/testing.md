@@ -6,7 +6,7 @@ Test mirroring and test quality are independent.
 When `project.test_roots` overlap, the most specific declared root owns each test,
 independent of list order. Mirror paths are relative to that root.
 
-Tests also obey [package API policies](structure.md#suggestions-to-bundle-implementation-imports):
+Tests also obey [package API policies](structure.md#let-tests-reach-the-internals):
 api/forbidden-module-import enforces declared public entry points, api/excess-package-import-paths reviews configured import
 bundling thresholds, and opt-in api/prefer-facade-import suggests existing package re-exports.
 This includes `conftest.py`, [test support files](#test-discovery) and configured
