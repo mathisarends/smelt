@@ -1940,6 +1940,24 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.meta:RedundantExclusion",
+    "code": "meta/redundant-exclusion",
+    "name": "meta/redundant-exclusion",
+    "category": "meta",
+    "requires": [],
+    "enabled_by_default": true,
+    "architecture_scoped": false,
+    "scope": "project",
+    "fix_availability": "none",
+    "summary": "A project exclusion repeats a path already ignored by Git.",
+    "config": [
+      "project.exclude"
+    ],
+    "before_edit": false,
+    "instruction": "Keep project.exclude for paths that Git leaves in the inventory",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.meta:UncoveredPackageFacade",
     "code": "meta/uncovered-package-facade",
     "name": "meta/uncovered-package-facade",

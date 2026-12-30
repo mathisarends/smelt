@@ -104,6 +104,7 @@ def test_inherited_config_show_explains_sources_and_is_cwd_independent(
         "architecture/unknown-layer": "on",
         "meta/missing-rule-policy": "on",
         "meta/missing-suppression-reason": "on",
+        "meta/redundant-exclusion": "on",
         "meta/uncovered-package-facade": "on",
         "meta/unused-suppression": "on",
         "tests/unbounded-wait": "on",
@@ -656,6 +657,7 @@ class TestCheckCommand:
             "meta/unused-suppression",
             "meta/missing-suppression-reason",
             "meta/missing-rule-policy",
+            "meta/redundant-exclusion",
             "meta/uncovered-package-facade",
         }
         assert report["violations"] == []
