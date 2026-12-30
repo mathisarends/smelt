@@ -69,4 +69,4 @@ would replace a valid value like `0` with the default.
 ## Guides
 
 [Agents, hooks and CI](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/integrations.md) | [All guides](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/README.md) |
-[Upgrading](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#upgrade-from-040-to-041) | [Changelog](https://github.com/mathisarends/smelt/blob/v0.41.0/CHANGELOG.md)
+[Upgrading](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#upgrading-smelt) | [Changelog](https://github.com/mathisarends/smelt/blob/v0.41.0/CHANGELOG.md)

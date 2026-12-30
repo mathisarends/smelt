@@ -69,4 +69,4 @@ would replace a valid value like `0` with the default.
 ## Guides
 
 [Agents, hooks and CI](docs/integrations.md) | [All guides](docs/README.md) |
-[Upgrading](docs/upgrading.md#upgrade-from-040-to-041) | [Changelog](CHANGELOG.md)
+[Upgrading](docs/upgrading.md#upgrading-smelt) | [Changelog](CHANGELOG.md)
