@@ -68,7 +68,5 @@ would replace a valid value like `0` with the default.
 
 ## Guides
 
-- [Write your first check](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/01-first-check.md) · [Define layer boundaries](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/02-architecture-boundaries.md) · [Check test layout](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/03-test-layout.md)
-- [Set up coding agents](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/04-agent-loop.md) · [Configure hooks and CI](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/integrations.md) · [Share policies](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/06-scaling-the-policy.md)
-
-[CLI](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/cli.md) · [Shared policies](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/policy.md) · [Project rules](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/project-rules.md) · [Upgrading](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#upgrade-to-yaml-version-5) · [Changelog](https://github.com/mathisarends/smelt/blob/v0.41.0/CHANGELOG.md) · [Contributing](https://github.com/mathisarends/smelt/blob/v0.41.0/CONTRIBUTING.md)
+[Agents, hooks and CI](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/integrations.md) | [All guides](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/README.md) |
+[Upgrading](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#upgrade-from-040-to-041) | [Changelog](https://github.com/mathisarends/smelt/blob/v0.41.0/CHANGELOG.md)

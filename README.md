@@ -68,7 +68,5 @@ would replace a valid value like `0` with the default.
 
 ## Guides
 
-- [Write your first check](docs/01-first-check.md) · [Define layer boundaries](docs/02-architecture-boundaries.md) · [Check test layout](docs/03-test-layout.md)
-- [Set up coding agents](docs/04-agent-loop.md) · [Configure hooks and CI](docs/integrations.md) · [Share policies](docs/06-scaling-the-policy.md)
-
-[CLI](docs/cli.md) · [Shared policies](docs/policy.md) · [Project rules](docs/project-rules.md) · [Upgrading](docs/upgrading.md#upgrade-to-yaml-version-5) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
+[Agents, hooks and CI](docs/integrations.md) | [All guides](docs/README.md) |
+[Upgrading](docs/upgrading.md#upgrade-from-040-to-041) | [Changelog](CHANGELOG.md)
