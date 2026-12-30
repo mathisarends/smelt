@@ -7,7 +7,7 @@ import pytest
 
 from smelt.config import ConfigError
 from smelt.config.strict_yaml import load_yaml
-from smelt.engine.config_migration import migrated_config, validate_migration
+from smelt.engine.config_migration import migrated_config, review_migration
 from tests.helpers import write_project
 
 if TYPE_CHECKING:
@@ -23,7 +23,7 @@ def _migrate(tmp_path: Path, files: dict[str, str]) -> dict[str, str]:
     )
     path = root / "smelt.yml"
     migrated = migrated_config(path)
-    validate_migration(path, migrated)
+    review_migration(path, migrated)
     return {
         file.relative_to(root).as_posix(): entry.after
         for file, entry in migrated.items()
@@ -240,6 +240,31 @@ def test_modules_with_a_shared_package_get_a_layer_root(tmp_path: Path) -> None:
         """)
 
 
+_ROOT_LAYER = """\
+architecture:
+  features: {root: app.features, include_modules: true}
+  layers:
+    base: {modules: [app.base]}
+    features: {modules: [app.features], may_depend_on: [base]}
+    runtime: {modules: [app.runtime], may_depend_on: [base, features]}
+"""
+
+
+def test_a_layer_that_covers_the_features_root_keeps_its_place(tmp_path: Path) -> None:
+    after = _architecture(tmp_path, _ROOT_LAYER)
+
+    assert after == textwrap.dedent("""\
+        architecture:
+          features: {root: app.features, include_modules: true}
+          layers:
+            base: []
+            features: [base]
+            runtime: [base, features]
+          layer_modules:
+            features: [app.features]
+        """)
+
+
 def test_a_library_that_whole_layers_own_moves_into_their_lists(tmp_path: Path) -> None:
     before = _HEAD + textwrap.dedent("""\
         architecture:
@@ -337,7 +362,7 @@ def test_a_reservation_skips_a_member_with_an_equally_named_data_folder(
         pytest.param(
             "importers: {app.db: {only: [app.store]}}",
             "architecture.importers.app.db",
-            "public_by_consumer under architecture.packages",
+            r'to_package\("app.db"\)\.excluding_package\("app.db", "app.store"\)',
             id="own-module",
         ),
         pytest.param(
