@@ -358,13 +358,13 @@ gives no instruction for it.
 
 ### Updating version 5 files
 
-Run `smelt config migrate` to preview [layer changes](upgrading.md#split-inline-layer-settings),
+Run `smelt config migrate` to preview [layer changes](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#split-inline-layer-settings),
 renamed, split and removed rule selectors, and editor schema updates across
 local bases, the root and workspace members.
 `smelt config migrate --write` validates the combined result before writing.
 Review collisions and any inline suppressions separately.
 
-For versions 1 through 4, follow the [upgrade guide](upgrading.md#upgrade-from-040-to-041)
+For versions 1 through 4, follow the [upgrade guide](upgrading.md#upgrade-to-yaml-version-5)
 before running the current CLI. See the [billing example](billing.yml) for a
 layered project using version 5.
 
@@ -996,8 +996,7 @@ matches, aliases and architecture semantics are still validated by Smelt.
 
 For current configuration and report formats, see [Upgrading Smelt](upgrading.md#upgrade-to-yaml-version-5).
 
-Run `smelt config migrate` to preview version 5 layer and selector updates. Check the
-[rule mapping](proposals/rule-catalog.md) before merging old exceptions.
+Run `smelt config migrate` to preview version 5 layer and selector updates.
 The following table covers switches removed in earlier releases.
 
 | Removed setting | Explicit rule |

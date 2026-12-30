@@ -78,7 +78,6 @@ docs:
       - docs/benchmarks/*.md
       - docs/generated/*.md
       - docs/integrations/**/*.md
-      - docs/proposals/*.md
       - docs/rules/**/*.md
   # Cover the numbered walkthroughs and the two entry points for contributors.
   markdown: [README.md, CONTRIBUTING.md, "docs/??-*.md"]
@@ -99,6 +98,7 @@ docs:
     docs/reports.md: 300
     docs/rule-selection.md: 300
     docs/ruff.md: 300
+    docs/upgrading.md: 300
 
 tests:
   layout: mirror

@@ -74,7 +74,7 @@ hook only needs the snapshots to run `smelt check`.
 The [FastAPI](../smelt/packs/fastapi.json),
 [FastAPI Canon](../smelt/packs/fastapi-canon.json) and
 [Dishka](../smelt/packs/dishka.json) compatibility packs ship with
-`smelt-cli`. See the [migration guide](upgrading.md#move-library-checks-to-project-rules)
+`smelt-cli`. See the [migration guide](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#move-library-checks-to-project-rules)
 to keep the previous policy. A pack can identify decorated handlers and
 annotation wrappers for general structure checks. Loading the pack supplies
 that context even when its individual checks are off.

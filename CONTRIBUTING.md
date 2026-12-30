@@ -83,7 +83,8 @@ This repository configures Ruff separately in `pyproject.toml`.
 Keep the CLI defaults independent of these decisions.
 
 Published names stay taken. Record a renamed or removed rule in
-`smelt/rules/renames.py` and `docs/upgrading.md`.
+`smelt/rules/renames.py` and `docs/upgrading.md`. That page covers only the path from
+the last release; older steps stay readable at their release tag.
 
 ## Before you push
 

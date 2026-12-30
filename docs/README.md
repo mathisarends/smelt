@@ -37,4 +37,4 @@ the [README](../README.md).
 ## Project
 
 [Vision](vision.md) · [Contributing](../CONTRIBUTING.md) ·
-[Agent workflow](agent-workflow.md) · [Benchmarks](benchmarks/README.md) · [Review backlog](review.md)
+[Agent workflow](agent-workflow.md) · [Benchmarks](benchmarks/README.md)
