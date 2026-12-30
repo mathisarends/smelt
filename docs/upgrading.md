@@ -49,7 +49,8 @@ differ from the layer name.
 
 Layers are now [found by name](architecture.md#layer-placement-and-permissions), in
 every feature and directly beside the features root. A package such as `app.domain`
-that was unclassified before gets the rules of `domain`. Review
+that was unclassified before gets the rules of `domain`. The migration names the
+modules whose layer changes. Review
 `smelt config show --sources` and run `smelt check --strict-coverage`.
 
 ## List libraries by importer
@@ -88,9 +89,22 @@ architecture:
 
 Two settings need a decision first, and the migration names them:
 
-- An `importers` entry for a package of your own. Limit its callers with
-  [`public_by_consumer`](architecture.md#restrict-entry-points-by-consumer).
+- An `importers` entry for a package of your own. Remove it if your layers already
+  limit who imports the package. Otherwise give the package a layer of its own or write
+  a [project rule](project-rules.md#check-direct-imports). The message fills in the names.
 - A `deny` list. List the libraries the layer may import, or write `any`.
+
+For `app.library: {only: [app.client]}`, the project rule is:
+
+```python
+from smelt.rules import forbid, imports
+
+forbid(
+    "project/library-callers",
+    imports.to_package("app.library").excluding_package("app.library", "app.client"),
+    hint="Import app.library only from app.client.",
+)
+```
 
 Some checks change:
 

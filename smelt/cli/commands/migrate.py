@@ -7,7 +7,7 @@ from smelt.cli.file_replacement import replace_file
 from smelt.cli.support import EXIT_OK, CliError
 from smelt.config import discover_config
 from smelt.config.locations import config_files
-from smelt.engine.config_migration import migrated_config, validate_migration
+from smelt.engine.config_migration import migrated_config, review_migration
 from smelt.engine.migrated_files import shown_path
 
 if TYPE_CHECKING:
@@ -36,7 +36,7 @@ def _finish(
     console: Console,
     write: bool,
 ) -> int:
-    validate_migration(path, files)
+    layer_changes = review_migration(path, files)
     changed = [file for file in files.values() if file.changed]
     if not changed:
         console.print("Configuration already uses the current keys and selectors.")
@@ -44,6 +44,8 @@ def _finish(
         for file in changed:
             replace_file(file.path, file.original, file.content)
     _show_changes(path, files, console=console)
+    for change in layer_changes:
+        console.print(change)
     return EXIT_OK
 
 
