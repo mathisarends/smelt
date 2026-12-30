@@ -28,14 +28,12 @@ def migrate_architectures(
         chain.from_iterable(take_importers(document, first_party) for document in root)
     )
     own, handed_down = _by_owner(rules, tuple(local))
-    default = "allow"
+    default = "deny" if any(map(_lists_libraries, root)) else "allow"
     if outdated:
         migration = LibraryMigration(root, inherited=default, places=layer_places(root))
         migration.run(own)
         default = migration.default
     closed = any("third_party" in document.architecture for document in root)
-    if closed and not outdated:
-        default = "deny"
     for path, document in local.items():
         old = outdated or uses_old_format(document)
         member_rules = [
@@ -53,6 +51,10 @@ def migrate_architectures(
     documents = [*root, *local.values()]
     for file, document in zip([*project, *members], documents, strict=True):
         file.apply(document.finish())
+
+
+def _lists_libraries(document: PolicyEdits) -> bool:
+    return "third_party" in document.architecture and not uses_old_format(document)
 
 
 def _first_party(documents: Iterable[PolicyEdits]) -> frozenset[str]:

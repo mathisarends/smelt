@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, NamedTuple
 
 from ruamel.yaml import YAML
 from ruamel.yaml.comments import CommentedMap
-from ruamel.yaml.error import YAMLError
+from ruamel.yaml.error import CommentMark, YAMLError
 
 from smelt.config import ConfigError, ConfigIssue
 from smelt.rules.renames import removal_reason
@@ -19,6 +19,8 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
 
     from .merge_keys import MergeKey
+
+_SECTION_COLUMN = 4
 
 
 @dataclass(frozen=True, slots=True)
@@ -135,7 +137,14 @@ def move_entry(
     comment = source.ca.items.pop(old, None)
     target.insert(index, new, source.pop(old))
     if comment is not None:
+        for token in comment[1] or ():
+            token.start_mark = CommentMark(entry_column(target))
         target.ca.items[new] = comment
+
+
+def entry_column(owner: CommentedMap) -> int:
+    column = getattr(owner.lc, "col", None)
+    return _SECTION_COLUMN if column is None else column
 
 
 def _tidy_overrides(
