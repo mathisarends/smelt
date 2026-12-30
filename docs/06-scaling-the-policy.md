@@ -88,4 +88,4 @@ when disabling a rule inherited from the workspace.
 ## Reference
 
 [Configuration](configuration.md) · [Rule activation](rule-selection.md) ·
-[CLI and reports](cli.md) · [Rule catalog](rules/README.md)
+[Commands](cli.md) · [Reports](reports.md) · [Rule catalog](rules/README.md)

@@ -87,6 +87,16 @@ docs:
     CLAUDE.md: 100
     "**/SKILL.md": 500
     CONTRIBUTING.md: 800
+    # These entries go when the shared limit covers docs/.
+    docs/adoption.md: 300
+    docs/agent-workflow.md: 300
+    docs/cli.md: 300
+    docs/integrations.md: 300
+    docs/policy.md: 300
+    docs/policy-settings.md: 300
+    docs/reports.md: 300
+    docs/rule-selection.md: 300
+    docs/ruff.md: 300
 
 tests:
   layout: mirror

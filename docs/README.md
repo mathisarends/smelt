@@ -20,6 +20,7 @@ the [README](../README.md).
 | Topic | Guide |
 | --- | --- |
 | Shared Smelt conventions | [Smelt Policy](policy.md) |
+| Settings on top of the shared conventions | [Project settings](policy-settings.md) |
 | Overlapping checks and repairs | [Using Smelt with Ruff](ruff.md) |
 | Every configuration key | [Configuration](configuration.md) |
 | Enabling and selecting rules | [Rule activation](rule-selection.md) |
@@ -27,7 +28,8 @@ the [README](../README.md).
 | Layers, features, coverage | [Architecture as code](architecture.md) |
 | Package APIs, code conventions | [Package APIs and source conventions](structure.md) |
 | Test rules | [Test policies](testing.md) |
-| Commands and report formats | [CLI and reports](cli.md) |
+| Commands | [Commands](cli.md) |
+| Report formats and exit codes | [Reports](reports.md) |
 | Hooks and CI | [Agents, hooks and CI](integrations.md) |
 | Git comparisons | [Incremental adoption](adoption.md) |
 | Migration | [Upgrading](upgrading.md), [changelog](../CHANGELOG.md) |
@@ -35,4 +37,4 @@ the [README](../README.md).
 ## Project
 
 [Vision](vision.md) · [Contributing](../CONTRIBUTING.md) ·
-[Agent workflow and benchmarks](agent-workflow.md) · [Review backlog](review.md)
+[Agent workflow](agent-workflow.md) · [Benchmarks](benchmarks/README.md) · [Review backlog](review.md)

@@ -130,7 +130,7 @@ Projects can also restrict which modules call a factory or import a package.
   at its default limit of 10 statements per branch. Expect new findings after
   `smelt policy sync`. Move a longer branch into a function named after its
   case, or handle the shorter case first with an early exit. A project can
-  [set its own limit](docs/policy.md#deviations).
+  [set its own limit](docs/policy-settings.md#deviations).
 
 ### Layout rules
 
@@ -222,7 +222,7 @@ migrate the two removed rules and the split inline argument rule.
 - After `smelt policy sync`, projects choose whether to enable
   `api/deep-reexport`, `api/misplaced-dunder-all`, `meta/uncovered-package-facade`
   and `typing/prefer-type-statement`. The base still prefers existing public
-  imports. See [policy settings](docs/policy.md#package-apis-and-type-aliases)
+  imports. See [policy settings](docs/policy-settings.md#package-apis-and-type-aliases)
   to retain the previous checks and review existing exceptions.
   The bundled skill now guides agents through unconfigured and disabled
   rules when adopting or reviewing conventions.
@@ -898,14 +898,14 @@ extends: [team.base.yml]
   rule's default of five. After the next `smelt policy sync`, production
   conditions with four or five terms are errors. Name the terms that answer one
   question, or return early for a separate case, and keep the evaluation order.
-  See [Conditions](docs/policy.md#conditions). To keep the old limit, add
+  See [Conditions](docs/policy-settings.md#conditions). To keep the old limit, add
   `rules: {complexity/excess-boolean-terms: {max: 5}}` to `smelt.yml`.
 - The shared Ruff settings accept `×` in strings, comments and docstrings, for
   example in `1920 × 1080`. `RUF001` to `RUF003` still report the en dash.
 - `smelt policy sync`, `check` and `show` manage the optional
   [shared settings](docs/policy.md). `smelt verify` checks managed copies,
   Ruff, formatting and Smelt in one pass. Install `smelt-cli[policy]` for Ruff.
-- `smelt policy show` marks [redundant settings](docs/policy.md#redundant-settings)
+- `smelt policy show` marks [redundant settings](docs/policy-settings.md#redundant-settings)
   in `smelt.yml`: entries, or parts such as `severity: error`, that a base or a
   default already provides. Workspace member rules are compared with the root.
 - `smelt policy sync` raises the version in the schema line of `smelt.yml`, in the

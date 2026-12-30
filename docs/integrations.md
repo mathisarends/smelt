@@ -1,18 +1,17 @@
 # Agents, hooks and CI
 
-## Python versions
+Run Smelt from agent instructions, a commit hook and a CI job.
 
-Smelt runs on Python 3.12 to 3.15. Its native core parses the newest Python grammar
-whichever Python runs smelt, so 3.14's `except A, B:` or t-strings check on 3.12 too.
+## Install
 
-The installed command checks in a compiled native core. A checkout or source
-distribution requires Rust 1.98+ and a platform linker; release wheels include
-the compiled core.
+```bash
+uv add --dev smelt-cli
+```
 
+Smelt runs on Python 3.12 to 3.15. Wheels exist for Linux and macOS on x86_64 and
+ARM64 and for Windows on x86_64; other platforms build from source with Rust.
 
-## Using Smelt with coding agents
-
-Add this to your `AGENTS.md` or `CLAUDE.md`:
+## Agent instructions
 
 ```md
 Write code in the style of its neighbors. Then run `smelt check --changed` and
@@ -24,28 +23,12 @@ fix the cause, and rerun the checks until they pass. Review and stage any hook
 changes before committing. Do not relax policy just to pass.
 ```
 
-To require strict coverage permanently, set `architecture/uncovered-source: on`
-under `rules` in the root `smelt.yml`. [Smelt Policy](policy.md) already
-does. `--strict-coverage` enables the same rule for one run. The rule
-is a project-wide gate even when reporting only changed findings. Changed
-checks default to comparison with `HEAD`, so they include staged and unstaged
-work but do not compare existing commits with the target branch; use
-`--changed --base origin/main` for that comparison and make sure the base is
-available locally. CI should still run the full check. Use tests and a type
-checker as appropriate for the change.
-
+Add this to `AGENTS.md` or `CLAUDE.md`.
 
 ## prek hooks
 
-Both published hooks run on every commit so edits to shared local policy files
-are checked even when no Python or workspace config file changed. A base file
-can affect unchanged modules. Keep `always_run: true` in local hook definitions
-when using [shared configuration](configuration.md#shared-local-policy).
-
-Install [prek](https://prek.j178.dev/installation/) and add the hook to
-`.pre-commit-config.yaml`:
-
 ```yaml
+# .pre-commit-config.yaml
 repos:
   - repo: local
     hooks:
@@ -59,51 +42,37 @@ repos:
         require_serial: true
 ```
 
-Run `prek install` to enable the commit hook and `prek run --all-files`
-to run the hooks. This isolated Python environment installs the pinned PyPI wheel,
-which contains the native client, without building Smelt from Git. Wheels are
-published for Linux x86_64/aarch64, Windows x86_64 and macOS x86_64/aarch64;
-other platforms can require a source build and Rust. The staged hook checks the
-Git index, including partial staging, policy edits and deletions, and fails on
-any new finding. It also runs with `--all-files`, but still checks the
-index; run `smelt check` separately for a full working-tree check. Other hooks
-can modify files; inspect their changes, rerun and stage the result.
+Run `prek install` once. The hook checks the Git index even with `--all-files`, so
+keep a full `smelt check` in CI.
 
-For most projects, run the staged hook on each commit and the full check in CI.
-A staged policy or API edit can introduce a finding in an unchanged caller, so
-the hook compares findings across the project. To check all existing findings
-at every commit, use the published `id: smelt` or set the local hook entry
-to `smelt check`. Keep `pass_filenames: false` and `always_run: true` for both
-policies. To estimate
-latency for your project, measure a full check after an API edit as well as an
-identical retry. The [full-policy edit benchmark](https://github.com/mathisarends/smelt/blob/ceadc918696dbe4b11c9e9f0d1d6240977161c6a/docs/benchmarks/full-policy-edit-2026-11-19.json)
-records these workloads on the Smelt corpus.
+## Hook from the project environment
 
-Projects already depending on Smelt can instead use a local `language: system`
-hook with `entry: uv run --frozen smelt check --staged`.
-Use the project environment when `style.third_party_reexports` lists packages
-for api/prefer-facade-import. Smelt can inspect only the packages available to its interpreter.
+```yaml
+- id: smelt-staged
+  name: smelt (new staged findings)
+  entry: uv run --frozen smelt check --staged
+  language: system
+  pass_filenames: false
+  always_run: true
+  require_serial: true
+```
 
-To install from source, use `repo: https://github.com/mathisarends/smelt`,
-`rev: v0.41.0` and `id: smelt-staged` (or `id: smelt` for full checks). This source
-installation requires Rust 1.98+ and a platform linker. Use the release's
-matching `v`-prefixed Git tag. See the [agent workflow](agent-workflow.md) for
-performance and limitations.
+Use this if Smelt is already a dependency of the project. `style.third_party_reexports`
+also needs it, because Smelt inspects only packages in its own environment.
 
-prek uses the [pre-commit hook format](https://pre-commit.com/#creating-new-hooks).
-The published `.pre-commit-hooks.yaml` manifest keeps the required filename.
-prek and pre-commit both read `.pre-commit-config.yaml`; prek also accepts
-`.yml`. Existing upstream pre-commit integrations can continue using the same
-published hooks.
+## Hook from source
 
+```yaml
+- repo: https://github.com/mathisarends/smelt
+  rev: v0.41.0
+  hooks:
+    - id: smelt-staged
+```
+
+Builds Smelt during installation, which needs Rust 1.98 or newer. Use `id: smelt`
+for a full check.
 
 ## GitHub Actions
-
-For projects [using Smelt and Ruff](ruff.md), run `uv add --dev smelt-cli ruff` and commit
-the lockfile. Run the checks separately from the project root. Include the
-`policy` step only for [Smelt Policy](policy.md) users. The Ruff flags keep
-linting read-only even when the project enables fixes. Each check runs even
-if another reports findings.
 
 ```yaml
 - uses: astral-sh/setup-uv@v7
@@ -117,17 +86,25 @@ if another reports findings.
   run: uv run --frozen smelt check --format github
 ```
 
-For a Smelt-only job, run the project's hooks and a full Smelt check. This
-example pins Smelt to the same version as the hook above; update both together.
-Install prek in the CI environment before running it (or use `uvx prek run`).
+Keep the `policy check` step only if the project extends [Smelt Policy](policy.md).
+
+## Without a project environment
 
 ```yaml
 - uses: astral-sh/setup-uv@v7
-- run: prek run --all-files --show-diff-on-failure
+- run: uvx prek run --all-files --show-diff-on-failure
 - run: uvx --from smelt-cli==0.41.0 smelt check --format github
-# optional: code scanning
+```
+
+Pin the same version as in the hook.
+
+## Code scanning
+
+```yaml
 - run: uvx --from smelt-cli==0.41.0 smelt check --format sarif > smelt.sarif || true
 - uses: github/codeql-action/upload-sarif@v3
   with:
     sarif_file: smelt.sarif
 ```
+
+`|| true` lets the upload run when there are findings.

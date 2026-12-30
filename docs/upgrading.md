@@ -183,7 +183,7 @@ copy contains rules that 0.38 no longer accepts.
    directly at its locked version. Update the lockfile, keep your Ruff files
    and [replace `smelt verify` with separate checks](#run-ruff-separately).
 2. If you use Smelt Policy, run `smelt policy sync` **before** migration.
-   Review the [four conventions that now require opt-in](policy.md#package-apis-and-type-aliases)
+   Review the [four conventions that now require opt-in](policy-settings.md#package-apis-and-type-aliases)
    and the new limit of four terms per condition. If you keep a project
    skill, save local edits and refresh it with `smelt skill install --force`.
 3. Preview `smelt config migrate`, then run `smelt config migrate --write`.
@@ -1961,7 +1961,7 @@ smelt check --format json --show-coverage
 does not restore embedded usage scopes. JSON retains every ordering finding even
 when text groups them. SARIF remains 2.1.0 and exposes shared visibility boundaries
 under `runs[].properties.usageScopes`. Scope, comparison metadata, configuration
-warnings and exit thresholds remain available. See [CLI and reports](cli.md).
+warnings and exit thresholds remain available. See [Reports](reports.md).
 
 ### Adopt the new reviews
 
