@@ -94,6 +94,7 @@ rules:
   layout/definition-order: on
   layout/duplicate-module-prefix: on
   layout/excess-module-name-parts: on
+  layout/misplaced-local-helper: on
   layout/misplaced-module-logger: on
   layout/misplaced-private-constant: on
   layout/misplaced-static-helper: on
