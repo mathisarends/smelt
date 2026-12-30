@@ -37,14 +37,18 @@ def take_importers(
 ) -> list[ImporterRule]:
     found: list[ImporterRule] = []
     for name in list(document.section("importers")):
-        removed = document.remove("importers", name)
+        removed = document.remove("architecture", "importers", name)
         policy = removed.value
         libraries = tuple(policy.get("dependencies") or [name])
         own = next(
             (name for name in libraries if name.split(".")[0] in first_party), None
         )
         if own is not None:
-            message = f"{own} is part of this project, and third_party covers libraries only. Limit who imports it with public_by_consumer under architecture.packages, remove this entry and migrate again."
+            callers = [
+                selector.removesuffix(".**") for selector in policy.get("only") or ()
+            ]
+            excluded = ", ".join(f'"{name}"' for name in dict.fromkeys([own, *callers]))
+            message = f'{own} is part of this project, and third_party covers libraries only. Remove this entry and migrate again. If your layers do not limit who imports {own}, give it a layer of its own or forbid imports.to_package("{own}").excluding_package({excluded}) in a project rule.'
             raise ConfigError([ConfigIssue(f"architecture.importers.{name}", message)])
         reason = str(policy.get("reason") or "").splitlines()
         modules = tuple(
@@ -52,7 +56,7 @@ def take_importers(
         )
         found.append(ImporterRule(libraries, modules, (*removed.comments, *reason)))
     if "importers" in document.architecture:
-        document.remove("importers")
+        document.remove("architecture", "importers")
     return found
 
 

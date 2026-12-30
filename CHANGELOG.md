@@ -7,6 +7,8 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- Start with the [configuration example](docs/configuration.md). The [guides](docs/README.md) now link directly to rule examples and earlier migrations.
+
 - `# smelt: ignore[<rule>] -- <reason>` on its own line now covers the statement
   below it, as [Ruff's `ruff:ignore`](https://github.com/astral-sh/ruff/blob/main/crates/ruff_linter/resources/mdtest/suppression/ignore.md)
   does. `ignore-next` is retired. It still hides its finding, and
@@ -17,18 +19,46 @@ current configuration and complete rule contracts, see the [README](README.md),
   files, and prints the comment that replaces it. Entries for directories, file names,
   whole modules and more than three places stay in YAML. Smelt Policy enables the
   rule, so expect findings after `smelt policy sync`.
+- Enable [`layout/misplaced-local-helper`](docs/rules/layout/misplaced-local-helper.md)
+  in [Smelt Policy](docs/policy.md). Expect findings in production code after
+  `smelt policy sync`. Move a helper that uses nothing from the enclosing function
+  to module level, and one that uses only `self` to a private method. A project
+  that already enables the rule can delete its entry.
 - File discovery respects repository `.gitignore` files and skips nested Git
   checkouts. Tracked files remain eligible. Full checks report redundant
   `project.exclude` entries with [`meta/redundant-exclusion`](docs/rules/meta/redundant-exclusion.md).
-- [Forbid directories by name](docs/configuration.md#forbid-directories-by-name) with
+- [Forbid directories by name](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/configuration.md#forbid-directories-by-name) with
   `project.forbidden_directories: [examples]`.
   [layout/forbidden-directory](docs/rules/layout/forbidden-directory.md) reports them
   at any depth and with files of any type.
+- **Compatibility.** `smelt policy check` now fails on settings that only repeat a
+  base or a default, and [lists them](docs/policy-settings.md#redundant-settings).
+  Delete the listed entries, also after `smelt policy sync` brings a rule that
+  the project already enabled.
+- `smelt config migrate` keeps the `layer_modules` entry of a layer that covers the
+  features root. It used to drop the entry, which left the modules without a layer and
+  hid forbidden imports. It now also names the modules whose layer changes
+  ([#918](https://github.com/mathisarends/smelt/issues/918)).
+- For an `importers` entry on a package of your own, `smelt config migrate` now
+  recommends a layer or a project rule with the names filled in. `public_by_consumer`
+  could not express that limit ([#920](https://github.com/mathisarends/smelt/issues/920)).
+
+### Test layout
+
+- **Breaking change.** `tests.mirror_exclude` was removed. It took no reason and kept
+  paths that matched nothing. Use an `ignore` entry for
+  [tests/misplaced-test](docs/rules/tests/misplaced-test.md) instead.
+  `smelt config migrate --write` moves the paths and turns their comments into the
+  reason. Expect `meta/unused-suppression` findings for paths that hide nothing. The
+  JSON coverage report no longer has `tests.mirror_exclude`.
+  [Upgrade notes](docs/upgrading.md#move-mirror-exclusions-to-ignore-entries).
+- `tests/misplaced-test` names the file that a test of a whole package should have,
+  such as `test_billing_refunds.py`, when the test imports through that package.
 
 ### Documents
 
 - New rule [docs/forbidden-document](docs/rules/docs/forbidden-document.md) reports
-  every Markdown file that the new list [`docs.allow`](docs/configuration.md#permitted-markdown-files)
+  every Markdown file that the new list [`docs.allow`](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/configuration.md#permitted-markdown-files)
   does not permit, such as an `IMPLEMENTATION_SUMMARY.md`. A project adds its
   pages to an inherited list with `allow: {extend: [...]}`.
 - **Breaking change.** `docs.budgets` is now `docs.prose_budgets`. Rename the key
@@ -43,7 +73,7 @@ current configuration and complete rule contracts, see the [README](README.md),
   which deletes the entry from `smelt.yml`. Limit prose per file with
   `docs.prose_budgets`. The JSON output of `smelt context` no longer has
   `document.paragraph_limit`.
-  [Upgrade notes](docs/upgrading.md#upgrade-from-041).
+  [Upgrade notes](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#remove-docsexcess-paragraph-words).
 - **Compatibility.** Smelt Policy permits every `README.md`, `AGENTS.md`,
   `CLAUDE.md` and agent skill, plus the root `CHANGELOG.md` and
   `CONTRIBUTING.md`. After `smelt policy sync`, any other Markdown file is an
@@ -55,28 +85,28 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [0.41.0] - 2026-12-30
 
-[Upgrade from 0.40 to 0.41](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#upgrade-from-040-to-041).
+[Upgrade from 0.40 to 0.41](docs/upgrading.md#upgrade-from-040-to-041).
 Architecture policies get shorter: one map says who may import which library, and
 layers are found by name. This release has several breaking changes.
 `smelt config migrate --write` rewrites most of them.
 
 ### Architecture policy
 
-- **Breaking change.** [One `third_party` map](docs/architecture.md#third-party-libraries)
+- **Breaking change.** [One `third_party` map](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/architecture.md#third-party-libraries)
   says who may import which library: `everywhere`, a layer or a single module. It
   replaces `default_third_party`, `importers`, `{allow: [...]}` and `{default: deny}`.
   Deny lists and `importers` entries for your own packages need
-  [a decision first](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#list-libraries-by-importer).
-- **Breaking change.** [Layers are found by name](docs/architecture.md#layer-placement-and-permissions)
+  [a decision first](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#list-libraries-by-importer).
+- **Breaking change.** [Layers are found by name](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/architecture.md#layer-placement-and-permissions)
   in every feature and beside the features root, so `layer_modules` lists only
   exceptions. `features: app.features` is the short form. Expect new findings in a
   package named like a layer that was unclassified before.
-- **Breaking change.** [Layer declarations](docs/architecture.md#layer-placement-and-permissions)
+- **Breaking change.** [Layer declarations](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/architecture.md#layer-placement-and-permissions)
   map each importing layer directly to its allowed targets. Inline layer mappings
   no longer load. The migration splits them into `layers`, `layer_modules`,
   `feature_paths` and `root_paths`. `smelt init` and `config show` emit the new
   format. Workspace member boundaries still use `may_depend_on`.
-- [Declare feature dependencies](docs/architecture.md#feature-dependencies) with
+- [Declare feature dependencies](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/architecture.md#feature-dependencies) with
   `cross_feature.dependencies` and the layers each feature offers with
   `cross_feature.exposes`. An import needs both entries and must follow `layers`.
   Findings name the missing entry. `cross_feature.allow` is unchanged. A policy
@@ -87,7 +117,7 @@ layers are found by name. This release has several breaking changes.
 ### Rule packs and project rules
 
 - **Migration required.** FastAPI, FastAPI Canon and Dishka checks are optional
-  packs. [Move the five previous policy defaults](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#move-library-checks-to-project-rules)
+  packs. [Move the five previous policy defaults](docs/upgrading.md#move-library-checks-to-project-rules)
   into project settings to keep enforcing them.
 - [Load static rule packs](docs/project-rules.md#load-a-rule-pack) from installed
   wheels and commit the snapshots for offline and staged checks. Libraries
@@ -95,9 +125,9 @@ layers are found by name. This release has several breaking changes.
 - [Write library rules in Python](docs/project-rules.md#ship-rules-with-a-library)
   with `RulePack`. Run `smelt extensions build` to generate the JSON for
   your wheel and add `--check` to verify it in CI.
-- [Require a name for a unique instance](docs/project-rules.md#name-a-unique-instance)
+- [Require a name for a unique instance](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/project-rules.md#name-a-unique-instance)
   with `instances.of(...).when_unique().named(...)`.
-- [Project call rules](docs/project-rules.md#restrict-where-a-call-is-allowed)
+- [Project call rules](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/project-rules.md#restrict-where-a-call-is-allowed)
   now follow function-local imports and aliases. A local assignment or
   parameter no longer hides a matching call in another function.
 
@@ -105,29 +135,29 @@ layers are found by name. This release has several breaking changes.
 
 - **Breaking change.** Smelt compares findings against Git and no longer stores or
   accepts debt baselines. Full checks show all outstanding findings.
-  [Remove the `debt` setting](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#upgrade-from-040-to-041) first.
+  [Remove the `debt` setting](docs/upgrading.md#upgrade-from-040-to-041) first.
 - **Breaking change.** Removed `smelt debt`, `smelt version`, `check --ignore`,
   `--no-cache`, `--no-debt`, `--no-color` and `init --maintainability`. The upgrade
-  guide lists [what to use instead](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#upgrade-from-040-to-041).
+  guide lists [what to use instead](docs/upgrading.md#upgrade-from-040-to-041).
 - `smelt context --format json` returns `reserved_libraries` instead of `importers`.
 - The bundled agent skill focuses on editing, reviewing and committing.
 
 ## [0.40.0] - 2026-12-28
 
-[Upgrade from 0.39 to 0.40](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#upgrade-from-039-to-040).
+[Upgrade from 0.39 to 0.40](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#upgrade-from-039-to-040).
 Syncing Smelt Policy now enables a limit of 10 statements per branch.
 Projects can also restrict which modules call a factory or import a package.
 
 ### Project rules and package APIs
 
-- [Project rules](docs/project-rules.md#restrict-where-a-call-is-allowed) can
+- [Project rules](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/project-rules.md#restrict-where-a-call-is-allowed) can
   restrict calls to specific modules with `calls.to(...).only_in_modules(...)`.
   One pattern can cover all features, including new ones.
 - Assign feature package initializers to a layer with
-  [`feature_path: "."`](docs/architecture.md#classify-feature-package-initializers).
-  Narrow [public entry points by consumer](docs/architecture.md#restrict-entry-points-by-consumer)
+  [`feature_path: "."`](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/architecture.md#classify-feature-package-initializers).
+  Narrow [public entry points by consumer](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/architecture.md#restrict-entry-points-by-consumer)
   with `public_by_consumer` while other callers migrate.
-- [Project rules](docs/project-rules.md#check-direct-imports) can restrict direct
+- [Project rules](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/project-rules.md#check-direct-imports) can restrict direct
   imports by source and target package, layer and feature, and require callers
   to use specific entry points.
 - Package and project rules now report a restricted submodule once per rule
@@ -164,21 +194,21 @@ Projects can also restrict which modules call a factory or import a package.
 
 ## [0.39.0] - 2026-12-28
 
-[Upgrade from 0.38 to 0.39](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#upgrade-from-038-to-039).
+[Upgrade from 0.38 to 0.39](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#upgrade-from-038-to-039).
 Projects that list rule files in `extensions` can now fail a full check
 when a rule stops covering the code it was written for.
 
 ### Project rules
 
-- Limit [project rules](docs/project-rules.md#limit-a-rule-to-part-of-a-project)
+- Limit [project rules](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/project-rules.md#limit-a-rule-to-part-of-a-project)
   to a uv workspace member or a dotted package subtree with `in_member`
   and `in_package`. Use `excluding_package` to skip individual subtrees.
   These conditions combine with layers in both `smelt check` and `smelt context`.
-- Full checks [report stale scopes](docs/project-rules.md#catch-stale-scopes)
+- Full checks [report stale scopes](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/project-rules.md#catch-stale-scopes)
   at the declaration when a package disappears, an exclusion has no effect,
   a member has only placeholders left, a rule reaches no production file
   or a class requirement loses its last matching class.
-- Check [project vocabulary](docs/project-rules.md#keep-domain-vocabulary-in-its-owning-package)
+- Check [project vocabulary](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/project-rules.md#keep-domain-vocabulary-in-its-owning-package)
   with `identifiers.containing_words`, `strings.containing_words` and
   `modules.containing_words`. Each finding names the configured term
   and omits the source line.
@@ -197,19 +227,19 @@ when a rule stops covering the code it was written for.
 
 ## [0.38.0] - 2026-12-27
 
-[Upgrade from 0.37 to 0.38](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#upgrade-from-037-to-038)
+[Upgrade from 0.37 to 0.38](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#upgrade-from-037-to-038)
 before switching CI. Run Ruff separately, sync any managed Smelt base and
 migrate the two removed rules and the split inline argument rule.
 
 ### Breaking changes
 
 - Smelt Policy now manages only the Smelt base.
-  Install Ruff directly and [replace `smelt verify`](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#run-ruff-separately)
+  Install Ruff directly and [replace `smelt verify`](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#run-ruff-separately)
   in CI and hooks. The `smelt-cli[policy]` extra is gone. Existing Ruff files
   stay in place, including during `smelt policy sync --force`. Use
   `smelt policy check --active` to check that the project still extends its
   managed Smelt base.
-- [Split the inline call argument rule](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#split-the-inline-call-argument-rule)
+- [Split the inline call argument rule](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#split-the-inline-call-argument-rule)
   into independent checks for awaited results, comprehensions, builtin
   reductions over generators and multiline conditionals. Smelt Policy keeps
   all four enabled. Run `smelt config migrate` to preview updated settings
@@ -219,13 +249,13 @@ migrate the two removed rules and the split inline argument rule.
   better with `__call__`. A configuration that names the rule is rejected, even
   with `off`. Run `smelt policy sync` if you use Smelt Policy, then
   `smelt config migrate --write`, and delete the exceptions you kept for this rule.
-  [Upgrade notes](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#remove-idiomsprefer-callable-instance).
+  [Upgrade notes](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#remove-idiomsprefer-callable-instance).
 - `pydantic/forbidden-settings-default` (formerly FWK005) was removed,
   also from Smelt Policy. Defaults in settings classes are fine. A configuration
   that names the rule is rejected, even with `off`. Run `smelt policy sync` if you
   use Smelt Policy, then `smelt config migrate --write`, and delete the exceptions
   you kept for this rule.
-  [Upgrade notes](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#remove-pydanticforbidden-settings-default).
+  [Upgrade notes](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#remove-pydanticforbidden-settings-default).
 
 ### Policy, migration and diagnostics
 
@@ -288,7 +318,7 @@ migrate the two removed rules and the split inline argument rule.
 
 ### Mappings, records and signatures
 
-- [Declare an open mapping](docs/structure.md#open-mappings) once with
+- [Declare an open mapping](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/structure.md#open-mappings) once with
   `# smelt: open-mapping -- <reason>` above a `type` or `TypeAlias` declaration.
   The two untyped dictionary checks follow that alias across modules.
   `typing/untyped-dict-return` also accepts direct returns from
@@ -324,7 +354,7 @@ migrate the two removed rules and the split inline argument rule.
 
 ## [0.37.0] - 2026-12-26
 
-[Upgrade the CLI and CI pins](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#upgrade-from-036-to-037)
+[Upgrade the CLI and CI pins](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#upgrade-from-036-to-037)
 before syncing the shared policy. Smelt 0.36.0 cannot read its new
 `wiring` exemption.
 
@@ -342,7 +372,7 @@ before syncing the shared policy. Smelt 0.36.0 cannot read its new
   defaults, dropped rule parameters and lists that can use `extend`. It also
   checks repeated Ruff settings and flags uncovered workspace source roots.
   Import findings name the inherited restriction and explain layer choices.
-- [Upgrade directly from 0.34](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#upgrade-directly-from-034-to-037)
+- [Upgrade directly from 0.34](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#upgrade-directly-from-034-to-037)
   even with old House Policy copies. Migration reports removed rules and
   validates the conversion before showing a successful result.
 - `policy check` and `verify` flag a checked-in Smelt skill of another release.
@@ -377,7 +407,7 @@ before syncing the shared policy. Smelt 0.36.0 cannot read its new
   `.smelt/ruff.toml`. Existing managed copies still work at the root.
   See [moving both copies](docs/policy.md#moving-existing-copies).
 - The editor schema moved to `docs/schema/smelt.schema.json`.
-  [Update URLs tracking main](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#policy-and-schema-paths).
+  [Update URLs tracking main](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#policy-and-schema-paths).
   Published tags retain their original paths.
 
 ### Breaking changes
@@ -386,7 +416,7 @@ Every finding fails `smelt check`. Run `smelt config migrate --review-v5`
 on the existing version 3 or 4 files before refreshing a shared policy.
 Fix newly blocking findings, then run `smelt config migrate --write`. With
 Smelt Policy, run `smelt policy sync` afterwards and review the diff.
-See [Upgrade to YAML version 5](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#upgrade-to-yaml-version-5)
+See [Upgrade to YAML version 5](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#upgrade-to-yaml-version-5)
 for older projects, workspace overrides and CI.
 
 - In YAML version 5, use `on` or `off` for named rules and `state` instead
@@ -448,7 +478,7 @@ project that uses them, check the following cases.
 
 ## [0.35.0] - 2026-12-25
 
-Read the [upgrade guide](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#upgrade-from-034-to-035) before
+Read the [upgrade guide](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#upgrade-from-034-to-035) before
 upgrading. Entries marked **Compatibility** can change findings.
 
 **Breaking change.** The `house-policy` package and its command, the base
@@ -788,7 +818,7 @@ extends: [team.base.yml]
   command itself is unchanged and shows which policy applies to a path. To follow,
   remove the `smelt context` line from your `AGENTS.md` or `CLAUDE.md` and run
   `smelt skill install --force`.
-- `{extend: [...]}` [adds entries](docs/configuration.md#adding-to-an-inherited-list)
+- `{extend: [...]}` [adds entries](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/configuration.md#adding-to-an-inherited-list)
   to the list of a base. A plain list still replaces it. The form works for
   `style.forbidden_names`, `style.forbidden_class_affixes`,
   `style.dataclass_options`, `style.third_party_reexports`,
@@ -817,7 +847,7 @@ extends: [team.base.yml]
   `smelt config show` prints the combined list and names the entries each file
   adds, as `extended_lists` with `--sources --format json`.
 - **Compatibility:** A rule that a base sets stays
-  [dormant](docs/configuration.md#dormant-rules) until the project declares the
+  [dormant](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/configuration.md#dormant-rules) until the project declares the
   policy it checks, instead of making the configuration invalid. It then applies
   with the severity and options of the base. An entry in the project's own
   `smelt.yml` without the policy is still an error. `smelt config show` names the
@@ -860,7 +890,7 @@ extends: [team.base.yml]
   `docstrings: interfaces` still allows these docstrings. A configuration that
   names the rule fails and says why, also when it sets it to `off`: delete it from
   `rules` and `ignore`, and run `smelt policy sync` if the project uses Smelt
-  Policy. [Upgrade notes](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#remove-layoutmissing-interface-docstring).
+  Policy. [Upgrade notes](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#remove-layoutmissing-interface-docstring).
 - `smelt context --guide` asks for a docstring on an interface only for what the
   signature cannot say: errors, the meaning of `None`, ordering or units.
 - `docstrings: forbid` no longer conflicts with another rule. A
@@ -871,7 +901,7 @@ extends: [team.base.yml]
   whose body holds more statements than `max` (default 10, minimum 1). Enable it
   with `rules: {complexity/excess-branch-statements: hint}` and set `max` on the
   rule or a package override. Smelt Policy does not enable it.
-- **Compatibility:** [complexity/inline-call-argument](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#split-the-inline-call-argument-rule)
+- **Compatibility:** [complexity/inline-call-argument](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#split-the-inline-call-argument-rule)
   also reports a conditional expression (`a if test else b`) that is passed
   directly as a positional or named keyword argument and spans more than one
   line. Bind it to a local name before the call. A conditional expression on one
@@ -984,7 +1014,7 @@ extends: [team.base.yml]
 
 ## [0.34.0] - 2026-12-23
 
-See the [upgrade guide](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#upgrade-from-033-to-034). Entries
+See the [upgrade guide](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#upgrade-from-033-to-034). Entries
 marked **Compatibility** can change findings.
 
 - New opt-in rule [pydantic/prefer-copy-replace](docs/integrations/pydantic/prefer-copy-replace.md)
@@ -1079,7 +1109,7 @@ marked **Compatibility** can change findings.
 
 ## [0.33.0] - 2026-12-22
 
-See the [upgrade guide](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#upgrade-from-032-to-033). Entries
+See the [upgrade guide](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#upgrade-from-032-to-033). Entries
 marked **Compatibility** can change findings.
 
 - New opt-in [`tests/forbidden-test-import`](docs/rules/tests/forbidden-test-import.md)
@@ -1145,7 +1175,7 @@ marked **Compatibility** can change findings.
 
 ## [0.32.0] - 2026-12-22
 
-See the [upgrade guide](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#upgrade-from-031-to-032). Entries
+See the [upgrade guide](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#upgrade-from-031-to-032). Entries
 marked **Compatibility** can change findings. The new rules are opt-in, and the
 House Policy does not enable them.
 
@@ -1201,7 +1231,7 @@ House Policy does not enable them.
 
 ## [0.31.0] - 2026-12-21
 
-See the [upgrade guide](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#upgrade-from-030-to-031) before
+See the [upgrade guide](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#upgrade-from-030-to-031) before
 updating the House Policy. Entries marked **Compatibility** can change
 findings or require configuration edits.
 
@@ -1250,7 +1280,7 @@ findings or require configuration edits.
   summary, example and repair; `smelt explain <rule> --verbose` gives the
   rationale. Validation is unchanged. Refresh a committed `.smelt.schema.json`
   with `smelt config schema > .smelt.schema.json`.
-- **Compatibility** [Test support files](docs/testing.md#test-discovery) such as
+- **Compatibility** [Test support files](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/testing.md#test-discovery) such as
   shared fakes and builders can now report `layout/forbidden-docstring`,
   `layout/forbidden-comment`, `meta/missing-tool-suppression-reason` and
   `api/prefer-facade-import` under existing policies. When these checks run,
@@ -1264,7 +1294,7 @@ findings or require configuration edits.
   [layout/excess-module-name-parts](docs/rules/layout/excess-module-name-parts.md)
   counts underscore-separated words in filenames. Its default `max` is 2,
   with package overrides available down to 1.
-- [Markdown coverage](docs/configuration.md#markdown-coverage)
+- [Markdown coverage](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/configuration.md#markdown-coverage)
   adds two opt-in rules. `docs/missing-document-budget` reports pages outside
   all budgets. `docs/excess-paragraph-words` checks a project-defined paragraph
   limit. Scope either check using `docs.markdown`. Smelt checks its numbered
@@ -1390,7 +1420,7 @@ Entries marked **Compatibility** can change findings under an existing policy.
   Name the values in a shared `StrEnum` if the project owns them, and keep the
   alias for a library or protocol contract.
   [#538](https://github.com/mathisarends/smelt/issues/538)
-- Set [`docs.budgets`](docs/configuration.md#document-word-budgets) to enable
+- Set [`docs.budgets`](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/configuration.md#document-word-budgets) to enable
   [`docs/excess-document-words`](docs/rules/docs/excess-document-words.md).
   Each matching file gets its own limit. The existing instruction budget
   still measures what agents load through `@` imports.
@@ -1454,7 +1484,7 @@ Entries marked **Compatibility** can change findings under an existing policy.
   and private definitions, and `check --fix` moves them with their comments. They
   stay below the module header and never cross an execution barrier such as the
   module logger. It wins over `constants_exempt` and is off by default. See
-  [definition order](docs/structure.md#definition-order-with-execution-dependencies).
+  [definition order](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/structure.md#definition-order-with-execution-dependencies).
   [#540](https://github.com/mathisarends/smelt/issues/540)
 - New opt-in `style.module_logger_name` sets the name modules bind
   `logging.getLogger(__name__)` to, such as `logger` or `_logger`, and enables
@@ -1472,11 +1502,11 @@ Entries marked **Compatibility** can change findings under an existing policy.
   keeps none, for a library that publishes the class docstring but not the
   field strings, as Pydantic does by default. `docstring_readers` still decides
   about class docstrings and decorated functions. Omitted, nothing changes. See
-  the [migration example](docs/structure.md#docstrings).
+  the [migration example](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/structure.md#docstrings).
   [#539](https://github.com/mathisarends/smelt/issues/539)
 - `smelt context --guide` names the configured docstring readers that keep
   docstrings under `docstrings: interfaces` and `forbid`.
-- The [importer guide](docs/architecture.md#restrict-direct-importers) now
+- The [importer guide](https://github.com/mathisarends/smelt/blob/v0.30.0/docs/architecture.md#restrict-direct-importers) now
   recommends omitting `reason` when `only` already explains the policy.
   Import checks are unchanged.
 
@@ -1492,7 +1522,7 @@ Entries marked **Compatibility** can change findings under an existing policy.
   the `frameworks` family is gone. Run `smelt config migrate --write`, then
   `smelt check --select meta/unused-suppression --fix` for inline exceptions.
   Recorded debt keeps matching. See the
-  [upgrade guide](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#rename-the-framework-rules).
+  [upgrade guide](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#rename-the-framework-rules).
 
   | Before | Now |
   | --- | --- |
@@ -1563,16 +1593,16 @@ Entries marked **Compatibility** can change findings under an existing policy.
 
 Version 3 files keep working; YAML version 4 is optional. Three removals need a
 change before you raise your pins:
-[project-defined rules](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#remove-project-defined-rules),
-[`tests/missing-mirror-test`](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#remove-testsmissing-mirror-test) and
-[`idioms/missing-broad-except-reason`](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#remove-idiomsmissing-broad-except-reason).
+[project-defined rules](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#remove-project-defined-rules),
+[`tests/missing-mirror-test`](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#remove-testsmissing-mirror-test) and
+[`idioms/missing-broad-except-reason`](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#remove-idiomsmissing-broad-except-reason).
 Entries marked **Compatibility** can change findings under an existing policy.
 
 ### Breaking changes in YAML version 4
 
 `smelt init` now writes `version: 4`. Upgrade the checker and editor schema
 before adopting the new format. Existing version 3 files still work. The
-[upgrade guide](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#upgrade-to-yaml-version-4) includes a
+[upgrade guide](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#upgrade-to-yaml-version-4) includes a
 before-and-after example.
 
 - Replace `architecture.layers.<name>.path` with `feature_path` inside
@@ -1612,7 +1642,7 @@ before-and-after example.
   still declares `plugins` is a configuration error that names the key and every
   rule entry left over. The editor schema now flags any rule name outside the
   catalog. Policies without `plugins` keep their findings and policy hash.
-  [Upgrade steps and alternatives](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#remove-project-defined-rules).
+  [Upgrade steps and alternatives](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#remove-project-defined-rules).
 - **Breaking:** `tests/missing-mirror-test` (formerly TST012) was removed. It
   reported modules without a test file at their mirrored path, and a file there
   does not show that the module is tested: the quickest fix was a test that
@@ -1620,14 +1650,14 @@ before-and-after example.
   delete it from `rules` and `ignore`. `smelt check --fix` deletes it from
   inline exceptions. `tests.layout: mirror` and
   [`tests/misplaced-test`](docs/rules/tests/misplaced-test.md) are unchanged.
-  [Upgrade notes](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#remove-testsmissing-mirror-test).
+  [Upgrade notes](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#remove-testsmissing-mirror-test).
 - **Breaking:** `idioms/missing-broad-except-reason` (formerly IDM006) was removed.
   It accepted any comment, so a handler that swallows every error passed with a
   sentence of justification. Use Ruff's `BLE001`, which asks for the traceback or
   a new raise. A configuration that still names the rule fails and says why;
   delete it from `rules` and `ignore`. `smelt check --fix` deletes it from inline
   exceptions.
-  [Upgrade notes](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#remove-idiomsmissing-broad-except-reason).
+  [Upgrade notes](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#remove-idiomsmissing-broad-except-reason).
 - New opt-in [`tests/stubbed-subject`](docs/rules/tests/stubbed-subject.md)
   reports a test that replaces part of the production object it tests and then
   calls it: a method of the class (`kind: method`, private clocks included) or a
@@ -1696,7 +1726,7 @@ before-and-after example.
   The features root's initializer stays central and may re-export its features
   without `architecture/shared-imports-feature` findings.
   `features.include_modules: true` also makes direct child modules features.
-  [Details](docs/architecture.md).
+  [Details](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/architecture.md).
   **Compatibility:** a layer binding on or above the features root no longer
   turns the features into central modules of that layer; they are features in
   it, so the feature rules apply to them. A binding inside a feature package
@@ -1706,7 +1736,7 @@ before-and-after example.
   of one per extra. `optional_imports.<extra>.entries` becomes optional and adds
   to the shared entries; an extra needs at least one entry. `smelt context`
   lists the effective entries per extra. Existing policies are unchanged.
-  [Details](docs/architecture.md#keep-optional-extras-out-of-startup).
+  [Details](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/architecture.md#keep-optional-extras-out-of-startup).
 - `architecture.importers` can group dependencies and spare layers a grant per
   owner. A named policy lists several import roots under `dependencies`;
   findings name the matched dependency and the policy (`expected.policy`), and
@@ -1715,7 +1745,7 @@ before-and-after example.
   `third_party` under `import_graph.transitive: true`; direct imports and
   paths that avoid every allowed importer stay reported. `smelt context` JSON
   lists `importers.<name>.dependencies` and `indirect`. Existing policies keep
-  their results. [Details](docs/architecture.md#restrict-direct-importers).
+  their results. [Details](https://github.com/mathisarends/smelt/blob/v0.30.0/docs/architecture.md#restrict-direct-importers).
 - New opt-in [`complexity/unused-definition`](docs/rules/complexity/unused-definition.md)
   reports functions, methods, classes, constants and type aliases that no
   analyzed module, test or entry point uses, private ones included, and
@@ -1748,7 +1778,7 @@ before-and-after example.
   suppression per definition; other symbols of the module and other rules stay
   checked. `smelt context` lists the declarations with their reason, and a
   complete check warns about a declared name that no analyzed module defines.
-  [Details](docs/agent-workflow.md#keep-a-deliberate-public-api).
+  [Details](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/agent-workflow.md#keep-a-deliberate-public-api).
 - With `import_graph.transitive: true`, one forbidden import no longer buries
   itself under the findings of every module that reaches it. The text and
   concise reports list direct findings first and count the indirect findings of
@@ -1790,14 +1820,14 @@ before-and-after example.
   module or declared dependency; did you mean yaml?`. A misspelled name no
   longer switches its policy off without a word. Names the project metadata or
   the environment knows stay silent. JSON reports list the warning under
-  `configuration_diagnostics`. [Details](docs/architecture.md#restrict-direct-importers).
+  `configuration_diagnostics`. [Details](https://github.com/mathisarends/smelt/blob/v0.30.0/docs/architecture.md#restrict-direct-importers).
   **Compatibility:** with `--fail-on warning`, a check fails on such a name.
 - An unused exception next to a finding of its rule names the line of that
   finding. **Compatibility:** `--fix` no longer deletes such a reasoned
   comment; move it to the finding or use `ignore-next`.
 - **Compatibility**. Python files below `project.test_roots` that are not test
   files, such as shared fakes and builders, are now
-  [test support](docs/testing.md#test-discovery). Smelt checks their inline
+  [test support](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/testing.md#test-discovery). Smelt checks their inline
   exceptions, and `--fix` renames retired names in them. The package import
   contracts `api/forbidden-module-import` and `api/excess-package-import-paths`
   judge their imports. Projects can see new findings in these files.
@@ -1851,36 +1881,36 @@ before-and-after example.
 
 Smelt now reads only YAML version 3 and full rule names. `smelt config migrate`
 converts the configuration. Follow the
-[upgrade steps](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#upgrade-to-yaml-version-3) in the same change
+[upgrade steps](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#upgrade-to-yaml-version-3) in the same change
 that raises your hook and CI pins.
 
-- **Breaking**. [YAML version 3](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#upgrade-to-yaml-version-3)
+- **Breaking**. [YAML version 3](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#upgrade-to-yaml-version-3)
   moves package overrides to the top level and rule parameters to their
   owning rule. Declared policies activate their checks in scope. Preview a
   conversion with `smelt config migrate` before using `--write`.
 - **Breaking**. The [114 built-in rules](docs/rules/README.md) use full
   names in configuration, commands, comments and reports. The
-  [catalog mapping](docs/proposals/rule-catalog.md) explains the five merged
+  [catalog mapping](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/proposals/rule-catalog.md) explains the five merged
   decisions. JSON findings use `rule` and catalog entries use `name`.
   Report and debt formats now use version 3. Review prior debt separately.
 - **Breaking**. Inline exceptions require a single full rule name and a
   nonempty reason. Invalid directives leave the original finding visible.
   Move file exceptions to [scoped YAML entries](docs/adoption.md) and
   remove the obsolete `suppressions.require_reason` setting.
-- **Breaking**. [Inline call argument review](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#split-the-inline-call-argument-rule) now covers awaited results,
+- **Breaking**. [Inline call argument review](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#split-the-inline-call-argument-rule) now covers awaited results,
   eager comprehensions and generator reductions together. Replace
-  `style.call_argument_kinds` with the [rule setting](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#inline-call-arguments)
+  `style.call_argument_kinds` with the [rule setting](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#inline-call-arguments)
   in each affected scope. The review remains opt-in.
-- Run [`smelt config migrate --review-v3`](docs/configuration.md#reviewing-the-v3-rule-catalog)
+- Run [`smelt config migrate --review-v3`](https://github.com/mathisarends/smelt/blob/v0.27.0/docs/configuration.md#reviewing-the-v3-rule-catalog)
   to identify rule selections and exceptions that need a decision before
   switching to the v3 catalog. This read-only review uses the existing v2 policy.
   It accepts a shared installed policy before and after its own upgrade.
-- [`smelt config migrate`](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#upgrade-to-yaml-version-3) also
+- [`smelt config migrate`](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#upgrade-to-yaml-version-3) also
   converts rule names retired before 0.24.0, rewrites empty debt files to
   version 3 and updates the release in the editor schema URL.
 - `smelt check --fix` now applies safe fixes in test files. Run it with
   `--select meta/unused-suppression` to rename former rule names and codes in
-  [inline exceptions](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#upgrade-to-yaml-version-3).
+  [inline exceptions](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#upgrade-to-yaml-version-3).
 - Set `rules: {tests/inline-cleanup: {repeated_cleanup: {}}}` for one [cleanup](docs/rules/tests/inline-cleanup.md)
   hint per module with at least three matching cleanup frames. Plain
   `tests/inline-cleanup` keeps its existing per-test behavior.
@@ -1895,16 +1925,16 @@ that raises your hook and CI pins.
 - Restrict direct dependency access with [architecture/forbidden-importer](docs/rules/architecture/forbidden-importer.md).
   Declaring `architecture.importers` activates the rule. Indirect consumers
   can still call the adapter.
-- [Import boundaries](docs/architecture.md) now cover literal absolute calls to
+- [Import boundaries](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/architecture.md) now cover literal absolute calls to
   `importlib.import_module` and `__import__`. Existing policies can report new
   findings. Inspect unresolved calls with `check --show-coverage --format json`.
 - `smelt check` compiles `tests.mirror` once when package contracts set
-  [`test_access: mirrored`](docs/structure.md#suggestions-to-bundle-implementation-imports). In a
+  [`test_access: mirrored`](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/structure.md#suggestions-to-bundle-implementation-imports). In a
   workspace with 223 modules, the full check dropped from 3.4 to 0.2 seconds.
 
 ## [0.24.0] - 2026-12-12
 
-See [upgrading from 0.23.0](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#0230-to-0240) for updated pins
+See [upgrading from 0.23.0](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#0230-to-0240) for updated pins
 and how to preview the four new opt-in rules. The default checks are unchanged.
 
 - [TYP011](docs/rules/typing/implicit-keyword-contract.md) flags `**kwargs` with no annotation or with
@@ -1923,7 +1953,7 @@ and how to preview the four new opt-in rules. The default checks are unchanged.
 
 ## [0.23.0] - 2026-12-09
 
-See [upgrading from 0.22.1](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#0221-to-0230) for the steps.
+See [upgrading from 0.22.1](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#0221-to-0230) for the steps.
 
 - Share one policy across repositories: `extends` now takes a list of bases and
   `pkg:<package>/<file>`, a YAML file of a package installed beside Smelt.
@@ -1976,7 +2006,7 @@ See [upgrading from 0.22.1](https://github.com/mathisarends/smelt/blob/v0.41.0/d
 
 ## [0.22.0] - 2026-12-02
 
-See [upgrading from 0.21.0](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#0210-to-0220) for updated pins and
+See [upgrading from 0.21.0](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#0210-to-0220) for updated pins and
 how to opt into the new rules.
 
 - Enable [TST017](docs/rules/tests/parameter-dependent-branch.md) to review parametrized tests that check
@@ -1991,7 +2021,7 @@ how to opt into the new rules.
 
 ## [0.21.0] - 2026-11-28
 
-See [upgrading from 0.20.0](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#0200-to-0210) for hook pins,
+See [upgrading from 0.20.0](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#0200-to-0210) for hook pins,
 the MOD002 rename and the expanded TST007 check.
 
 - Enable [FWK003](https://github.com/mathisarends/smelt/blob/v0.40.0/docs/rules/fastapi-canon/contract-in-router.md) and [FWK004](https://github.com/mathisarends/smelt/blob/v0.40.0/docs/rules/fastapi-canon/contract-in-router.md) to flag
@@ -2022,7 +2052,7 @@ the MOD002 rename and the expanded TST007 check.
 
 ## [0.20.0] - 2026-11-27
 
-See [upgrading from 0.19.0](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#0190-to-0200) for hook pins and
+See [upgrading from 0.19.0](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#0190-to-0200) for hook pins and
 changes to the CLI and ordering rule.
 
 - `smelt check --select <one rule>` now prints a rule view in text output: the
@@ -2050,7 +2080,7 @@ changes to the CLI and ordering rule.
 
 ## [0.19.0] - 2026-11-27
 
-See [upgrading from 0.18.0](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#0180-to-0190) for hook pins and
+See [upgrading from 0.18.0](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#0180-to-0190) for hook pins and
 changes to existing rules.
 
 - Opt in to [`idioms/redundant-getattr` (IDM009)](docs/rules/idioms/redundant-getattr.md) to
@@ -2089,7 +2119,7 @@ changes to existing rules.
 
 ## [0.18.0] - 2026-11-25
 
-See [upgrading from 0.17.0](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#0170-to-0180) for hook pins and
+See [upgrading from 0.17.0](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#0170-to-0180) for hook pins and
 changes to existing rules.
 
 - New opt-in hint `layout/redundant-comment` (LAY012) reports a comment block
@@ -2130,7 +2160,7 @@ changes to existing rules.
 
 ## [0.17.0] - 2026-11-25
 
-See [upgrading from 0.16.1](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#0161-to-0170) for hook pins, the
+See [upgrading from 0.16.1](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#0161-to-0170) for hook pins, the
 removed cache and source installations.
 
 - `smelt check` analyzes in the compiled native core, including `--staged`
@@ -2169,7 +2199,7 @@ removed cache and source installations.
 
 ## [0.16.1] - 2026-11-22
 
-See [upgrading from 0.16](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#016-to-0161) for hook pins and
+See [upgrading from 0.16](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#016-to-0161) for hook pins and
 cache behavior.
 
 - Cold checks share syntax tree walks across rules. The check worker now
@@ -2196,13 +2226,13 @@ cache behavior.
 
 ## [0.16.0] - 2026-11-22
 
-See [upgrading from 0.15](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#015-to-016) for hook pins and
+See [upgrading from 0.15](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#015-to-016) for hook pins and
 previewing the new fixes.
 
 - The README presents Smelt as a programmatically enforced style guide, and the
   documentation starts with a six-level learning path, from a
-  [first check](docs/01-first-check.md) to
-  [scaling the policy](docs/06-scaling-the-policy.md) across uv workspaces. The
+  [first check](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/01-first-check.md) to
+  [scaling the policy](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/06-scaling-the-policy.md) across uv workspaces. The
   existing guides remain as reference material behind the
   [documentation index](docs/README.md).
 - More rules carry machine-readable fixes for `check --fix` and `check --diff`.
@@ -2227,7 +2257,7 @@ previewing the new fixes.
 
 ## [0.15.0] - 2026-11-22
 
-See [upgrading from 0.14](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#014-to-015) for hook pins,
+See [upgrading from 0.14](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#014-to-015) for hook pins,
 the JSON fix report, third-party import suggestions and facade suppressions.
 
 - `smelt context <target> --guide` prints one instruction per active rule for
@@ -2307,7 +2337,7 @@ the JSON fix report, third-party import suggestions and facade suppressions.
    the diff and apply it with `smelt config migrate --write`.
 2. Update inline `# smelt: ignore[?]` comments by hand. For example, replace
    `SMT420` with `tests/private-access` or `TST002` and keep the original reason.
-   The [upgrade guide](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#use-the-family-rule-codes) lists the
+   The [upgrade guide](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#use-the-family-rule-codes) lists the
    replacement codes.
 3. Update your [hook and CI pins](docs/integrations.md) and run
    `smelt check --fail-on warning`.
@@ -2328,7 +2358,7 @@ the JSON fix report, third-party import suggestions and facade suppressions.
   suppressions; each error names the new code. `smelt config migrate` replaces
   old codes in `rules` with rule names and in `ignore` with the new codes.
   Existing debt baselines keep matching. See the
-  [upgrade guide](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#use-the-family-rule-codes).
+  [upgrade guide](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#use-the-family-rule-codes).
 
 - `meta/uncovered-package-facade` (MET005, hint, on by default) reports a package
   initializer on full checks when an explicitly enabled
@@ -2354,7 +2384,7 @@ the JSON fix report, third-party import suggestions and facade suppressions.
   policy is missing is a configuration error. `smelt init` writes the entries
   for the inferred policy; `smelt config migrate` adds them to existing configs.
   `smelt rules` shows the modes `default` and `explicit`. See the
-  [upgrade guide](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#013-to-014).
+  [upgrade guide](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#013-to-014).
 - **Breaking:** The configuration format is `version: 2`, and `version: 1` is
   no longer read; the error points to `smelt config migrate --write`, which
   converts the root, its bases and workspace members together.
@@ -2391,7 +2421,7 @@ the JSON fix report, third-party import suggestions and facade suppressions.
 - **Breaking:** `architecture.modules` was removed. `smelt config migrate`
   moves assignments to `architecture.layers.<layer>.modules` across the
   selected project, its bases and workspace members. See the
-  [upgrade guide](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#move-layer-assignments-into-layers).
+  [upgrade guide](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#move-layer-assignments-into-layers).
 - `.smelt_cache/` no longer grows without bound. Facts unused for 14 days are
   pruned once a day, and caches of other Smelt versions unused for 7 days are
   removed. Existing caches are upgraded in place. See
@@ -2417,7 +2447,7 @@ the JSON fix report, third-party import suggestions and facade suppressions.
   list. Smelt warns about redundant descendants, `smelt init` writes grouped
   assignments, and `smelt context` reports which assignment a planned module
   inherits. ARC011 respects explicit assignments when checking layout. See the
-  [library layout guide](docs/architecture.md#libraries-and-mixed-package-layouts).
+  [library layout guide](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/architecture.md#libraries-and-mixed-package-layouts).
 - Enable [LAY011](docs/rules/layout/misplaced-module-logger.md) with `layout/misplaced-module-logger: warning`
   to keep module loggers immediately after imports and before constants.
 - Set `style.reexports` to `all` or `alias` to have [VIS008](docs/rules/api/reexport-convention.md)
@@ -2442,7 +2472,7 @@ the JSON fix report, third-party import suggestions and facade suppressions.
   `architecture.packages`, and independent member architectures. See
   [configuration and inheritance](docs/configuration.md).
 - The catalog uses individual `family/finding` names. The
-  [0.13 upgrade checklist](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#012-to-013) covers renamed and
+  [0.13 upgrade checklist](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#012-to-013) covers renamed and
   merged rules, moved YAML keys, workspace ownership and report consumers.
 - `smelt context` explains the effective policy and exception reasons for a
   target. Workspace initialization drafts one shared root config and local
@@ -2457,7 +2487,7 @@ the JSON fix report, third-party import suggestions and facade suppressions.
   with facade thresholds. Canonical exports now belong to `architecture`.
 - `architecture.import_graph` configures dependency analysis, while `style.imports`
   configures Python import syntax. Threshold and exemption keys have clearer
-  names. See the [0.13 migration guide](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#012-to-013).
+  names. See the [0.13 migration guide](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#012-to-013).
 
 ### Context
 
@@ -2494,12 +2524,12 @@ the JSON fix report, third-party import suggestions and facade suppressions.
   automatically discovered roots. `init --member PATH` drafts only one declared
   member under an existing root. Init checks every target before writing and
   refuses existing targets without `--force`; full workspace force overwrites
-  all config targets. See [workspace init](docs/configuration.md#workspace-initialization).
+  all config targets. See [workspace init](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/configuration.md#workspace-initialization).
 - Member-relative `debt` files accept only that member's findings, with stored
   paths remaining workspace-relative. Root debt is the fallback for other files.
   The debt CLI records per-member baselines at the root, or only the selected
   member. `--prune` does not create new member scopes; multi-file JSON inspection
-  uses a `files` map. See [workspace debt](docs/adoption.md#workspace-debt).
+  uses a `files` map. See [workspace debt](https://github.com/mathisarends/smelt/blob/v0.40.0/docs/adoption.md#workspace-debt).
 - Member weakening errors identify the YAML selector as written and show
   the declaring configuration file relative to the project root.
 - Member-directory invocations also select the member when it has no local
@@ -2524,7 +2554,7 @@ the JSON fix report, third-party import suggestions and facade suppressions.
   allowances. A key or allowance glob that matches no analyzed member (or `.`)
   is a configuration error. Configure member boundaries in the root policy of a
   uv workspace with `project.workspace: uv`. See
-  [member boundaries](docs/configuration.md#boundaries-between-members).
+  [member boundaries](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/configuration.md#boundaries-between-members).
 - A uv workspace enables SMT112 `architecture/undeclared-member-dependency` for
   direct production imports of another member without a static project or
   optional dependency. It resolves distribution names and inherited/member uv
@@ -2543,7 +2573,7 @@ seven pairs of rules that described one concept were merged. YAML
 version 1, report schema 2, exit codes and the default rule set remain unchanged,
 and every unmerged SMT code keeps its identity. Configuration that uses a 0.12
 rule name, or a retired code, fails with an error naming the replacement. See
-the [upgrade checklist](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#012-to-013).
+the [upgrade checklist](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#012-to-013).
 
 ### Families
 
@@ -2738,7 +2768,7 @@ not.
   options as `null` instead of their former defaults (1, 2, 12, `module`,
   `explicit` and the full kind and exemption lists). The defaults are unchanged
   and documented in the schema and in
-  [structure.md](docs/structure.md#project-wide-options-and-package-overrides).
+  [structure.md](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/structure.md#project-wide-options-and-package-overrides).
 - **Conflict detection.** Two equally specific overrides that set different
   values of any shared option for the same package are now a configuration
   error. Before, only import style, docstring, future-annotation, private-module,
@@ -2779,7 +2809,7 @@ not.
 One root configuration now checks a uv workspace as one project, and each
 member can refine it with its own `smelt.yml`. Existing configurations are
 unaffected until they set `project.workspace`. See
-[uv workspaces](docs/configuration.md#uv-workspaces).
+[uv workspaces](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/configuration.md#uv-workspaces).
 
 - **`project.workspace: uv`.** Members come from `tool.uv.workspace.members` and
   `exclude` in `pyproject.toml`. Root `source_roots` and `test_roots` apply
@@ -2863,7 +2893,7 @@ rule set and exit codes remain unchanged. The two new reviews require explicit
 selection and have no automatic rewrites. Update installation, hook and CI pins
 together to `0.12.0` (`v0.12.0`), refresh the editor schema and reinstall the
 bundled agent skill with `smelt skill install --force`. No baseline rewrite is
-required. See the [upgrade checklist](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#0111-to-0120).
+required. See the [upgrade checklist](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#0111-to-0120).
 
 - Opt-in hint [SMT366](https://github.com/mathisarends/smelt/blob/v0.12.0/docs/rules/SMT366.md) `comprehension-in-call-argument`
   asks for named intermediate collections when list, set or dict comprehensions
@@ -2886,7 +2916,7 @@ Report schema 2, YAML version 1, grouped debt baseline version 2, the default
 rule set and exit codes remain unchanged. Update installation, hook and CI pins
 together to `0.11.1` (`v0.11.1`) and refresh the bundled agent skill with
 `smelt skill install --force`. Review newly detected test imports under existing
-package policies; see the [upgrade checklist](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#0110-to-0111).
+package policies; see the [upgrade checklist](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#0110-to-0111).
 
 - Package API checks now include discovered tests and `conftest.py`, including
   configured test roots inside a source package. [SMT107](docs/rules/api/forbidden-module-import.md)
@@ -2903,7 +2933,7 @@ rule set and exit codes remain unchanged. The four new reviews require explicit
 selection or package policy and have no automatic rewrites. Update installation,
 hook and CI pins together to `0.11.0` (`v0.11.0`), refresh the editor schema and
 reinstall the bundled agent skill with `smelt skill install --force`. No baseline
-rewrite is required. See the [upgrade checklist](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#0100-to-0110).
+rewrite is required. See the [upgrade checklist](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#0100-to-0110).
 
 - Optional [SMT110](docs/rules/complexity/excess-module-imports.md) `module-import-fanout` counts distinct
   direct imports across all project packages. Configure `structure.max_module_imports`
@@ -2942,7 +2972,7 @@ rule set and exit codes remain unchanged. The two new reviews require explicit
 selection and have no automatic rewrites. Update installation, hook and CI pins
 together to `0.10.0` (`v0.10.0`), refresh the editor schema and reinstall the
 bundled agent skill with `smelt skill install --force`. No baseline rewrite is
-required. See the [upgrade checklist](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#090-to-0100).
+required. See the [upgrade checklist](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#090-to-0100).
 
 - Optional design review [SMT361](docs/rules/modeling/parallel-record-fields.md) `parallel-record-fields`
   reports declared sequence fields of the same instance paired with `zip`, once
@@ -2969,7 +2999,7 @@ explicit selection or package policy and have no automatic rewrites. Update
 installation, hook and CI pins together to `0.9.0` (`v0.9.0`), refresh the editor
 schema and reinstall the bundled agent skill with `smelt skill install --force`.
 No baseline rewrite is required. See the
-[upgrade checklist](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#080-to-090).
+[upgrade checklist](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#080-to-090).
 
 - Optional ownership review [SMT360](docs/rules/modeling/mutable-field-in-frozen-dataclass.md)
   `mutable-field-in-frozen-dataclass` reports directly annotated `dict`, `list`
@@ -3089,7 +3119,7 @@ SMT345 activates through an explicit package limit. All five reviews require
 manual repairs. Update installation, hook and CI pins together to `0.8.0`
 (`v0.8.0`), refresh the editor schema and reinstall the bundled agent skill with
 `smelt skill install --force`. No baseline rewrite is required. See the
-[upgrade checklist](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#070-to-080).
+[upgrade checklist](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#070-to-080).
 
 - Optional style review [SMT346](docs/rules/typing/prefer-unquoted-annotations.md)
   `prefer-deferred-annotations` reports modules that quote annotations such as
@@ -3146,7 +3176,7 @@ most one. Text and concise output now label details by name and list shared
 repair advice once; JSON, SARIF and GitHub output are unchanged. Update
 installation, hook and CI pins together to `0.7.0` (`v0.7.0`), refresh the
 editor schema and the installed agent skill. No baseline rewrite is required.
-See the [upgrade checklist](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#060-to-070).
+See the [upgrade checklist](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#060-to-070).
 
 - Optional style rules fix how `StrEnum` values are declared.
   [SMT341](docs/rules/modeling/str-enum-value-convention.md) `str-enum-auto-values` makes `auto()` the
@@ -3212,7 +3242,7 @@ rule selections remain valid. New `init --maintainability` configurations select
 `information-hiding`, adding SMT320 and SMT335 to the previous starter policy.
 Update installation, hook and CI pins together to `0.6.0` (`v0.6.0`), refresh the
 editor schema and review findings before changing debt. No baseline rewrite is
-required for this upgrade. See the [upgrade checklist](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#050-to-060).
+required for this upgrade. See the [upgrade checklist](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#050-to-060).
 
 - Optional [SMT336](docs/rules/layout/redundant-module-name.md) reviews module filenames that repeat an
   ancestor package, such as `cars/application/car_exporter.py`. Enable
@@ -3275,7 +3305,7 @@ Debt writes now use grouped baseline version 2, which older Smelt versions canno
 read. Existing version-1 baselines remain readable; unscoped SMT321 debt needs
 review and explicit re-recording. Update installation, hook and CI pins together
 to `0.5.0` (`v0.5.0`) before rewriting baselines, and refresh the editor schema.
-See the [upgrade checklist](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#040-to-050).
+See the [upgrade checklist](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#040-to-050).
 
 - Contributor checks now require an issue/ticket reference for TODO comments
   through Ruff TD003. Tracked TODOs remain allowed; Smelt's rule catalog is unchanged.
@@ -3346,7 +3376,7 @@ Report schema 2, YAML version 1 and the default rule set remain unchanged.
 Custom rules must update `BaseRule` imports to `Rule` and annotations for the
 former `Rule` protocol to `RuleContract`. Update installation, hook and CI pins
 together to `0.4.0` (`v0.4.0`) and refresh the editor schema. See the
-[upgrade checklist](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#030-to-040).
+[upgrade checklist](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#030-to-040).
 
 - Use `.yml` consistently in configuration examples, fixtures and maintainer
   scripts. `smelt init` now creates `smelt.yml`, which takes precedence when both
@@ -3378,7 +3408,7 @@ together to `0.4.0` (`v0.4.0`) and refresh the editor schema. See the
   Project paths remain relative to the selected workspace. `config show --sources`
   explains effective inputs and origins; staged checks and cache dependencies
   include all bases. Both published hooks now run on every commit, including
-  policy-only edits. See [shared configuration](docs/configuration.md#shared-local-policy).
+  policy-only edits. See [shared configuration](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/configuration.md#shared-local-policy).
 
 - New opt-in [SMT322](docs/rules/complexity/excess-attribute-depth.md) `deep-object-navigation` reviews
   method calls reached through multiple stored instance attributes, such as
@@ -3427,7 +3457,7 @@ SMT codes and debt identities stay unchanged. See the
 
 Update tool, dependency, hook and CI pins together to `0.3.0` (Git tag `v0.3.0`),
 then refresh `.smelt.schema.json`. Upgrading from 0.1.x also requires the
-[configuration migration](docs/configuration.md#breaking-change-migration).
+[configuration migration](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/configuration.md#breaking-change-migration).
 
 ### New capabilities
 
@@ -3456,7 +3486,7 @@ then refresh `.smelt.schema.json`. Upgrading from 0.1.x also requires the
   an annotations future import for forward references in their chosen public-first
   order. Eager dependencies still take priority when the import is absent. `Self`
   requires a subclass-preserving return contract; no automatic replacement of a
-  matching class-name annotation is suggested. See [definition ordering](docs/structure.md#definition-order-with-execution-dependencies).
+  matching class-name annotation is suggested. See [definition ordering](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/structure.md#definition-order-with-execution-dependencies).
 
 ### Test evidence and package contracts
 
@@ -3476,7 +3506,7 @@ then refresh `.smelt.schema.json`. Upgrading from 0.1.x also requires the
   facade, with definition location, importer lists, other re-exports and a bounded
   cycle check. Tests count only with `count_tests: true`; type-checking-only
   imports and uncertain exports are skipped. No automatic API or import changes.
-  See [facade reviews](docs/structure.md#suggestions-to-bundle-implementation-imports).
+  See [facade reviews](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/structure.md#suggestions-to-bundle-implementation-imports).
 - Overlapping SMT108/SMT109 thresholds now choose the most specific pattern per
   concrete package, removing duplicate hints and allowing exact overrides of
   wildcard contracts. Equally specific conflicting settings are config errors.
@@ -3557,7 +3587,7 @@ then refresh `.smelt.schema.json`. Upgrading from 0.1.x also requires the
   failures fall back to Git; `--no-cache` keeps independent reads. Workers also
   retain bounded member dependency state, validating current inputs before reuse
   and discarding borrowed state on failed updates. Worker requests are sent as
-  complete TCP frames. See the [paired CLI and complete-hook measurements](docs/agent-workflow.md).
+  complete TCP frames. See the [paired CLI and complete-hook measurements](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/agent-workflow.md).
 - Staged checks reuse verified policy blobs before parsing configuration, avoiding
   a redundant Git blob subprocess after source edits. Policy changes still use
   their captured object ID; `--no-cache` keeps independent reads. Paired Windows
@@ -3581,13 +3611,13 @@ then refresh `.smelt.schema.json`. Upgrading from 0.1.x also requires the
   Normal cached staged retries capture repository/HEAD and index in two Git
   invocations. A separate benchmark measures a retained Python worker including
   fresh client startup and IPC; it preceded the native client above.
-  See [the performance measurements](docs/agent-workflow.md).
+  See [the performance measurements](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/agent-workflow.md).
 - Staged checks read captured Git blobs directly instead of writing temporary
   source trees. An unchanged retry can reuse its exact result before loading the
   analysis engine. Per-file import, member and test facts and selected findings
   are reused across edits, with dependency-aware invalidation for callers,
   re-exports and fixtures. `--no-cache` remains an independent check. See the
-  [paired CLI benchmarks and cache limits](docs/agent-workflow.md).
+  [paired CLI benchmarks and cache limits](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/agent-workflow.md).
 - `architecture.imports.transitive: true` now checks arbitrary import chains for
   layer, cross-feature, shared, composition-root and third-party policies, e.g.
   `domain → shared.utils → sqlalchemy`. Findings include a deterministic shortest
@@ -3612,7 +3642,7 @@ then refresh `.smelt.schema.json`. Upgrading from 0.1.x also requires the
   `.smelt.schema.json` and YAML modeline. Editor completions, validation and hover
   examples come from the real catalog and work offline. Plain `init` keeps its
   conservative check selection. Existing configs can export `smelt config schema`
-  and add the modeline; see [editor setup](docs/configuration.md#editor-completion-hover-and-validation).
+  and add the modeline; see [editor setup](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/configuration.md#editor-completion-hover-and-validation).
 - Optional [SMT430](docs/rules/visibility/prefer-private-symbol.md), enabled by
   `rules: {test-only-public-attribute: warning}` or `--select SMT430`,
   reviews public instance/class data attributes read only by tests outside their
@@ -3636,7 +3666,7 @@ then refresh `.smelt.schema.json`. Upgrading from 0.1.x also requires the
   and the historical baseline. `--no-cache` recomputes independently. Member-use
   analysis avoids repeated per-function tree walks; cache invalidation includes
   contents, inventory, policy, Python targets and analyzer implementation. See
-  [the commit workflow and benchmark](docs/agent-workflow.md). Changed/staged
+  [the commit workflow and benchmark](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/agent-workflow.md). Changed/staged
   snapshots reject symbolic links; staged fixes require editing and re-staging
   working files explicitly.
 - SMT316 feedback explains how to retain a deliberate public API with a reasoned
@@ -3713,7 +3743,7 @@ then refresh `.smelt.schema.json`. Upgrading from 0.1.x also requires the
   structured recognition changes and independently bounded logs, then optionally
   execute explicitly selected pytest targets. Invalid analysis, timeouts and
   incomplete collection remain distinct from test failures; normal checks never
-  execute analyzed tests. See the [evaluation workflow](docs/testing.md#evaluate-a-test-quality-change).
+  execute analyzed tests. See the [evaluation workflow](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/testing.md#evaluate-a-test-quality-change).
 - Test outcome review now recognizes known mock interaction assertions, annotated
   fixture receivers and awaited, bounded asyncio Event observations. Unused
   `pytest.raises`/`warns` context objects no longer count as checks. Unknown

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="316" viewBox="0 0 960 316" role="img" aria-labelledby="title desc">
+  <title id="title">Smelt checks the imports in checkout.py</title>
+  <desc id="desc">The application layer cannot import SqlOrderRepository from infrastructure. It can import the OrderRepository interface from domain.</desc>
+  <style>
+    text { font: 18px 'SFMono-Regular', Consolas, 'Liberation Mono', monospace; fill: #edf0f4 }
+    .dim { fill: #acb4c0 }
+    .hot { fill: #ff955d }
+    .ok { fill: #71dfbb }
+    .small { font-size: 15px }
+    @media (prefers-reduced-motion: no-preference) {
+      #cursor { animation: blink 1.2s steps(1) 3 }
+      #repair { animation: reveal 1.8s ease-out }
+      @keyframes blink { 50% { opacity: 0 } }
+      @keyframes reveal { 0%, 65% { opacity: 0 } 100% { opacity: 1 } }
+    }
+  </style>
+  <rect width="960" height="316" rx="16" fill="#17191e"/>
+  <path d="M0 58H960" stroke="#363941"/>
+  <g transform="translate(30 12)">
+    <path d="M0 5H34L29 14H5Z" fill="#ffb17a"/>
+    <path d="M6 17H28L23 26H11Z" fill="#ff8145"/>
+    <path d="M14 29H20L17 35Z" fill="#ff5c24"/>
+  </g>
+  <text x="78" y="36" style="font-weight:bold">smelt</text>
+  <text x="928" y="35" text-anchor="end" class="dim small">src/shop/application/checkout.py</text>
+  <text x="32" y="98"><tspan class="hot">$</tspan> smelt check</text>
+  <rect id="cursor" x="182" y="82" width="9" height="19" fill="#ff955d"/>
+  <text x="32" y="139" class="hot">architecture/forbidden-layer-dependency</text>
+  <text x="32" y="171" class="dim">application must not depend on infrastructure</text>
+  <rect x="22" y="197" width="916" height="45" rx="6" fill="#362623"/>
+  <text x="40" y="226" class="hot">−  from shop.infrastructure.database import SqlOrderRepository</text>
+  <g id="repair">
+    <rect x="22" y="248" width="916" height="45" rx="6" fill="#19312d"/>
+    <text x="40" y="277" class="ok">+  from shop.domain.ports import OrderRepository</text>
+  </g>
+</svg>

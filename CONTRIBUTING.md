@@ -83,8 +83,7 @@ This repository configures Ruff separately in `pyproject.toml`.
 Keep the CLI defaults independent of these decisions.
 
 Published names stay taken. Record a renamed or removed rule in
-`smelt/rules/renames.py` and `docs/upgrading.md`. That page covers only the path from
-the last release; older steps stay readable at their release tag.
+`smelt/rules/renames.py` and `docs/upgrading.md`.
 
 ## Before you push
 
@@ -111,7 +110,7 @@ with its base, the published release and fixed time budgets.
 1. Bump the version in `pyproject.toml` and `Cargo.toml`, then run `uv lock`
    and `cargo check`.
    Move the `Unreleased` entries to a dated section, update the comparison links
-   and the pins in `README.md`, `docs/04-agent-loop.md`, `docs/integrations.md`
+   and the pins in `docs/integrations.md`
    and `docs/upgrading.md`.
    Regenerate with `uv run python scripts/generate.py` and merge into `main`.
 2. Tag the merge commit and push the tag: `git tag v0.8.0`, then

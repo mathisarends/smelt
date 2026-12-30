@@ -855,12 +855,9 @@ class TestsConfig(FrozenInputModel):
         default="{path}/test_{module}.py",
         description="Test path relative to the test root; placeholders {root}, {path}, {module}.",
     )
-    mirror_exclude: tuple[str, ...] = Field(
-        default_factory=tuple,
-        description='Test path globs exempt from mirroring, e.g. ["tests/e2e/**"].',
-    )
     mirror_suffixes: bool = Field(
-        default=False, description="Also allow test_<module>_<topic>.py."
+        default=False,
+        description="Also allow test_<module>_<topic>.py and test_<package>_<topic>.py.",
     )
     quality_exclude: tuple[str, ...] = Field(
         default_factory=tuple,

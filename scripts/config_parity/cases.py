@@ -233,7 +233,6 @@ SINGLE: JsonObject = {
     "tests": {
         "layout": "mirror",
         "mirror": "{path}/test_{module}.py",
-        "mirror_exclude": ["app/main.py"],
         "mirror_suffixes": True,
         "quality_exclude": ["tests/legacy/**"],
         "forbidden_mock_paths": ["tests/domain/**"],

@@ -8,8 +8,10 @@ from smelt.config.locations import config_files
 from smelt.rules.registry import build_rule_set
 
 from .architecture_migration import migrate_architectures
+from .exclusion_migration import migrate_exclusions
 from .migrated_files import MigratedFile, preview, shown_path
 from .migration import migrate_policy
+from .placement_changes import placement_changes
 from .rules.renaming import rename_rules
 from .rules.settings import RuleSettings
 
@@ -37,13 +39,16 @@ def migrated_config(path: Path) -> dict[Path, MigratedFile]:
     project = [files[source] for source in inputs.project]
     members = [files[source] for source in inputs.members]
     migrate_architectures(project, members)
+    migrate_exclusions(project)
     for file in files.values():
         file.update_schema()
     return files
 
 
-def validate_migration(path: Path, files: Mapping[Path, MigratedFile]) -> None:
+def review_migration(path: Path, files: Mapping[Path, MigratedFile]) -> list[str]:
     store = preview(files)
     loaded = load_config(path, store=store)
     policy = RuleSettings(build_rule_set(loaded, lazy=True), loaded)
-    policy.validate_packages(AnalysisContext(loaded.root, loaded.config, store=store))
+    ctx = AnalysisContext(loaded.root, loaded.config, store=store)
+    policy.validate_packages(ctx)
+    return placement_changes(loaded.path, ctx)

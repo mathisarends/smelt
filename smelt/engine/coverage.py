@@ -74,7 +74,6 @@ def effective_coverage(
             **config.tests.model_dump(mode="json"),
             "layout": config.tests.layout,
             "mirror": config.tests.mirror,
-            "mirror_exclude": list(config.tests.mirror_exclude),
         },
         "inventory": facts["inventory"],
     }
