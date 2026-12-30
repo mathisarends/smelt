@@ -36,6 +36,7 @@ RULES_SINCE_V3 = frozenset(
         "complexity/unused-definition",
         "docs/excess-document-words",
         "docs/excess-paragraph-words",
+        "docs/forbidden-document",
         "docs/missing-document-budget",
         "docs/excess-instruction-words",
         "fastapi-canon/prefer-empty-response",

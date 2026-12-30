@@ -1632,7 +1632,7 @@ pub(crate) fn document_glob(raw: &str) -> Result<String, String> {
     }
     relative_glob(raw)
         .filter(|pattern| pattern != "." && !raw.trim().ends_with(['/', '\\']))
-        .ok_or_else(|| "document budgets need project-relative file globs without '..'".to_owned())
+        .ok_or_else(|| "document globs must be project-relative file paths without '..'".to_owned())
 }
 
 fn document_budgets(value: &mut Value) -> Result<(), String> {
@@ -1647,7 +1647,7 @@ fn document_budgets(value: &mut Value) -> Result<(), String> {
     Ok(())
 }
 
-fn markdown_paths(value: &mut Value) -> Result<(), String> {
+fn document_globs(value: &mut Value) -> Result<(), String> {
     let mut paths = Vec::new();
     for raw in strings(value) {
         let path = document_glob(raw)?;
@@ -1664,13 +1664,14 @@ static DOCS: LazyLock<ModelDef> = LazyLock::new(|| {
     ModelDef::new(
         "DocsConfig",
         vec![
+            with_default("allow", checked(list(Ty::Str), document_globs), json!([])),
             with_default(
                 "markdown",
-                checked(list(Ty::Str), markdown_paths),
+                checked(list(Ty::Str), document_globs),
                 json!(["**/*.md"]),
             ),
             with_default(
-                "budgets",
+                "prose_budgets",
                 checked(dict(Ty::WordLimit), document_budgets),
                 json!({}),
             ),

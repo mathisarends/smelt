@@ -645,6 +645,7 @@ fn retired_message(path: &[String]) -> Option<String> {
         ["architecture", "imports"] => {
             Some("architecture.imports was renamed to architecture.import_graph")
         }
+        ["docs", "budgets"] => Some("docs.budgets was renamed to docs.prose_budgets"),
         ["style", "contracts"] => {
             Some("use overrides for conventions and architecture.packages for package APIs")
         }

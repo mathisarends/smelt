@@ -7,6 +7,25 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+### Documents
+
+- New rule [docs/forbidden-document](docs/rules/docs/forbidden-document.md) reports
+  every Markdown file that the new list [`docs.allow`](docs/configuration.md#permitted-markdown-files)
+  does not permit, such as an `IMPLEMENTATION_SUMMARY.md`. A project adds its
+  pages to an inherited list with `allow: {extend: [...]}`.
+- **Breaking change.** `docs.budgets` is now `docs.prose_budgets`. Rename the key
+  in `smelt.yml`; the old one is a configuration error.
+  `docs/excess-document-words` and `smelt context` no longer count code blocks
+  and tables in `.md` files, so lower a budget that left room for examples.
+- **Compatibility.** Smelt Policy permits every `README.md`, `AGENTS.md`,
+  `CLAUDE.md` and agent skill, plus the root `CHANGELOG.md` and
+  `CONTRIBUTING.md`. After `smelt policy sync`, any other Markdown file is an
+  error. Delete working notes and add the pages the project keeps with
+  `docs: {allow: {extend: [...]}}`.
+- **Compatibility.** Smelt Policy limits prose to 400 words for the root
+  `README.md` and to 150 for the root `AGENTS.md`. A project's own number for the
+  same path wins. Without one, expect findings after `smelt policy sync`.
+
 ## [0.41.0] - 2026-12-30
 
 [Upgrade from 0.40 to 0.41](docs/upgrading.md#upgrade-from-040-to-041).

@@ -73,7 +73,7 @@ def test_shared_rules_are_binding_when_the_project_supplies_the_policy(
     (project / "app/users.py").write_text(
         "from pydantic import BaseModel\nclass User(BaseModel): ...\n", encoding="utf-8"
     )
-    (project / "guide.md").write_text("Here are four words.\n", encoding="utf-8")
+    (project / "README.md").write_text("Here are four words.\n", encoding="utf-8")
     capsys.readouterr()
 
     assert main(["check", "--format", "json"]) == status

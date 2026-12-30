@@ -429,7 +429,7 @@ def test_staged_document_budget_reads_the_index(
     _git(repo, "add", ".")
     _git(repo, "commit", "-qm", "short readme")
     monkeypatch.chdir(repo)
-    staged = CONFIG + "docs:\n  budgets:\n    README.md: 2\n"
+    staged = CONFIG + "docs:\n  prose_budgets:\n    README.md: 2\n"
     write_project(repo, {"smelt.yml": staged, "README.md": "Three staged words.\n"})
     _git(repo, "add", ".")
     write_project(repo, {"smelt.yml": CONFIG, "README.md": "Short.\n"})
@@ -441,6 +441,26 @@ def test_staged_document_budget_reads_the_index(
         (v["rule"], v["path"], v["expected"]["words"]) for v in data["violations"]
     ] == [
         ("docs/excess-document-words", "README.md", 3),
+    ]
+
+
+def test_staged_check_reports_a_new_document_outside_the_list(
+    repo: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    config = CONFIG + "docs: {allow: [README.md]}\n"
+    write_project(repo, {"smelt.yml": config, "OLD_PLAN.md": "Committed.\n"})
+    _git(repo, "add", ".")
+    _git(repo, "commit", "-qm", "old plan")
+    monkeypatch.chdir(repo)
+    write_project(repo, {"SUMMARY.md": "Staged.\n"})
+    _git(repo, "add", ".")
+    write_project(repo, {"NOTES.md": "Not staged.\n"})
+
+    code, data = _check(repo, capsys)
+
+    assert code == 1
+    assert [(v["rule"], v["path"]) for v in data["violations"]] == [
+        ("docs/forbidden-document", "SUMMARY.md"),
     ]
 
 

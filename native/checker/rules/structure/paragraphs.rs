@@ -1,7 +1,7 @@
 //! Visible prose in CommonMark paragraphs and tight list items.
 use super::{StructureContext, StructureFinding, words};
 use crate::checker::vfs;
-use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd};
+use pulldown_cmark::{Event, Parser, Tag, TagEnd};
 use serde_json::json;
 use sha2::{Digest, Sha256};
 
@@ -20,12 +20,9 @@ pub fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
 }
 
 fn paragraphs(path: &str, text: &str, maximum: u64, found: &mut Vec<StructureFinding>) {
-    let options = Options::ENABLE_TABLES
-        | Options::ENABLE_YAML_STYLE_METADATA_BLOCKS
-        | Options::ENABLE_PLUSES_DELIMITED_METADATA_BLOCKS;
     let lines: Vec<_> = text.match_indices('\n').map(|(index, _)| index).collect();
     let mut paragraph: Option<(usize, String)> = None;
-    for (event, range) in Parser::new_ext(text, options).into_offset_iter() {
+    for (event, range) in Parser::new_ext(text, words::MARKDOWN).into_offset_iter() {
         match event {
             // Tight lists have no paragraph events. Finish the parent's text before
             // entering a nested block so a child is never counted twice.

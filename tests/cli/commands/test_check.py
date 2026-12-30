@@ -636,7 +636,7 @@ def test_document_budgets_have_the_same_native_and_python_report(
 version: 5
 project: {root_packages: [app]}
 docs:
-  budgets:
+  prose_budgets:
     "**/SKILL.md": 2
     README.md: 10
 """,
@@ -664,8 +664,9 @@ def test_markdown_rules_have_the_same_native_and_python_report(tmp_path: Path) -
 version: 5
 project: {root_packages: [app]}
 docs:
+  allow: ["docs/*.md"]
   markdown: ["docs/**/*.md"]
-  budgets: {"old/*.md": 10}
+  prose_budgets: {"old/*.md": 10}
 rules:
   docs/missing-document-budget: on
   docs/excess-paragraph-words: {max: 2}
@@ -683,6 +684,7 @@ rules:
     assert {(v["rule"], v["path"]) for v in json.loads(report)["violations"]} == {
         ("docs/missing-document-budget", "docs/guide.md"),
         ("docs/excess-paragraph-words", "docs/guide.md"),
+        ("docs/forbidden-document", "other.md"),
     }
     assert b"matches no file" in report
 

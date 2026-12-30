@@ -34,12 +34,43 @@ if TYPE_CHECKING:
 def test_document_budgets_reject_invalid_limits_and_paths(
     budgets: dict[str, object],
 ) -> None:
-    with pytest.raises(ConfigError, match=r"docs\.budgets"):
+    with pytest.raises(ConfigError, match=r"docs\.prose_budgets"):
         parse_config(
             {
                 "version": 5,
                 "project": {"root_packages": ["app"]},
-                "docs": {"budgets": budgets},
+                "docs": {"prose_budgets": budgets},
+            }
+        )
+
+
+@pytest.mark.parametrize(
+    "allow",
+    [
+        pytest.param(["../README.md"], id="parent-traversal"),
+        pytest.param(["docs/{one,two}.md"], id="unsupported-braces"),
+        pytest.param(["./README.md", "README.md"], id="duplicate-normalized-path"),
+        pytest.param("README.md", id="text-instead-of-list"),
+    ],
+)
+def test_permitted_documents_reject_invalid_globs(allow: object) -> None:
+    with pytest.raises(ConfigError, match=r"docs\.allow"):
+        parse_config(
+            {
+                "version": 5,
+                "project": {"root_packages": ["app"]},
+                "docs": {"allow": allow},
+            }
+        )
+
+
+def test_renamed_document_budgets_name_the_new_option() -> None:
+    with pytest.raises(ConfigError, match=r"renamed to docs\.prose_budgets"):
+        parse_config(
+            {
+                "version": 5,
+                "project": {"root_packages": ["app"]},
+                "docs": {"budgets": {"README.md": 400}},
             }
         )
 
@@ -48,13 +79,13 @@ def test_document_budgets_merge_across_bases(tmp_path: Path) -> None:
     write_project(
         tmp_path,
         {
-            "base.yml": "docs: {budgets: {README.md: 30, CONTRIBUTING.md: 20}}\n",
+            "base.yml": "docs: {prose_budgets: {README.md: 30, CONTRIBUTING.md: 20}}\n",
             "smelt.yml": """\
 version: 5
 extends: [base.yml]
 project: {root_packages: [app]}
 docs:
-  budgets:
+  prose_budgets:
     README.md: 40
     'docs\\*.md': 10
 """,
@@ -63,7 +94,7 @@ docs:
 
     config = load_config(tmp_path / "smelt.yml").config
 
-    assert config.docs.budgets == {
+    assert config.docs.prose_budgets == {
         "README.md": 40,
         "CONTRIBUTING.md": 20,
         "docs/*.md": 10,

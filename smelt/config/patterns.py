@@ -64,7 +64,7 @@ def document_glob(raw: str) -> str:
     pattern = posixpath.normpath(glob)
     if pattern == "." or escapes_root(glob) or glob.endswith("/"):
         raise ValueError(
-            "document budgets need project-relative file globs without '..'"
+            "document globs must be project-relative file paths without '..'"
         )
     return pattern
 

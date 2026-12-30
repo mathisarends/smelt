@@ -5,6 +5,7 @@ use serde_json::{Value, json};
 
 const DOCUMENT_WORDS: &str = "docs/excess-document-words";
 const DOCUMENT_BUDGET: &str = "docs/missing-document-budget";
+const FORBIDDEN_DOCUMENT: &str = "docs/forbidden-document";
 const PARAGRAPH_WORDS: &str = "docs/excess-paragraph-words";
 const INSTRUCTION_WORDS: &str = "docs/excess-instruction-words";
 /// The files coding agents load, which the instruction limit covers.
@@ -44,6 +45,7 @@ impl Document {
         match code {
             DOCUMENT_WORDS => !self.brief["pattern"].is_null(),
             DOCUMENT_BUDGET => self.brief["markdown"] == true,
+            FORBIDDEN_DOCUMENT => self.brief["allowed"] == false,
             PARAGRAPH_WORDS => self.paragraph_limit.is_some(),
             INSTRUCTION_WORDS => self.instruction_limit.is_some(),
             _ => false,

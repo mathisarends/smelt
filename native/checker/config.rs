@@ -205,7 +205,8 @@ impl Request {
             project: Project {
                 instructions: max_instruction_words.is_some(),
                 markdown: string_list(policy["docs"].get("markdown")),
-                document_budgets: serde_json::from_value(policy["docs"]["budgets"].clone())
+                allowed_documents: string_list(policy["docs"].get("allow")),
+                document_budgets: serde_json::from_value(policy["docs"]["prose_budgets"].clone())
                     .map_err(|error| error.to_string())?,
                 root_packages: string_list(policy["project"].get("root_packages")),
                 source_roots: string_list(policy["project"].get("source_roots")),
@@ -311,6 +312,7 @@ fn rule_map(rules: &Value) -> Result<RuleMap, String> {
 pub struct Project {
     pub instructions: bool,
     pub markdown: Vec<String>,
+    pub allowed_documents: Vec<String>,
     pub document_budgets: BTreeMap<String, u64>,
     pub root_packages: Vec<String>,
     pub source_roots: Vec<String>,

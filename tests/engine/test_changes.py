@@ -111,7 +111,7 @@ def test_changed_checks_find_new_deep_test_imports(
         (
             "docs/excess-document-words",
             "README.md",
-            "docs: {budgets: {README.md: 100}}",
+            "docs: {prose_budgets: {README.md: 100}}",
         ),
     ],
 )

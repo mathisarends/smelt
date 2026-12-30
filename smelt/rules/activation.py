@@ -307,9 +307,14 @@ POLICIES = {
         lambda config: config.max_patches_per_test is not None,
     ),
     "docs/excess-document-words": PolicyActivation(
-        "docs.budgets sets at least one file glob and word limit.",
-        lambda config: bool(config.docs.budgets),
-        keys=("docs.budgets",),
+        "docs.prose_budgets sets at least one file glob and word limit.",
+        lambda config: bool(config.docs.prose_budgets),
+        keys=("docs.prose_budgets",),
+    ),
+    "docs/forbidden-document": PolicyActivation(
+        "docs.allow lists at least one file glob.",
+        lambda config: bool(config.docs.allow),
+        keys=("docs.allow",),
     ),
     "docs/excess-paragraph-words": PolicyActivation(
         "The docs/excess-paragraph-words entry sets max, including zero.",

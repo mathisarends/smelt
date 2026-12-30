@@ -280,7 +280,7 @@ def test_markdown_context_shares_check_limits_and_handles_planned_targets(
 version: 5
 project: {root_packages: [app], exclude: {vendor/**: External}}
 docs:
-  budgets:
+  prose_budgets:
     "docs/**/*.md": 10
     "docs/page.md": 4
 rules:
@@ -338,6 +338,42 @@ rules:
     assert json.loads(out)["rules"] == []
 
 
+@pytest.mark.parametrize(
+    "view",
+    [
+        pytest.param((), id="summary"),
+        pytest.param(("--guide",), id="guide"),
+        pytest.param(("--verbose",), id="python-client"),
+    ],
+)
+def test_context_refuses_a_planned_document_the_project_does_not_permit(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    view: tuple[str, ...],
+) -> None:
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": """
+version: 5
+project: {root_packages: [app]}
+docs: {allow: [README.md]}
+""",
+            "app/__init__.py": "",
+        },
+    )
+    monkeypatch.chdir(tmp_path)
+
+    code, out, err = run_cli(capsys, "context", "PLAN.md", *view)
+    assert (code, err) == (0, "")
+    assert "docs/forbidden-document" in out
+
+    code, out, err = run_cli(capsys, "context", "README.md", *view)
+    assert (code, err) == (0, "")
+    assert "docs/forbidden-document" not in out
+
+
 def test_markdown_context_resolves_relative_paths_and_exceptions(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
@@ -351,7 +387,7 @@ version: 5
 project: {root_packages: [app]}
 docs:
   markdown: ["docs/*.md"]
-  budgets: {docs/start.md: 2}
+  prose_budgets: {docs/start.md: 2}
 rules:
   docs/missing-document-budget: on
   docs/excess-paragraph-words: {max: 5}

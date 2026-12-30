@@ -70,7 +70,7 @@ use rayon::prelude::*;
 use serde_json::Value;
 use std::sync::OnceLock;
 
-pub const STRUCTURE_RULES: [&str; 54] = [
+pub const STRUCTURE_RULES: [&str; 55] = [
     "modeling/anonymous-dict-return",
     "complexity/excess-constructor-parameters",
     "complexity/excess-positional-parameters",
@@ -78,6 +78,7 @@ pub const STRUCTURE_RULES: [&str; 54] = [
     "docs/excess-document-words",
     "docs/excess-instruction-words",
     "docs/excess-paragraph-words",
+    "docs/forbidden-document",
     "docs/missing-document-budget",
     "architecture/unknown-layer",
     "architecture/unclassified-module",
@@ -144,9 +145,10 @@ pub const TEST_READING_RULES: [&str; 4] = [
 
 /// Structure rules that decide each finding from one file or its name. Other modules
 /// change at most the hint and the fix, so a module the check does not know adds no finding.
-pub const SINGLE_FILE_RULES: [&str; 10] = [
+pub const SINGLE_FILE_RULES: [&str; 11] = [
     "docs/excess-document-words",
     "docs/excess-paragraph-words",
+    "docs/forbidden-document",
     "docs/missing-document-budget",
     "layout/excess-module-name-parts",
     "layout/file-name-convention",
@@ -348,6 +350,7 @@ fn rule_findings<'r>(
             "complexity/duplicate-function" => duplicate_functions::check(context),
             "complexity/duplicate-parameter-group" => parameter_groups::check(context),
             "docs/excess-document-words" => documents::check(context),
+            "docs/forbidden-document" => documents::forbidden(context),
             "docs/missing-document-budget" => documents::missing(context),
             "docs/excess-paragraph-words" => paragraphs::check(context),
             "docs/excess-instruction-words" => instructions::check(context),

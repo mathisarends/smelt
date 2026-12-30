@@ -1052,14 +1052,14 @@
     "fix_availability": "none",
     "summary": "A document exceeds the word budget set for its path.",
     "config": [
-      "docs.budgets",
+      "docs.prose_budgets",
       "project.exclude",
       "ignore"
     ],
     "before_edit": false,
     "instruction": "Keep each document within the word budget for its path",
     "activation": {
-      "description": "docs.budgets sets at least one file glob and word limit.",
+      "description": "docs.prose_budgets sets at least one file glob and word limit.",
       "option": null,
       "required": true
     }
@@ -1118,6 +1118,32 @@
     }
   },
   {
+    "target": "smelt.rules.structure.documents:ForbiddenDocument",
+    "code": "docs/forbidden-document",
+    "name": "docs/forbidden-document",
+    "category": "docs",
+    "requires": [
+      "files"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "project",
+    "fix_availability": "none",
+    "summary": "A Markdown file is not on the project's list of permitted documents.",
+    "config": [
+      "docs.allow",
+      "project.exclude",
+      "ignore"
+    ],
+    "before_edit": true,
+    "instruction": "Do not create this Markdown file; docs.allow does not permit its path",
+    "activation": {
+      "description": "docs.allow lists at least one file glob.",
+      "option": null,
+      "required": true
+    }
+  },
+  {
     "target": "smelt.rules.structure.documents:MissingDocumentBudget",
     "code": "docs/missing-document-budget",
     "name": "docs/missing-document-budget",
@@ -1132,12 +1158,12 @@
     "summary": "A Markdown file has no matching word budget.",
     "config": [
       "docs.markdown",
-      "docs.budgets",
+      "docs.prose_budgets",
       "project.exclude",
       "ignore"
     ],
     "before_edit": true,
-    "instruction": "Give each Markdown page in scope a matching docs.budgets entry",
+    "instruction": "Give each Markdown page in scope a matching docs.prose_budgets entry",
     "activation": null
   },
   {

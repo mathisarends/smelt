@@ -69,15 +69,23 @@ overrides:
       errors: {base: smelt.analysis.errors.AnalysisError}
 
 docs:
+  # A new kind of page needs an entry here, so working notes cannot stay behind.
+  allow:
+    extend:
+      - .github/pull_request_template.md
+      - "docs/*.md"
+      - docs/benchmarks/*.md
+      - docs/generated/*.md
+      - docs/integrations/**/*.md
+      - docs/proposals/*.md
+      - docs/rules/**/*.md
   # Cover the numbered walkthroughs and the two entry points for contributors.
   markdown: [README.md, CONTRIBUTING.md, "docs/??-*.md"]
-  budgets:
-    "docs/0*.md": 800
-    AGENTS.md: 300
+  prose_budgets:
+    "docs/0*.md": 400
     CLAUDE.md: 100
     "**/SKILL.md": 500
     CONTRIBUTING.md: 800
-    README.md: 1500
 
 tests:
   layout: mirror

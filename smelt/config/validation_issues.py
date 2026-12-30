@@ -158,6 +158,7 @@ _RETIRED_POLICY_KEYS: dict[tuple[str, ...], str] = {
         "architecture",
         "imports",
     ): "architecture.imports was renamed to architecture.import_graph",
+    ("docs", "budgets"): "docs.budgets was renamed to docs.prose_budgets",
     (
         "style",
         "contracts",

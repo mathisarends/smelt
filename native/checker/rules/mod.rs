@@ -70,10 +70,11 @@ use integrations::pydantic::{adapter_names, settings};
 use ruff_text_size::TextSize;
 use serde_json::Value;
 
-pub const PORTED: [&str; 162] = [
+pub const PORTED: [&str; 163] = [
     "docs/excess-document-words",
     "docs/excess-instruction-words",
     "docs/excess-paragraph-words",
+    "docs/forbidden-document",
     "docs/missing-document-budget",
     "architecture/forbidden-layer-dependency",
     "architecture/cross-feature-import",

@@ -333,6 +333,7 @@ pub fn serve_files() -> i32 {
             let project = config::Project {
                 instructions: request.instructions,
                 markdown: Vec::new(),
+                allowed_documents: Vec::new(),
                 document_budgets: request.document_budgets,
                 root_packages: request.root_packages,
                 source_roots: request.source_roots,
@@ -735,6 +736,9 @@ fn check_files(
         || find_active("docs/excess-paragraph-words").is_some()
     {
         files.include_markdown();
+    }
+    if find_active("docs/forbidden-document").is_some() {
+        files.include_forbidden_documents();
     }
     let contracts = profile::time("resolve contracts", || Contracts::resolve(request, &files))?;
     // Conflicting facade thresholds are a configuration error, not a failed rule.

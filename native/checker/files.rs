@@ -83,6 +83,9 @@ pub struct FileIndex {
     pub(crate) document_budgets: Vec<DocumentBudget>,
     markdown: Vec<PathPattern>,
     include_markdown: bool,
+    /// The Markdown files `docs.allow` permits; empty permits every file.
+    allowed_documents: Vec<PathPattern>,
+    include_forbidden: bool,
     document_paths: OnceLock<Vec<String>>,
 }
 
@@ -187,6 +190,12 @@ impl FileIndex {
                 .map(|pattern| PathPattern::file(pattern))
                 .collect::<Result<_, _>>()?,
             include_markdown: false,
+            allowed_documents: project
+                .allowed_documents
+                .iter()
+                .map(|pattern| PathPattern::file(pattern))
+                .collect::<Result<_, _>>()?,
+            include_forbidden: false,
             document_budgets: project
                 .document_budgets
                 .iter()
@@ -365,8 +374,24 @@ impl FileIndex {
         self.document_paths.take();
     }
 
+    /// Also discover the Markdown files `docs.allow` does not permit.
+    pub fn include_forbidden_documents(&mut self) {
+        self.include_forbidden = true;
+        self.document_paths.take();
+    }
+
+    /// Whether `docs.allow` permits `path`, or does not judge it.
+    pub fn allows_document(&self, path: &str) -> bool {
+        self.allowed_documents.is_empty()
+            || !is_markdown_file(path)
+            || self
+                .allowed_documents
+                .iter()
+                .any(|pattern| pattern.matches(path))
+    }
+
     pub fn is_markdown(&self, path: &str) -> bool {
-        path.ends_with(".md") && self.markdown.iter().any(|pattern| pattern.matches(path))
+        is_markdown_file(path) && self.markdown.iter().any(|pattern| pattern.matches(path))
     }
 
     pub fn markdown_paths(&self) -> impl Iterator<Item = &String> {
@@ -388,13 +413,18 @@ impl FileIndex {
     }
 
     pub fn document_paths(&self) -> &[String] {
-        if !self.instructions && !self.include_markdown && self.document_budgets.is_empty() {
+        if !self.instructions
+            && !self.include_markdown
+            && !self.include_forbidden
+            && self.document_budgets.is_empty()
+        {
             return &[];
         }
         self.document_paths.get_or_init(|| {
             self.discover_paths(|path, relative| {
                 (self.instructions && INSTRUCTION_FILES.contains(&file_name(path)))
                     || (self.include_markdown && self.is_markdown(relative))
+                    || (self.include_forbidden && !self.allows_document(relative))
                     || self.document_budget(relative).is_some()
             })
         })
@@ -453,6 +483,11 @@ impl FileIndex {
         }
         found.into_iter().collect()
     }
+}
+
+/// Whether the document rules read `path` as Markdown.
+pub fn is_markdown_file(path: &str) -> bool {
+    path.ends_with(".md")
 }
 
 struct Discovery {

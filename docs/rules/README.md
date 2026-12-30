@@ -51,6 +51,7 @@ See [library integrations](../integrations/README.md) and [project rules](../pro
 | [docs/excess-document-words](docs/excess-document-words.md) | docs | policy |
 | [docs/excess-instruction-words](docs/excess-instruction-words.md) | docs | policy |
 | [docs/excess-paragraph-words](docs/excess-paragraph-words.md) | docs | policy |
+| [docs/forbidden-document](docs/forbidden-document.md) | docs | policy |
 | [docs/missing-document-budget](docs/missing-document-budget.md) | docs | explicit |
 | [idioms/bundled-instance-assignment](idioms/bundled-instance-assignment.md) | idioms | explicit |
 | [idioms/conditional-dict-unpacking](idioms/conditional-dict-unpacking.md) | idioms | explicit |

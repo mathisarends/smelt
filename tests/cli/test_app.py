@@ -1438,6 +1438,7 @@ class TestInfoCommands:
         assert "tests/missing-case-id" in codes
         assert "tests/redundant-parametrization" in codes
         assert "docs/excess-document-words" in codes
+        assert "docs/forbidden-document" in codes
         assert "docs/missing-document-budget" in codes
         assert "docs/excess-paragraph-words" in codes
         assert all("code" not in entry for entry in entries)

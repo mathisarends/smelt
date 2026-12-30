@@ -243,14 +243,18 @@ fn reserves_libraries(architecture: &Value) -> bool {
 
 const PROJECT_RULES: Activation = config(|config| truthy(&config["extensions"]));
 
-static POLICIES: [(&str, Activation); 53] = [
+static POLICIES: [(&str, Activation); 54] = [
     ("meta/unknown-project-rule-package", PROJECT_RULES),
     ("meta/unused-project-rule-exclusion", PROJECT_RULES),
     ("meta/empty-project-rule-scope", PROJECT_RULES),
     ("meta/empty-project-rule-target", PROJECT_RULES),
     (
         "docs/excess-document-words",
-        config(|config| truthy(&config["docs"]["budgets"])),
+        config(|config| truthy(&config["docs"]["prose_budgets"])),
+    ),
+    (
+        "docs/forbidden-document",
+        config(|config| truthy(&config["docs"]["allow"])),
     ),
     (
         "layout/file-name-convention",

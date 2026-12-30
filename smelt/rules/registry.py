@@ -93,6 +93,7 @@ _IMPLEMENTATIONS = (
     "smelt.rules.structure.file_naming:FileNameConvention",
     "smelt.rules.structure.documents:ExcessDocumentWords",
     "smelt.rules.structure.documents:ExcessParagraphWords",
+    "smelt.rules.structure.documents:ForbiddenDocument",
     "smelt.rules.structure.documents:MissingDocumentBudget",
     "smelt.rules.structure.instructions:ExcessInstructionWords",
     "smelt.rules.structure.workspace_layout:WorkspaceLayoutConvention",

@@ -1,6 +1,6 @@
 use super::{StructureContext, StructureFinding, words};
 use crate::checker::config::{Request, models::document_glob};
-use crate::checker::files::{DocumentBudget, FileIndex};
+use crate::checker::files::{DocumentBudget, FileIndex, is_markdown_file};
 use crate::checker::ignores::Ignores;
 use crate::checker::vfs;
 use serde_json::{Value, json};
@@ -24,19 +24,37 @@ pub fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
         .filter_map(|path| {
             let budget = files.document_budget(path)?;
             let text = vfs::read_to_string(&files.root.join(path)).ok()?;
-            let count = words::count(&text);
+            // Code blocks and tables only lower the count, so most files need no parse.
+            if words::count(&text) <= budget.maximum {
+                return None;
+            }
+            let count = document_words(path, &text);
             (count > budget.maximum).then(|| finding(path, budget, count))
         })
         .collect()
+}
+
+/// The words a budget counts: Markdown without its code blocks and tables, any other file whole.
+fn document_words(path: &str, text: &str) -> u64 {
+    if is_markdown_file(path) {
+        words::count_prose(text)
+    } else {
+        words::count(text)
+    }
 }
 
 fn finding(path: &str, budget: &DocumentBudget, count: u64) -> StructureFinding {
     let maximum = budget.maximum;
     let excess = count - maximum;
     let unit = if excess == 1 { "word" } else { "words" };
+    let (scope, kept) = if is_markdown_file(path) {
+        (" outside code blocks and tables", " Keep the examples.")
+    } else {
+        ("", "")
+    };
     StructureFinding {
         message: format!(
-            "{path} has {count} words, exceeding the {maximum}-word budget for {}",
+            "{path} has {count} words{scope}, exceeding the {maximum}-word budget for {}",
             budget.glob
         ),
         path: path.to_owned(),
@@ -47,7 +65,7 @@ fn finding(path: &str, budget: &DocumentBudget, count: u64) -> StructureFinding 
             "word_edges": words::overrun(count, maximum, words::STEP),
         }),
         hint: format!(
-            "Cut at least {excess} {unit}, starting with repetition. Link to an existing reference for detail."
+            "Cut at least {excess} {unit}, starting with repetition.{kept} Link to an existing reference for detail."
         ),
         ..StructureFinding::default()
     }
@@ -59,8 +77,23 @@ pub fn missing(context: &StructureContext<'_>) -> Vec<StructureFinding> {
         .filter(|path| files.document_budget(path).is_none() && !installed_skill(files, path))
         .map(|path| StructureFinding {
             path: path.clone(),
-            message: format!("{path} has no matching word budget in docs.budgets"),
-            hint: "Add a matching limit to docs.budgets or explain the exception in ignore for docs/missing-document-budget.".to_owned(),
+            message: format!("{path} has no matching word budget in docs.prose_budgets"),
+            hint: "Add a matching limit to docs.prose_budgets or explain the exception in ignore for docs/missing-document-budget.".to_owned(),
+            ..StructureFinding::default()
+        })
+        .collect()
+}
+
+/// Markdown files at paths `docs.allow` does not list.
+pub fn forbidden(context: &StructureContext<'_>) -> Vec<StructureFinding> {
+    let files = context.files;
+    files.document_paths()
+        .iter()
+        .filter(|path| !files.allows_document(path))
+        .map(|path| StructureFinding {
+            path: path.clone(),
+            message: format!("{path} is not a Markdown file that docs.allow permits"),
+            hint: "Delete the file. Move what readers still need into a permitted document. Extend docs.allow only when the project wants this kind of document permanently.".to_owned(),
             ..StructureFinding::default()
         })
         .collect()
@@ -73,10 +106,10 @@ pub fn unmatched(request: &Request, files: &FileIndex) -> Vec<Value> {
         }
         // Origins retain the spelling in YAML, including ./ and backslashes.
         let key = request.origins.keys().find(|key| {
-            key.strip_prefix("docs.budgets.").is_some_and(|raw| {
+            key.strip_prefix("docs.prose_budgets.").is_some_and(|raw| {
                 document_glob(raw).is_ok_and(|normalized| normalized == budget.glob)
             })
-        }).cloned().unwrap_or_else(|| format!("docs.budgets.{}", budget.glob));
+        }).cloned().unwrap_or_else(|| format!("docs.prose_budgets.{}", budget.glob));
         let source = request.policy_source(&key);
         if request.root.join(&source) != request.config_path {
             return None;
@@ -115,7 +148,7 @@ pub(in crate::checker) fn briefs(
         let count = if existing && !excluded {
             let text = vfs::read_to_string(&absolute)
                 .map_err(|error| format!("cannot read {path}: {error}"))?;
-            Some(words::count(&text))
+            Some(document_words(path, &text))
         } else {
             None
         };
@@ -137,6 +170,7 @@ pub(in crate::checker) fn briefs(
             "excluded": excluded,
             "planned": !existing,
             "markdown": !excluded && files.is_markdown(path),
+            "allowed": excluded || files.allows_document(path),
             "words": count,
             "pattern": budget.map(|b| &b.glob),
             "max_words": budget.map(|b| b.maximum),

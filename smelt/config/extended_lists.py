@@ -17,6 +17,7 @@ if TYPE_CHECKING:
 
 EXTENDABLE_LISTS = (
     "architecture.import_graph.cycles",
+    "docs.allow",
     "docs.markdown",
     "style.dataclass_options",
     "style.forbidden_class_affixes",

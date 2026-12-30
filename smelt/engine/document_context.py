@@ -12,6 +12,7 @@ class DocumentContext:
     excluded: bool
     planned: bool
     markdown: bool
+    allowed: bool
     words: int | None
     pattern: str | None
     max_words: int | None
@@ -34,6 +35,7 @@ class DocumentContext:
             excluded=raw["excluded"],
             planned=raw["planned"],
             markdown=raw["markdown"],
+            allowed=raw["allowed"],
             words=raw["words"],
             pattern=raw["pattern"],
             max_words=raw["max_words"],
@@ -44,19 +46,18 @@ class DocumentContext:
         )
 
     def applies(self, name: str) -> bool:
-        if self.excluded or name in self.ignored:
-            return False
-        match name:
-            case "docs/excess-document-words":
-                return self.pattern is not None
-            case "docs/missing-document-budget":
-                return self.markdown
-            case "docs/excess-paragraph-words":
-                return self.paragraph_limit is not None
-            case "docs/excess-instruction-words":
-                return self.instruction_limit is not None
-            case _:
-                return False
+        applicable = {
+            "docs/excess-document-words": self.pattern is not None,
+            "docs/missing-document-budget": self.markdown,
+            "docs/forbidden-document": not self.allowed,
+            "docs/excess-paragraph-words": self.paragraph_limit is not None,
+            "docs/excess-instruction-words": self.instruction_limit is not None,
+        }
+        return (
+            not self.excluded
+            and name not in self.ignored
+            and applicable.get(name, False)
+        )
 
     def summary(self) -> str:
         if self.excluded:
