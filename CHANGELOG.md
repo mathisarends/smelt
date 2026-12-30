@@ -7,52 +7,64 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
-- **Breaking**. [Update CLI invocations and old configurations](docs/upgrading.md#upgrading-from-0400-or-earlier).
-  Smelt compares findings against Git and no longer stores or accepts debt
-  baselines. Full checks show all outstanding findings. Version 5 migrations
-  still update layer declarations, rule selectors and editor schema links.
-- Use `smelt check --statistics rule` or `--statistics member`, `smelt --version`,
-  `NO_COLOR` and the integration labels in `smelt rules --all`. Removed
-  `--ignore`, `--no-cache`, `--no-debt` and `init --maintainability`.
-  The bundled agent skill now focuses on editing, reviewing and committing.
-- **Breaking change.** [Layer declarations](docs/architecture.md#layer-placement-and-permissions)
-  now map each importing layer directly to its allowed targets. Inline layer
-  mappings no longer load. Run `smelt config migrate` to preview the split into
-  `layers`, `layer_modules`, `feature_paths` and `root_paths`.
-  Apply it with `smelt config migrate --write`. `smelt init` and `config show`
-  emit the new format. Workspace member boundaries still use `may_depend_on`.
+## [0.41.0] - 2026-12-30
+
+[Upgrade from 0.40 to 0.41](docs/upgrading.md#upgrade-from-040-to-041).
+Architecture policies get shorter: one map says who may import which library, and
+layers are found by name. This release has several breaking changes.
+`smelt config migrate --write` rewrites most of them.
+
+### Architecture policy
+
 - **Breaking change.** [One `third_party` map](docs/architecture.md#third-party-libraries)
   says who may import which library: `everywhere`, a layer or a single module. It
   replaces `default_third_party`, `importers`, `{allow: [...]}` and `{default: deny}`.
-  `smelt config migrate --write` rewrites them. Deny lists and `importers` entries for
-  your own packages need [a decision first](docs/upgrading.md#list-libraries-by-importer).
+  Deny lists and `importers` entries for your own packages need
+  [a decision first](docs/upgrading.md#list-libraries-by-importer).
 - **Breaking change.** [Layers are found by name](docs/architecture.md#layer-placement-and-permissions)
   in every feature and beside the features root, so `layer_modules` lists only
   exceptions. `features: app.features` is the short form. Expect new findings in a
   package named like a layer that was unclassified before.
-- A layer that uses an adapter no longer needs permission for the library behind it.
-  Transitive checks report a library only on a path where no module may import it.
-- `smelt context --format json` returns `reserved_libraries` instead of `importers`.
-
+- **Breaking change.** [Layer declarations](docs/architecture.md#layer-placement-and-permissions)
+  map each importing layer directly to its allowed targets. Inline layer mappings
+  no longer load. The migration splits them into `layers`, `layer_modules`,
+  `feature_paths` and `root_paths`. `smelt init` and `config show` emit the new
+  format. Workspace member boundaries still use `may_depend_on`.
 - [Declare feature dependencies](docs/architecture.md#feature-dependencies) with
   `cross_feature.dependencies` and the layers each feature offers with
   `cross_feature.exposes`. An import needs both entries and must follow `layers`.
   Findings name the missing entry. `cross_feature.allow` is unchanged. A policy
   uses one of the two forms.
-- [Write library rules in Python](docs/project-rules.md#ship-rules-with-a-library)
-  with `RulePack`. Run `smelt extensions build` to generate the JSON for
-  your wheel and add `--check` to verify it in CI.
+- A layer that uses an adapter no longer needs permission for the library behind it.
+  Transitive checks report a library only on a path where no module may import it.
+
+### Rule packs and project rules
+
+- **Migration required.** FastAPI, FastAPI Canon and Dishka checks are optional
+  packs. [Move the five previous policy defaults](docs/upgrading.md#move-library-checks-to-project-rules)
+  into project settings to keep enforcing them.
 - [Load static rule packs](docs/project-rules.md#load-a-rule-pack) from installed
   wheels and commit the snapshots for offline and staged checks. Libraries
   can ship their own checks without executable plugins.
-- **Migration required.** FastAPI, FastAPI Canon and Dishka are optional
-  packs. [Move the five previous policy defaults](docs/upgrading.md#move-library-checks-to-project-rules)
-  into project settings to keep enforcing them.
+- [Write library rules in Python](docs/project-rules.md#ship-rules-with-a-library)
+  with `RulePack`. Run `smelt extensions build` to generate the JSON for
+  your wheel and add `--check` to verify it in CI.
 - [Require a name for a unique instance](docs/project-rules.md#name-a-unique-instance)
   with `instances.of(...).when_unique().named(...)`.
 - [Project call rules](docs/project-rules.md#restrict-where-a-call-is-allowed)
   now follow function-local imports and aliases. A local assignment or
   parameter no longer hides a matching call in another function.
+
+### Command line
+
+- **Breaking change.** Smelt compares findings against Git and no longer stores or
+  accepts debt baselines. Full checks show all outstanding findings.
+  [Remove the `debt` setting](docs/upgrading.md#upgrade-from-040-to-041) first.
+- **Breaking change.** Removed `smelt debt`, `smelt version`, `check --ignore`,
+  `--no-cache`, `--no-debt`, `--no-color` and `init --maintainability`. The upgrade
+  guide lists [what to use instead](docs/upgrading.md#upgrade-from-040-to-041).
+- `smelt context --format json` returns `reserved_libraries` instead of `importers`.
+- The bundled agent skill focuses on editing, reviewing and committing.
 
 ## [0.40.0] - 2026-12-28
 
@@ -3773,7 +3785,8 @@ smelt explain SMT313 --format json
 - Import fanout, match suggestions and missing-assertion checks are review aids;
   their default severities differ. Configure policy and severity deliberately.
 
-[Unreleased]: https://github.com/mathisarends/smelt/compare/v0.40.0...HEAD
+[Unreleased]: https://github.com/mathisarends/smelt/compare/v0.41.0...HEAD
+[0.41.0]: https://github.com/mathisarends/smelt/compare/v0.40.0...v0.41.0
 [0.40.0]: https://github.com/mathisarends/smelt/compare/v0.39.0...v0.40.0
 [0.39.0]: https://github.com/mathisarends/smelt/compare/v0.38.0...v0.39.0
 [0.38.0]: https://github.com/mathisarends/smelt/compare/v0.37.0...v0.38.0

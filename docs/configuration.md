@@ -330,7 +330,7 @@ local bases, the root and workspace members.
 `smelt config migrate --write` validates the combined result before writing.
 Review collisions and any inline suppressions separately.
 
-For versions 1 through 4, follow the [upgrade guide](upgrading.md#upgrading-from-0400-or-earlier)
+For versions 1 through 4, follow the [upgrade guide](upgrading.md#upgrade-from-040-to-041)
 before running the current CLI. See the [billing example](billing.yml) for a
 layered project using version 5.
 
