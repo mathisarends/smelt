@@ -146,6 +146,11 @@ def test_minimal_configuration_runs_only_the_small_baseline() -> None:
             id="compose-filename",
         ),
         pytest.param(
+            {"project": {"forbidden_directories": {"examples": "Use docs."}}},
+            {"layout/forbidden-directory"},
+            id="forbidden-directories",
+        ),
+        pytest.param(
             {"project": {"workspace": "uv", "workspace_layout": "src"}},
             {
                 "architecture/undeclared-member-dependency",

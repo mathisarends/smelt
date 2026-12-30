@@ -9,6 +9,8 @@ project:
   test_roots: [tests]
   exclude:
     "tests/fixtures/**": Deliberately violating example projects, checked by the test suite.
+  forbidden_directories:
+    examples: Show usage in a page under docs/ and test the behavior.
 
 architecture:
   # The documentation generator can use shared code without owning a layer.

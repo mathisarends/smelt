@@ -652,6 +652,22 @@ overrides:
 `style.forbidden_names`, `style.file_naming` and
 `architecture.canonical_exports` are root-only.
 
+### Forbid directories by name
+
+Name the directories a project does not want and say where their content belongs:
+
+```yaml
+project:
+  forbidden_directories:
+    examples: Show usage in a page under docs/ and test the behavior.
+```
+
+[layout/forbidden-directory](rules/layout/forbidden-directory.md) reports every
+directory with that name at any depth, also outside the source and test roots and
+without Python files. The text is the repair in the finding. The setting is
+root-only and covers all workspace members. Permit one location with an
+[`ignore`](#where-an-exception-belongs) entry, for example `paths: [tests/examples]`.
+
 ### Workspace initialization
 
 Run `smelt init` in a uv workspace root to write a root config and a config in

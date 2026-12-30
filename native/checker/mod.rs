@@ -313,6 +313,8 @@ struct FilesRequest {
     instructions: bool,
     #[serde(default)]
     document_budgets: std::collections::BTreeMap<String, u64>,
+    #[serde(default)]
+    forbidden_directories: std::collections::BTreeMap<String, String>,
     /// Also report the imports between uv workspace members, as `member_edges`.
     #[serde(default)]
     member_edges: bool,
@@ -341,6 +343,7 @@ pub fn serve_files() -> i32 {
                 test_roots: request.test_roots,
                 exclude: request.exclude,
                 exclusions: Vec::new(),
+                forbidden_directories: request.forbidden_directories,
                 python_version: None,
                 uv_workspace: false,
                 workspace_layout: None,
@@ -583,6 +586,7 @@ fn holds_nothing(request: &Request, files: &FileIndex) -> bool {
         && files.test_support.is_empty()
         && (!request.file_naming.checks_yaml() || files.yaml_paths().is_empty())
         && files.document_paths().is_empty()
+        && files.forbidden_directories().is_empty()
 }
 
 /// Each finding with the text of its line, as the Python engine fingerprints it.

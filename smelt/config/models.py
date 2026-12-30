@@ -188,6 +188,10 @@ class ProjectConfig(FrozenInputModel):
         default_factory=tuple,
         description="Path globs or {path, reason} entries smelt skips entirely. architecture/uncovered-source requires a reason for every exclusion.",
     )
+    forbidden_directories: Mapping[str, _PolicyReason] = Field(
+        default_factory=dict,
+        description="Directory names the project does not allow at any depth, each with the repair to report (layout/forbidden-directory).",
+    )
     workspace: Literal["uv"] | None = Field(
         default=None,
         description="uv: read members from tool.uv.workspace in pyproject.toml. source_roots and test_roots then apply inside every member, root packages are discovered per member, and a member's own smelt.yml refines this policy for its files.",
@@ -207,6 +211,19 @@ class ProjectConfig(FrozenInputModel):
         return [
             entry if isinstance(entry, str) else entry.path for entry in self.exclude
         ]
+
+    @field_validator("forbidden_directories")
+    @classmethod
+    def _directory_names(cls, values: Mapping[str, str]) -> Mapping[str, str]:
+        for name in values:
+            if (
+                name.strip() != name
+                or name in ("", ".", "..")
+                or any(char in name for char in "/\\*?")
+            ):
+                msg = f'"{name}" must be the name of one directory, without a path or wildcards'
+                raise ValueError(msg)
+        return values
 
     @field_validator("source_roots", "test_roots")
     @classmethod
