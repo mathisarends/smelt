@@ -12,7 +12,7 @@ A Markdown file is not on the project's list of permitted documents.
 
 ## Why
 
-Agents leave summaries, plans and reports next to the code. Nobody maintains them, and the next agent reads them as current. List the documents the project keeps in docs.allow; every other .md file is a finding. Paths are relative to the project root, so README.md permits only the root file and **/README.md permits one in each directory. The check compares paths and never reads the file. It also sees files Git ignores, but no virtual environments, tool caches or paths in project.exclude. docs.markdown does not narrow it. A project adds its own pages to an inherited list with {extend: [...]}.
+Agents leave summaries, plans and reports next to the code. Nobody maintains them, and the next agent reads them as current. List the documents the project keeps in docs.allow; every other .md file is a finding. Paths are relative to the project root, so README.md permits only the root file and **/README.md permits one in each directory. The check compares paths and never reads the file. It skips files Git ignores, virtual environments, tool caches and paths in project.exclude. docs.markdown does not narrow it. A project adds its own pages to an inherited list with {extend: [...]}.
 
 ## Bad
 

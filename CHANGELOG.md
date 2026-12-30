@@ -7,6 +7,10 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- File discovery respects repository `.gitignore` files and skips nested Git
+  checkouts. Tracked files remain eligible. Full checks report redundant
+  `project.exclude` entries with [`meta/redundant-exclusion`](docs/rules/meta/redundant-exclusion.md).
+
 ### Documents
 
 - New rule [docs/forbidden-document](docs/rules/docs/forbidden-document.md) reports

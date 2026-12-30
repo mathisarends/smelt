@@ -30,7 +30,7 @@ pub struct Capture {
     pub yaml_paths: Vec<String>,
 }
 
-fn open(root: &Path) -> Result<gix::Repository, Error> {
+pub(crate) fn open(root: &Path) -> Result<gix::Repository, Error> {
     Ok(gix::discover_opts(
         root,
         Default::default(),

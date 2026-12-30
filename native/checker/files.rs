@@ -1,5 +1,6 @@
 //! Source discovery with the package rules of `smelt.analysis.files`.
 use super::config::{Project, Request};
+use super::gitignore::GitFiles;
 use super::patterns::PathPattern;
 use super::profile;
 use super::vfs;
@@ -46,6 +47,7 @@ pub struct DocumentBudget {
 
 pub struct FileIndex {
     pub root: PathBuf,
+    pub git: GitFiles,
     pub sources: BTreeMap<String, SourceFile>,
     /// Test files by project-relative path.
     pub tests: BTreeMap<String, SourceFile>,
@@ -76,8 +78,8 @@ pub struct FileIndex {
     exclude: Vec<PathPattern>,
     /// Every package directory in discovery order.
     portions: Vec<Portion>,
-    /// The root packages, in configuration order.
-    root_packages: Vec<String>,
+    /// Absent roots, excluding directories that exist but Git ignores.
+    missing_root_packages: Vec<String>,
     yaml_paths: OnceLock<Vec<String>>,
     instructions: bool,
     pub(crate) document_budgets: Vec<DocumentBudget>,
@@ -104,6 +106,7 @@ impl FileIndex {
             .map(|pattern| PathPattern::new(pattern))
             .collect::<Result<Vec<_>, _>>()?;
         let mut discovery = Discovery {
+            git: GitFiles::discover(&root),
             root,
             exclude,
             excluded_modules: HashMap::new(),
@@ -111,6 +114,7 @@ impl FileIndex {
             portions: HashMap::new(),
             parts: HashMap::new(),
             found_roots: Vec::new(),
+            missing_root_packages: Vec::new(),
             source_order: Vec::new(),
             ordered_portions: Vec::new(),
         };
@@ -126,7 +130,7 @@ impl FileIndex {
                 .test_roots
                 .iter()
                 .map(|test| discovery.root.join(test));
-            prefetch_python_directories(&packages.chain(tests).collect::<Vec<_>>());
+            prefetch_python_directories(&packages.chain(tests).collect::<Vec<_>>(), &discovery.git);
         });
         profile::time("discover packages", || {
             project
@@ -161,6 +165,7 @@ impl FileIndex {
         let portions = discovery.ordered_portions;
         Ok(Self {
             root: discovery.root,
+            git: discovery.git,
             sources: discovery.sources,
             tests,
             test_support,
@@ -181,7 +186,7 @@ impl FileIndex {
                 .unwrap_or_else(|| ".".to_owned()),
             exclude: discovery.exclude,
             portions,
-            root_packages: project.root_packages.clone(),
+            missing_root_packages: discovery.missing_root_packages,
             yaml_paths: OnceLock::new(),
             instructions: project.instructions,
             markdown: project
@@ -255,15 +260,10 @@ impl FileIndex {
                 })
             })
             .collect();
-        let missing: Vec<&String> = self
-            .root_packages
-            .iter()
-            .filter(|package| !self.found_roots.contains(package))
-            .collect();
         json!({
             "sources": sources,
             "packages": packages,
-            "missing_root_packages": missing,
+            "missing_root_packages": self.missing_root_packages,
         })
     }
 
@@ -472,11 +472,17 @@ impl FileIndex {
                 }
                 if listed_directory(&listed) {
                     let name = file_name(&entry);
-                    if !SKIP_DIRS.contains(&name) && !TOOL_DIRS.contains(&name) {
+                    if !SKIP_DIRS.contains(&name)
+                        && !TOOL_DIRS.contains(&name)
+                        && !self.git.skips(&entry, true)
+                    {
                         let real = listed_real(&resolved, &listed);
                         pending.push((entry, real));
                     }
-                } else if keep(&entry, &relative) && listed_file_inside(&listed, &self.root) {
+                } else if keep(&entry, &relative)
+                    && !self.git.skips(&entry, false)
+                    && listed_file_inside(&listed, &self.root)
+                {
                     found.insert(relative);
                 }
             }
@@ -491,6 +497,7 @@ pub fn is_markdown_file(path: &str) -> bool {
 }
 
 struct Discovery {
+    git: GitFiles,
     root: PathBuf,
     exclude: Vec<PathPattern>,
     excluded_modules: HashMap<String, String>,
@@ -500,6 +507,7 @@ struct Discovery {
     /// Package to every directory found for it, in discovery order.
     parts: HashMap<String, Vec<String>>,
     found_roots: Vec<String>,
+    missing_root_packages: Vec<String>,
     source_order: Vec<String>,
     ordered_portions: Vec<Portion>,
 }
@@ -508,9 +516,14 @@ impl Discovery {
     fn package_root(&mut self, package: &str, source_roots: &[String]) -> Result<(), String> {
         // A later root naming the same directory owns it, like a dict comprehension.
         let mut candidates: Vec<(PathBuf, &str)> = Vec::new();
+        let mut ignored = false;
         for source_root in source_roots {
             let directory = self.root.join(source_root).join(package);
             if !vfs::is_dir(&directory) || self.excluded(&self.relative(&directory)) {
+                continue;
+            }
+            if self.git.skips(&directory, true) {
+                ignored = true;
                 continue;
             }
             let resolved = vfs::canonicalize(&directory).map_err(|error| error.to_string())?;
@@ -521,7 +534,7 @@ impl Discovery {
         }
         let regular: Vec<(PathBuf, &str)> = candidates
             .iter()
-            .filter(|(path, _)| vfs::is_file(&path.join("__init__.py")))
+            .filter(|(path, _)| self.initialized(path))
             .cloned()
             .collect();
         if regular.len() > 1 {
@@ -539,11 +552,18 @@ impl Discovery {
         };
         if !selected.is_empty() {
             self.found_roots.push(package.to_owned());
+        } else if !ignored {
+            self.missing_root_packages.push(package.to_owned());
         }
         for (directory, source_root) in selected {
             self.walk_package(&directory, &directory, package, source_root)?;
         }
         Ok(())
+    }
+
+    fn initialized(&self, directory: &Path) -> bool {
+        let init = directory.join("__init__.py");
+        vfs::is_file(&init) && !self.git.skips(&init, false)
     }
 
     /// Add the package in `directory`, whose real path is `real`, with its modules.
@@ -561,7 +581,7 @@ impl Discovery {
                 .or_insert(relative);
             return Ok(());
         }
-        let has_init = vfs::is_file(&directory.join("__init__.py"));
+        let has_init = self.initialized(directory);
         if let Some((previous, previous_init, _)) = self.portions.get(module)
             && (*previous_init || has_init)
         {
@@ -591,11 +611,14 @@ impl Discovery {
             if listed.is_dir() {
                 if !SKIP_DIRS.contains(&name.as_str()) && is_identifier(&name) {
                     let child = listed_real(real, &listed);
-                    if contains_python(entry, child.clone()) {
+                    if contains_python(entry, child.clone(), &self.git) {
                         self.walk_package(entry, &child, &format!("{module}.{name}"), source_root)?;
                     }
                 }
-            } else if entry.extension().is_some_and(|suffix| suffix == "py") && listed.is_file() {
+            } else if entry.extension().is_some_and(|suffix| suffix == "py")
+                && listed.is_file()
+                && !self.git.skips(entry, false)
+            {
                 self.add_file(entry, &listed_real(real, &listed), module, &name)?;
             }
         }
@@ -669,7 +692,7 @@ impl Discovery {
             if !vfs::is_dir(&directory) {
                 continue;
             }
-            for PythonFile { path, real } in python_files(&directory) {
+            for PythonFile { path, real } in python_files(&directory, &self.git) {
                 let relative = resolved_relative_path(&self.root, &real);
                 if source_paths.contains(relative.as_str()) || self.excluded(&relative) {
                     continue;
@@ -771,10 +794,10 @@ pub struct PythonFile {
 }
 
 /// Python files below a directory, skipping tool directories and symlink cycles.
-pub fn python_files(directory: &Path) -> Vec<PythonFile> {
+pub fn python_files(directory: &Path, git: &GitFiles) -> Vec<PythonFile> {
     let real = vfs::canonicalize(directory).unwrap_or_else(|_| directory.to_path_buf());
     let mut found = Vec::new();
-    walk_python(directory, real, |path, real| {
+    walk_python(directory, real, git, |path, real| {
         found.push(PythonFile { path, real });
         false
     });
@@ -785,14 +808,15 @@ pub fn python_files(directory: &Path) -> Vec<PythonFile> {
 ///
 /// Walks list the same directories again from memory while a `vfs::ListingCache`
 /// lives, and in the same order, so prefetching changes no result.
-pub fn prefetch_python_directories(roots: &[PathBuf]) {
+pub fn prefetch_python_directories(roots: &[PathBuf], git: &GitFiles) {
     let resolved: Vec<PathBuf> = roots
         .iter()
         .filter_map(|root| vfs::canonicalize(root).ok())
+        .filter(|root| !git.skips(root, true))
         .collect();
     vfs::prefetch(&resolved, |entry| {
         let name = file_name(&entry.path);
-        !SKIP_DIRS.contains(&name) && !name.starts_with('.')
+        !SKIP_DIRS.contains(&name) && !name.starts_with('.') && !git.skips(&entry.path, true)
     });
 }
 
@@ -804,12 +828,13 @@ pub fn prefetch_python_directories(roots: &[PathBuf]) {
 fn walk_python(
     directory: &Path,
     real: PathBuf,
+    git: &GitFiles,
     mut visit: impl FnMut(PathBuf, PathBuf) -> bool,
 ) -> bool {
     let mut visited = HashSet::new();
     let mut pending = vec![(directory.to_path_buf(), real)];
     while let Some((parent, resolved)) = pending.pop() {
-        if !visited.insert(resolved.clone()) {
+        if !visited.insert(resolved.clone()) || git.skips(&parent, true) {
             continue;
         }
         let Ok(entries) = vfs::read_dir(&parent) else {
@@ -823,7 +848,9 @@ fn walk_python(
                     let real = listed_real(&resolved, &entry);
                     pending.push((path, real));
                 }
-            } else if path.extension().is_some_and(|suffix| suffix == "py") {
+            } else if path.extension().is_some_and(|suffix| suffix == "py")
+                && !git.skips(&path, false)
+            {
                 let real = listed_real(&resolved, &entry);
                 if visit(path, real) {
                     return true;
@@ -867,8 +894,8 @@ fn listed_file_inside(entry: &vfs::Entry, root: &Path) -> bool {
 }
 
 /// Whether a directory whose real path is `real` holds a Python file below it.
-fn contains_python(directory: &Path, real: PathBuf) -> bool {
-    walk_python(directory, real, |_, _| true)
+fn contains_python(directory: &Path, real: PathBuf, git: &GitFiles) -> bool {
+    walk_python(directory, real, git, |_, _| true)
 }
 
 /// `keyword.kwlist`: the names Python reserves and no binding can take.

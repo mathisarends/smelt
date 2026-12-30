@@ -10,10 +10,13 @@ from typing import Any
 import pytest
 
 from smelt.cli import main
+from smelt.engine.check import CheckOptions
 from tests.helpers import (
     LAYERED_CONFIG,
     MEMBER_BOUNDARIES,
     add_packs,
+    check,
+    coverage_of,
     write_project,
 )
 
@@ -316,6 +319,131 @@ def repo(tmp_path: Path) -> Path:
     return tmp_path
 
 
+def test_gitignore_filters_inventory_but_keeps_index_and_new_sources(
+    repo: Path,
+) -> None:
+    write_project(
+        repo,
+        {
+            "smelt.yml": (
+                "version: 5\nproject: {source_roots: ['.']}\n"
+                "style: {file_naming: {yaml_extension: yml}}\n"
+                "docs: {prose_budgets: {'**/*.md': 10}}\n"
+            ),
+            ".gitignore": "build/\nignored/\napp/generated/\ntests/temp/\n.harnessed/\n",
+            "app/.gitignore": "*.tmp.py\n/drop*.py\n!drop_keep.py\n",
+            "ignored/__init__.py": "invalid python!",
+            "app/drop_it.py": "invalid python!",
+            "app/drop_keep.py": "",
+            "app/generated/tracked.py": "",
+            "app/generated/ignored.py": "invalid python!",
+            "app/new.py": "",
+            "tests/temp/test_bad.py": "invalid python!",
+            "tests/test_new.py": "",
+            "build/copy.py": "",
+            ".harnessed/tmp.yaml": "",
+            "build/README.md": "",
+            "docs/guide.md": "",
+            "deploy.yml": "",
+            ".git/info/exclude": "app/new.py\n",
+        },
+    )
+    _git(repo, "add", "-f", "app/generated/tracked.py")
+    outcome = check(repo, CheckOptions(strict_coverage=True, show_coverage=True))
+    files = outcome.context.files
+    assert set(files.sources) == {
+        "app",
+        "app.browser",
+        "app.consumer",
+        "app.drop_keep",
+        "app.generated.tracked",
+        "app.new",
+    }
+    assert set(files.tests) == {"tests/test_new.py"}
+    assert files.yaml_paths == ("deploy.yml", "smelt.yml")
+    assert files.document_paths == ("docs/guide.md",)
+    coverage = coverage_of(outcome.report)
+    assert "build/copy.py" not in {item["path"] for item in coverage["inventory"]}
+
+
+def test_redundant_exclusion_reports_only_proven_git_ignores(repo: Path) -> None:
+    write_project(
+        repo,
+        {
+            ".gitignore": "build/\n.harnessed/\napp/generated/\ncache/*\n!cache/keep.py\n/assets/**\n",
+            "app/.gitignore": "/debug.py\n",
+            "app/generated/tracked.py": "",
+            "smelt.yml": (
+                "version: 5\nproject:\n  root_packages: [app]\n  exclude:\n"
+                "    build/**: Wheels.\n    .harnessed/**: Sessions.\n"
+                "    app/generated/**: Checked in.\n    cache/**: Includes keep.py.\n"
+                "    app/debug.py: Local.\n    scripts/**: Tools.\n"
+                "    assets/**: Generated assets.\n"
+            ),
+        },
+    )
+    _git(repo, "add", "-f", "app/generated/tracked.py")
+    findings = check(repo).report.violations
+    assert [(v.code, v.path, v.line, v.expected) for v in findings] == [
+        (
+            "meta/redundant-exclusion",
+            "smelt.yml",
+            line,
+            {"path": path, "gitignore": source, "line": number},
+        )
+        for line, path, source, number in [
+            (5, "build/**", ".gitignore", 1),
+            (6, ".harnessed/**", ".gitignore", 2),
+            (9, "app/debug.py", "app/.gitignore", 1),
+            (11, "assets/**", ".gitignore", 6),
+        ]
+    ]
+    scoped = CheckOptions(select=("meta/redundant-exclusion",), paths=("app",))
+    assert check(repo, scoped).report.violations == ()
+
+
+def test_redundant_exclusion_points_to_the_inherited_template(repo: Path) -> None:
+    write_project(
+        repo,
+        {
+            ".gitignore": "/service/build/\n",
+            "service/smelt.yml": "version: 5\nextends: base.yml\n",
+            "service/base.yml": (
+                "version: 5\nproject:\n  root_packages: [app]\n"
+                "  exclude:\n    build/**: Wheels.\n"
+            ),
+            "service/app/__init__.py": "",
+        },
+    )
+    [finding] = check(repo / "service").report.violations
+    assert (finding.code, finding.path, finding.line) == (
+        "meta/redundant-exclusion",
+        "base.yml",
+        5,
+    )
+    assert finding.expected == {
+        "path": "build/**",
+        "gitignore": "../.gitignore",
+        "line": 1,
+    }
+
+
+def test_nested_worktree_has_its_own_inventory(repo: Path) -> None:
+    _git(repo, "worktree", "add", "--detach", ".claude/worktrees/agent", "HEAD")
+    write_project(
+        repo,
+        {
+            "smelt.yml": CONFIG + "style: {file_naming: {yaml_extension: yml}}\n",
+            ".claude/settings.yaml": "",
+            ".claude/worktrees/agent/bad.yaml": "",
+        },
+    )
+    assert check(repo).context.files.yaml_paths == (
+        ".claude/settings.yaml",
+        "smelt.yml",
+    )
+
+
 def _check(
     root: Path, capsys: pytest.CaptureFixture[str], *args: str
 ) -> tuple[int, dict[str, Any]]:
@@ -410,7 +538,7 @@ def test_staged_filename_policy_uses_the_index_and_tracks_renames(
     (repo / "deploy/compose.yml").rename(repo / "deploy/docker-compose.yaml")
     _git(repo, "add", "deploy")
     (repo / "deploy/docker-compose.yaml").rename(repo / "deploy/compose.yml")
-    write_project(repo, {"smelt.yml": CONFIG})
+    write_project(repo, {"smelt.yml": CONFIG, ".gitignore": "deploy/*.yaml\n"})
     code, data = _check(repo, capsys, "--select", "layout/file-name-convention")
     assert code == 1
     assert [(v["rule"], v["path"]) for v in data["violations"]] == [
