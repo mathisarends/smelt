@@ -229,6 +229,17 @@ ignore:
     assert migrated["ignore"] == []
 
 
+def test_migrate_drops_a_removed_rule_that_set_a_limit(tmp_path: Path) -> None:
+    kept = "version: 5\nproject: {root_packages: [app]}\nrules:\n  docs/missing-document-budget: on\n"
+    removed = "  docs/excess-paragraph-words: {max: 75}\n"
+    write_project(tmp_path, {"smelt.yml": kept + removed, "app/__init__.py": ""})
+    path = tmp_path / "smelt.yml"
+
+    assert main(["--config", str(path), "config", "migrate", "--write"]) == 0
+
+    assert path.read_text(encoding="utf-8") == kept
+
+
 def test_refused_v5_migration_never_reports_success_or_a_diff(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

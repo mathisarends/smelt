@@ -91,7 +91,7 @@ so examples stay free. For example, a `CLAUDE.md` containing only
 instructions, configure the separate [instruction budget](agent-workflow.md#budget-the-instruction-files).
 That budget counts code blocks too, because an agent loads them. Both checks can run together.
 
-### Markdown coverage and paragraph length
+### Markdown coverage
 
 Select pages independently of the budget patterns so new pages can reveal
 gaps. This project checks all guides but sets a budget only for the first series.
@@ -104,21 +104,14 @@ docs:
     "docs/0*.md": 800
 rules:
   docs/missing-document-budget: on
-  docs/excess-paragraph-words: {state: on, max: 75}
 ```
 
 [docs/missing-document-budget](rules/docs/missing-document-budget.md) reports
 `docs/20-routers.md`. Add a suitable budget or use a reasoned `ignore` for a
 deliberately unlimited file. Declaring budgets alone leaves this rule off.
 
-[docs/excess-paragraph-words](rules/docs/excess-paragraph-words.md) reviews
-paragraphs, including those in lists and block quotes. Set `max` to enable it.
-A line wrap does not start a new paragraph. Headings, tables, front matter,
-code blocks and HTML blocks stay outside this count. Debt and changed checks
-recognize a paragraph after rewrapping or moving it within its file.
-
-Both rules default to all `.md` files outside project exclusions. `docs.markdown`
-narrows just these two checks. Explicit file budgets and instruction budgets
+The rule defaults to all `.md` files outside project exclusions. `docs.markdown`
+narrows just this check. Explicit file budgets and instruction budgets
 keep their own paths. `smelt context docs/20-routers.md --guide` shows the
 limits for a page, even one that does not exist yet.
 
@@ -296,7 +289,7 @@ list already has stays where it is. These lists accept `extend`:
 | --- | --- |
 | `architecture.import_graph.cycles` | A scope that must stay free of cycles |
 | `docs.allow` | A Markdown file the project keeps |
-| `docs.markdown` | Files that need a budget and short paragraphs |
+| `docs.markdown` | Files that need a budget |
 | `style.dataclass_options` | A required dataclass option |
 | `style.forbidden_class_affixes` | A forbidden prefix or suffix |
 | `style.forbidden_names` | A forbidden module name |

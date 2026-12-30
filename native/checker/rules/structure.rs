@@ -30,7 +30,6 @@ mod narrow_strings;
 mod navigation;
 mod open_mappings;
 pub mod package_imports;
-mod paragraphs;
 mod parallel_mappings;
 mod parameter_groups;
 mod private_access;
@@ -70,14 +69,13 @@ use rayon::prelude::*;
 use serde_json::Value;
 use std::sync::OnceLock;
 
-pub const STRUCTURE_RULES: [&str; 55] = [
+pub const STRUCTURE_RULES: [&str; 54] = [
     "modeling/anonymous-dict-return",
     "complexity/excess-constructor-parameters",
     "complexity/excess-positional-parameters",
     "visibility/redundant-private-delegate",
     "docs/excess-document-words",
     "docs/excess-instruction-words",
-    "docs/excess-paragraph-words",
     "docs/forbidden-document",
     "docs/missing-document-budget",
     "architecture/unknown-layer",
@@ -145,9 +143,8 @@ pub const TEST_READING_RULES: [&str; 4] = [
 
 /// Structure rules that decide each finding from one file or its name. Other modules
 /// change at most the hint and the fix, so a module the check does not know adds no finding.
-pub const SINGLE_FILE_RULES: [&str; 11] = [
+pub const SINGLE_FILE_RULES: [&str; 10] = [
     "docs/excess-document-words",
-    "docs/excess-paragraph-words",
     "docs/forbidden-document",
     "docs/missing-document-budget",
     "layout/excess-module-name-parts",
@@ -175,7 +172,6 @@ pub struct StructureContext<'a> {
     pub file_naming: &'a FileNaming,
     /// The max of the root `docs/excess-instruction-words` entry.
     pub max_instruction_words: Option<u64>,
-    pub max_paragraph_words: Option<u64>,
     pub project: &'a Project,
     /// The declared minimum Python version of each source.
     pub targets: &'a PythonTargets,
@@ -352,7 +348,6 @@ fn rule_findings<'r>(
             "docs/excess-document-words" => documents::check(context),
             "docs/forbidden-document" => documents::forbidden(context),
             "docs/missing-document-budget" => documents::missing(context),
-            "docs/excess-paragraph-words" => paragraphs::check(context),
             "docs/excess-instruction-words" => instructions::check(context),
             "pydantic/mutable-field-in-frozen-model" => frozen::check(context),
             "pydantic/prefer-model" => models::check(context),

@@ -6,7 +6,6 @@ use serde_json::{Value, json};
 const DOCUMENT_WORDS: &str = "docs/excess-document-words";
 const DOCUMENT_BUDGET: &str = "docs/missing-document-budget";
 const FORBIDDEN_DOCUMENT: &str = "docs/forbidden-document";
-const PARAGRAPH_WORDS: &str = "docs/excess-paragraph-words";
 const INSTRUCTION_WORDS: &str = "docs/excess-instruction-words";
 /// The files coding agents load, which the instruction limit covers.
 const INSTRUCTION_FILES: [&str; 2] = ["AGENTS.md", "CLAUDE.md"];
@@ -14,17 +13,14 @@ const INSTRUCTION_FILES: [&str; 2] = ["AGENTS.md", "CLAUDE.md"];
 pub(super) struct Document {
     /// What `document_briefs` found about the file.
     brief: Value,
-    paragraph_limit: Option<u64>,
     instruction_limit: Option<u64>,
 }
 
 impl Document {
     pub(super) fn new(request: &Request, path: &str, brief: Value) -> Self {
         let name = path.rsplit('/').next().unwrap_or(path);
-        let markdown = brief["markdown"] == true;
         Self {
             brief,
-            paragraph_limit: request.max_paragraph_words.filter(|_| markdown),
             instruction_limit: request
                 .max_instruction_words
                 .filter(|_| INSTRUCTION_FILES.contains(&name)),
@@ -46,22 +42,14 @@ impl Document {
             DOCUMENT_WORDS => !self.brief["pattern"].is_null(),
             DOCUMENT_BUDGET => self.brief["markdown"] == true,
             FORBIDDEN_DOCUMENT => self.brief["allowed"] == false,
-            PARAGRAPH_WORDS => self.paragraph_limit.is_some(),
             INSTRUCTION_WORDS => self.instruction_limit.is_some(),
             _ => false,
         }
     }
 
     pub(super) fn instruction(&self, rule: &CatalogRule) -> String {
-        match (
-            rule.code.as_str(),
-            self.paragraph_limit,
-            self.instruction_limit,
-        ) {
-            (PARAGRAPH_WORDS, Some(limit), _) => {
-                format!("Keep each Markdown paragraph within {limit} words")
-            }
-            (INSTRUCTION_WORDS, _, Some(limit)) => {
+        match (rule.code.as_str(), self.instruction_limit) {
+            (INSTRUCTION_WORDS, Some(limit)) => {
                 format!("Keep instructions including @imports within {limit} words")
             }
             _ => rule.instruction.clone(),
@@ -94,7 +82,6 @@ impl Document {
 
     pub(super) fn to_json(&self) -> Value {
         let mut data = self.brief.clone();
-        data["paragraph_limit"] = json!(self.paragraph_limit);
         data["instruction_limit"] = json!(self.instruction_limit);
         data
     }

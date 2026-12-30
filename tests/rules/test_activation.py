@@ -46,8 +46,8 @@ def test_markdown_rules_have_independent_activation() -> None:
     assert _checked({"docs": {"markdown": ["docs/*.md"]}}) == set()
     assert _checked({"docs": {"allow": []}}) == set()
     assert _checked({"docs": {"allow": ["README.md"]}}) == {"docs/forbidden-document"}
-    assert _checked({"rules": {"docs/excess-paragraph-words": {"max": 0}}}) == {
-        "docs/excess-paragraph-words",
+    assert _checked({"rules": {"docs/excess-instruction-words": {"max": 0}}}) == {
+        "docs/excess-instruction-words",
     }
     assert _checked({"rules": {"docs/missing-document-budget": "on"}}) == {
         "docs/missing-document-budget",

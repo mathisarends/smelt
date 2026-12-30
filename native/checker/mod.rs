@@ -732,9 +732,7 @@ fn check_files(
         .map(|rule| rule.code.as_str())
         .collect();
     let find_active = |code: &str| active.iter().find(|rule| rule.code == code);
-    if find_active("docs/missing-document-budget").is_some()
-        || find_active("docs/excess-paragraph-words").is_some()
-    {
+    if find_active("docs/missing-document-budget").is_some() {
         files.include_markdown();
     }
     if find_active("docs/forbidden-document").is_some() {
@@ -1068,7 +1066,6 @@ fn check_files(
                         forbidden_names: &request.forbidden_names,
                         file_naming: &request.file_naming,
                         max_instruction_words: request.max_instruction_words,
-                        max_paragraph_words: request.max_paragraph_words,
                         project: &request.project,
                         targets: &targets,
                         test_policy: &request.tests,

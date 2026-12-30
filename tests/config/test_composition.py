@@ -153,7 +153,6 @@ def test_listed_bases_apply_in_order_before_the_file_itself(tmp_path: Path) -> N
             {
                 "api/excess-package-import-paths",
                 "api/missing-facade-export",
-                "docs/excess-paragraph-words",
                 "meta/empty-project-rule-scope",
                 "meta/empty-project-rule-target",
                 "meta/unknown-project-rule-package",
@@ -166,7 +165,6 @@ def test_listed_bases_apply_in_order_before_the_file_itself(tmp_path: Path) -> N
         pytest.param(
             "style: {errors: {base: app.AppError}, bases: {pydantic.BaseModel: app.Model}}\n"
             "extensions: [.smelt/rules.py]\n"
-            "rules: {docs/excess-paragraph-words: {max: 75}}\n"
             "architecture: {packages: [{match: app, min_imports_to_bundle: 3, "
             "min_importers_to_export: 2}]}\n",
             set(),

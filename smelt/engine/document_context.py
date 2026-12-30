@@ -18,7 +18,6 @@ class DocumentContext:
     max_words: int | None
     remaining: int | None
     ignored: tuple[str, ...]
-    paragraph_limit: int | None
     instruction_limit: int | None
 
     @classmethod
@@ -41,7 +40,6 @@ class DocumentContext:
             max_words=raw["max_words"],
             remaining=raw["remaining"],
             ignored=tuple(raw["ignored"]),
-            paragraph_limit=ctx.config.max_paragraph_words if raw["markdown"] else None,
             instruction_limit=instruction_limit,
         )
 
@@ -50,7 +48,6 @@ class DocumentContext:
             "docs/excess-document-words": self.pattern is not None,
             "docs/missing-document-budget": self.markdown,
             "docs/forbidden-document": not self.allowed,
-            "docs/excess-paragraph-words": self.paragraph_limit is not None,
             "docs/excess-instruction-words": self.instruction_limit is not None,
         }
         return (
@@ -76,8 +73,6 @@ class DocumentContext:
         return f"Budget {self.max_words:,} words ({self.pattern}) · {self.words or 0:,} used · {balance}"
 
     def instruction(self, name: str, canonical: str) -> str:
-        if name == "docs/excess-paragraph-words":
-            return f"Keep each Markdown paragraph within {self.paragraph_limit} words"
         if name == "docs/excess-instruction-words":
             return f"Keep instructions including @imports within {self.instruction_limit} words"
         return canonical

@@ -348,54 +348,6 @@ docs:
     assert "matches no file" in warning.message
 
 
-def test_paragraphs_count_wrapped_prose_once(tmp_path: Path) -> None:
-    write_project(
-        tmp_path,
-        {
-            "smelt.yml": """\
-version: 5
-project: {root_packages: [app]}
-rules: {docs/excess-paragraph-words: {max: 3}}
-""",
-            "app/__init__.py": "",
-            "guide.md": """\
----
-title: A very long title
----
-# A very long heading
-
-One **two**
-[three](https://example.org) four.
-
-- one two three
-  - one two three four
-
-    ```python
-    one two three four
-    ```
-
-> One two
-> three four five
-
-| A very long heading |
-| --- |
-| one two three four |
-
-<div>one two three four</div>
-
-One `two three`.
-""",
-        },
-    )
-    found = check(tmp_path).report.violations
-    assert [(v.line, v.expected["words"]) for v in found if v.expected] == [
-        (6, 4),
-        (10, 4),
-        (16, 5),
-    ]
-    assert {v.code for v in found} == {"docs/excess-paragraph-words"}
-
-
 def test_markdown_scope_preserves_independent_budgets(tmp_path: Path) -> None:
     write_project(
         tmp_path,
@@ -407,7 +359,6 @@ docs:
   markdown: ["guides/**/*.md"]
   prose_budgets: {README.md: 1, "guides/*.md": 100}
 rules:
-  docs/excess-paragraph-words: {max: 2}
   docs/missing-document-budget: on
 """,
             "app/__init__.py": "",
@@ -420,6 +371,5 @@ rules:
     found = check(tmp_path).report.violations
     assert [(v.path, v.code) for v in found] == [
         ("README.md", "docs/excess-document-words"),
-        ("guides/details.md", "docs/excess-paragraph-words"),
         ("guides/part/a.md", "docs/missing-document-budget"),
     ]
