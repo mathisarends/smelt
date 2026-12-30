@@ -11,9 +11,9 @@ current configuration and complete rule contracts, see the [README](README.md),
   checkouts. Tracked files remain eligible. Full checks report redundant
   `project.exclude` entries with [`meta/redundant-exclusion`](docs/rules/meta/redundant-exclusion.md).
 - [Forbid directories by name](docs/configuration.md#forbid-directories-by-name) with
-  `project.forbidden_directories`. Each name maps to the repair that
-  [layout/forbidden-directory](docs/rules/layout/forbidden-directory.md) reports, for
-  directories at any depth and with files of any type.
+  `project.forbidden_directories: [examples]`.
+  [layout/forbidden-directory](docs/rules/layout/forbidden-directory.md) reports them
+  at any depth and with files of any type.
 
 ## [0.41.0] - 2026-12-30
 

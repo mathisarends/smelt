@@ -10,14 +10,12 @@ from tests.helpers import check, violations, write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-REPAIR = "Show usage in docs/."
-CONFIG = f"""\
+CONFIG = """\
 version: 5
 project:
   root_packages: [app]
-  exclude: {{"vendor/**": Copied upstream sources.}}
-  forbidden_directories:
-    examples: {REPAIR}
+  exclude: {"vendor/**": Copied upstream sources.}
+  forbidden_directories: [examples]
 """
 
 
@@ -31,7 +29,7 @@ project:
         pytest.param("examples/a/examples/demo.py", "examples", id="outermost"),
     ],
 )
-def test_forbidden_directory_is_reported_once_with_the_configured_repair(
+def test_forbidden_directory_is_reported_once(
     tmp_path: Path, path: str, expected: str
 ) -> None:
     write_project(tmp_path, {"smelt.yml": CONFIG, "app/__init__.py": "", path: ""})
@@ -42,7 +40,7 @@ def test_forbidden_directory_is_reported_once_with_the_configured_repair(
         if found.code == "layout/forbidden-directory"
     ]
 
-    assert (finding.path, finding.line, finding.hint) == (expected, None, REPAIR)
+    assert (finding.path, finding.line) == (expected, None)
 
 
 @pytest.mark.parametrize(

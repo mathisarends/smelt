@@ -188,9 +188,9 @@ class ProjectConfig(FrozenInputModel):
         default_factory=tuple,
         description="Path globs or {path, reason} entries smelt skips entirely. architecture/uncovered-source requires a reason for every exclusion.",
     )
-    forbidden_directories: Mapping[str, _PolicyReason] = Field(
-        default_factory=dict,
-        description="Directory names the project does not allow at any depth, each with the repair to report (layout/forbidden-directory).",
+    forbidden_directories: tuple[str, ...] = Field(
+        default_factory=tuple,
+        description="Directory names the project does not allow at any depth (layout/forbidden-directory).",
     )
     workspace: Literal["uv"] | None = Field(
         default=None,
@@ -214,7 +214,7 @@ class ProjectConfig(FrozenInputModel):
 
     @field_validator("forbidden_directories")
     @classmethod
-    def _directory_names(cls, values: Mapping[str, str]) -> Mapping[str, str]:
+    def _directory_names(cls, values: tuple[str, ...]) -> tuple[str, ...]:
         for name in values:
             if (
                 name.strip() != name

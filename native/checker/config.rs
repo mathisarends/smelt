@@ -212,10 +212,7 @@ impl Request {
                 test_roots: string_list(policy["project"].get("test_roots")),
                 exclude,
                 exclusions,
-                forbidden_directories: serde_json::from_value(
-                    policy["project"]["forbidden_directories"].clone(),
-                )
-                .map_err(|error| error.to_string())?,
+                forbidden_directories: string_list(policy["project"].get("forbidden_directories")),
                 python_version: policy["project"]["python_version"]
                     .as_str()
                     .map(str::to_owned),
@@ -322,8 +319,8 @@ pub struct Project {
     pub exclude: Vec<String>,
     /// The `project.exclude` entries with the reason a `{path, reason}` entry gives.
     pub exclusions: Vec<Exclusion>,
-    /// The repair for each directory name the project does not allow.
-    pub forbidden_directories: BTreeMap<String, String>,
+    /// The directory names the project does not allow.
+    pub forbidden_directories: Vec<String>,
     pub python_version: Option<String>,
     /// `project.workspace: uv`: the root analyzes its declared uv workspace members.
     pub uv_workspace: bool,

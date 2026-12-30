@@ -9,25 +9,25 @@ A directory has a name the project does not allow.
 
 ## Why
 
-Some projects keep a kind of content in one place, such as usage in the documentation instead of an examples directory. Map each forbidden name to its repair in project.forbidden_directories. A name matches whole directory names at any depth below the project root, with the same capitalization. Files of every type count, also outside the source and test roots. A directory without files is not reported. Nested matches give one finding for the outermost directory. Files such as examples.py are not affected. Paths under project.exclude and tool/cache directories are skipped.
+Some projects do without certain directories, such as misc or examples. List their names in project.forbidden_directories. A name matches whole directory names at any depth below the project root, with the same capitalization. Files of every type count, also outside the source and test roots. A directory without files is not reported. Nested matches give one finding for the outermost directory. Files such as examples.py are not affected. Paths under project.exclude and tool/cache directories are skipped.
 
 ## Bad
 
 ```text
-# With project.forbidden_directories: {examples: Show usage in docs/.}
-examples/quickstart.py
+# With project.forbidden_directories: [misc]
+app/misc/dates.py
 ```
 
 ## Good
 
 ```text
-# With project.forbidden_directories: {examples: Show usage in docs/.}
-docs/quickstart.md
+# With project.forbidden_directories: [misc]
+app/dates.py
 ```
 
 ## How to fix
 
-Follow the repair configured for the name: move the content to the place the project uses for it, update references and remove the directory. Use a reasoned ignore.paths entry for a directory that an external tool requires.
+Move the files to a directory the project allows and update references, or delete them. Use a reasoned ignore.paths entry for a directory that an external tool requires.
 
 ## Config
 

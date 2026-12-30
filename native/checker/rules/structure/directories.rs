@@ -6,15 +6,14 @@ pub fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
         .files
         .forbidden_directories()
         .iter()
-        .filter_map(|path| {
-            let name = path.rsplit('/').next()?;
-            let repair = context.project.forbidden_directories.get(name)?;
-            Some(StructureFinding {
+        .map(|path| {
+            let name = path.rsplit('/').next().unwrap_or(path);
+            StructureFinding {
                 message: format!("directory name \"{name}\" is forbidden: {path}/"),
                 path: path.clone(),
-                hint: repair.clone(),
+                hint: "Move or delete the files in this directory.".to_owned(),
                 ..StructureFinding::default()
-            })
+            }
         })
         .collect()
 }

@@ -662,15 +662,15 @@ overrides:
             project + f"docs:\n  budgets: {budgets}\n",
         )
     for directories in (
-        "{examples: ' Use docs. '}",
-        "{examples: ''}",
-        "{examples: 1}",
-        "{'': Use docs.}",
-        "{' examples': Use docs.}",
-        "{..: Use docs.}",
-        "{app/examples: Use docs.}",
-        "{'example*': Use docs.}",
-        "[examples]",
+        "[examples, misc]",
+        "[1]",
+        "['']",
+        "[' examples']",
+        "[..]",
+        "[app/examples]",
+        "['example*']",
+        "examples",
+        "{examples: Use docs.}",
     ):
         yield Case(
             f"forbidden directories {directories}",

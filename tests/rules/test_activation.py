@@ -146,7 +146,7 @@ def test_minimal_configuration_runs_only_the_small_baseline() -> None:
             id="compose-filename",
         ),
         pytest.param(
-            {"project": {"forbidden_directories": {"examples": "Use docs."}}},
+            {"project": {"forbidden_directories": ["examples"]}},
             {"layout/forbidden-directory"},
             id="forbidden-directories",
         ),

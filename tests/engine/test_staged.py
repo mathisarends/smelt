@@ -555,7 +555,7 @@ def test_staged_check_reports_a_new_forbidden_directory_once(
 ) -> None:
     policy = (
         "version: 5\nproject:\n  root_packages: [app]\n"
-        "  forbidden_directories: {examples: Use docs.}\n"
+        "  forbidden_directories: [examples]\n"
     )
     write_project(repo, {"smelt.yml": policy, "tests/examples/case.json": "{}"})
     _git(repo, "add", ".")

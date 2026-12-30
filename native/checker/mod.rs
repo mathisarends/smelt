@@ -314,7 +314,7 @@ struct FilesRequest {
     #[serde(default)]
     document_budgets: std::collections::BTreeMap<String, u64>,
     #[serde(default)]
-    forbidden_directories: std::collections::BTreeMap<String, String>,
+    forbidden_directories: Vec<String>,
     /// Also report the imports between uv workspace members, as `member_edges`.
     #[serde(default)]
     member_edges: bool,

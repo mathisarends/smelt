@@ -494,8 +494,8 @@ fn module_names(_: &CatalogRule, site: &Site<'_>) -> Option<String> {
 }
 
 fn directory_names(_: &CatalogRule, site: &Site<'_>) -> Option<String> {
-    let names: Vec<&String> = site.request.project.forbidden_directories.keys().collect();
-    (!names.is_empty()).then(|| format!("Do not create a directory named {}", listed(&names, "or")))
+    let names = &site.request.project.forbidden_directories;
+    (!names.is_empty()).then(|| format!("Do not create a directory named {}", listed(names, "or")))
 }
 
 fn workspace_layout(_: &CatalogRule, site: &Site<'_>) -> Option<String> {

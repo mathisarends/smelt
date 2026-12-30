@@ -2285,12 +2285,29 @@
           }
         },
         "forbidden_directories": {
-          "additionalProperties": {
-            "$ref": "#/$defs/_PolicyReason"
+          "description": "Directory names the project does not allow at any depth (layout/forbidden-directory).",
+          "items": {
+            "type": "string"
           },
-          "description": "Directory names the project does not allow at any depth, each with the repair to report (layout/forbidden-directory).",
           "title": "Forbidden Directories",
-          "type": "object"
+          "type": [
+            "array",
+            "object"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "extend"
+          ],
+          "properties": {
+            "extend": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "description": "Entries to add to the list of a base."
+            }
+          }
         },
         "workspace": {
           "anyOf": [
@@ -5728,7 +5745,7 @@
       },
       "title": "layout/forbidden-directory",
       "description": "A directory has a name the project does not allow. Run `smelt explain layout/forbidden-directory --verbose` for the rationale and analysis limits.",
-      "markdownDescription": "A directory has a name the project does not allow.\n\n**Problem**\n```text\n# With project.forbidden_directories: {examples: Show usage in docs/.}\nexamples/quickstart.py\n```\n\n**Preferred**\n```text\n# With project.forbidden_directories: {examples: Show usage in docs/.}\ndocs/quickstart.md\n```\n\nFollow the repair configured for the name: move the content to the place the project uses for it, update references and remove the directory. Use a reasoned ignore.paths entry for a directory that an external tool requires.\n\nRun `smelt explain layout/forbidden-directory --verbose` for the rationale and analysis limits.",
+      "markdownDescription": "A directory has a name the project does not allow.\n\n**Problem**\n```text\n# With project.forbidden_directories: [misc]\napp/misc/dates.py\n```\n\n**Preferred**\n```text\n# With project.forbidden_directories: [misc]\napp/dates.py\n```\n\nMove the files to a directory the project allows and update references, or delete them. Use a reasoned ignore.paths entry for a directory that an external tool requires.\n\nRun `smelt explain layout/forbidden-directory --verbose` for the rationale and analysis limits.",
       "examples": [
         "on"
       ]

@@ -206,7 +206,7 @@ impl FileIndex {
                 })
                 .collect::<Result<_, String>>()?,
             document_paths: OnceLock::new(),
-            forbidden_names: project.forbidden_directories.keys().cloned().collect(),
+            forbidden_names: project.forbidden_directories.clone(),
             forbidden_directories: OnceLock::new(),
         })
     }

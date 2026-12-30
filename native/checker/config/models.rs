@@ -374,9 +374,9 @@ static SOURCE_EXCLUSION: LazyLock<ModelDef> = LazyLock::new(|| {
 });
 
 fn directory_names(value: &mut Value) -> Result<(), String> {
-    for (name, _) in value.as_object().into_iter().flatten() {
+    for name in strings(value) {
         if name.trim() != name
-            || matches!(name.as_str(), "" | "." | "..")
+            || matches!(name, "" | "." | "..")
             || name.contains(['/', '\\', '*', '?'])
         {
             return Err(format!(
@@ -409,8 +409,8 @@ static PROJECT: LazyLock<ModelDef> = LazyLock::new(|| {
             with_default("exclude", list(Ty::StrOr(&SOURCE_EXCLUSION)), json!([])),
             with_default(
                 "forbidden_directories",
-                checked(dict(Ty::TrimmedReason), directory_names),
-                json!({}),
+                checked(list(Ty::Str), directory_names),
+                json!([]),
             ),
             optional("workspace", Ty::Lit(&["uv"])),
             optional("workspace_layout", Ty::Lit(&["flat", "src"])),

@@ -288,6 +288,7 @@ list already has stays where it is. These lists accept `extend`:
 | --- | --- |
 | `architecture.import_graph.cycles` | A scope that must stay free of cycles |
 | `docs.markdown` | Files that need a budget and short paragraphs |
+| `project.forbidden_directories` | A forbidden directory name |
 | `style.dataclass_options` | A required dataclass option |
 | `style.forbidden_class_affixes` | A forbidden prefix or suffix |
 | `style.forbidden_names` | A forbidden module name |
@@ -654,18 +655,17 @@ overrides:
 
 ### Forbid directories by name
 
-Name the directories a project does not want and say where their content belongs:
+List the directory names a project does not want:
 
 ```yaml
 project:
-  forbidden_directories:
-    examples: Show usage in a page under docs/ and test the behavior.
+  forbidden_directories: [examples]
 ```
 
 [layout/forbidden-directory](rules/layout/forbidden-directory.md) reports every
 directory with that name at any depth, also outside the source and test roots and
-without Python files. The text is the repair in the finding. The setting is
-root-only and covers all workspace members. Permit one location with an
+without Python files. The setting is root-only and covers all workspace members.
+Permit one location with an
 [`ignore`](#where-an-exception-belongs) entry, for example `paths: [tests/examples]`.
 
 ### Workspace initialization
