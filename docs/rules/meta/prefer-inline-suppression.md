@@ -26,13 +26,13 @@ ignore:
 
 ```yaml
 # tests/test_tools.py
-# smelt: ignore-next[layout/forbidden-docstring] -- Proves that no docstring reaches the model.
+# smelt: ignore[layout/forbidden-docstring] -- Proves that no docstring reaches the model.
 """Developer documentation."""
 ```
 
 ## How to fix
 
-Write `# smelt: ignore-next[<rule>] -- <reason>` on its own line directly above each statement the finding lists, then remove the entry. Check first whether the code can follow the rule instead. No file is rewritten.
+Write `# smelt: ignore[<rule>] -- <reason>` on its own line directly above each statement the finding lists, then remove the entry. Check first whether the code can follow the rule instead. No file is rewritten.
 
 ## Config
 

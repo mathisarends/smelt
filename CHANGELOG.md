@@ -7,6 +7,11 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- `# smelt: ignore[<rule>] -- <reason>` on its own line now covers the statement
+  below it, as [Ruff's `ruff:ignore`](https://github.com/astral-sh/ruff/blob/main/crates/ruff_linter/resources/mdtest/suppression/ignore.md)
+  does. `ignore-next` is retired. It still hides its finding, and
+  `meta/unused-suppression` reports it. Run
+  `smelt check --select meta/unused-suppression --fix` to rewrite it.
 - New opt-in rule [meta/prefer-inline-suppression](docs/rules/meta/prefer-inline-suppression.md)
   reports a YAML `ignore` entry that covers at most three places in single Python
   files, and prints the comment that replaces it. Entries for directories, file names,

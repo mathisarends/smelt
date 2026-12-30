@@ -46,8 +46,8 @@ class UnusedSuppression(_EngineRule):
         fix=(
             "Remove an unused comment or ignore entry, or the single path or module "
             "the finding names. When the finding names the line it missed, move the directive there, or put "
-            "`# smelt: ignore-next[<rule>] -- <reason>` on its own line directly "
-            "above the statement. Check the intended scope before renaming "
+            "`# smelt: ignore[<rule>] -- <reason>` on its own line directly "
+            "above the statement. `smelt check --fix` rewrites the retired `ignore-next`. Check the intended scope before renaming "
             "a retired selector. An invalid directive never hides a finding."
         ),
         canonical="Remove suppressions that no longer match a finding",
@@ -107,11 +107,11 @@ class PreferInlineSuppression(_EngineRule):
         ),
         good=(
             "# tests/test_tools.py\n"
-            "# smelt: ignore-next[layout/forbidden-docstring] -- Proves that no docstring reaches the model.\n"
+            "# smelt: ignore[layout/forbidden-docstring] -- Proves that no docstring reaches the model.\n"
             '"""Developer documentation."""'
         ),
         fix=(
-            "Write `# smelt: ignore-next[<rule>] -- <reason>` on its own line directly "
+            "Write `# smelt: ignore[<rule>] -- <reason>` on its own line directly "
             "above each statement the finding lists, then remove the entry. Check first "
             "whether the code can follow the rule instead. No file is rewritten."
         ),

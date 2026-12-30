@@ -64,18 +64,20 @@ When the reason does not fit beside the code, put the directive on its own line
 directly above the statement:
 
 ```python
-# smelt: ignore-next[complexity/excess-positional-parameters] -- Python supplies all five import arguments positionally.
+# smelt: ignore[complexity/excess-positional-parameters] -- Python supplies all five import arguments positionally.
 @functools.wraps(original)
 def _import(name, globals_=None, locals_=None, fromlist=(), level=0):
     ...
 ```
 
-`ignore-next` covers what an `ignore` at the end of the next line of code would
-cover. Before a decorator it also covers the decorated definition's header, but
-never its body. Other comment lines may stand between the directive and the
-statement, so several directives can stack; a blank line ends it. A plain
-`ignore` on its own line covers only that line, and the unused-suppression
-finding names the line of the finding it missed.
+There it covers what it would cover at the end of the next line of code. Before a
+decorator it also covers the decorated definition's header, but never its body.
+Other comment lines may stand between the directive and the statement, so several
+directives can stack; a blank line ends it. The unused-suppression finding names
+the line of a finding the directive missed.
+
+`ignore-next` is the retired spelling of an `ignore` on its own line. It still
+works; `meta/unused-suppression` reports it and `smelt check --fix` rewrites it.
 
 Every rule has a page under [docs/rules](rules/). The config `smelt init` writes
 names an editor schema with completion, validation and bad/good hover examples

@@ -397,7 +397,7 @@ fn inline_finding(
     });
     let reason: Vec<&str> = entry.reason.split_whitespace().collect();
     let hint = format!(
-        "Write `# smelt: ignore-next[{}] -- {}` on its own line directly above {target}, then \
+        "Write `# smelt: ignore[{}] -- {}` on its own line directly above {target}, then \
          remove the entry. The entry also hides every later finding of its rule in these files.",
         entry.rule,
         reason.join(" ")

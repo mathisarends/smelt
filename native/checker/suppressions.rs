@@ -22,9 +22,9 @@ static DIRECTIVE: LazyLock<Regex> = LazyLock::new(|| {
 /// How a directive is spelled.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
-    /// `ignore`: the statement it stands beside.
-    Inline,
-    /// `ignore-next` on its own line: the statement that follows it.
+    /// `ignore`: the statement it stands beside, or on its own line the one that follows.
+    Ignore,
+    /// `ignore-next`, the retired spelling of an `ignore` on its own line.
     Next,
     /// `ignore-file`, which no longer suppresses anything.
     File,
@@ -41,7 +41,7 @@ enum Scope {
         header: usize,
         names: Vec<String>,
     },
-    /// Nothing: `ignore-next` beside code or before no statement.
+    /// Nothing: a directive before no statement, or `ignore-next` beside code.
     Nothing,
 }
 
@@ -52,7 +52,7 @@ pub struct Suppression {
     /// The byte offset of the directive within its line.
     byte_column: usize,
     pub kind: Kind,
-    /// Whether the comment stands on a line of its own.
+    /// Whether the directive is a line of its own, which covers the statement below it.
     pub alone: bool,
     pub selector: String,
     pub rule: Option<String>,
@@ -98,12 +98,6 @@ impl Suppression {
             }
             Scope::Nothing => false,
         }
-    }
-
-    /// Whether the directive stands on its own line and covers only that line.
-    pub fn covers_only_itself(&self) -> bool {
-        self.alone
-            && matches!(self.scope, Scope::Lines(first, last) if first == self.line && last == self.line)
     }
 
     /// The lines the directive covers, as a finding names them.
@@ -183,20 +177,24 @@ pub fn parse(source: &ParsedSource, module: &str, is_package: bool) -> Vec<Suppr
             .map(str::to_owned);
         let (line, column) = source.text.position(offset);
         let before = &source.text.text[offset - column..offset];
-        let alone = before.trim().is_empty();
+        // After another comment on the line, such as a file's `noqa`, it belongs to that one.
+        let alone = before.trim().is_empty()
+            && captures
+                .get(0)
+                .is_some_and(|directive| directive.start() == 0);
         let kind = match &captures["kind"] {
             "ignore-file" => Kind::File,
             "ignore-next" => Kind::Next,
-            _ => Kind::Inline,
+            _ => Kind::Ignore,
         };
         let (scope, near) = match kind {
-            Kind::Next if alone => lines.next(line),
-            Kind::Inline => match lines.containing(line) {
+            Kind::Ignore | Kind::Next if alone => lines.below(line),
+            Kind::Ignore => match lines.containing(line) {
                 Some(statement) => (
                     lines.beside(line, before),
                     Some((statement.first, statement.last)),
                 ),
-                // A comment on its own line between statements covers only itself.
+                // After a comment between statements it covers only that line.
                 None => (
                     Scope::Lines(line, line),
                     lines.after(line).map(|statement| lines.unit(statement)),
@@ -249,8 +247,7 @@ impl Lines<'_> {
     /// What an `ignore` on `line` covers; `before` is the text before it.
     ///
     /// It covers its whole statement, except inside a multiline import: there a
-    /// directive beside names stays with them, and one on its own line covers
-    /// only that line.
+    /// directive beside names stays with them.
     fn beside(&self, line: usize, before: &str) -> Scope {
         let Some(statement) = self.containing(line) else {
             return Scope::Lines(line, line);
@@ -275,12 +272,17 @@ impl Lines<'_> {
         }
     }
 
-    /// What an `ignore-next` on its own `line` covers: what an `ignore` beside the
-    /// next line of code would cover, and from a decorator to the definition's header.
+    /// What a directive on its own `line` covers: what one beside the next line of
+    /// code would cover, and from a decorator to the definition's header.
     ///
     /// Comment lines may stand between them, so directives for several rules
     /// stack; a blank line or the end of the file leaves the directive nothing.
-    fn next(&self, line: usize) -> (Scope, Option<(usize, usize)>) {
+    /// Inside a statement that is no import it covers the whole statement.
+    fn below(&self, line: usize) -> (Scope, Option<(usize, usize)>) {
+        if let Some(statement) = self.containing(line).filter(|item| !item.import) {
+            let lines = (statement.first, statement.last);
+            return (Scope::Lines(lines.0, lines.1), Some(lines));
+        }
         let text = &self.source.text;
         let mut target = line + 1;
         loop {
@@ -415,6 +417,14 @@ pub fn directive_edit(
         return Some(text.edit(start, end, ""));
     }
     Some(text.edit(start + cut, start + directive_end, ""))
+}
+
+/// Replace the retired `ignore-next` by `ignore`, which covers the same statement.
+pub fn retired_edit(text: &SourceText, suppression: &Suppression) -> Option<Value> {
+    let start = text.line_start(suppression.line) + suppression.byte_column;
+    let captures = DIRECTIVE_AT.captures(text.text.get(start..)?)?;
+    let kind = captures.name("kind")?;
+    Some(text.edit(start + kind.start(), start + kind.end(), "ignore"))
 }
 
 /// The directive at the start of a string, as `re.match` at a column finds it.
