@@ -90,7 +90,7 @@ The following records where the design placed each v2 setting. The
 | `style.imports` | Accept the short spelling in the example. Retain a long form such as `imports: {style: relative, max_relative_level: 2}` for projects that allow two dots. |
 | `style` conventions | Preserve `forbidden_names`, `private_modules`, `file_naming`, `module_docstrings`, `reexports`, `future_annotations`, `str_enum_values`, `dataclass_options`, `forbidden_class_affixes`, `bases`, `errors`, `type_dispatch`, `public_attribute_boundary` and `private_attribute_boundary`. Preserve reasons on inherited values. |
 | `style` analysis options | Keep `navigation`, `module_import_exemptions`, `third_party_reexports` and `ordering`, including safe fix controls. Preserve the difference between specifying options and selecting a rule. Move `anonymous_dict_min_keys` to `modeling/anonymous-dict-return.min_keys`. |
-| `tests` | Preserve `layout`, `mirror`, `mirror_exclude`, `mirror_suffixes`, `quality_exclude`, `forbidden_mock_paths`, `assertion_helpers` and `timeout_helpers`. Keep mirror exclusions independent of test-quality exclusions. |
+| `tests` | Preserve `layout`, `mirror`, `mirror_suffixes`, `quality_exclude`, `forbidden_mock_paths`, `assertion_helpers` and `timeout_helpers`. |
 | Test rule parameters | Preserve `skip_reason_pattern`, `duplicate_test_double_min_modules` and `repeated_cleanup.min_tests` under their respective rules. Repeated cleanup groups lifecycles across tests. The default checks individual cleanups. |
 | `rules`, `ignore` and `debt` | Keep rule limits, explicit disables, severity caps, justified exceptions, scoped paths and modules, and separate member baselines. Protect finding identity when converting debt. |
 

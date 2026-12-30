@@ -665,7 +665,12 @@ fn retired_message(path: &[String]) -> Option<String> {
         ["call_argument_kinds"] => Some(
             "call_argument_kinds was removed. Set complexity/inline-await-argument, complexity/inline-comprehension-argument or complexity/inline-aggregate-argument under rules in this scope",
         ),
-        ["unmirrored"] => Some("unmirrored was renamed to mirror_exclude"),
+        ["tests", "mirror_exclude"] => Some(
+            "tests.mirror_exclude was removed. Run smelt config migrate --write to move its paths to an ignore entry for tests/misplaced-test, which gives a reason",
+        ),
+        ["unmirrored"] => Some(
+            "unmirrored was removed. List the paths in an ignore entry for tests/misplaced-test",
+        ),
         ["forbid_mocks_in"] => Some("forbid_mocks_in was renamed to forbidden_mock_paths"),
         _ => None,
     };

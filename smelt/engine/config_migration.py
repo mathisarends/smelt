@@ -8,6 +8,7 @@ from smelt.config.locations import config_files
 from smelt.rules.registry import build_rule_set
 
 from .architecture_migration import migrate_architectures
+from .exclusion_migration import migrate_exclusions
 from .migrated_files import MigratedFile, preview, shown_path
 from .migration import migrate_policy
 from .rules.renaming import rename_rules
@@ -37,6 +38,7 @@ def migrated_config(path: Path) -> dict[Path, MigratedFile]:
     project = [files[source] for source in inputs.project]
     members = [files[source] for source in inputs.members]
     migrate_architectures(project, members)
+    migrate_exclusions(project)
     for file in files.values():
         file.update_schema()
     return files

@@ -4201,17 +4201,9 @@
           "title": "Mirror",
           "type": "string"
         },
-        "mirror_exclude": {
-          "description": "Test path globs exempt from mirroring, e.g. [\"tests/e2e/**\"].",
-          "items": {
-            "type": "string"
-          },
-          "title": "Mirror Exclude",
-          "type": "array"
-        },
         "mirror_suffixes": {
           "default": false,
-          "description": "Also allow test_<module>_<topic>.py.",
+          "description": "Also allow test_<module>_<topic>.py and test_<package>_<topic>.py.",
           "title": "Mirror Suffixes",
           "type": "boolean"
         },
@@ -7065,7 +7057,7 @@
       },
       "title": "tests/misplaced-test",
       "description": "A test file does not live where tests.layout expects it. Run `smelt explain tests/misplaced-test --verbose` for the rationale and analysis limits.",
-      "markdownDescription": "A test file does not live where tests.layout expects it.\n\n**Problem**\n```python\ntests/test_invoice.py            # layout: mirror, source app/billing/invoice.py\n```\n\n**Preferred**\n```python\ntests/billing/test_invoice.py\n```\n\nMove or rename the file so its path mirrors the module it tests, merge it into that module's test, or list deliberately mirror_exclude tests (behaviour, integration, e2e) in tests.mirror_exclude. A missing mirrored source says nothing about whether the tested behaviour exists. Imports through package facades count as imports of the defining module. A move is suggested only when the test imports its subject (or is named exactly after it, marked `evidence: name`); otherwise `expected.candidates` lists the imported modules with their names and mirrored test paths to choose from, and two imported modules of the test's name stay undecided.\n\nRun `smelt explain tests/misplaced-test --verbose` for the rationale and analysis limits.",
+      "markdownDescription": "A test file does not live where tests.layout expects it.\n\n**Problem**\n```python\ntests/test_invoice.py            # layout: mirror, source app/billing/invoice.py\n```\n\n**Preferred**\n```python\ntests/billing/test_invoice.py\n```\n\nMove or rename the file so its path mirrors the module it tests, merge it into that module's test, or name it after the package it tests as a whole. Give integration and end-to-end tests an ignore entry with a reason. A missing mirrored source says nothing about whether the tested behaviour exists. Imports through package facades count as imports of the defining module. A move is suggested only when the test imports its subject (or is named exactly after it, marked `evidence: name`); otherwise `expected.candidates` lists the imported modules with their names and mirrored test paths to choose from, and two imported modules of the test's name stay undecided.\n\nRun `smelt explain tests/misplaced-test --verbose` for the rationale and analysis limits.",
       "examples": [
         "on"
       ]

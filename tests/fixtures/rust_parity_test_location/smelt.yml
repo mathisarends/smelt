@@ -8,4 +8,8 @@ project:
 
 tests:
   layout: mirror
-  mirror_exclude: ["tests/e2e/**"]
+
+ignore:
+  - rule: tests/misplaced-test
+    paths: ["tests/e2e/**"]
+    reason: End-to-end tests cover no single module.

@@ -671,6 +671,34 @@ long. Limit the prose of a file with `docs.prose_budgets`.
 
 Paragraphs you already split can stay as they are.
 
+## Move mirror exclusions to ignore entries
+
+The release after 0.41 removes `tests.mirror_exclude`. An `ignore` entry does the
+same, needs a reason and is reported once a path matches nothing.
+`smelt config migrate --write` rewrites the key and uses its comments as the reason:
+
+```yaml
+# Before
+tests:
+  layout: mirror
+  mirror_exclude:
+    # A browser run spans the whole application.
+    - tests/e2e/**
+
+# After
+tests:
+  layout: mirror
+ignore:
+  - rule: tests/misplaced-test
+    paths:
+      - tests/e2e/**
+    reason: A browser run spans the whole application.
+```
+
+Then shorten the list. A test of a whole package needs no exception with
+`tests.mirror_suffixes: true`: rename `tests/billing/test_refunds.py` to
+`tests/billing/test_billing_refunds.py`.
+
 ## Remove idioms/prefer-callable-instance
 
 Smelt 0.38 removes `idioms/prefer-callable-instance` without a

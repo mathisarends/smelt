@@ -466,9 +466,18 @@ A test importing two modules of its name (`application/bootstrap.py` and
 `tests.mirror` sets the convention relative to the test root: the default
 `{path}/test_{module}.py` drops the root package, `{root}/{path}/test_{module}.py` keeps it,
 and `unit/{path}/{module}_test.py` puts tests under `tests/unit/` with a suffix. In a uv
-workspace each test root mirrors the package of its own member. Deliberately mirror_exclude
-tests go in `tests.mirror_exclude` (e.g. `["tests/e2e/**"]`); `tests.mirror_suffixes: true`
-also allows `test_invoice_<topic>.py`.
+workspace each test root mirrors the package of its own member.
+
+`tests.mirror_suffixes: true` also allows a topic of a module (`test_invoice_rounding.py`)
+or of the package the test sits in (`tests/billing/test_billing_refunds.py`). Integration
+and end-to-end tests cover no single module, so give them an `ignore` entry:
+
+```yaml
+ignore:
+  - rule: tests/misplaced-test
+    paths: ["tests/e2e/**"]
+    reason: A browser run spans the whole application.
+```
 
 tests/misplaced-test checks where existing tests live. It does not ask for a test per module:
 a file at the mirrored path says nothing about what it checks.
