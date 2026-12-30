@@ -51,7 +51,6 @@ pub struct Request {
     pub max_uncovered_facade_callers: usize,
     /// The max of the root `docs/excess-instruction-words` entry.
     pub max_instruction_words: Option<u64>,
-    pub max_paragraph_words: Option<u64>,
     pub document_targets: Vec<String>,
     pub ignore_entries: Vec<IgnoreEntry>,
     /// The top-level packages of the workspace root (`""`) and of each member.
@@ -198,7 +197,6 @@ impl Request {
             inherited_layers: loaded.inherited_layers(),
             max_uncovered_facade_callers,
             max_instruction_words,
-            max_paragraph_words: policy["rules"]["docs/excess-paragraph-words"]["max"].as_u64(),
             document_targets: Vec::new(),
             select,
             strict_coverage: load::strict_coverage(policy),

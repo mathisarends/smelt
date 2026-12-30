@@ -21,6 +21,14 @@ current configuration and complete rule contracts, see the [README](README.md),
   in `smelt.yml`; the old one is a configuration error.
   `docs/excess-document-words` and `smelt context` no longer count code blocks
   and tables in `.md` files, so lower a budget that left room for examples.
+- **Breaking change.** `docs/excess-paragraph-words` was removed, also from
+  Smelt Policy. Agents repaired its findings by splitting a paragraph in two, so
+  the text stayed as long. A configuration that names the rule is rejected. Run
+  `smelt policy sync` if you use Smelt Policy, then `smelt config migrate --write`,
+  which deletes the entry from `smelt.yml`. Limit prose per file with
+  `docs.prose_budgets`. The JSON output of `smelt context` no longer has
+  `document.paragraph_limit`.
+  [Upgrade notes](docs/upgrading.md#remove-docsexcess-paragraph-words).
 - **Compatibility.** Smelt Policy permits every `README.md`, `AGENTS.md`,
   `CLAUDE.md` and agent skill, plus the root `CHANGELOG.md` and
   `CONTRIBUTING.md`. After `smelt policy sync`, any other Markdown file is an
@@ -1241,7 +1249,7 @@ findings or require configuration edits.
   [layout/excess-module-name-parts](docs/rules/layout/excess-module-name-parts.md)
   counts underscore-separated words in filenames. Its default `max` is 2,
   with package overrides available down to 1.
-- [Markdown coverage](docs/configuration.md#markdown-coverage-and-paragraph-length)
+- [Markdown coverage](docs/configuration.md#markdown-coverage)
   adds two opt-in rules. `docs/missing-document-budget` reports pages outside
   all budgets. `docs/excess-paragraph-words` checks a project-defined paragraph
   limit. Scope either check using `docs.markdown`. Smelt checks its numbered

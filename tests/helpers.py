@@ -35,7 +35,6 @@ RULES_SINCE_V3 = frozenset(
         "complexity/repeated-numeric-factor",
         "complexity/unused-definition",
         "docs/excess-document-words",
-        "docs/excess-paragraph-words",
         "docs/forbidden-document",
         "docs/missing-document-budget",
         "docs/excess-instruction-words",
@@ -93,6 +92,7 @@ RULES_SINCE_V3 = frozenset(
 RULES_REMOVED_SINCE_V3 = frozenset(
     {
         "complexity/inline-call-argument",
+        "docs/excess-paragraph-words",
         "idioms/missing-broad-except-reason",
         "idioms/prefer-callable-instance",
         "layout/missing-interface-docstring",

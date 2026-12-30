@@ -109,7 +109,7 @@ def test_the_policy_of_one_package_checks_only_that_package(tmp_path: Path) -> N
 
 
 def test_a_parameter_that_is_the_policy_wakes_the_rule(tmp_path: Path) -> None:
-    rule = "docs/excess-paragraph-words"
+    rule = "docs/excess-instruction-words"
     base = f"rules: {{{rule}: on}}\n"
 
     asleep = _project(tmp_path / "asleep", base=base)

@@ -155,6 +155,7 @@ _CURRENT_RENAMES = {
 
 _REMOVED_RULES = {
     "meta/resolved-debt": "persistent debt baselines were removed",
+    "docs/excess-paragraph-words": ("splitting a paragraph does not shorten the text"),
     "idioms/missing-broad-except-reason": (
         "a comment does not make a swallowed error visible"
     ),

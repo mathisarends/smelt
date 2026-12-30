@@ -1091,33 +1091,6 @@
     }
   },
   {
-    "target": "smelt.rules.structure.documents:ExcessParagraphWords",
-    "code": "docs/excess-paragraph-words",
-    "name": "docs/excess-paragraph-words",
-    "category": "docs",
-    "requires": [
-      "files"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "project",
-    "fix_availability": "none",
-    "summary": "A Markdown paragraph exceeds the configured word limit.",
-    "config": [
-      "rules",
-      "docs.markdown",
-      "project.exclude",
-      "ignore"
-    ],
-    "before_edit": true,
-    "instruction": "Keep Markdown paragraphs within the configured word limit",
-    "activation": {
-      "description": "The docs/excess-paragraph-words entry sets max, including zero.",
-      "option": null,
-      "required": true
-    }
-  },
-  {
     "target": "smelt.rules.structure.documents:ForbiddenDocument",
     "code": "docs/forbidden-document",
     "name": "docs/forbidden-document",

@@ -1285,25 +1285,3 @@ class TestChangedMode:
         assert codes_at(found) == [
             ("architecture/forbidden-layer-dependency", "app/application/service.py", 1)
         ]
-
-
-def test_markdown_changes_identify_rewrapped_paragraphs(
-    tmp_path: Path,
-) -> None:
-    root = write_project(
-        tmp_path,
-        {
-            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\nrules: {docs/excess-paragraph-words: {max: 3}}\n",
-            "app/__init__.py": "",
-            "guide.md": "one two three four\n",
-        },
-    )
-    _git(root, "init", "-q", "-b", "main")
-    _git(root, "add", ".")
-    _git(root, "commit", "-qm", "record paragraph")
-    rule = "docs/excess-paragraph-words"
-    write_project(
-        root, {"guide.md": "# Heading\n\none two\nthree four\n\none two three five\n"}
-    )
-    changed = violations(root, CheckOptions(changed=True, select=(rule,)))
-    assert [(v.code, v.line) for v in changed] == [(rule, 6)]

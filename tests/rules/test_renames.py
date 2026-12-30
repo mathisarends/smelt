@@ -19,6 +19,7 @@ REMOVED_CALLABLE_RULE = (
     "a single public method does not show that a class should be callable"
 )
 REMOVED_SETTINGS_RULE = "defaults in settings classes are fine"
+REMOVED_PARAGRAPH_RULE = "splitting a paragraph does not shorten the text"
 CODES = {
     "modeling/forbidden-class-affix": "modeling/forbidden-class-affix",
 }
@@ -104,6 +105,7 @@ def test_retired_hint_points_to_the_replacement(key: str, hint: str) -> None:
         ("pydantic/forbidden-settings-default", REMOVED_SETTINGS_RULE),
         ("frameworks/forbidden-settings-default", REMOVED_SETTINGS_RULE),
         ("FWK005", REMOVED_SETTINGS_RULE),
+        ("docs/excess-paragraph-words", REMOVED_PARAGRAPH_RULE),
     ],
 )
 def test_a_removed_rule_has_no_replacement(key: str, reason: str) -> None:
@@ -138,6 +140,10 @@ def test_a_removed_rule_has_no_replacement(key: str, reason: str) -> None:
         (
             "rules: {pydantic/forbidden-settings-default: off}",
             f'unknown rule "pydantic/forbidden-settings-default"; removed because {REMOVED_SETTINGS_RULE}',
+        ),
+        (
+            "rules: {docs/excess-paragraph-words: {max: 75}}",
+            f'unknown rule "docs/excess-paragraph-words"; removed because {REMOVED_PARAGRAPH_RULE}',
         ),
         (
             "ignore: [{rule: TST012, paths: [app/__init__.py], reason: Legacy.}]",
