@@ -3713,7 +3713,7 @@ then refresh `.smelt.schema.json`. Upgrading from 0.1.x also requires the
   structured recognition changes and independently bounded logs, then optionally
   execute explicitly selected pytest targets. Invalid analysis, timeouts and
   incomplete collection remain distinct from test failures; normal checks never
-  execute analyzed tests. See the [evaluation workflow](docs/testing.md#evaluate-a-test-quality-change).
+  execute analyzed tests.
 - Test outcome review now recognizes known mock interaction assertions, annotated
   fixture receivers and awaited, bounded asyncio Event observations. Unused
   `pytest.raises`/`warns` context objects no longer count as checks. Unknown

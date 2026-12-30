@@ -43,6 +43,6 @@ tests/domain/test_orders.py:5:10 tests/forbidden-mock  mock operation unittest.m
 ```
 
 The checks are static and never run your tests. See [test policies](testing.md)
-for what each rule recognizes.
+for all settings and the [rule catalog](rules/README.md) for what each rule recognizes.
 
 **Next:** [Level 4: The agent loop](04-agent-loop.md)
