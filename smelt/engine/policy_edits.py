@@ -3,7 +3,7 @@ from __future__ import annotations
 from copy import deepcopy
 from typing import TYPE_CHECKING, Any, NamedTuple
 
-from ruamel.yaml.comments import CommentedMap, CommentedSeq
+from ruamel.yaml.comments import CommentedMap, CommentedSeq, TaggedScalar
 
 from .policy_document import (
     begin_migration,
@@ -43,6 +43,15 @@ class PolicyEdits:
             project.get("root_packages") if isinstance(project, CommentedMap) else None
         )
         return list(packages) if isinstance(packages, list) else []
+
+    def keep_outside_features(self, layers: Iterable[str]) -> None:
+        arch = self.architecture
+        if "layers" in arch and "feature_paths" not in arch:
+            position = list(arch).index("layers") + 1
+            arch.insert(position, "feature_paths", CommentedMap())
+        paths = self.open_section("feature_paths")
+        for layer in layers:
+            paths[layer] = TaggedScalar("null", tag="tag:yaml.org,2002:null")
 
     def open_section(self, name: str) -> CommentedMap:
         if not isinstance(self._root.get("architecture"), CommentedMap):

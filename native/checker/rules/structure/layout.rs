@@ -17,6 +17,7 @@ pub fn check_unknown_layers(context: &StructureContext<'_>) -> Vec<StructureFind
         .config
         .layers
         .iter()
+        .filter(|layer| layer.path.is_some() || !model.has_features())
         .map(|layer| layer.name.as_str())
         .collect();
     let placed = model.config.layer_prefixes();

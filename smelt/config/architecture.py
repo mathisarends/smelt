@@ -533,8 +533,6 @@ class ArchitectureConfig(FrozenInputModel):
         return [binding for binding in bindings if binding.prefix != features_root]
 
     def required_bindings(self) -> list[LayerBinding]:
-        if self.features is not None:
-            return self.module_bindings()
         unplaced = {
             name
             for name, layer in self.layers.items()

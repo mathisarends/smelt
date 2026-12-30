@@ -42,6 +42,11 @@ current configuration and complete rule contracts, see the [README](README.md),
 - For an `importers` entry on a package of your own, `smelt config migrate` now
   recommends a layer or a project rule with the names filled in. `public_by_consumer`
   could not express that limit ([#920](https://github.com/mathisarends/smelt/issues/920)).
+- [Keep a layer out of features](docs/configuration.md#keep-a-layer-out-of-features)
+  with `feature_paths: {events: null}`. A layer meant for one central package no longer
+  claims every file of the same name inside a feature. `smelt config migrate` writes the
+  line for a 0.40 policy when such a file would otherwise change its layer
+  ([#919](https://github.com/mathisarends/smelt/issues/919)).
 
 ### Test layout
 

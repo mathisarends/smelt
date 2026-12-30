@@ -2,6 +2,7 @@
 //! configuration or option error. Each returns `Err(())` where Python would
 //! raise, so the Python CLI runs again and reports it.
 use super::policy::Resolved;
+use crate::checker::config::architecture::layer_package;
 use crate::checker::config::workspace::member_directories;
 use crate::checker::patterns::{ModulePattern, PathPattern};
 use serde_json::Value;
@@ -177,14 +178,12 @@ fn missing_modules(architecture: &Value, inventory: &Inventory) -> Result<(), ()
             return Err(());
         }
     }
-    let layer_root = architecture["layer_root"]
-        .as_str()
-        .filter(|_| features.is_null());
+    let layer_package = layer_package(architecture);
     for (name, layer) in architecture["layers"].as_object().into_iter().flatten() {
         let mut modules: Vec<String> = texts(&layer["modules"]).map(str::to_owned).collect();
         if modules.is_empty()
             && layer["path"].is_null()
-            && let Some(package) = layer_root
+            && let Some(package) = layer_package
         {
             modules.push(format!("{package}.{name}"));
         }

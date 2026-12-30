@@ -1,5 +1,5 @@
 //! Expand the policy once, after composition and before validating the effective policy.
-//! Keep in sync with smelt/config/policy_format.py.
+//! Keep in sync with smelt/config/policy_format.py and smelt/config/layer_placement.py.
 use super::architecture::EVERYWHERE;
 use super::errors::Issue;
 use super::models::{DOTTED_LINE, is_module_pattern};
@@ -169,6 +169,7 @@ fn expand_layers(arch: &mut Fields, prefix: &str) -> Result<(), Issue> {
     };
     let paths_key = placement(arch, prefix)?;
     let by_name = paths_key == "feature_paths";
+    let neighbors = named_neighbors(arch);
     let declared = field(arch, "layers").is_some();
     let Yaml::Map(mut layers) = take(arch, "layers").unwrap_or_else(|| Yaml::Map(Vec::new()))
     else {
@@ -199,23 +200,35 @@ fn expand_layers(arch: &mut Fields, prefix: &str) -> Result<(), Issue> {
         if let Some(entries) = modules.get(name) {
             spec.push((key("modules"), entries.clone()));
         }
-        if let Some(path) = paths.get(name) {
-            if !(dotted(path) || by_name && path.as_str() == Some(".")) {
-                return Err(Issue::new(
-                    format!("{prefix}{paths_key}.{name}"),
-                    "expected a dotted layer path",
-                ));
+        let bound = modules.get(name).is_some();
+        match paths.get(name) {
+            Some(Yaml::Null) if by_name => {
+                if !bound && !(named && neighbors.as_ref().is_some_and(|place| place.holds(name))) {
+                    return Err(Issue::new(
+                        format!("{prefix}{paths_key}.{name}"),
+                        format!("null leaves this layer without modules; set layer_modules.{name}"),
+                    ));
+                }
             }
-            spec.push((key("path"), path.clone()));
-        } else if by_name && named {
-            spec.push((key("path"), key(name)));
-        } else if modules.get(name).is_none() && !(rooted && named) {
-            let options = if by_name {
-                "set feature_paths or layer_modules"
-            } else {
-                "set root_paths, layer_modules or architecture.layer_root"
-            };
-            return Err(Issue::new(location, options));
+            Some(path) => {
+                if !(dotted(path) || by_name && path.as_str() == Some(".")) {
+                    return Err(Issue::new(
+                        format!("{prefix}{paths_key}.{name}"),
+                        "expected a dotted layer path",
+                    ));
+                }
+                spec.push((key("path"), path.clone()));
+            }
+            None if by_name && named => spec.push((key("path"), key(name))),
+            None if !bound && !(rooted && named) => {
+                let options = if by_name {
+                    "set feature_paths or layer_modules"
+                } else {
+                    "set root_paths, layer_modules or architecture.layer_root"
+                };
+                return Err(Issue::new(location, options));
+            }
+            None => {}
         }
         *targets = Yaml::Map(spec);
     }
@@ -223,6 +236,30 @@ fn expand_layers(arch: &mut Fields, prefix: &str) -> Result<(), Issue> {
         arch.push((key("layers"), Yaml::Map(layers)));
     }
     Ok(())
+}
+
+/// Where the lookup by name places a layer outside the features.
+struct NamedNeighbors {
+    package: String,
+    features: Option<String>,
+}
+
+impl NamedNeighbors {
+    fn holds(&self, layer: &str) -> bool {
+        self.features.as_deref() != Some(format!("{}.{layer}", self.package).as_str())
+    }
+}
+
+fn named_neighbors(arch: &mut Fields) -> Option<NamedNeighbors> {
+    let features = field(arch, "features")
+        .and_then(|features| features.get("root"))
+        .and_then(Yaml::as_str)
+        .map(str::to_owned);
+    let package = match field(arch, "layer_root").and_then(|root| root.as_str()) {
+        Some(root) => root.to_owned(),
+        None => features.as_deref()?.rsplit_once('.')?.0.to_owned(),
+    };
+    Some(NamedNeighbors { package, features })
 }
 
 /// The setting that places layers: inside each feature, or inside every root package.

@@ -33,6 +33,20 @@ Each row lists the other layers it may import. Here `billing.application`
 can use `billing.domain`. An import of `billing.adapters` from either layer
 fails. Run `smelt check --strict-coverage` to find unclassified code.
 
+## Keep a layer out of features
+
+```yaml
+architecture:
+  features: billing.features
+  layers:
+    service: [events]
+    events: []
+  feature_paths: {events: null}
+```
+
+Without `null`, the central layer `events` also claims every file or
+package named `events` inside a feature.
+
 ## Third-party libraries
 
 With `third_party` set, layers need permission to import a library.

@@ -160,9 +160,12 @@
         },
         "feature_paths": {
           "type": "object",
-          "description": "Dotted path inside each feature for a layer whose path differs from its name, or '.' for the feature's package initializer.",
+          "description": "Dotted path inside each feature for a layer whose path differs from its name, or '.' for the feature's package initializer. null keeps the layer out of the features, so it covers only its package beside them.",
           "additionalProperties": {
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "minLength": 1
           }
         },
