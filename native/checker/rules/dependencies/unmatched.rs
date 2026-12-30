@@ -1,8 +1,9 @@
-//! Dependency names of importer and optional-import policies that match nothing.
+//! Names of reserved libraries and optional imports that match nothing.
 //!
 //! A misspelled name switches its policy off without a finding. A policy may also
 //! name a dependency nobody imports yet, to keep it out, so a name the project
 //! metadata or the environment knows stays silent.
+use super::policy_prefix;
 use crate::checker::analysis::imports::ImportIndex;
 use crate::checker::analysis::installed::Environment;
 use crate::checker::analysis::similarity::close_matches;
@@ -30,26 +31,21 @@ pub fn unmatched(
     request: &Request,
     files: &FileIndex,
     imports: &ImportIndex,
-    importers: bool,
+    reserved: bool,
     optional: bool,
 ) -> Vec<Value> {
     let mut names = Vec::new();
-    if importers {
-        for policy in &request.architecture.importers {
-            let key = format!("architecture.importers.{}", policy.name);
-            if policy.dependencies == [policy.name.as_str()] {
+    if reserved {
+        let root = std::iter::once((String::new(), &request.architecture));
+        let members = request.member_architectures.iter();
+        let members = members.map(|(path, member)| (policy_prefix(path), member));
+        for (prefix, architecture) in root.chain(members) {
+            for entry in &architecture.reserved {
+                let key = format!("{prefix}architecture.third_party.{}", entry.modules[0]);
                 names.push(PolicyName {
-                    source_key: format!("{key}.only"),
+                    source_key: key.clone(),
                     key,
-                    dependency: &policy.name,
-                });
-                continue;
-            }
-            for (index, dependency) in policy.dependencies.iter().enumerate() {
-                names.push(PolicyName {
-                    key: format!("{key}.dependencies[{index}]"),
-                    source_key: format!("{key}.dependencies"),
-                    dependency,
+                    dependency: &entry.library,
                 });
             }
         }

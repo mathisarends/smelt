@@ -63,10 +63,7 @@ def effective_coverage(
             "composition_root": list(architecture.composition_root),
             "wiring": list(architecture.wiring),
         },
-        "third_party": {
-            name: layer.third_party.model_dump(mode="json")
-            for name, layer in architecture.layers.items()
-        },
+        "third_party": architecture.model_dump(mode="json")["third_party"],
         "imports": architecture.import_graph.model_dump(mode="json"),
         "cross_feature": architecture.cross_feature.to_json(),
         "contracts": [

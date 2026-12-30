@@ -7,16 +7,14 @@ project:
   test_roots: [tests]
 
 architecture:
+  layer_root: billing
   layers:
     domain: []
     application: [domain]
     adapters: [domain, application]
-  layer_modules:
-    domain: [billing.domain]
-    application: [billing.application]
-    adapters: [billing.adapters]
   third_party:
-    domain: {default: deny}
+    application: any
+    adapters: any
 
   packages:
     domain-api:

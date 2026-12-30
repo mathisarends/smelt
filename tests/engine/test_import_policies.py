@@ -18,7 +18,7 @@ def test_context_for_a_planned_consumer_includes_only_its_symbol_contract(
             project: {root_packages: [app]}
             architecture:
               optional_imports: {extras: {audio: {entries: [app], imports: [sdk]}}}
-              importers: {sdk: {only: [app.audio]}}
+              third_party: {app.audio: [sdk]}
               packages:
                 auth:
                   match: app.auth
@@ -39,8 +39,8 @@ def test_context_for_a_planned_consumer_includes_only_its_symbol_contract(
     [contract] = data["symbol_access"]
     assert contract["allowed"] == ["current_user"]
     assert data["optional_imports"]["audio"]["imports"] == ["sdk"]
-    data["importers"]["sdk"]["only"].clear()
-    assert brief.to_json()["importers"]["sdk"]["only"] == ["app.audio"]
+    data["reserved_libraries"]["app.audio"]["libraries"].clear()
+    assert brief.to_json()["reserved_libraries"]["app.audio"]["libraries"] == ["sdk"]
 
 
 _DEPENDENCY_POLICIES = {
@@ -52,9 +52,9 @@ _DEPENDENCY_POLICIES = {
         extras:
           skills: {entries: [app.cli], imports: [yaml]}
           mcp: {entries: [app.server], imports: [fastmcp]}
-      importers:
-        yaml: {only: [app.files], reason: Keep parsing in one place.}
-        fastmcp: {only: [app.mcp.**]}
+      third_party:
+        app.files: [yaml]
+        app.mcp: [fastmcp]
     """,
     "app/__init__.py": "",
     "app/cli.py": "import app.kernel\n",
@@ -73,7 +73,7 @@ _DEPENDENCY_POLICIES = {
         (
             "app/plain.py",
             [
-                "2 dependency owners and 2 optional extras declared elsewhere "
+                "2 library owners and 2 optional extras declared elsewhere "
                 "(--format json lists them)"
             ],
         ),
@@ -82,7 +82,7 @@ _DEPENDENCY_POLICIES = {
             [
                 "Loaded at startup by app.cli",
                 "  Keep out of eager imports: skills (yaml)",
-                "2 dependency owners and 1 optional extra declared elsewhere "
+                "2 library owners and 1 optional extra declared elsewhere "
                 "(--format json lists them)",
             ],
         ),
@@ -90,24 +90,23 @@ _DEPENDENCY_POLICIES = {
             "app/cli.py",
             [
                 "Keep app.cli loadable without extra skills (yaml)",
-                "2 dependency owners and 1 optional extra declared elsewhere "
+                "2 library owners and 1 optional extra declared elsewhere "
                 "(--format json lists them)",
             ],
         ),
         (
             "app/files.py",
             [
-                "Direct importers of yaml (smelt.yml): app.files",
-                "  Keep parsing in one place.",
-                "1 dependency owner and 2 optional extras declared elsewhere "
+                "Libraries reserved for app.files (smelt.yml): yaml",
+                "1 library owner and 2 optional extras declared elsewhere "
                 "(--format json lists them)",
             ],
         ),
         (
             "app/mcp/tools.py",
             [
-                "Direct importers of fastmcp (smelt.yml): app.mcp.**",
-                "1 dependency owner and 2 optional extras declared elsewhere "
+                "Libraries reserved for app.mcp (smelt.yml): fastmcp",
+                "1 library owner and 2 optional extras declared elsewhere "
                 "(--format json lists them)",
             ],
         ),
@@ -135,7 +134,7 @@ def test_context_json_keeps_every_dependency_policy(tmp_path: Path) -> None:
     ).to_json()
 
     assert set(data["optional_imports"]) == {"skills", "mcp"}
-    assert set(data["importers"]) == {"yaml", "fastmcp"}
+    assert set(data["reserved_libraries"]) == {"app.files", "app.mcp"}
     assert data["loaded_at_startup_by"] == [
         {"entry": "app.cli", "extra": "skills", "imports": ["yaml"]}
     ]

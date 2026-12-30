@@ -56,12 +56,12 @@ architecture:
     assert briefing.to_json()["layer_assignment"]["prefix"] == "app.api.types"
 
 
-def test_inferred_feature_path_points_to_the_declaring_base(tmp_path: Path) -> None:
+def test_a_layer_placed_by_its_name_points_to_its_declaration(tmp_path: Path) -> None:
     root = write_project(
         tmp_path,
         {
             "smelt.yml": "extends: base.yml\narchitecture: {layers: {domain: []}}\n",
-            "base.yml": "version: 5\nproject: {root_packages: [app]}\narchitecture: {features: {root: app.features, layer_paths: by_name}}\n",
+            "base.yml": "version: 5\nproject: {root_packages: [app]}\narchitecture: {features: app.features}\n",
             "app/features/orders/__init__.py": "",
             "app/features/orders/domain/__init__.py": "",
         },
@@ -72,8 +72,8 @@ def test_inferred_feature_path_points_to_the_declaring_base(tmp_path: Path) -> N
         result.context, target, result.report, loaded=load_config(root / "smelt.yml")
     )
     assert briefing.to_json()["layer_assignment"] == {
-        "key": "architecture.features.layer_paths",
-        "source": "base.yml",
+        "key": "architecture.layers.domain",
+        "source": "smelt.yml",
         "prefix": "app.features.orders.domain",
         "inherited": True,
     }

@@ -115,7 +115,7 @@ def test_guide_names_the_features_a_module_may_import(
                 version: 5
                 project: {root_packages: [app]}
                 architecture:
-                  features: {root: app.features, layer_paths: by_name}
+                  features: app.features
                   layers:
                     contracts: []
                     application: [contracts]

@@ -16,9 +16,9 @@ if TYPE_CHECKING:
     from smelt.analysis.context import AnalysisContext
     from smelt.config import LoadedConfig
     from smelt.config.architecture import (
+        ArchitectureConfig,
         CrossFeatureConfig,
         ImportsConfig,
-        ThirdPartyPolicy,
     )
     from smelt.model import ArchitectureModel, ModuleInfo
 
@@ -64,6 +64,7 @@ def architecture_brief(
     info: ModuleInfo | None,
     *,
     loaded: LoadedConfig,
+    architecture_key: str,
 ) -> ArchitectureBrief:
     model = ctx.model
     arch = ctx.config.architecture
@@ -86,8 +87,8 @@ def architecture_brief(
             ctx,
             target.module or package,
             loaded.config.architecture,
+            architecture_key=architecture_key,
             source=lambda key: policy_source(loaded, key),
-            startup_loads=ctx.startup_loads,
         ),
     )
 
@@ -100,16 +101,17 @@ def _layers(model: ArchitectureModel, feature: str | None) -> tuple[LayerBrief, 
             if feature is not None or not model.has_features
             else None,
             tuple(layer.may_depend_on),
-            _third_party(layer.third_party),
+            _third_party(model.config.architecture, name),
         )
         for name, layer in model.layers.items()
     )
 
 
-def _third_party(policy: ThirdPartyPolicy) -> str:
-    if policy.default == "deny":
-        return f"only {', '.join(policy.allow)}" if policy.allow else "none"
-    return f"not {', '.join(policy.deny)}" if policy.deny else "all allowed"
+def _third_party(arch: ArchitectureConfig, layer: str) -> str:
+    libraries = arch.libraries_of(layer)
+    if libraries is None:
+        return "all but reserved" if arch.module_libraries() else "all allowed"
+    return f"only {', '.join(libraries)}" if libraries else "none"
 
 
 def _cross_feature(model: ArchitectureModel, info: ModuleInfo | None) -> str | None:

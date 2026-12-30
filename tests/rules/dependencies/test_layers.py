@@ -323,8 +323,8 @@ def test_wiring_does_not_inherit_the_framework_of_another_layer(tmp_path: Path) 
                     adapters: adapters
                     web: web
                   third_party:
-                    adapters: deny
-                    web: {default: deny, allow: [fastapi]}
+                    adapters: []
+                    web: [fastapi]
             """,
             "app/__init__.py": "",
             "app/adapters/__init__.py": "",
@@ -366,8 +366,8 @@ def test_allowed_layer_does_not_hide_a_helper_of_the_wiring_layer(
                   layers: {{adapters: [], web: []}}
                   root_paths: {{adapters: adapters, web: {web}}}
                   third_party:
-                    adapters: deny
-                    web: {{default: deny, allow: [fastapi]}}
+                    adapters: []
+                    web: [fastapi]
             """,
             "app/__init__.py": "",
             "app/adapters/__init__.py": "",
@@ -516,9 +516,7 @@ def test_unresolved_loads_are_coverage_evidence_only(tmp_path: Path) -> None:
 
 def test_literal_third_party_path_uses_one_shortest_witness(tmp_path: Path) -> None:
     config = (
-        LAYERED_CONFIG
-        + "  third_party: {domain: deny}\n"
-        + "  import_graph: {transitive: true}\n"
+        LAYERED_CONFIG + "  third_party: {}\n" + "  import_graph: {transitive: true}\n"
     )
     root = _project(
         tmp_path,
@@ -590,21 +588,14 @@ architecture:
     )
 
 
-class TestDefaultDeny:
-    policy = "{default: deny, allow: [pydantic, sqlalchemy.orm]}"
+class TestListedLibraries:
+    policy = "[pydantic, sqlalchemy.orm]"
 
-    @pytest.mark.parametrize(
-        "policy",
-        [
-            "{default: deny, allow: [sqlalchemy.orm]}",
-            "{default: allow, deny: [sqlalchemy.sql]}",
-        ],
-    )
     def test_all_aliases_of_a_squashed_external_import_are_checked(
-        self, tmp_path: Path, policy: str
+        self, tmp_path: Path
     ) -> None:
         root = _third_party_project(
-            tmp_path, policy, "import sqlalchemy.orm, sqlalchemy.sql\n"
+            tmp_path, "[sqlalchemy.orm]", "import sqlalchemy.orm, sqlalchemy.sql\n"
         )
 
         [found] = violations(root, ONLY_ARC003)
@@ -696,8 +687,8 @@ class TestDefaultDeny:
             "architecture/forbidden-layer-dependency"
         ]
 
-    def test_short_form_deny_allows_nothing(self, tmp_path: Path) -> None:
-        root = _third_party_project(tmp_path, "deny", "import attrs\n")
+    def test_an_empty_list_allows_nothing(self, tmp_path: Path) -> None:
+        root = _third_party_project(tmp_path, "[]", "import attrs\n")
 
         [found] = violations(root, ONLY_ARC003)
 
@@ -707,20 +698,10 @@ class TestDefaultDeny:
         )
 
 
-class TestDefaultAllow:
-    def test_denied_package(self, tmp_path: Path) -> None:
-        root = _third_party_project(
-            tmp_path,
-            "{default: allow, deny: [fastapi]}",
-            "from fastapi.routing import APIRouter\nimport httpx\n",
-        )
+def test_a_layer_open_to_any_library_reports_nothing(tmp_path: Path) -> None:
+    root = _third_party_project(tmp_path, "any", "import fastapi\nimport httpx\n")
 
-        [found] = violations(root, ONLY_ARC003)
-
-        assert (found.line, found.message) == (
-            1,
-            "domain must not import fastapi (denied: fastapi)",
-        )
+    assert violations(root, ONLY_ARC003) == []
 
 
 class TestTransitiveExternalDependencies:
@@ -730,7 +711,7 @@ class TestTransitiveExternalDependencies:
     ) -> None:
         root = _third_party_project(
             tmp_path,
-            "{default: allow, deny: [sqlalchemy]}",
+            "[pydantic]",
             "\nfrom app.shared import utils\n",
             transitive=transitive,
         )
@@ -761,9 +742,7 @@ class TestTransitiveExternalDependencies:
                 {"importer": "app.shared.utils", "imported": "sqlalchemy", "line": 3},
             ]
             assert "indirectly" in violation.message
-            assert violation.expected == {
-                "third_party": {"default": "allow", "deny": ["sqlalchemy"]}
-            }
+            assert violation.expected == {"third_party": ["pydantic"]}
 
     @pytest.mark.parametrize(
         "statement",
@@ -777,7 +756,7 @@ class TestTransitiveExternalDependencies:
     ) -> None:
         root = _third_party_project(
             tmp_path,
-            "{default: deny, allow: [sqlalchemy.orm]}",
+            "[sqlalchemy.orm]",
             "from app import bridge\n",
             transitive=True,
         )
@@ -793,7 +772,7 @@ class TestTransitiveExternalDependencies:
     ) -> None:
         root = _third_party_project(
             tmp_path,
-            "{default: deny, allow: [sqlalchemy.orm]}",
+            "[sqlalchemy.orm]",
             "from sqlalchemy.orm import Session\nfrom app import a, b\n",
             transitive=True,
         )
@@ -812,7 +791,7 @@ class TestTransitiveExternalDependencies:
     def test_allowed_dependencies_and_stdlib_remain_clean(self, tmp_path: Path) -> None:
         root = _third_party_project(
             tmp_path,
-            "{default: deny, allow: [sqlalchemy.orm]}",
+            "[sqlalchemy.orm]",
             "from app import bridge\n",
             transitive=True,
         )
@@ -824,7 +803,7 @@ class TestTransitiveExternalDependencies:
 
     def test_one_shortest_report_per_denied_package(self, tmp_path: Path) -> None:
         root = _third_party_project(
-            tmp_path, "deny", "from app import a, b\n", transitive=True
+            tmp_path, "[]", "from app import a, b\n", transitive=True
         )
         write_project(
             root,
@@ -844,7 +823,7 @@ class TestTransitiveExternalDependencies:
         self, tmp_path: Path, guarded_hop: str, type_checking: str
     ) -> None:
         root = _third_party_project(
-            tmp_path, "deny", "from app import bridge\n", transitive=True
+            tmp_path, "[]", "from app import bridge\n", transitive=True
         )
         write_project(root, {"app/bridge.py": "import requests\n"})
         config_path = root / "smelt.yml"
@@ -870,7 +849,7 @@ _DENYING = """
 version: 5
 project: {root_packages: [app]}
 architecture:
-  default_third_party: deny
+  third_party: {}
   layers:
     core: []
   layer_modules:
@@ -915,13 +894,11 @@ def test_an_import_beyond_the_top_level_package_is_named_as_written(
     assert "third_party" not in found.hint
 
 
-def test_imports_explain_inherited_denials_without_reopening_explicit_layers(
-    tmp_path: Path,
-) -> None:
+def test_a_shared_base_closes_every_layer_that_lists_nothing(tmp_path: Path) -> None:
     root = write_project(
         tmp_path,
         {
-            "base.yml": "architecture: {default_third_party: deny}\n",
+            "base.yml": "architecture: {third_party: {everywhere: [pydantic]}}\n",
             "smelt.yml": """
             version: 5
             extends: [base.yml]
@@ -934,23 +911,24 @@ def test_imports_explain_inherited_denials_without_reopening_explicit_layers(
                 outer: [app.client]
                 inner: [app.domain]
               third_party:
-                inner: deny
+                outer: [requests]
             """,
             "app/__init__.py": "",
-            "app/client.py": "import requests\n",
-            "app/domain.py": "import requests\n",
+            "app/client.py": "import pydantic\nimport requests\n",
+            "app/domain.py": "import pydantic\nimport requests\n",
         },
     )
-    outer, inner = violations(root, ONLY_ARC001)
-    assert "default_third_party: deny from base.yml" in outer.message
-    assert outer.expected is not None
-    assert outer.expected["default_source"] == "base.yml"
-    assert outer.hint is not None
-    assert "third_party: {outer: allow}" in outer.hint
-    assert "third_party: {outer: {allow: [requests]}}" in outer.hint
-    assert "base.yml" not in inner.message
-    assert inner.hint is not None
-    assert "third_party: {inner: allow}" not in inner.hint
+
+    [found] = violations(root, ONLY_ARC001)
+
+    assert found.message == (
+        "inner must not import requests (inner allows only: pydantic)"
+    )
+    assert found.expected == {"third_party": ["pydantic"]}
+    assert found.hint == (
+        "Keep requests in a layer that allows it (outer) and let inner depend on an "
+        "abstraction."
+    )
 
 
 def test_relative_and_third_party_imports_beside_it_keep_their_result(
@@ -973,7 +951,8 @@ def test_relative_and_third_party_imports_beside_it_keep_their_result(
         "core must not import requests (core allows no third-party packages)",
     )
     assert found.hint == (
-        "No layer allows requests; add it to a layer's third_party policy."
+        "No layer may import requests. List it in architecture.third_party for core, "
+        "or for the one module that should use it."
     )
 
 
@@ -989,13 +968,10 @@ def test_an_indirect_import_beyond_the_top_level_package_names_its_module(
             architecture:
               import_graph: {transitive: true}
               layers:
-                core: [db]
-                db: []
+                core: []
               layer_modules:
                 core: [app.core]
-                db: [app.db]
-              third_party:
-                core: deny
+              third_party: {}
             """,
             "app/__init__.py": "",
             "app/core.py": "from app import db\n",

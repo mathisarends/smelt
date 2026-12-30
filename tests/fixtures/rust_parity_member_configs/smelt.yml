@@ -7,14 +7,14 @@ project:
   test_roots: [tests]
 
 architecture:
-  features: {root: app.features, layer_paths: by_name}
+  features: app.features
   shared: [app.shared]
   composition_root: [app.main]
   layers:
     domain: []
     application: [domain]
   third_party:
-    domain: deny
+    application: any
   packages:
     slices:
       match: app.features.*

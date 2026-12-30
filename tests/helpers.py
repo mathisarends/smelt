@@ -204,7 +204,7 @@ MEMBER_ARCHITECTURES = {
             domain: domain
             infra: infra
           third_party:
-            domain: deny
+            domain: []
         """,
     "packages/core/src/core/__init__.py": "",
     "packages/core/src/core/domain/__init__.py": "",

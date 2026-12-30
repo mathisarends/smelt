@@ -572,25 +572,6 @@ architecture:
     assert len(violations(root, SELECT)) == int(allowed)
 
 
-def test_importer_restriction_overrides_an_existing_import(tmp_path: Path) -> None:
-    config = (
-        CONFIG
-        + """
-architecture:
-  importers:
-    app.protocol:
-      only: [app.other]
-"""
-    )
-    root = _project(
-        tmp_path,
-        IMPORTED,
-        config=config,
-        **{"app/protocol.py": TOPICS, "app/other.py": ""},
-    )
-    assert not violations(root, SELECT)
-
-
 @pytest.mark.parametrize(
     "prefix",
     [

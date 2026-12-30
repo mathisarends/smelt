@@ -18,6 +18,13 @@ from .policy_document import (
     write_migration,
 )
 
+_LAYER_SECTIONS = {
+    "feature_path": "feature_paths",
+    "root_path": "root_paths",
+    "modules": "layer_modules",
+    "third_party": "third_party",
+}
+
 
 def migrate_policy(text: str, *, inherited_layers: set[str] | None = None) -> Migration:
     yaml, root = load_policy(text)
@@ -68,14 +75,8 @@ def _split_layer_settings(
 
 
 def _split_layer(arch: CommentedMap, name: str, *, row: CommentedMap) -> CommentedMap:
-    sections = {
-        "feature_path": "feature_paths",
-        "root_path": "root_paths",
-        "modules": "layer_modules",
-        "third_party": "third_party",
-    }
     spec = deepcopy(row)
-    for key, section in sections.items():
+    for key, section in _LAYER_SECTIONS.items():
         if key in spec:
             move_entry(spec, key, _child_mapping(arch, section), new=name)
     if unknown := spec.keys() - {"may_depend_on"}:
@@ -87,12 +88,23 @@ def _split_layer(arch: CommentedMap, name: str, *, row: CommentedMap) -> Comment
 
 
 def _child_mapping(parent: CommentedMap, name: str) -> CommentedMap:
-    value = parent.setdefault(name, CommentedMap())
+    if name not in parent:
+        parent.insert(_section_position(parent), name, CommentedMap())
+    value = parent[name]
     if not isinstance(value, CommentedMap):
         raise ConfigError(
             [ConfigIssue(name, "expected a mapping; migrate this section manually")]
         )
     return value
+
+
+def _section_position(arch: CommentedMap) -> int:
+    present = [
+        index
+        for index, name in enumerate(arch)
+        if name in ("layers", *_LAYER_SECTIONS.values())
+    ]
+    return max(present) + 1
 
 
 def _split_ignored_selectors(ignore: object) -> None:

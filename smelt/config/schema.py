@@ -96,11 +96,6 @@ def config_json_schema() -> JsonObject:
         ],
         "description": "The bases this file builds on, applied in order before it: local files relative to this file. Mappings merge; lists replace, and {extend: [...]} adds to a list of checks. All project paths remain relative to the selected workspace config.",
     }
-    policy = schema.get("$defs", {}).get("ThirdPartyPolicy")
-    if policy is not None:
-        schema["$defs"]["ThirdPartyPolicy"] = {
-            "anyOf": [{"enum": ["allow", "deny"], "type": "string"}, policy],
-        }
     _describe_policy(schema)
     return {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -123,30 +118,27 @@ def _describe_policy(schema: dict[str, Any]) -> None:
 
 def _describe_architecture(definitions: dict[str, Any]) -> None:
     arch = definitions["ArchitectureConfig"]["properties"]
-    arch["layer_root"] = {
-        "type": "string",
-        "description": "Place layers without a path or modules under this package by layer name.",
-    }
-    arch["default_third_party"] = {
-        "enum": ["allow", "deny"],
-        "default": "allow",
-        "description": "Default for external imports in each layer. Members inherit the workspace value unless they set their own. An explicit third_party.<layer>.default takes precedence.",
-    }
+    arch["features"]["anyOf"].insert(
+        0,
+        {
+            "type": "string",
+            "description": "Short form of {root: <package>}: the package whose direct child packages are the features.",
+        },
+    )
     fields = definitions.pop("LayerConfig")["properties"]
     arch["layers"]["additionalProperties"] = fields["may_depend_on"]
     arch["layers"]["description"] = (
         "Each layer and the exact list of other layers it may import."
     )
-    for name, field in (("third_party", "third_party"), ("layer_modules", "modules")):
-        arch[name] = {"type": "object", "additionalProperties": fields[field]}
-    definitions["FeaturesConfig"]["properties"]["layer_paths"] = {
-        "enum": ["by_name"],
-        "description": "Use each layer name as its path inside every feature unless feature_paths overrides it.",
+    arch["layer_modules"] = {
+        "type": "object",
+        "description": "Modules of a layer that its name does not place: a layer named env already covers env inside every feature and beside the features package.",
+        "additionalProperties": fields["modules"],
     }
     for name, description in (
         (
             "feature_paths",
-            "Dotted path per layer inside each feature, or '.' for its package initializer.",
+            "Dotted path inside each feature for a layer whose path differs from its name, or '.' for the feature's package initializer.",
         ),
         (
             "root_paths",

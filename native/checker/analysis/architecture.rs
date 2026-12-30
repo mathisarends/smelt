@@ -350,21 +350,20 @@ impl<'a> ArchitectureModel<'a> {
             return parts.join(".");
         }
         let config = self.part_for(module).config;
-        let entries: Vec<&str> = match info.kind {
-            ModuleKind::Shared => config.shared.iter().map(String::as_str).collect(),
-            ModuleKind::CompositionRoot => {
-                config.composition_root.iter().map(String::as_str).collect()
+        let entries: Vec<String> = match info.kind {
+            ModuleKind::Shared => config.shared.clone(),
+            ModuleKind::CompositionRoot => config.composition_root.clone(),
+            _ if info.central => {
+                let prefixes = config.layer_prefixes().into_iter();
+                prefixes.map(|(prefix, _)| prefix).collect()
             }
-            _ if info.central => config.module_bindings().map(|(prefix, _)| prefix).collect(),
             _ => Vec::new(),
         };
-        let mut longest: Option<&str> = None;
-        for entry in entries {
-            if is_within(module, entry) && longest.is_none_or(|best| entry.len() > best.len()) {
-                longest = Some(entry);
-            }
-        }
-        longest.unwrap_or(module).to_owned()
+        entries
+            .into_iter()
+            .filter(|entry| is_within(module, entry))
+            .max_by_key(String::len)
+            .unwrap_or_else(|| module.to_owned())
     }
 }
 
@@ -373,7 +372,7 @@ struct Classifier<'a> {
     roots: &'a [String],
     scope: Option<&'a [String]>,
     packages: HashSet<&'a str>,
-    central: HashMap<&'a str, &'a str>,
+    central: HashMap<String, &'a str>,
     feature_root_layer: Option<&'a str>,
     layer_paths: Vec<(Vec<&'a str>, &'a str)>,
     feature_prefix: Option<Vec<&'a str>>,
@@ -408,7 +407,7 @@ impl<'a> Classifier<'a> {
             roots: scope.unwrap_or(roots),
             scope,
             packages,
-            central: config.module_bindings().collect(),
+            central: config.layer_prefixes().into_iter().collect(),
             feature_root_layer: config
                 .layers
                 .iter()

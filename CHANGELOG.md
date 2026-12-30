@@ -18,10 +18,21 @@ current configuration and complete rule contracts, see the [README](README.md),
 - **Breaking change.** [Layer declarations](docs/architecture.md#layer-placement-and-permissions)
   now map each importing layer directly to its allowed targets. Inline layer
   mappings no longer load. Run `smelt config migrate` to preview the split into
-  `layers`, `third_party`, `layer_modules`, `feature_paths` and `root_paths`.
+  `layers`, `layer_modules`, `feature_paths` and `root_paths`.
   Apply it with `smelt config migrate --write`. `smelt init` and `config show`
-  emit the new format. Set `features.layer_paths: by_name` to reuse layer
-  names as feature paths. Workspace member boundaries still use `may_depend_on`.
+  emit the new format. Workspace member boundaries still use `may_depend_on`.
+- **Breaking change.** [One `third_party` map](docs/architecture.md#third-party-libraries)
+  says who may import which library: `everywhere`, a layer or a single module. It
+  replaces `default_third_party`, `importers`, `{allow: [...]}` and `{default: deny}`.
+  `smelt config migrate --write` rewrites them. Deny lists and `importers` entries for
+  your own packages need [a decision first](docs/upgrading.md#list-libraries-by-importer).
+- **Breaking change.** [Layers are found by name](docs/architecture.md#layer-placement-and-permissions)
+  in every feature and beside the features root, so `layer_modules` lists only
+  exceptions. `features: app.features` is the short form. Expect new findings in a
+  package named like a layer that was unclassified before.
+- A layer that uses an adapter no longer needs permission for the library behind it.
+  Transitive checks report a library only on a path where no module may import it.
+- `smelt context --format json` returns `reserved_libraries` instead of `importers`.
 
 - [Declare feature dependencies](docs/architecture.md#feature-dependencies) with
   `cross_feature.dependencies` and the layers each feature offers with
@@ -42,10 +53,6 @@ current configuration and complete rule contracts, see the [README](README.md),
 - [Project call rules](docs/project-rules.md#restrict-where-a-call-is-allowed)
   now follow function-local imports and aliases. A local assignment or
   parameter no longer hides a matching call in another function.
-- [Direct importer policies](docs/architecture.md#restrict-direct-importers)
-  accept a whole-segment `*` in `only`. For example, `app.features.*.feature`
-  covers the declaration module of every feature. A trailing `.**` still
-  includes the matched module and its descendants.
 
 ## [0.40.0] - 2026-12-28
 

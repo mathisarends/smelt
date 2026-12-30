@@ -1,5 +1,5 @@
 //! Explain default-deny cross-feature allowances using architecture/cross-feature-import's own edges.
-use super::{BoundaryImport, GraphContext, boundaries::feature_pair, skip_import};
+use super::{BoundaryImport, GraphContext, boundaries::feature_pair, policy_prefix, skip_import};
 use crate::checker::analysis::namespace::resolve_export;
 use crate::checker::settings::CatalogRule;
 use crate::checker::violation::Violation;
@@ -33,11 +33,7 @@ pub(super) fn collect(
     if !cross.deny_by_default || grants.is_empty() {
         return Vec::new();
     }
-    let prefix = if scope.is_empty() {
-        String::new()
-    } else {
-        format!("members.{scope}.")
-    };
+    let prefix = policy_prefix(scope);
     let incomplete = context.imports.unresolved().any(|item| {
         item["importer"]
             .as_str()

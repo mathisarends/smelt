@@ -1,8 +1,7 @@
 modules: 32, suppressed: 0, in debt: 0
-coverage: {"excluded": 1, "facade": 10, "governed": 11, "test_support": 0, "unclassified": 11, "uncovered": 0} complete=False
+coverage: {"excluded": 1, "facade": 9, "governed": 14, "test_support": 0, "unclassified": 9, "uncovered": 0} complete=False
 architecture/cross-feature-import libs/core/src/core/features/one/__init___copy.py:1:31 member=libs/core feature one must not import feature two ((feature root) -> (feature root))
 architecture/shared-imports-feature src/app/shared/__init___copy.py:1:40 member=. shared module app.shared.__init___copy must not import feature orders
-architecture/unclassified-module libs/core/src/core/application/__init___copy.py:None:None member=libs/core core.application.__init___copy is not part of a feature, layer, shared or composition root
 architecture/unclassified-module libs/core/src/core/generated_copy.py:None:None member=libs/core core.generated_copy is not part of a feature, layer, shared or composition root
 architecture/undeclared-member-dependency libs/tools/src/tools/__init___copy.py:1:25 member=libs/tools member libs/tools imports libs/core without a declared dependency on core
 architecture/undeclared-member-dependency libs/tools/src/tools/__init___copy.py:2:22 member=libs/tools member libs/tools imports . without a declared dependency on root

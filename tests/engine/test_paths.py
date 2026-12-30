@@ -238,6 +238,31 @@ class TestMissingPaths:
         assert check(tmp_path).report.violations == ()
 
 
+def test_a_layer_needs_a_package_below_the_layer_root(tmp_path: Path) -> None:
+    write_project(
+        tmp_path,
+        {
+            **SOURCES,
+            "smelt.yml": """
+            version: 5
+            project: {root_packages: [app]}
+            architecture:
+              layer_root: app
+              layers: {shard: [], main: [], store: []}
+              layer_modules: {store: [app.features]}
+            """,
+        },
+    )
+
+    with pytest.raises(ConfigError) as caught:
+        check(tmp_path)
+
+    assert [str(issue) for issue in caught.value.issues] == [
+        'architecture.layers.shard: module "app.shard" does not exist '
+        '(did you mean "app.shared"?)'
+    ]
+
+
 def test_a_missing_member_module_names_the_member_file(tmp_path: Path) -> None:
     write_project(
         tmp_path,

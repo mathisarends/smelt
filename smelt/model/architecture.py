@@ -187,7 +187,10 @@ class _Classifier:
         self._shared = arch.shared
         self._composition_root = arch.composition_root
         self._wiring = arch.wiring
-        self._central = {binding.prefix: binding for binding in arch.module_bindings()}
+        self._central = {
+            binding.prefix: binding
+            for binding in (*arch.default_bindings(), *arch.module_bindings())
+        }
         self._packages = packages
         self._layer_paths = _layer_paths(arch)
         self._feature_root_layer = _feature_root_layer(arch)

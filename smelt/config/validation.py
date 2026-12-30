@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING, NamedTuple
 
 from pydantic import ValidationError
 
-from .architecture import CrossFeatureAllowance
+from .architecture import EVERYWHERE, CrossFeatureAllowance
 from .errors import ConfigIssue, did_you_mean
 from .models import SmeltConfig
 from .patterns import module_prefixes
@@ -244,6 +244,7 @@ class _Validator:
         )
         for path, module in named:
             self._check_scope(path, module)
+        self._reserved_libraries()
         self._overlapping_sets(bindings)
         self._check_bindings(bindings)
 
@@ -282,6 +283,24 @@ class _Validator:
                         f'redundant layer assignment: "{binding.prefix}" inherits "{parent.layer}" from "{parent.prefix}" ({self.location}.{parent.key})',
                     )
                 )
+
+    def _reserved_libraries(self) -> None:
+        for key, libraries in self.architecture.module_libraries():
+            path = f"{self.location}.third_party.{key}"
+            if "." not in key and key not in (*self.roots, *self._member_owners):
+                known = [EVERYWHERE, *self.architecture.layers]
+                self._error(
+                    path,
+                    f'"{key}" is neither a layer nor a module of this project{did_you_mean(key, known)}',
+                )
+                continue
+            self._check_scope(path, key)
+            for library in libraries:
+                if library.split(".", maxsplit=1)[0] in self.roots:
+                    self._error(
+                        path,
+                        f'"{library}" is part of this project; limit who imports it under architecture.packages',
+                    )
 
     def _check_scope(self, path: str, module: str) -> None:
         prefix = module.split("*", maxsplit=1)[0].rstrip(".")

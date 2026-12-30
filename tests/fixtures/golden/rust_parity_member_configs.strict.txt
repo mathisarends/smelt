@@ -1,19 +1,17 @@
 modules: 27, suppressed: 0, in debt: 0
-coverage: {"excluded": 1, "facade": 10, "governed": 9, "test_support": 0, "unclassified": 8, "uncovered": 0} complete=False
+coverage: {"excluded": 1, "facade": 9, "governed": 11, "test_support": 0, "unclassified": 7, "uncovered": 0} complete=False
 api/missing-required-module src/app/features/billing/__init__.py:None:None member=. contract "slices" on app.features.billing is missing required module app.features.billing.domain
 architecture/composition-root-leak src/app/features/orders/application/__init__.py:2:22 member=. app.features.orders.application must not import the composition root app.main
 architecture/cross-feature-import libs/core/src/core/features/one/__init__.py:1:31 member=libs/core feature one must not import feature two ((feature root) -> (feature root))
 architecture/cross-feature-import libs/core/src/core/features/two/__init__.py:1:31 member=libs/core feature two must not import feature one ((feature root) -> (feature root))
 architecture/cross-feature-import src/app/features/orders/application/__init__.py:1:46 member=. feature orders must not import feature billing (application -> application)
+architecture/forbidden-layer-dependency libs/core/src/core/domain/__init__.py:2:30 member=libs/core domain must not depend on application
 architecture/forbidden-layer-dependency src/app/features/orders/domain/__init__.py:1:8 member=. domain must not import requests (domain allows no third-party packages)
 architecture/forbidden-layer-dependency src/app/features/orders/domain/__init__.py:2:45 member=. domain must not depend on application
-architecture/import-cycle libs/core/src/core/application/__init__.py:1:25 member=libs/core import cycle between concrete modules: core.application -> core.domain -> core.application
-architecture/import-cycle libs/core/src/core/application/__init__.py:1:25 member=libs/core import cycle between modules in core: application -> domain -> application
 architecture/import-cycle libs/core/src/core/features/one/__init__.py:1:31 member=libs/core import cycle between concrete modules: core.features.one -> core.features.two -> core.features.one
 architecture/import-cycle libs/core/src/core/features/one/__init__.py:1:31 member=libs/core import cycle between features: one -> two -> one
 architecture/shared-imports-feature libs/core/src/core/shared/__init__.py:1:31 member=libs/core shared module core.shared must not import feature one
 architecture/shared-imports-feature src/app/shared/__init__.py:1:40 member=. shared module app.shared must not import feature orders
-architecture/uncovered-source libs/core/src/core/application/__init__.py:None:None member=libs/core libs/core/src/core/application/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 architecture/uncovered-source libs/core/src/core/features/one/legacy.py:None:None member=libs/core libs/core/src/core/features/one/legacy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 architecture/uncovered-source libs/core/src/core/features/one/runner.py:None:None member=libs/core libs/core/src/core/features/one/runner.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 architecture/uncovered-source libs/core/src/core/loose.py:None:None member=libs/core libs/core/src/core/loose.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.

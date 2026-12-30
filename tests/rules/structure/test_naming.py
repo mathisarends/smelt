@@ -78,7 +78,7 @@ architecture:
   layer_modules:
     domain: [app.utils]
   third_party:
-    domain: {default: deny}
+    domain: []
 """
         )
         root = write_project(

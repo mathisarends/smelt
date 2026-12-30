@@ -301,7 +301,7 @@ def _named_modules(arch: ArchitectureConfig) -> Iterator[_NamedModule]:
     for key in ("shared", "composition_root"):
         for index, module in enumerate(getattr(arch, key)):
             yield _NamedModule(f"{key}[{index}]", module)
-    for binding in arch.module_bindings():
+    for binding in arch.required_bindings():
         yield _NamedModule(binding.key, binding.prefix)
 
 

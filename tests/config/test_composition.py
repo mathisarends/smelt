@@ -431,7 +431,7 @@ def test_smelt_policy_allows_schema_descriptions_but_reports_model_prose(
                 version: 5
                 extends: .smelt/base.yml
                 project: {root_packages: [app]}
-                architecture: {layers: {inputs: []}, layer_modules: {inputs: [app]}, third_party: {inputs: {allow: [pydantic]}}}
+                architecture: {layers: {inputs: []}, layer_modules: {inputs: [app]}, third_party: {inputs: [pydantic]}}
                 """,
             "app/__init__.py": '''\
                 from pydantic import BaseModel, ConfigDict, Field

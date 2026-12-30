@@ -7,7 +7,7 @@ project:
   exclude: ["vendor/**"]
 
 architecture:
-  features: {root: shop.features}
+  features: shop.features
   shared: [shop.shared]
   composition_root: [shop.main]
   wiring: ["shop.features.*.providers"]
@@ -19,15 +19,13 @@ architecture:
     beta: [alpha]
     platform: [domain]
   feature_paths:
-    domain: domain
-    application: application
-    infra: infra
-    alpha: alpha
     beta: nested.beta
   third_party:
-    domain: {default: deny, allow: [pydantic, attrs.validators]}
-    application: {default: allow, deny: [sqlalchemy]}
-    platform: deny
+    domain: [pydantic, attrs.validators]
+    application: [attrs, boto3, httpx, pydantic, requests]
+    infra: any
+    alpha: any
+    beta: any
   layer_modules:
     platform: [shop.platform]
   cross_feature:

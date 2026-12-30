@@ -109,7 +109,6 @@ def member_raw_issues(raw: object) -> list[ConfigIssue]:
             for key in (
                 "optional_import_entries",
                 "optional_imports",
-                "importers",
                 "import_graph",
                 "members",
                 "canonical_exports",

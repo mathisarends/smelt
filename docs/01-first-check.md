@@ -26,7 +26,6 @@ project:
   test_roots: [tests]
 
 architecture:
-  default_third_party: allow
   root_paths: {domain: domain, application: application, infrastructure: infrastructure}
   layers:
     domain: []

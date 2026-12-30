@@ -100,15 +100,16 @@ def test_layer_origins_distinguish_inferred_paths_and_explicit_settings(
         tmp_path,
         "version: 5\nextends: base.yml\nproject: {root_packages: [app]}\n"
         "architecture:\n  layers: {api: [core], core: []}\n"
-        "  feature_paths: {api: web}\n  third_party: {api: allow}\n",
-        "architecture:\n  features: {root: app.features, layer_paths: by_name}\n"
-        "  default_third_party: deny\n  layer_modules: {api: [app.platform]}\n",
+        "  feature_paths: {api: web}\n  third_party: {api: any}\n",
+        "architecture:\n  features: app.features\n"
+        "  third_party: {core: []}\n  layer_modules: {api: [app.platform]}\n",
     )
     settings = _settings(tmp_path)
     origins = declared_origins(settings.loaded, policy.rule_sources)
-    assert origins["architecture.feature_paths.core"].endswith("base.yml")
+    assert "architecture.feature_paths.core" not in origins
+    assert origins["architecture.layers.core"].endswith("smelt.yml")
     assert origins["architecture.feature_paths.api"].endswith("smelt.yml")
-    assert origins["architecture.third_party.core.default"].endswith("base.yml")
+    assert origins["architecture.third_party.core"].endswith("base.yml")
     assert origins["architecture.third_party.api"].endswith("smelt.yml")
     assert origins["architecture.layer_modules.api"].endswith("base.yml")
     (tmp_path / "smelt.yml").write_text(policy.to_yaml(), encoding="utf-8")

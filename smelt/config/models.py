@@ -971,7 +971,7 @@ class MemberConfig(FrozenInputModel):
     )
     architecture: ArchitectureConfig | None = Field(
         default=None,
-        description="Features, layers and package APIs for this member. The member declares its own layout and inherits default_third_party from the workspace unless overridden.",
+        description="Features, layers and package APIs for this member. The member declares its own layout. Its layers may import only the libraries it lists in third_party when the workspace root sets third_party.",
     )
     _structure: MemberStructureConfig = PrivateAttr(
         default_factory=MemberStructureConfig

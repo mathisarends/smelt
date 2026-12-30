@@ -144,9 +144,7 @@ def _show_smelt(config: Path, console: Console, copy: PolicyCopy) -> None:
         console.print(f"  No base. To use the copy, set extends: [{copy.name}]")
     count = _show_entries(config, review, console)
     if len(review.redundant) > 1:
-        console.print(
-            "Member redundancy checks cover rules and architecture.default_third_party only."
-        )
+        console.print("Member redundancy checks cover rules only.")
     if count:
         console.print(
             f"Redundant settings: {count}. Each repeats a base or a default. "
@@ -158,10 +156,8 @@ def _show_entries(config: Path, review: SettingsReview, console: Console) -> int
     store = SourceStore()
     count = 0
     for file, locations in review.redundant.items():
-        if file != config and (locations or file in review.inherited):
+        if file != config and locations:
             console.print(f"Smelt   {shown_path(file, config.parent)}")
-        for note in review.inherited.get(file, ()):
-            console.print(f"  {note}")
         for location, value in _settings(store.read_yaml(file)):
             repeats = any(location[: len(entry)] == entry for entry in locations)
             count += repeats

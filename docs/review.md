@@ -44,7 +44,7 @@ Module-interface contracts currently share this static-import limitation.
 
 ## C04 — No general policy for forbidden imports or side effects
 
-architecture/forbidden-layer-dependency excludes the standard library and controls third-party packages per layer.
+architecture/forbidden-layer-dependency excludes the standard library and controls third-party libraries per layer.
 It therefore cannot express a general ban on networking, process spawning or
 filesystem access in core code. Some such capabilities live in the standard
 library. Package interfaces also do not express arbitrary forbidden API calls.

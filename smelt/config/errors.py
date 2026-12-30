@@ -5,7 +5,7 @@ import os.path
 import re
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Never
 
 from smelt import __version__
 
@@ -61,6 +61,10 @@ class ConfigError(Exception):
         if tuple(issues) == self.issues and source == self.source:
             return self
         return ConfigError(issues, source)
+
+
+def invalid(path: str, message: str) -> Never:
+    raise ConfigError([ConfigIssue(path, message)])
 
 
 def format_loc(loc: Iterable[str | int]) -> str:

@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any
 from smelt.config.patterns import module_matches
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Callable
 
     from smelt.analysis.context import AnalysisContext, StartupLoad
     from smelt.config.architecture import ArchitectureConfig
@@ -20,7 +20,7 @@ class ImportPolicies:
     _extras: tuple[_OptionalExtra, ...] = ()
     _symbols: tuple[_Access, ...] = ()
     _entries: tuple[_Access, ...] = ()
-    _importers: tuple[_Importers, ...] = ()
+    _reserved: tuple[_Reserved, ...] = ()
     _module: str | None = None
     _startup: tuple[StartupLoad, ...] = ()
 
@@ -43,21 +43,18 @@ class ImportPolicies:
             ],
             "symbol_access": [item.to_json() for item in self._symbols],
             "public_by_consumer": [item.to_json() for item in self._entries],
-            "importers": {
-                policy.name: {
-                    "dependencies": list(policy.dependencies),
-                    "source": policy.source,
-                    "reason": policy.reason,
-                    "only": list(policy.only),
-                    "indirect": policy.indirect,
+            "reserved_libraries": {
+                entry.module: {
+                    "libraries": list(entry.libraries),
+                    "source": entry.source,
                 }
-                for policy in self._importers
+                for entry in self._reserved
             },
         }
 
     def lines(self) -> list[str]:
         extras = [extra for extra in self._extras if self._is_entry(extra)]
-        importers = [policy for policy in self._importers if self._may_import(policy)]
+        own = [entry for entry in self._reserved if self._lists_module(entry)]
         lines = [
             f"Keep {', '.join(extra.entries)} loadable without extra {extra.extra} ({', '.join(extra.imports)})"
             for extra in extras
@@ -73,28 +70,13 @@ class ImportPolicies:
             lines.append(
                 f"{item.consumer} may import from {item.entry} ({item.source}, {item.key}): {names}"
             )
-        for policy in importers:
-            allowed = ", ".join(policy.only) or "(none)"
-            lines.append(
-                f"Direct importers of {', '.join(policy.dependencies)} ({policy.origin}): {allowed}"
-            )
-            if policy.reason:
-                lines.append(f"  {policy.reason}")
-        reached = [
-            policy
-            for policy in self._importers
-            if policy.indirect == "allow" and policy not in importers
-        ]
         lines.extend(
-            f"Reach {', '.join(policy.dependencies)} only through {', '.join(policy.only)} ({policy.origin}); this layer needs no third_party grant for that"
-            for policy in reached
+            f"Libraries reserved for {entry.module} ({entry.source}): {', '.join(entry.libraries)}"
+            for entry in own
         )
         concerned = [extra for extra in self._extras if self._concerns(extra)]
         others = [
-            _plural(
-                len(self._importers) - len(importers) - len(reached),
-                "dependency owner",
-            ),
+            _plural(len(self._reserved) - len(own), "library owner"),
             _plural(len(self._extras) - len(concerned), "optional extra"),
         ]
         unrelated = [count for count in others if not count.startswith("0 ")]
@@ -112,9 +94,9 @@ class ImportPolicies:
     def _is_entry(self, extra: _OptionalExtra) -> bool:
         return self._module is None or self._module in extra.entries
 
-    def _may_import(self, policy: _Importers) -> bool:
-        return self._module is None or any(
-            module_matches(pattern, self._module) for pattern in policy.only
+    def _lists_module(self, entry: _Reserved) -> bool:
+        return self._module is None or module_matches(
+            f"{entry.module}.**", self._module
         )
 
     def _startup_lines(self) -> list[str]:
@@ -140,8 +122,8 @@ def import_policies(
     module: str | None,
     root: ArchitectureConfig,
     *,
+    architecture_key: str,
     source: Callable[[str], str],
-    startup_loads: Sequence[StartupLoad] = (),
 ) -> ImportPolicies:
     return ImportPolicies(
         tuple(
@@ -153,35 +135,19 @@ def import_policies(
         _symbol_access(ctx, module, source),
         _entry_access(ctx, module, source),
         tuple(
-            _Importers(
-                name,
-                tuple(policy.dependencies or (name,)),
-                tuple(policy.only),
-                policy.reason,
-                indirect=policy.indirect,
-                source=source(f"architecture.importers.{name}.only"),
-            )
-            for name, policy in root.importers.items()
+            _Reserved(key, libraries, source(f"{architecture_key}.third_party.{key}"))
+            for key, libraries in ctx.config.architecture.module_libraries()
         ),
         module,
-        tuple(load for load in startup_loads if load.reaches(module)),
+        tuple(load for load in ctx.startup_loads if load.reaches(module)),
     )
 
 
 @dataclass(frozen=True, slots=True)
-class _Importers:
-    name: str
-    dependencies: tuple[str, ...]
-    only: tuple[str, ...]
-    reason: str | None
-    indirect: str
+class _Reserved:
+    module: str
+    libraries: tuple[str, ...]
     source: str
-
-    @property
-    def origin(self) -> str:
-        if self.dependencies == (self.name,):
-            return self.source
-        return f"importers.{self.name}, {self.source}"
 
 
 @dataclass(frozen=True, slots=True)

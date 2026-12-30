@@ -391,18 +391,14 @@ def test_transitive_third_party_check_uses_only_paths_inside_the_owner(
             "services/api/smelt.yml": """
                 architecture:
                   layers:
-                    domain: [infra]
-                    infra: []
-                  root_paths:
-                    domain: domain
-                    infra: infra
-                  third_party:
-                    domain: {default: deny}
+                    domain: []
+                  layer_root: api
+                  third_party: {}
                 """,
             "services/api/src/api/domain/remote.py": "import core.model\n",
-            "services/api/src/api/domain/local.py": "import core.model\nimport api.infra.bridge\n",
-            "services/api/src/api/infra/bridge.py": "import api.infra.client\n",
-            "services/api/src/api/infra/client.py": "import requests\n",
+            "services/api/src/api/domain/local.py": "import core.model\nimport api.tools.bridge\n",
+            "services/api/src/api/tools/bridge.py": "import api.tools.client\n",
+            "services/api/src/api/tools/client.py": "import requests\n",
         },
     )
 
@@ -412,7 +408,7 @@ def test_transitive_third_party_check_uses_only_paths_inside_the_owner(
 
     assert finding.source_module == "api.domain.local"
     assert [link.imported for link in finding.import_chain] == [
-        "api.infra.bridge",
-        "api.infra.client",
+        "api.tools.bridge",
+        "api.tools.client",
         "requests",
     ]

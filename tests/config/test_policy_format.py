@@ -6,7 +6,6 @@ import pytest
 
 from smelt.analysis.context import AnalysisContext
 from smelt.config import ConfigError, load_config, parse_config
-from tests.config.conftest import workspace
 from tests.helpers import write_project
 
 if TYPE_CHECKING:
@@ -71,114 +70,31 @@ docs:
     }
 
 
-def test_defaults_only_fill_missing_placement_and_external_policy() -> None:
+def test_a_layer_sits_beside_its_name_until_a_setting_places_it() -> None:
     config, warnings = parse_config(
         {
             "version": 5,
             "project": {"root_packages": ["app", "other"]},
             "architecture": {
                 "layer_root": "app",
-                "default_third_party": "deny",
                 "layers": {"core": [], "api": [], "db": ["core"]},
                 "root_paths": {"db": "storage"},
                 "layer_modules": {"api": ["app.web", "other.views"]},
-                "third_party": {
-                    "api": {"allow": ["fastapi"]},
-                    "db": {"default": "allow", "deny": ["fastapi"]},
-                },
             },
         }
     )
 
     assert not warnings
     layers = config.architecture.layers
-    assert layers["core"].modules == ("app.core",)
-    assert layers["core"].third_party.default == "deny"
+    assert [
+        (binding.prefix, binding.layer)
+        for binding in config.architecture.default_bindings()
+    ] == [("app.core", "core"), ("app.api", "api"), ("app.db", "db")]
+    assert layers["core"].modules == ()
     assert layers["api"].modules == ("app.web", "other.views")
-    assert layers["api"].third_party.default == "deny"
-    assert layers["api"].third_party.allow == ("fastapi",)
     assert layers["api"].may_depend_on == ()
     assert layers["db"].path == "storage"
     assert layers["db"].modules == ()
-    assert layers["db"].third_party.default == "allow"
-    assert layers["db"].third_party.deny == ("fastapi",)
-
-
-def test_workspace_default_reaches_member_layers_after_composition(
-    tmp_path: Path,
-) -> None:
-    root = workspace(
-        tmp_path,
-        {
-            "base.yml": "architecture: {default_third_party: deny}\n",
-            "smelt.yml": "version: 5\nextends: base.yml\nproject: {workspace: uv}\n",
-            "services/api/smelt.yml": """\
-architecture:
-  layer_root: api
-  layers:
-    domain: []
-    web: []
-    cli: []
-    adapter: []
-  third_party:
-    web: {allow: [httpx]}
-    cli: {default: allow, deny: [httpx]}
-    adapter: allow
-""",
-            "packages/core/smelt.yml": """\
-architecture:
-  default_third_party: allow
-  layer_root: core
-  layers:
-    services: []
-    domain: []
-  third_party:
-    domain: deny
-""",
-        },
-    )
-
-    loaded = load_config(root / "services/api/smelt.yml")
-    assert loaded.member == "services/api"
-    api = loaded.config.members["services/api"].architecture
-    core = loaded.config.members["packages/core"].architecture
-    assert api is not None
-    assert core is not None
-    assert api.layers["domain"].third_party.default == "deny"
-    assert api.layers["web"].third_party.default == "deny"
-    assert api.layers["web"].third_party.allow == ("httpx",)
-    assert api.layers["cli"].third_party.default == "allow"
-    assert api.layers["cli"].third_party.deny == ("httpx",)
-    assert api.layers["adapter"].third_party.default == "allow"
-    assert core.layers["services"].third_party.default == "allow"
-    assert core.layers["domain"].third_party.default == "deny"
-
-
-def test_workspace_default_rejects_incompatible_member_list(tmp_path: Path) -> None:
-    root = workspace(
-        tmp_path,
-        {
-            "smelt.yml": """\
-version: 5
-project: {workspace: uv}
-architecture: {default_third_party: deny}
-""",
-            "services/api/smelt.yml": """\
-architecture:
-  layers:
-    domain: []
-  layer_modules:
-    domain: [api.domain]
-  third_party:
-    domain: {deny: [httpx]}
-""",
-        },
-    )
-
-    with pytest.raises(ConfigError, match="default: allow") as caught:
-        load_config(root / "smelt.yml")
-    assert caught.value.source == "services/api/smelt.yml"
-    assert caught.value.issues[0].path == "architecture.third_party.domain"
 
 
 def test_feature_paths_and_grouped_edges_keep_their_direction(tmp_path: Path) -> None:
@@ -189,7 +105,7 @@ def test_feature_paths_and_grouped_edges_keep_their_direction(tmp_path: Path) ->
 version: 5
 project: {root_packages: [app]}
 architecture:
-  features: {root: app.features, layer_paths: by_name}
+  features: app.features
   layers:
     contracts: []
     domain: []
@@ -317,25 +233,19 @@ overrides:
             {"optional_imports": {"extras": {"tests": {"imports": ["pytest"]}}}},
             "at least one entry",
         ),
-        ({"default_third_party": "none"}, "allow or deny"),
         ({"layers": {"core": {"path": "core"}}}, "smelt config migrate"),
-        ({"third_party": {"ghost": "allow"}}, "third_party.ghost"),
         ({"layer_modules": {"ghost": ["app"]}}, "layer_modules.ghost"),
         (
             {
-                "features": {"root": "app.f", "layer_paths": "by_name"},
+                "features": "app.f",
                 "layers": {"api": [], "core": []},
                 "feature_paths": {"api": "core"},
             },
             "feature_paths.api: duplicate layer path",
         ),
         (
-            {"features": {"root": "app.f", "layer_paths": "automatic"}},
-            "expected by_name",
-        ),
-        (
-            {"layer_root": "app", "layers": {"core": []}, "third_party": {"core": []}},
-            "third_party.core",
+            {"features": {"root": "app.f", "layer_paths": "by_name"}},
+            "features place layers by name",
         ),
         ({"layers": {"core": []}, "root_paths": {"core": "."}}, "dotted layer path"),
         ({"layers": {"core": []}, "feature_paths": {"core": "core"}}, "use root_paths"),
@@ -346,23 +256,6 @@ overrides:
                 "root_paths": {"core": "core"},
             },
             "use feature_paths",
-        ),
-        (
-            {
-                "layer_root": "app",
-                "layers": {"core": []},
-                "third_party": {"core": {"except": ["httpx"]}},
-            },
-            "except",
-        ),
-        (
-            {
-                "layer_root": "app",
-                "default_third_party": "deny",
-                "layers": {"core": []},
-                "third_party": {"core": {"deny": ["httpx"]}},
-            },
-            "default: allow",
         ),
         ({"packages": [{"match": []}]}, "non-empty list"),
         ({"cross_feature": {"allow": {"a.core": "b.core"}}}, "non-empty list"),

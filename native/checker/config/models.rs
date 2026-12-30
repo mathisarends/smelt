@@ -217,6 +217,10 @@ fn dotted_list(value: &mut Value) -> Result<(), String> {
     check_dotted(strings(value))
 }
 
+pub(super) fn is_module_pattern(value: &str) -> bool {
+    value.split('.').all(is_pattern_segment)
+}
+
 fn is_pattern_segment(segment: &str) -> bool {
     segment == "*" || DOTTED.is_match(segment)
 }
@@ -437,65 +441,13 @@ static FEATURES: LazyLock<ModelDef> = LazyLock::new(|| {
     .after(features_after)
 });
 
-fn third_party_before(input: &Yaml) -> Result<Yaml, String> {
-    match input.as_str() {
-        Some(value @ ("allow" | "deny")) => Ok(Yaml::Map(vec![(
-            Yaml::Str("default".to_owned()),
-            Yaml::Str(value.to_owned()),
-        )])),
-        _ => Ok(input.clone()),
-    }
-}
-
-fn third_party_after(out: &mut Out) -> Result<(), String> {
-    let default = out.get("default").and_then(Value::as_str);
-    let has = |key: &str| {
-        out.get(key)
-            .and_then(Value::as_array)
-            .is_some_and(|v| !v.is_empty())
-    };
-    if default == Some("allow") && has("allow") {
-        return Err("`allow` is only valid with `default: deny`".to_owned());
-    }
-    if default == Some("deny") && has("deny") {
-        return Err("`deny` is only valid with `default: allow`".to_owned());
-    }
-    let allow = out.get("allow").map(strings).unwrap_or_default();
-    let deny = out.get("deny").map(strings).unwrap_or_default();
-    check_dotted(allow.into_iter().chain(deny))
-}
-
 const POLICY: &[&str] = &["allow", "deny"];
-
-static THIRD_PARTY: LazyLock<ModelDef> = LazyLock::new(|| {
-    ModelDef::new(
-        "ThirdPartyPolicy",
-        vec![
-            with_default("default", Ty::Lit(POLICY), json!("allow")),
-            with_default("allow", list(Ty::Str), json!([])),
-            with_default("deny", list(Ty::Str), json!([])),
-        ],
-    )
-    .before(third_party_before)
-    .after(third_party_after)
-});
 
 fn layer_path(value: &mut Value) -> Result<(), String> {
     if let Some(text) = value.as_str()
         && text != "."
     {
         check_dotted([text])?;
-    }
-    Ok(())
-}
-
-fn layer_after(out: &mut Out) -> Result<(), String> {
-    let no_modules = out
-        .get("modules")
-        .and_then(Value::as_array)
-        .is_none_or(Vec::is_empty);
-    if out.get("path").is_none_or(Value::is_null) && no_modules {
-        return Err("a layer requires path or modules".to_owned());
     }
     Ok(())
 }
@@ -507,10 +459,8 @@ static LAYER: LazyLock<ModelDef> = LazyLock::new(|| {
             with_default("path", checked(opt(Ty::Str), layer_path), Value::Null),
             with_default("modules", checked(list(Ty::Str), dotted_list), json!([])),
             with_default("may_depend_on", list(Ty::Str), json!([])),
-            nested("third_party", &THIRD_PARTY),
         ],
     )
-    .after(layer_after)
 });
 
 fn allowance_after(out: &mut Out) -> Result<(), String> {
@@ -624,7 +574,7 @@ static MEMBER_BOUNDARY: LazyLock<ModelDef> = LazyLock::new(|| {
 
 fn package_pattern(value: &mut Value) -> Result<(), String> {
     let text = value.as_str().unwrap_or_default();
-    if !text.split('.').all(is_pattern_segment) {
+    if !is_module_pattern(text) {
         return Err("must be a dotted package pattern with whole-segment * wildcards".to_owned());
     }
     Ok(())
@@ -777,7 +727,7 @@ fn architecture_members(value: &mut Value) -> Result<(), String> {
 
 fn wiring_patterns(value: &mut Value) -> Result<(), String> {
     for entry in strings(value) {
-        if !entry.split('.').all(is_pattern_segment) {
+        if !is_module_pattern(entry) {
             return Err(format!(
                 "\"{entry}\" must be a dotted module pattern with whole-segment * wildcards"
             ));
@@ -785,71 +735,6 @@ fn wiring_patterns(value: &mut Value) -> Result<(), String> {
     }
     Ok(())
 }
-
-fn importer_selectors(value: &mut Value) -> Result<(), String> {
-    for entry in strings(value) {
-        let pattern = entry.strip_suffix(".**").unwrap_or(entry);
-        if !pattern.split('.').all(is_pattern_segment) {
-            return Err(format!(
-                "\"{entry}\" must be a dotted module pattern with whole-segment * wildcards and an optional trailing .**"
-            ));
-        }
-    }
-    Ok(())
-}
-
-static POLICY_NAME: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"^[A-Za-z0-9_][A-Za-z0-9_.-]*$").expect("the policy name pattern is valid")
-});
-
-fn dependency_names(value: &mut Value) -> Result<(), String> {
-    let mut owners: BTreeMap<String, String> = BTreeMap::new();
-    for (name, policy) in value.as_object().into_iter().flatten() {
-        let listed = policy["dependencies"].as_array();
-        if listed.is_none() {
-            check_dotted([name.as_str()])?;
-        } else if !POLICY_NAME.is_match(name) {
-            return Err(format!(
-                "\"{name}\" must be a policy name of letters, digits, \".\", \"_\" or \"-\""
-            ));
-        }
-        let dependencies: Vec<&str> = match listed {
-            Some(items) => items.iter().filter_map(Value::as_str).collect(),
-            None => vec![name.as_str()],
-        };
-        for dependency in dependencies {
-            if let Some(owner) = owners.get(dependency) {
-                return Err(format!(
-                    "{dependency} is governed by both importers.{owner} and importers.{name}"
-                ));
-            }
-            owners.insert(dependency.to_owned(), name.clone());
-        }
-    }
-    Ok(())
-}
-
-fn unique_dotted(value: &mut Value) -> Result<(), String> {
-    if value.is_null() {
-        return Ok(());
-    }
-    required_modules(value)
-}
-
-static IMPORTER_POLICY: LazyLock<ModelDef> = LazyLock::new(|| {
-    ModelDef::new(
-        "ImporterPolicy",
-        vec![
-            optional(
-                "dependencies",
-                checked(Ty::NonEmptyList(Box::new(Ty::Str)), unique_dotted),
-            ),
-            required("only", checked(list(Ty::Str), importer_selectors)),
-            optional("reason", Ty::TrimmedReason),
-            with_default("indirect", Ty::Lit(&["allow", "deny"]), json!("deny")),
-        ],
-    )
-});
 
 static OPTIONAL_IMPORTS: LazyLock<ModelDef> = LazyLock::new(|| {
     ModelDef::new(
@@ -896,11 +781,8 @@ pub static ARCHITECTURE: LazyLock<ModelDef> = LazyLock::new(|| {
             with_default("wiring", checked(list(Ty::Str), wiring_patterns), json!([])),
             with_default("layers", dict(Ty::Model(&LAYER)), json!({})),
             nested("cross_feature", &CROSS_FEATURE),
-            with_default(
-                "importers",
-                checked(dict(Ty::Model(&IMPORTER_POLICY)), dependency_names),
-                json!({}),
-            ),
+            optional("layer_root", Ty::Str),
+            optional("third_party", dict(Ty::ListOr("any", Box::new(Ty::Str)))),
             with_default(
                 "optional_import_entries",
                 checked(list(Ty::Str), required_modules),

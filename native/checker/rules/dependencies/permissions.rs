@@ -1,52 +1,85 @@
 //! Direct dependency permissions. Transitive consumers never need a grant.
-use super::{GraphContext, ImportFinding, boundaries, import_violation, skip_import};
+use super::{
+    GraphContext, ImportFinding, boundaries, import_violation, imported_names, join, policy_prefix,
+    skip_import,
+};
 use crate::checker::analysis::architecture::ArchitectureModel;
+use crate::checker::config::architecture::ReservedLibrary;
 use crate::checker::contracts::Contracts;
 use crate::checker::patterns::{is_within, selects};
 use crate::checker::settings::CatalogRule;
 use crate::checker::violation::Violation;
 use serde_json::json;
 
-pub fn check_importers(rule: &CatalogRule, context: &GraphContext<'_>) -> Vec<Violation> {
+/// Direct imports of a library that `third_party` lists only for other modules.
+pub fn check_reserved_libraries(
+    rule: &CatalogRule,
+    context: &GraphContext<'_>,
+    scope: &str,
+) -> Vec<Violation> {
+    let model = context.model;
+    if model.config.reserved.is_empty() {
+        return Vec::new();
+    }
     let mut found = Vec::new();
-    for policy in &context.request.architecture.importers {
-        let key = format!("architecture.importers.{}", policy.name);
-        let source = context.request.policy_source(&format!("{key}.only"));
-        for detail in context.imports.all_imports() {
-            if skip_import(context, detail) || policy.allows(&detail.importer) {
-                continue;
-            }
-            let Some(dependency) = detail.names.iter().find_map(|name| policy.governs(name)) else {
-                continue;
-            };
-            let only = policy.patterns();
-            let allowed = super::join(&only);
-            let reason = policy.reason.as_deref().unwrap_or_default();
-            let mut expected = json!({"dependency":dependency,"only":only,"reason":policy.reason,"source":source,"key":key});
-            if policy.name != dependency {
-                expected["policy"] = json!(policy.name);
-            }
-            found.push(import_violation(
-                rule,
-                context,
-                detail,
-                ImportFinding {
-                    message: format!("{} must not import {dependency} directly", detail.importer),
-                    expected,
-                    hint: Some(
-                        format!(
-                            "Direct importers allowed by {source} ({key}): {allowed}. {reason}"
-                        )
-                        .trim_end()
-                        .to_owned(),
-                    ),
-                    chain: Vec::new(),
-                    edge: None,
-                },
-            ));
+    for detail in context.imports.all_imports() {
+        if !model.owns(&detail.importer) || skip_import(context, detail) {
+            continue;
         }
+        let Some(reserved) = imported_names(detail)
+            .into_iter()
+            .find_map(|name| withheld(model, &detail.importer, name))
+        else {
+            continue;
+        };
+        let ReservedLibrary {
+            library, modules, ..
+        } = reserved;
+        let layers = model.config.layers_listing(library);
+        let mut allowed = modules.clone();
+        allowed.extend(layers.iter().map(|layer| format!("layer {layer}")));
+        let allowed = join(&allowed);
+        let key = format!(
+            "{}architecture.third_party.{}",
+            policy_prefix(scope),
+            modules[0]
+        );
+        let source = context.request.policy_source(&key);
+        found.push(import_violation(
+            rule,
+            context,
+            detail,
+            ImportFinding {
+                message: format!(
+                    "{} must not import {library} (only {allowed} may)",
+                    detail.importer
+                ),
+                expected: json!({
+                    "library": library, "modules": modules, "layers": layers,
+                    "source": source, "key": key,
+                }),
+                hint: Some(format!(
+                    "Use what {allowed} offers instead. If this module should import {library} \
+                     itself, list it for the module in architecture.third_party ({source})."
+                )),
+                chain: Vec::new(),
+                edge: None,
+            },
+        ));
     }
     found
+}
+
+/// The reservation that keeps `importer` from importing `name`.
+fn withheld<'m>(
+    model: &'m ArchitectureModel<'_>,
+    importer: &str,
+    name: &str,
+) -> Option<&'m ReservedLibrary> {
+    let reserved = model.config.reservation(name)?;
+    let info = model.info(importer);
+    let layer = info.as_deref().and_then(|info| info.layer.as_deref());
+    (!model.config.permits_library(importer, layer, name)).then_some(reserved)
 }
 
 /// Check a known type against direct import restrictions before recommending it.
@@ -59,11 +92,7 @@ pub(crate) fn permits_reference(
     let Some((module, symbol)) = qualified.rsplit_once('.') else {
         return false;
     };
-    if model
-        .config
-        .importers
-        .iter()
-        .any(|rule| rule.governs(qualified).is_some() && !rule.allows(importer))
+    if withheld(model.part_for(importer), importer, qualified).is_some()
         || !boundaries::permits_dependency(model, importer, module)
     {
         return false;

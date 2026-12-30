@@ -12,9 +12,7 @@ project:
   test_roots: [tests]
 
 architecture:
-  features:
-    root: gateway.features
-    layer_paths: by_name
+  features: gateway.features
   shared: [gateway.shared]
   composition_root: [gateway.bootstrap, gateway.main]
   layers:
@@ -26,8 +24,9 @@ architecture:
     infrastructure: infra
     presentation: api
   third_party:
-    domain: {default: deny, allow: [pydantic]}
-    application: {default: allow, deny: [fastapi, sqlalchemy, dishka]}
+    domain: [pydantic]
+    infrastructure: any
+    presentation: any
   cross_feature:
     default: deny
     allow: ["application -> application"]

@@ -167,12 +167,20 @@ class TestSchema:
         assert SCHEMA_ID.endswith(f"/{SCHEMA_FILE}")
         assert schema["title"] == "smelt.yml"
 
-    def test_third_party_accepts_the_short_form(self) -> None:
+    def test_third_party_maps_layers_and_modules_to_library_lists(self) -> None:
         schema = json.loads((ROOT / SCHEMA_FILE).read_text(encoding="utf-8"))
 
-        policy = schema["$defs"]["ThirdPartyPolicy"]
+        definitions = schema["$defs"]
+        policy = definitions["ArchitectureConfig"]["properties"]["third_party"]
+        library = definitions["Libraries"]
 
-        assert policy["anyOf"][0] == {"enum": ["allow", "deny"], "type": "string"}
+        assert policy["anyOf"][0]["additionalProperties"] == {
+            "$ref": "#/$defs/Libraries"
+        }
+        assert {option.get("const", option["type"]) for option in library["anyOf"]} == {
+            "any",
+            "array",
+        }
 
 
 class TestRulePages:

@@ -77,6 +77,10 @@ def escapes_root(path: str) -> bool:
     )
 
 
+def is_dotted(value: object) -> bool:
+    return isinstance(value, str) and DOTTED_NAME.fullmatch(value) is not None
+
+
 def check_dotted[T: Collection[str]](values: T) -> T:
     for value in values:
         if not DOTTED_NAME.match(value):

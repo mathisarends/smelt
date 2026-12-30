@@ -810,7 +810,7 @@ overrides:
     assert len(json.loads(report)["violations"]) == 2
 
 
-def test_native_importer_patterns_match_python(tmp_path: Path) -> None:
+def test_native_reserved_libraries_match_python(tmp_path: Path) -> None:
     if not NATIVE.is_file():
         pytest.skip("install the native client")
     write_project(
@@ -820,8 +820,8 @@ def test_native_importer_patterns_match_python(tmp_path: Path) -> None:
                 version: 5
                 project: {root_packages: [app]}
                 architecture:
-                  importers:
-                    yaml: {only: ["app.*.adapter.**"]}
+                  third_party:
+                    app.*.adapter: [yaml]
             """,
             "app/__init__.py": "",
             "app/orders/adapter/parse.py": "import yaml",
@@ -834,7 +834,7 @@ def test_native_importer_patterns_match_python(tmp_path: Path) -> None:
     assert (code, report) == _check(tmp_path, args, native=False)[:2]
     [finding] = json.loads(report)["violations"]
     assert finding["source_module"] == "app.orders.other"
-    assert finding["expected"]["only"] == ["app.*.adapter.**"]
+    assert finding["expected"]["modules"] == ["app.*.adapter"]
 
 
 def test_native_import_rules_match_python(tmp_path: Path) -> None:
@@ -1012,7 +1012,7 @@ def test_native_check_applies_workspace_default_to_member_layers(
         tmp_path,
         {
             "smelt.yml": "version: 5\nextends: base.yml\nproject: {workspace: uv}\n",
-            "base.yml": "architecture: {default_third_party: deny}\n",
+            "base.yml": "architecture: {third_party: {}}\n",
             "pyproject.toml": '[tool.uv.workspace]\nmembers = ["api"]\n',
             "api/smelt.yml": version
             + """\
@@ -1026,8 +1026,8 @@ architecture:
     web: [api.web]
     cli: [api.cli]
   third_party:
-    web: {allow: [httpx]}
-    cli: allow
+    web: [httpx]
+    cli: any
 """,
             "api/src/api/__init__.py": "",
             "api/src/api/domain.py": "import httpx\n",
@@ -1151,14 +1151,13 @@ version: 5
 project: {root_packages: [app]}
 architecture:
   layer_root: app
-  default_third_party: deny
   layers:
     domain: []
     application: [domain]
     presentation: [application]
   third_party:
-    application: {allow: [pydantic]}
-    presentation: {default: allow, deny: [sqlalchemy]}
+    application: [pydantic]
+    presentation: [fastapi]
 overrides:
   - match: [app.application, app.presentation]
     rules: {complexity/excess-positional-parameters: {state: on, max: 1}}
@@ -1295,7 +1294,7 @@ def test_native_feature_dependencies_match_python(tmp_path: Path, output: str) -
             version: 5
             project: {root_packages: [app]}
             architecture:
-              features: {root: app.features, layer_paths: by_name}
+              features: app.features
               layers: {contracts: [], application: [contracts]}
               cross_feature:
                 dependencies: {orders: [users]}
@@ -1401,7 +1400,7 @@ def test_native_check_reports_unmatched_policy_names_like_python(
         {
             "smelt.yml": (
                 "version: 5\nproject: {root_packages: [app]}\n"
-                "architecture:\n  importers:\n    yamll: {only: [app.other]}\n"
+                "architecture:\n  third_party:\n    app.other: [yamll]\n"
             ),
             "app/__init__.py": "",
             "app/m.py": "import yaml\n",
@@ -1416,7 +1415,7 @@ def test_native_check_reports_unmatched_policy_names_like_python(
     assert json.loads(report)["configuration_diagnostics"] == [
         {
             "path": "smelt.yml",
-            "key": "architecture.importers.yamll",
+            "key": "architecture.third_party.app.other",
             "message": "yamll matches no analyzed import, installed module or "
             "declared dependency; did you mean yaml?",
         }

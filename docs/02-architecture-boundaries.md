@@ -49,10 +49,14 @@ architecture:
   layer_root: shop
   layers:
     domain: []
+    infrastructure: [domain]
   third_party:
-    domain: {default: deny, allow: [pydantic]}
+    everywhere: [pydantic]
+    infrastructure: [httpx, sqlalchemy]
 ```
 
+A layer may import only the libraries listed for it or for `everywhere`. List a
+library under a [single module](architecture.md#third-party-libraries) to keep it there.
 The same rule checks both layer permissions and third-party restrictions.
 Declaring the layers enables `architecture/forbidden-layer-dependency`.
 Turn it off only if the project does not enforce these boundaries.
@@ -63,13 +67,13 @@ src/shop/domain/pricing.py:1:8 architecture/forbidden-layer-dependency  domain m
 
 ## Features
 
-Use `features.layer_paths: by_name` when feature packages repeat the
-layer names. Here the `domain` layer covers
-both `app.features.orders.domain` and `app.features.billing.domain`.
+Name the package that holds the features. Smelt finds each layer by its name: here the
+`domain` layer covers `app.features.orders.domain`, `app.features.billing.domain` and
+`app.domain`.
 
 ```yaml
 architecture:
-  features: {root: app.features, layer_paths: by_name}
+  features: app.features
   layers:
     domain: []
     application: [domain]

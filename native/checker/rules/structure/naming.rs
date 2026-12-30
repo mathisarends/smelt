@@ -48,7 +48,10 @@ pub fn check_forbidden_names(context: &StructureContext<'_>) -> Vec<StructureFin
         }
         let config = context.model.part_for(package).config;
         if !config.shared.contains(package)
-            && !config.module_bindings().any(|(name, _)| name == package)
+            && !config
+                .layer_prefixes()
+                .iter()
+                .any(|(name, _)| name == package)
         {
             found.push(StructureFinding {
                 message: format!("package name \"{segment}\" is not allowed ({package})"),

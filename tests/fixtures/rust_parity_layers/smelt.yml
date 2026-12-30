@@ -19,7 +19,10 @@ architecture:
     logic: logic
     web: web.api
   third_party:
-    model: {default: deny, allow: [attrs]}
+    logic: any
+    kernel: any
+    web: any
+    model: [attrs]
   layer_modules:
     kernel: [core.kernel, extras.kernel.deep]
   import_graph:

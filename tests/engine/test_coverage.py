@@ -30,7 +30,8 @@ architecture:
     domain: domain
     application: application
   third_party:
-    domain: deny
+    domain: []
+    application: any
   cross_feature:
     allow:
       - "application -> application"
@@ -167,11 +168,7 @@ class TestEffectiveCoverage:
             "wiring": 1,
             "central": 0,
         }
-        assert coverage["third_party"]["domain"] == {
-            "default": "deny",
-            "allow": [],
-            "deny": [],
-        }
+        assert coverage["third_party"] == {"domain": [], "application": "any"}
         assert coverage["imports"] == {
             "type_checking": "include",
             "transitive": True,

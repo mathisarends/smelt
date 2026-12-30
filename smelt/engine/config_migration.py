@@ -7,6 +7,7 @@ from smelt.config import ConfigError, load_config
 from smelt.config.locations import config_files
 from smelt.rules.registry import build_rule_set
 
+from .architecture_migration import migrate_architectures
 from .migrated_files import MigratedFile, preview, shown_path
 from .migration import migrate_policy
 from .rules.renaming import rename_rules
@@ -33,6 +34,10 @@ def migrated_config(path: Path) -> dict[Path, MigratedFile]:
                 exc.issues, shown_path(source, inputs.project[-1].parent)
             ) from exc
         file.apply(renamed)
+    project = [files[source] for source in inputs.project]
+    members = [files[source] for source in inputs.members]
+    migrate_architectures(project, members)
+    for file in files.values():
         file.update_schema()
     return files
 

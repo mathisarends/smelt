@@ -70,8 +70,6 @@ def _layer_location(loc: tuple[str | int, ...]) -> tuple[str | int, ...]:
             return ("architecture", "layers", name, *rest)
         case ("architecture", "layers", name, "modules", *rest):
             return ("architecture", "layer_modules", name, *rest)
-        case ("architecture", "layers", name, "third_party", *rest):
-            return ("architecture", "third_party", name, *rest)
     return loc
 
 
