@@ -70,7 +70,7 @@ use integrations::pydantic::{adapter_names, settings};
 use ruff_text_size::TextSize;
 use serde_json::Value;
 
-pub const PORTED: [&str; 164] = [
+pub const PORTED: [&str; 165] = [
     "docs/excess-document-words",
     "docs/excess-instruction-words",
     "docs/excess-paragraph-words",
@@ -148,6 +148,7 @@ pub const PORTED: [&str; 164] = [
     "layout/misplaced-local-helper",
     "layout/callee-before-caller",
     "layout/file-name-convention",
+    "layout/forbidden-directory",
     "layout/misplaced-private-constant",
     "layout/redundant-module-name",
     "layout/duplicate-module-prefix",

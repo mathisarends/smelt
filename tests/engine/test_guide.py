@@ -84,6 +84,27 @@ def test_planned_module_guide_renders_the_governing_policy(project: Path) -> Non
     )
 
 
+def test_guide_names_the_forbidden_directories(tmp_path: Path) -> None:
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": (
+                "version: 5\n"
+                "project:\n"
+                "  root_packages: [app]\n"
+                "  forbidden_directories: [examples, demos]\n"
+            ),
+            "app/__init__.py": "",
+        },
+    )
+
+    instructions = _instructions(guide(tmp_path, "."))
+
+    assert instructions["layout/forbidden-directory"] == (
+        "Do not create a directory named examples or demos"
+    )
+
+
 @pytest.mark.parametrize(
     ("path", "instruction"),
     [
