@@ -1,5 +1,6 @@
 //! api/prefer-facade-import: implementation imports of names a package already re-exports.
 use super::{StructureContext, StructureFinding};
+use crate::checker::analysis::access::permits_reference;
 use crate::checker::analysis::bindings::{
     BindingCounts, Coverage, import_bindings, qualified_name,
 };
@@ -52,12 +53,48 @@ pub(super) fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
             let base = resolve_relative(&source.module, source.is_package, node.level, written);
             let names: Vec<&str> = node.names.iter().map(|alias| alias.name.as_str()).collect();
             let package = if context.files.sources.contains_key(&base) {
-                covering_package(&facades, &base, &source.module, &names, from_test)
+                covering_package(
+                    &facades,
+                    &base,
+                    &source.module,
+                    &names,
+                    from_test,
+                    |package| {
+                        from_test
+                            || names.iter().all(|name| {
+                                permits_reference(
+                                    context.model,
+                                    context.contracts,
+                                    &source.module,
+                                    &format!("{package}.{name}"),
+                                )
+                            })
+                    },
+                )
             } else if node.level > 0 || first_party.contains(top(&base)) {
                 continue;
             } else {
                 let lookup = installed_facades(&mut installed, &base, context, &source.module);
-                covering_package(&lookup, &base, &source.module, &names, from_test)
+                let part = context.model.part_for(&source.module);
+                let info = part.info(&source.module);
+                let layer = info.as_deref().and_then(|module| module.layer.as_deref());
+                covering_package(
+                    &lookup,
+                    &base,
+                    &source.module,
+                    &names,
+                    from_test,
+                    |package| {
+                        from_test
+                            || names.iter().all(|name| {
+                                part.config.permits_library(
+                                    &source.module,
+                                    layer,
+                                    &format!("{package}.{name}"),
+                                )
+                            })
+                    },
+                )
             };
             let Some(package) = package else {
                 continue;
@@ -187,6 +224,7 @@ pub fn covering_package(
     caller: &str,
     names: &[&str],
     from_test: bool,
+    permitted: impl Fn(&str) -> bool,
 ) -> Option<String> {
     let mut package = base.rsplit_once('.').map_or("", |(parent, _)| parent);
     while !package.is_empty() {
@@ -195,7 +233,7 @@ pub fn covering_package(
                 .iter()
                 .all(|name| exports.get(*name) == Some(&format!("{base}.{name}")))
         });
-        if (from_test || !is_within(caller, package)) && covers {
+        if (from_test || !is_within(caller, package)) && covers && permitted(package) {
             return Some(package.to_owned());
         }
         package = package.rsplit_once('.').map_or("", |(parent, _)| parent);

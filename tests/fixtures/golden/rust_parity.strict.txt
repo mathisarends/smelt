@@ -445,8 +445,6 @@ complexity/duplicate-function parity/loop_shadowed/wildcard.py:4:1 Function chec
 complexity/duplicate-function parity/shadowed_builtins.py:8:1 Function chain repeats chain in parity/legacy/__init__.py and 2 more
 complexity/duplicate-function parity/versioned/__init__.py:10:1 Function chain repeats chain in parity/legacy/__init__.py and 2 more
 complexity/duplicate-function parity/versioned/allowed/__init__.py:4:1 Function chain repeats chain in parity/legacy/__init__.py and 2 more
-complexity/duplicate-parameter-group parity/loop_collections.py:231:1 `a, b, c, d, e` travel together through 4 functions in 3 modules; consider a value object such as a dataclass
-complexity/duplicate-parameter-group parity/loop_collections.py:231:1 `a, b, c, d, f, g` travel together through 3 functions in 2 modules; consider a value object such as a dataclass
 complexity/excess-comprehension-steps parity/comprehensions.py:16:13 Complex comprehension: too many for clauses
 complexity/excess-comprehension-steps parity/comprehensions.py:17:15 Complex comprehension: too many for clauses
 complexity/excess-comprehension-steps parity/comprehensions.py:18:15 Complex comprehension: multiple or compound filters
@@ -1714,29 +1712,15 @@ meta/unused-suppression parity/suppressed.py:14:41 fix unused suppression (compl
 meta/unused-suppression parity/suppressed.py:3:19 fix unused suppression (complexity/forbidden-nested-conditional)
 meta/unused-suppression parity/suppressed.py:44:9 fix unused suppression (complexity/excess-positional-parameters)
 meta/unused-suppression parity/suppressed.py:5:11 fix unused suppression (complexity/excess-positional-parameters)
-modeling/anonymous-tuple-record parity/tuples.py:10:11 tuple[int, int] leaves its fields unnamed (repeated element type)
 modeling/anonymous-tuple-record parity/tuples.py:15:19 tuple[int, int, str] leaves its fields unnamed (repeated element type)
-modeling/anonymous-tuple-record parity/tuples.py:16:14 tuple[int, int] leaves its fields unnamed (repeated element type)
-modeling/anonymous-tuple-record parity/tuples.py:17:10 Tuple[int, int] leaves its fields unnamed (repeated element type)
-modeling/anonymous-tuple-record parity/tuples.py:18:12 typing.Tuple[int, str, bytes] leaves its fields unnamed (three or more elements)
-modeling/anonymous-tuple-record parity/tuples.py:19:12 typing_extensions.Tuple[int, int] leaves its fields unnamed (repeated element type)
-modeling/anonymous-tuple-record parity/tuples.py:22:16 tuple[int, int] leaves its fields unnamed (repeated element type)
+modeling/anonymous-tuple-record parity/tuples.py:18:12 typing.Tuple[int, str, bytes] leaves its fields unnamed (3 or more elements)
 modeling/anonymous-tuple-record parity/tuples.py:23:10 tuple[*Ts, int, int] leaves its fields unnamed (repeated element type)
-modeling/anonymous-tuple-record parity/tuples.py:24:11 tuple[1, 1.0, 'a', b'b', None, True] leaves its fields unnamed (three or more elements)
+modeling/anonymous-tuple-record parity/tuples.py:24:11 tuple[1, 1.0, 'a', b'b', None, True] leaves its fields unnamed (3 or more elements)
 modeling/anonymous-tuple-record parity/tuples.py:25:20 tuple[list[int], list[int], typing.Any] leaves its fields unnamed (repeated element type)
-modeling/anonymous-tuple-record parity/tuples.py:26:10 tuple[größe, größe] leaves its fields unnamed (repeated element type)
-modeling/anonymous-tuple-record parity/tuples.py:27:11 tuple[int, int] leaves its fields unnamed (repeated element type)
-modeling/anonymous-tuple-record parity/tuples.py:30:20 tuple[int, int] leaves its fields unnamed (repeated element type)
 modeling/anonymous-tuple-record parity/tuples.py:31:36 tuple[str, str, str] leaves its fields unnamed (repeated element type)
 modeling/anonymous-tuple-record parity/tuples.py:34:15 tuple[int, int, int] leaves its fields unnamed (repeated element type)
-modeling/anonymous-tuple-record parity/tuples.py:35:19 tuple[T, T] leaves its fields unnamed (repeated element type)
-modeling/anonymous-tuple-record parity/tuples.py:45:6 tuple[int, str, bytes] leaves its fields unnamed (three or more elements)
-modeling/anonymous-tuple-record parity/tuples.py:46:12 tuple[int, int] leaves its fields unnamed (repeated element type)
-modeling/anonymous-tuple-record parity/tuples.py:51:12 tuple[str, str] leaves its fields unnamed (repeated element type)
-modeling/anonymous-tuple-record parity/tuples.py:78:12 tuple[int, int] leaves its fields unnamed (repeated element type)
-modeling/anonymous-tuple-record parity/tuples.py:81:21 tuple[str, str] leaves its fields unnamed (repeated element type)
-modeling/anonymous-tuple-record parity/tuples.py:90:51 tuple[int, int] leaves its fields unnamed (repeated element type)
-modeling/anonymous-tuple-record parity/tuples.py:9:8 tuple[int, str, bytes] leaves its fields unnamed (three or more elements)
+modeling/anonymous-tuple-record parity/tuples.py:45:6 tuple[int, str, bytes] leaves its fields unnamed (3 or more elements)
+modeling/anonymous-tuple-record parity/tuples.py:9:8 tuple[int, str, bytes] leaves its fields unnamed (3 or more elements)
 modeling/dataclass-field-mutation parity/stateful.py:10:1 Dataclass Assigns mutates its own fields after construction in set, augmented, annotated, bare_annotation, deleted, unpacked, item, nested_function, default_argument, renamed
 modeling/dataclass-field-mutation parity/stateful.py:150:1 Dataclass WithOptions mutates its own fields after construction in set
 modeling/dataclass-field-mutation parity/stateful.py:159:1 Dataclass SecondDecorator mutates its own fields after construction in set
@@ -2054,19 +2038,6 @@ modeling/prefer-project-base-class parity/modeling/models.py:44:1 Class Twice in
 modeling/prefer-project-base-class parity/modeling/models.py:48:1 Class Other inherits external.Base directly; style expects parity.modeling.base.Options
 modeling/prefer-project-base-class parity/modeling/models.py:54:1 Class DecoratedModel inherits pydantic.BaseModel directly; style expects parity.modeling.base.Options
 modeling/prefer-project-base-class parity/modeling/models.py:81:5 Class Nested inherits pydantic.BaseModel directly; style expects parity.modeling.base.Options
-modeling/prefer-str-enum-discriminator parity/discriminators.py:10:5 consider a StrEnum member for Event.kind's discriminator "it's"
-modeling/prefer-str-enum-discriminator parity/discriminators.py:11:5 consider a StrEnum member for Event.tag's discriminator 'say "hi"'
-modeling/prefer-str-enum-discriminator parity/discriminators.py:16:5 consider a StrEnum member for Wrapped.type's discriminator 'annotated'
-modeling/prefer-str-enum-discriminator parity/discriminators.py:17:5 consider a StrEnum member for Wrapped.kind's discriminator 'required'
-modeling/prefer-str-enum-discriminator parity/discriminators.py:18:5 consider a StrEnum member for Wrapped.tag's discriminator 'nested'
-modeling/prefer-str-enum-discriminator parity/discriminators.py:22:5 consider a StrEnum member for Quoted.type's discriminator 'quoted'
-modeling/prefer-str-enum-discriminator parity/discriminators.py:23:5 consider a StrEnum member for Quoted.kind's discriminator 'é\n'
-modeling/prefer-str-enum-discriminator parity/discriminators.py:34:5 consider a StrEnum member for Spelled.type's discriminator 'parenthesized'
-modeling/prefer-str-enum-discriminator parity/discriminators.py:35:5 consider a StrEnum member for Spelled.kind's discriminator 'wrapped'
-modeling/prefer-str-enum-discriminator parity/discriminators.py:36:5 consider a StrEnum member for Spelled.tag's discriminator 'implicit concatenation'
-modeling/prefer-str-enum-discriminator parity/discriminators.py:43:9 consider a StrEnum member for Local.type's discriminator '\t\x7f\xad😀'
-modeling/prefer-str-enum-discriminator parity/discriminators.py:54:17 consider a StrEnum member for Inner.kind's discriminator 'deep'
-modeling/prefer-str-enum-discriminator parity/discriminators.py:9:5 consider a StrEnum member for Event.type's discriminator 'checkpoint.extension'
 modeling/str-enum-value-convention parity/enum_styles/__init__.py:10:1 fix StrEnum Plain derives values with auto()
 modeling/str-enum-value-convention parity/enum_styles/__init__.py:16:1 fix StrEnum Qualified derives values with auto()
 modeling/str-enum-value-convention parity/enum_styles/__init__.py:20:1 fix StrEnum Aliased derives values with auto()
@@ -2346,8 +2317,6 @@ typing/deprecated-async-contextmanager-return parity/async_contexts/reused_inlin
 typing/deprecated-async-contextmanager-return parity/async_contexts/unmatched.py:44:27 fix use AsyncGenerator[int, None] for @asynccontextmanager function method
 typing/deprecated-async-contextmanager-return parity/async_contexts/unmatched.py:50:31 fix use AsyncGenerator[1:2, None] for @asynccontextmanager function sliced
 typing/deprecated-async-contextmanager-return parity/async_contexts/word_boundary.py:8:24 fix use AsyncGenerator[int, None] for @asynccontextmanager function manager
-typing/duplicate-literal-type parity/discriminators.py:28:11 consider a shared alias for Literal['a', 'b']; 2 occurrences in parity
-typing/duplicate-literal-type parity/quoted_annotations/needs_future.py:14:14 consider a shared alias for Literal['a', 'b']; 2 occurrences in parity
 typing/forbidden-future-annotations parity/future_policy/deferred/__init__.py:1:1 contract "future_deferred" forbids the annotations future import
 typing/forbidden-future-annotations parity/future_policy/forbidden/__init__.py:1:1 contract "future_forbidden" forbids the annotations future import
 typing/forbidden-future-annotations parity/future_policy/forbidden/several.py:1:1 contract "future_forbidden" forbids the annotations future import

@@ -626,28 +626,6 @@
     "activation": null
   },
   {
-    "target": "smelt.rules.structure.parameter_groups:DuplicateParameterGroup",
-    "code": "complexity/duplicate-parameter-group",
-    "name": "complexity/duplicate-parameter-group",
-    "category": "complexity",
-    "domain": "style",
-    "requires": [
-      "files",
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "A group of parameter names travels together through several functions.",
-    "config": [
-      "rules"
-    ],
-    "before_edit": false,
-    "instruction": "Pass a group of values that travel together as one named value object",
-    "activation": null
-  },
-  {
     "target": "smelt.rules.structure.navigation:DeepObjectNavigation",
     "code": "complexity/excess-attribute-depth",
     "name": "complexity/excess-attribute-depth",
@@ -1033,28 +1011,6 @@
     ],
     "before_edit": false,
     "instruction": "Bind a newly constructed instance to a name before calling methods on it",
-    "activation": null
-  },
-  {
-    "target": "smelt.rules.structure.numeric_factors:RepeatedNumericFactor",
-    "code": "complexity/repeated-numeric-factor",
-    "name": "complexity/repeated-numeric-factor",
-    "category": "complexity",
-    "domain": "style",
-    "requires": [
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "Several functions repeat a numeric factor in at least three calculations.",
-    "config": [
-      "rules",
-      "overrides"
-    ],
-    "before_edit": false,
-    "instruction": "Review numeric factors repeated in three calculations across multiple functions",
     "activation": null
   },
   {
@@ -2253,7 +2209,9 @@
     "fix_availability": "none",
     "summary": "A fixed-length tuple type leaves its fields unnamed.",
     "config": [
-      "rules"
+      "rules",
+      "rules.modeling/anonymous-tuple-record.min_items",
+      "overrides"
     ],
     "before_edit": false,
     "instruction": "Name the fields of fixed-length tuples with a NamedTuple or frozen dataclass",
@@ -2671,20 +2629,21 @@
     "category": "modeling",
     "domain": "style",
     "requires": [
+      "files",
       "syntax"
     ],
     "enabled_by_default": false,
     "architecture_scoped": false,
     "scope": "source",
     "fix_availability": "none",
-    "summary": "Prefer StrEnum members for single-string class discriminator fields.",
+    "summary": "Prefer StrEnum members for string tags in discriminated unions.",
     "config": [
       "rules",
       "overrides",
       "project.python_version"
     ],
     "before_edit": false,
-    "instruction": "Use StrEnum members for string discriminator fields",
+    "instruction": "Use StrEnum members for the string tags of discriminated unions",
     "activation": null
   },
   {

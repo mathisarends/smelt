@@ -248,6 +248,7 @@ SINGLE: JsonObject = {
         "architecture/uncovered-source": "on",
         "modeling": "off",
         "modeling/anonymous-dict-return": {"min_keys": 4},
+        "modeling/anonymous-tuple-record": {"min_items": 4},
         "tests/inline-cleanup": {"repeated_cleanup": {"min_tests": 2}},
         "tests/missing-skip-reason": {"reason_pattern": "#[0-9]+"},
         "tests/duplicate-test-double": {"min_modules": 2},

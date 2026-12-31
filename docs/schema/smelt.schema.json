@@ -2479,6 +2479,19 @@
           "default": null,
           "title": "Min Keys"
         },
+        "min_items": {
+          "anyOf": [
+            {
+              "minimum": 2,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Min Items"
+        },
         "reason_pattern": {
           "anyOf": [
             {
@@ -2603,6 +2616,11 @@
         {
           "required": [
             "min_keys"
+          ]
+        },
+        {
+          "required": [
+            "min_items"
           ]
         },
         {
@@ -4485,7 +4503,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "api/deep-reexport",
       "description": "A package initializer re-exports a name through a deeper import path. Run `smelt explain api/deep-reexport --verbose` for the rationale and analysis limits.",
@@ -4505,7 +4524,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "api/excess-package-import-paths",
       "description": "One caller spreads a package API across several import paths. Run `smelt explain api/excess-package-import-paths --verbose` for the rationale and analysis limits.",
@@ -4525,7 +4545,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "api/forbidden-module-import",
       "description": "An outside caller imports a module the package does not expose to it. Run `smelt explain api/forbidden-module-import --verbose` for the rationale and analysis limits.",
@@ -4545,7 +4566,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "api/forbidden-symbol-import",
       "description": "A consumer imports a name outside its public entry point contract. Run `smelt explain api/forbidden-symbol-import --verbose` for the rationale and analysis limits.",
@@ -4565,7 +4587,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "api/foreign-reexport",
       "description": "A package initializer re-exports a name defined outside its package. Run `smelt explain api/foreign-reexport --verbose` for the rationale and analysis limits.",
@@ -4585,7 +4608,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "api/misplaced-dunder-all",
       "description": "An ordinary module declares __all__ outside a package initializer. Run `smelt explain api/misplaced-dunder-all --verbose` for the rationale and analysis limits.",
@@ -4605,7 +4629,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "api/missing-facade-export",
       "description": "A public implementation name has many outside importers but no package export. Run `smelt explain api/missing-facade-export --verbose` for the rationale and analysis limits.",
@@ -4625,7 +4650,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "api/missing-required-module",
       "description": "A package is missing a required module or public entry point. Run `smelt explain api/missing-required-module --verbose` for the rationale and analysis limits.",
@@ -4645,7 +4671,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "api/prefer-facade-import",
       "description": "Prefer an existing package re-export over an implementation import. Run `smelt explain api/prefer-facade-import --verbose` for the rationale and analysis limits.",
@@ -4665,7 +4692,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "api/reexport-convention",
       "description": "A package initializer spells a re-export against its configured convention. Run `smelt explain api/reexport-convention --verbose` for the rationale and analysis limits.",
@@ -4685,7 +4713,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "api/reexport-only-module",
       "description": "An ordinary module consists entirely of explicit re-exports. Run `smelt explain api/reexport-only-module --verbose` for the rationale and analysis limits.",
@@ -4705,7 +4734,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "architecture/composition-root-leak",
       "description": "A module imports the composition root or a declared wiring module. Run `smelt explain architecture/composition-root-leak --verbose` for the rationale and analysis limits.",
@@ -4725,7 +4755,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "architecture/cross-feature-import",
       "description": "A feature imports another feature without permission. Run `smelt explain architecture/cross-feature-import --verbose` for the rationale and analysis limits.",
@@ -4745,7 +4776,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "architecture/eager-optional-import",
       "description": "Loading an entry module eagerly imports an optional dependency. Run `smelt explain architecture/eager-optional-import --verbose` for the rationale and analysis limits.",
@@ -4765,7 +4797,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "architecture/forbidden-importer",
       "description": "A module imports a library that is reserved for another module. Run `smelt explain architecture/forbidden-importer --verbose` for the rationale and analysis limits.",
@@ -4785,7 +4818,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "architecture/forbidden-layer-dependency",
       "description": "A layer imports a forbidden internal or third-party dependency. Run `smelt explain architecture/forbidden-layer-dependency --verbose` for the rationale and analysis limits.",
@@ -4805,7 +4839,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "architecture/import-cycle",
       "description": "Import cycles between architecture nodes or explicitly selected concrete modules. Run `smelt explain architecture/import-cycle --verbose` for the rationale and analysis limits.",
@@ -4825,7 +4860,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "architecture/member-boundary",
       "description": "A workspace member imports a member outside its may_depend_on allowlist. Run `smelt explain architecture/member-boundary --verbose` for the rationale and analysis limits.",
@@ -4845,7 +4881,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "architecture/shared-imports-feature",
       "description": "A shared or central module imports a feature module. Run `smelt explain architecture/shared-imports-feature --verbose` for the rationale and analysis limits.",
@@ -4865,7 +4902,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "architecture/unclassified-module",
       "description": "A module maps to no feature, layer, shared set or composition root. Run `smelt explain architecture/unclassified-module --verbose` for the rationale and analysis limits.",
@@ -4885,7 +4923,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "architecture/uncovered-source",
       "description": "Strict coverage found source outside the architecture policy or an exclusion without a reason. Run `smelt explain architecture/uncovered-source --verbose` for the rationale and analysis limits.",
@@ -4905,7 +4944,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "architecture/undeclared-member-dependency",
       "description": "A workspace member imports another member without declaring a direct project dependency. Run `smelt explain architecture/undeclared-member-dependency --verbose` for the rationale and analysis limits.",
@@ -4925,7 +4965,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "architecture/unknown-layer",
       "description": "A feature contains a package or module outside the declared layers. Run `smelt explain architecture/unknown-layer --verbose` for the rationale and analysis limits.",
@@ -4945,31 +4986,12 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "complexity/duplicate-function",
       "description": "A function or method repeats another one's code. Run `smelt explain complexity/duplicate-function --verbose` for the rationale and analysis limits.",
       "markdownDescription": "A function or method repeats another one's code.\n\n**Problem**\n```python\n# app/tools/keyboard.py\ndef _secret_entered(exact: bool) -> Effect:\n    if exact:\n        return Effect(\"Text entered.\")\n    return Effect(\"Text entered with a slip.\", break_chain=True)\n\n# app/tools/typing.py\ndef _secret_entered(exact: bool) -> Effect:\n    if exact:\n        return Effect(\"Text entered.\")\n    return Effect(\"Text entered with a slip.\", break_chain=True)\n```\n\n**Preferred**\n```python\n# app/tools/effects.py\ndef secret_entered(exact: bool) -> Effect:\n    if exact:\n        return Effect(\"Text entered.\")\n    return Effect(\"Text entered with a slip.\", break_chain=True)\n\n# app/tools/keyboard.py and app/tools/typing.py\nfrom app.tools.effects import secret_entered\n```\n\nKeep one copy in a module both callers may import, usually in their nearest common package, and import it from there. Check architecture boundaries and import cycles when choosing the owner. Turn repeated methods into one function that receives what they read from self, or into a collaborator the classes share. Copies that must evolve independently keep a reasoned suppression. No automatic rewrite is performed. Enable rules: {complexity/duplicate-function: on}, or select complexity/duplicate-function.\n\nRun `smelt explain complexity/duplicate-function --verbose` for the rationale and analysis limits.",
-      "examples": [
-        "on"
-      ]
-    },
-    "Rule.complexity.duplicate-parameter-group": {
-      "$ref": "#/$defs/RuleSetting",
-      "properties": {
-        "max": false,
-        "expected_values": false,
-        "max_string_length": false,
-        "reason_pattern": false,
-        "min_modules": false,
-        "repeated_cleanup": false,
-        "polling_loops": false,
-        "exception_loops": false,
-        "min_keys": false
-      },
-      "title": "complexity/duplicate-parameter-group",
-      "description": "A group of parameter names travels together through several functions. Run `smelt explain complexity/duplicate-parameter-group --verbose` for the rationale and analysis limits.",
-      "markdownDescription": "A group of parameter names travels together through several functions.\n\n**Problem**\n```python\ndef listen(event_name, event_type, max_queue_size, overflow, timeout_seconds): ...\ndef listen_all(event_name, event_type, max_queue_size, overflow, timeout_seconds): ...\ndef subscribe(event_name, event_type, max_queue_size, overflow, timeout_seconds): ...\n```\n\n**Preferred**\n```python\n@dataclass(frozen=True, slots=True)\nclass Subscription:\n    event_name: str\n    event_type: type[Event]\n    max_queue_size: int\n    overflow: Overflow\n    timeout_seconds: float\n\ndef listen(subscription: Subscription): ...\ndef listen_all(subscription: Subscription): ...\ndef subscribe(subscription: Subscription): ...\n```\n\nReview the locations together. If the names describe one concept, introduce a value object such as a frozen dataclass and pass it instead, starting at the outermost caller. Keep separate parameters when the values only share names.\n\nRun `smelt explain complexity/duplicate-parameter-group --verbose` for the rationale and analysis limits.",
       "examples": [
         "on"
       ]
@@ -4985,7 +5007,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "complexity/excess-attribute-depth",
       "description": "Review a method call reached through multiple instance attributes. Run `smelt explain complexity/excess-attribute-depth --verbose` for the rationale and analysis limits.",
@@ -5004,7 +5027,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "complexity/excess-boolean-nesting",
       "description": "A condition switches between and/or operators too often on one path. Run `smelt explain complexity/excess-boolean-nesting --verbose` for the rationale and analysis limits.",
@@ -5023,7 +5047,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "complexity/excess-boolean-terms",
       "description": "A condition combines more terms than the configured limit. Run `smelt explain complexity/excess-boolean-terms --verbose` for the rationale and analysis limits.",
@@ -5042,7 +5067,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "complexity/excess-branch-statements",
       "description": "A branch body contains more statements than the configured limit. Run `smelt explain complexity/excess-branch-statements --verbose` for the rationale and analysis limits.",
@@ -5061,7 +5087,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "complexity/excess-comprehension-steps",
       "description": "A comprehension combines too many iteration or decision steps. Run `smelt explain complexity/excess-comprehension-steps --verbose` for the rationale and analysis limits.",
@@ -5080,7 +5107,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "complexity/excess-constructor-decisions",
       "description": "A constructor contains more decisions than the configured limit. Run `smelt explain complexity/excess-constructor-decisions --verbose` for the rationale and analysis limits.",
@@ -5099,7 +5127,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "complexity/excess-constructor-parameters",
       "description": "An explicit constructor takes too many dependencies or unclassified parameters. Run `smelt explain complexity/excess-constructor-parameters --verbose` for the rationale and analysis limits.",
@@ -5118,7 +5147,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "complexity/excess-module-imports",
       "description": "A module imports too many project modules outside its own package. Run `smelt explain complexity/excess-module-imports --verbose` for the rationale and analysis limits.",
@@ -5137,7 +5167,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "complexity/excess-positional-parameters",
       "description": "A function accepts more positional parameters than its package allows. Run `smelt explain complexity/excess-positional-parameters --verbose` for the rationale and analysis limits.",
@@ -5156,7 +5187,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "complexity/excess-private-definitions",
       "description": "A module contains more private definitions than the configured limit. Run `smelt explain complexity/excess-private-definitions --verbose` for the rationale and analysis limits.",
@@ -5176,7 +5208,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "complexity/forbidden-generator-unpacking",
       "description": "A call unpacks a generator expression into positional arguments. Run `smelt explain complexity/forbidden-generator-unpacking --verbose` for the rationale and analysis limits.",
@@ -5196,7 +5229,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "complexity/forbidden-nested-conditional",
       "description": "A conditional expression directly contains another result conditional. Run `smelt explain complexity/forbidden-nested-conditional --verbose` for the rationale and analysis limits.",
@@ -5216,7 +5250,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "complexity/inline-aggregate-argument",
       "description": "A call receives the result of a builtin reduction over a generator. Run `smelt explain complexity/inline-aggregate-argument --verbose` for the rationale and analysis limits.",
@@ -5236,7 +5271,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "complexity/inline-await-argument",
       "description": "An awaited result is passed directly to a call. Run `smelt explain complexity/inline-await-argument --verbose` for the rationale and analysis limits.",
@@ -5256,7 +5292,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "complexity/inline-comprehension-argument",
       "description": "A list, set or dict comprehension is passed directly to a call. Run `smelt explain complexity/inline-comprehension-argument --verbose` for the rationale and analysis limits.",
@@ -5276,7 +5313,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "complexity/inline-conditional-argument",
       "description": "A multiline conditional expression is passed directly to a call. Run `smelt explain complexity/inline-conditional-argument --verbose` for the rationale and analysis limits.",
@@ -5296,31 +5334,12 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "complexity/inline-constructor-receiver",
       "description": "A method is called directly on a newly constructed instance. Run `smelt explain complexity/inline-constructor-receiver --verbose` for the rationale and analysis limits.",
       "markdownDescription": "A method is called directly on a newly constructed instance.\n\n**Problem**\n```python\nfrom plugins import PointerTools\n\npointer = PointerTools().tool(\n    PointerTools.drag_at,\n    description=\"Press, move, release.\",\n)\n```\n\n**Preferred**\n```python\nfrom plugins import PointerTools\n\npointer_tools = PointerTools()\npointer = pointer_tools.tool(\n    PointerTools.drag_at,\n    description=\"Press, move, release.\",\n)\n```\n\nAssign the constructor call to a descriptive variable before the statement and use that variable as the method receiver. Review whether keeping the instance bound affects its lifetime. No automatic rewrite is performed. Enable rules: {complexity/inline-constructor-receiver: on} globally or in a package override, or select complexity/inline-constructor-receiver.\n\nRun `smelt explain complexity/inline-constructor-receiver --verbose` for the rationale and analysis limits.",
-      "examples": [
-        "on"
-      ]
-    },
-    "Rule.complexity.repeated-numeric-factor": {
-      "$ref": "#/$defs/RuleSetting",
-      "properties": {
-        "max": false,
-        "expected_values": false,
-        "max_string_length": false,
-        "reason_pattern": false,
-        "min_modules": false,
-        "repeated_cleanup": false,
-        "polling_loops": false,
-        "exception_loops": false,
-        "min_keys": false
-      },
-      "title": "complexity/repeated-numeric-factor",
-      "description": "Several functions repeat a numeric factor in at least three calculations. Run `smelt explain complexity/repeated-numeric-factor --verbose` for the rationale and analysis limits.",
-      "markdownDescription": "Several functions repeat a numeric factor in at least three calculations.\n\n**Problem**\n```python\ndef memory_bytes(mib):\n    return mib * 1_048_576\n\ndef limits(tmp, workspace):\n    return tmp * 1048576, workspace * 1_048_576\n```\n\n**Preferred**\n```python\n_BYTES_PER_MIB = 1_048_576\n\ndef memory_bytes(mib):\n    return mib * _BYTES_PER_MIB\n\ndef limits(tmp, workspace):\n    return memory_bytes(tmp), memory_bytes(workspace)\n```\n\nCheck whether the calculations share a meaning. If so, name the constant or extract a conversion helper. Preserve the units, bounds and rounding of each calculation. Equal numbers can be unrelated.\n\nRun `smelt explain complexity/repeated-numeric-factor --verbose` for the rationale and analysis limits.",
       "examples": [
         "on"
       ]
@@ -5336,7 +5355,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "complexity/unused-definition",
       "description": "A function, method, class, constant or type alias has no observed use. Run `smelt explain complexity/unused-definition --verbose` for the rationale and analysis limits.",
@@ -5356,7 +5376,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "docs/excess-document-words",
       "description": "A document exceeds the word budget set for its path. Run `smelt explain docs/excess-document-words --verbose` for the rationale and analysis limits.",
@@ -5375,7 +5396,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "docs/excess-instruction-words",
       "description": "An agent instruction file loads more words at session start than the budget allows. Run `smelt explain docs/excess-instruction-words --verbose` for the rationale and analysis limits.",
@@ -5395,7 +5417,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "docs/forbidden-document",
       "description": "A Markdown file is not on the project's list of permitted documents. Run `smelt explain docs/forbidden-document --verbose` for the rationale and analysis limits.",
@@ -5415,7 +5438,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "docs/missing-document-budget",
       "description": "A Markdown file has no matching word budget. Run `smelt explain docs/missing-document-budget --verbose` for the rationale and analysis limits.",
@@ -5435,7 +5459,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "idioms/bundled-instance-assignment",
       "description": "An assignment writes multiple direct instance attributes under a separate-assignment convention. Run `smelt explain idioms/bundled-instance-assignment --verbose` for the rationale and analysis limits.",
@@ -5455,7 +5480,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "idioms/conditional-dict-unpacking",
       "description": "A dictionary unpacks a conditional expression with **. Run `smelt explain idioms/conditional-dict-unpacking --verbose` for the rationale and analysis limits.",
@@ -5475,7 +5501,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "idioms/duplicate-narrowing-assert",
       "description": "Several methods of a class assert the same narrowing of a self attribute. Run `smelt explain idioms/duplicate-narrowing-assert --verbose` for the rationale and analysis limits.",
@@ -5495,7 +5522,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "idioms/fallback-on-falsy-value",
       "description": "An optional parameter with a None default uses truthiness to choose a fallback. Run `smelt explain idioms/fallback-on-falsy-value --verbose` for the rationale and analysis limits.",
@@ -5515,7 +5543,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "idioms/forbidden-broad-suppress",
       "description": "contextlib.suppress receives Exception or BaseException. Run `smelt explain idioms/forbidden-broad-suppress --verbose` for the rationale and analysis limits.",
@@ -5535,7 +5564,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "idioms/inline-dict-lookup",
       "description": "An expression builds a dictionary of three or more entries and immediately reads it. Run `smelt explain idioms/inline-dict-lookup --verbose` for the rationale and analysis limits.",
@@ -5555,7 +5585,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "idioms/loop-invariant-collection",
       "description": "A membership lookup set is rebuilt in a loop from stable immutable inputs. Run `smelt explain idioms/loop-invariant-collection --verbose` for the rationale and analysis limits.",
@@ -5575,7 +5606,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "idioms/prefer-explicit-else",
       "description": "A bare return separates two alternative actions at the end of a function. Run `smelt explain idioms/prefer-explicit-else --verbose` for the rationale and analysis limits.",
@@ -5595,7 +5627,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "idioms/prefer-match-type-dispatch",
       "description": "Review a same-subject isinstance/elif chain or run of exiting isinstance guards for match/case under an explicit package policy. Run `smelt explain idioms/prefer-match-type-dispatch --verbose` for the rationale and analysis limits.",
@@ -5615,7 +5648,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "idioms/redundant-getattr",
       "description": "A literal getattr or hasattr reads an attribute that the receiver's declared project type always has. Run `smelt explain idioms/redundant-getattr --verbose` for the rationale and analysis limits.",
@@ -5635,7 +5669,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "idioms/redundant-name-alias",
       "description": "A module-level name only repeats another class or function name. Run `smelt explain idioms/redundant-name-alias --verbose` for the rationale and analysis limits.",
@@ -5655,7 +5690,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "layout/callee-before-caller",
       "description": "A direct caller appears after same-visibility helpers it calls. Run `smelt explain layout/callee-before-caller --verbose` for the rationale and analysis limits.",
@@ -5675,7 +5711,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "layout/definition-order",
       "description": "Definitions are out of public-first order within modeled execution boundaries. Run `smelt explain layout/definition-order --verbose` for the rationale and analysis limits.",
@@ -5695,7 +5732,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "layout/duplicate-module-prefix",
       "description": "A caller imports sibling modules with the same filename prefix. Run `smelt explain layout/duplicate-module-prefix --verbose` for the rationale and analysis limits.",
@@ -5714,7 +5752,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "layout/excess-module-name-parts",
       "description": "A module filename has more underscore-separated parts than allowed. Run `smelt explain layout/excess-module-name-parts --verbose` for the rationale and analysis limits.",
@@ -5734,7 +5773,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "layout/file-name-convention",
       "description": "A YAML or Compose filename differs from the project's canonical spelling. Run `smelt explain layout/file-name-convention --verbose` for the rationale and analysis limits.",
@@ -5754,7 +5794,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "layout/forbidden-comment",
       "description": "A comment where the package's comments convention forbids it. Run `smelt explain layout/forbidden-comment --verbose` for the rationale and analysis limits.",
@@ -5774,7 +5815,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "layout/forbidden-directory",
       "description": "A directory has a name the project does not allow. Run `smelt explain layout/forbidden-directory --verbose` for the rationale and analysis limits.",
@@ -5794,7 +5836,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "layout/forbidden-docstring",
       "description": "A class or function docstring, or a string used as a comment, where the package's docstrings convention forbids it. Run `smelt explain layout/forbidden-docstring --verbose` for the rationale and analysis limits.",
@@ -5814,7 +5857,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "layout/forbidden-nested-class",
       "description": "An independent class is nested inside a class or function. Run `smelt explain layout/forbidden-nested-class --verbose` for the rationale and analysis limits.",
@@ -5834,7 +5878,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "layout/import-style-convention",
       "description": "An import does not follow the package's declared relative/absolute style. Run `smelt explain layout/import-style-convention --verbose` for the rationale and analysis limits.",
@@ -5854,7 +5899,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "layout/misplaced-local-helper",
       "description": "A local helper can live at module scope or on the enclosing class. Run `smelt explain layout/misplaced-local-helper --verbose` for the rationale and analysis limits.",
@@ -5874,7 +5920,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "layout/misplaced-module-logger",
       "description": "A module logger is declared outside the block immediately after imports. Run `smelt explain layout/misplaced-module-logger --verbose` for the rationale and analysis limits.",
@@ -5894,7 +5941,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "layout/misplaced-private-constant",
       "description": "A private literal constant is declared on an ordinary class instead of its module. Run `smelt explain layout/misplaced-private-constant --verbose` for the rationale and analysis limits.",
@@ -5914,7 +5962,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "layout/misplaced-static-helper",
       "description": "An internal static helper can be reviewed for extraction to a private module function. Run `smelt explain layout/misplaced-static-helper --verbose` for the rationale and analysis limits.",
@@ -5934,7 +5983,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "layout/module-docstring-convention",
       "description": "A module docstring is missing or present against the package's module_docstrings convention. Run `smelt explain layout/module-docstring-convention --verbose` for the rationale and analysis limits.",
@@ -5954,7 +6004,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "layout/module-logger-name-convention",
       "description": "A module logger is bound to a name other than the configured module_logger_name. Run `smelt explain layout/module-logger-name-convention --verbose` for the rationale and analysis limits.",
@@ -5974,7 +6025,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "layout/module-name-convention",
       "description": "A module or package violates a declared naming convention. Run `smelt explain layout/module-name-convention --verbose` for the rationale and analysis limits.",
@@ -5994,7 +6046,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "layout/redundant-comment",
       "description": "A comment or docstring only restates the name it documents. Run `smelt explain layout/redundant-comment --verbose` for the rationale and analysis limits.",
@@ -6014,7 +6067,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "layout/redundant-module-name",
       "description": "A module filename repeats context already supplied by an ancestor package. Run `smelt explain layout/redundant-module-name --verbose` for the rationale and analysis limits.",
@@ -6034,7 +6088,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "layout/workspace-layout-convention",
       "description": "A top-level package deviates from the uv workspace's folder layout. Run `smelt explain layout/workspace-layout-convention --verbose` for the rationale and analysis limits.",
@@ -6054,7 +6109,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "meta/empty-project-rule-scope",
       "description": "An enabled project rule reaches no production source. Run `smelt explain meta/empty-project-rule-scope --verbose` for the rationale and analysis limits.",
@@ -6074,7 +6130,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "meta/empty-project-rule-target",
       "description": "A project requirement matches no class in its scope. Run `smelt explain meta/empty-project-rule-target --verbose` for the rationale and analysis limits.",
@@ -6094,7 +6151,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "meta/missing-rule-policy",
       "description": "An explicitly enabled rule is missing the policy it needs in its scope. Run `smelt explain meta/missing-rule-policy --verbose` for the rationale and analysis limits.",
@@ -6114,7 +6172,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "meta/missing-suppression-reason",
       "description": "An inline suppression without a `-- reason`. Run `smelt explain meta/missing-suppression-reason --verbose` for the rationale and analysis limits.",
@@ -6134,7 +6193,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "meta/missing-tool-suppression-reason",
       "description": "A noqa, type: ignore or other tool suppression without a reason. Run `smelt explain meta/missing-tool-suppression-reason --verbose` for the rationale and analysis limits.",
@@ -6154,7 +6214,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "meta/prefer-inline-suppression",
       "description": "A YAML ignore entry covers only a few places that a comment can cover. Run `smelt explain meta/prefer-inline-suppression --verbose` for the rationale and analysis limits.",
@@ -6174,7 +6235,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "meta/redundant-exclusion",
       "description": "A project exclusion repeats a path already ignored by Git. Run `smelt explain meta/redundant-exclusion --verbose` for the rationale and analysis limits.",
@@ -6193,7 +6255,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "meta/uncovered-package-facade",
       "description": "A package facade cannot supply names that api/prefer-facade-import is enabled to check. Run `smelt explain meta/uncovered-package-facade --verbose` for the rationale and analysis limits.",
@@ -6213,7 +6276,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "meta/unknown-project-rule-package",
       "description": "An enabled project rule names a missing package or module. Run `smelt explain meta/unknown-project-rule-package --verbose` for the rationale and analysis limits.",
@@ -6233,7 +6297,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "meta/unused-allowance",
       "description": "No observed cross-feature dependency uses a default-deny allowance. Run `smelt explain meta/unused-allowance --verbose` for the rationale and analysis limits.",
@@ -6253,7 +6318,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "meta/unused-project-rule-exclusion",
       "description": "An exclusion removes no eligible source from an enabled project rule. Run `smelt explain meta/unused-project-rule-exclusion --verbose` for the rationale and analysis limits.",
@@ -6273,7 +6339,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "meta/unused-suppression",
       "description": "An inline suppression or YAML ignore entry hides nothing, or a suppression names an unknown identifier. Run `smelt explain meta/unused-suppression --verbose` for the rationale and analysis limits.",
@@ -6292,7 +6359,8 @@
         "min_modules": false,
         "repeated_cleanup": false,
         "polling_loops": false,
-        "exception_loops": false
+        "exception_loops": false,
+        "min_items": false
       },
       "title": "modeling/anonymous-dict-return",
       "description": "A function returns an anonymous dictionary with fixed fields. Run `smelt explain modeling/anonymous-dict-return --verbose` for the rationale and analysis limits.",
@@ -6332,7 +6400,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "modeling/dataclass-field-mutation",
       "description": "A dataclass mutates its own fields after construction. Run `smelt explain modeling/dataclass-field-mutation --verbose` for the rationale and analysis limits.",
@@ -6352,7 +6421,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "modeling/discriminator-name-convention",
       "description": "A union tells its members apart by a field other than the configured name. Run `smelt explain modeling/discriminator-name-convention --verbose` for the rationale and analysis limits.",
@@ -6372,7 +6442,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "modeling/duplicate-class-name",
       "description": "Two modules of one package define a public class with the same name. Run `smelt explain modeling/duplicate-class-name --verbose` for the rationale and analysis limits.",
@@ -6392,7 +6463,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "modeling/duplicate-str-enum",
       "description": "Several StrEnum classes declare the same complete mapping of names to strings. Run `smelt explain modeling/duplicate-str-enum --verbose` for the rationale and analysis limits.",
@@ -6412,7 +6484,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "modeling/excess-literal-key-lookups",
       "description": "A call fills three or more named arguments with get() reads of one mapping. Run `smelt explain modeling/excess-literal-key-lookups --verbose` for the rationale and analysis limits.",
@@ -6432,7 +6505,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "modeling/forbidden-class-affix",
       "description": "A class definition uses a prefix or suffix forbidden by the naming policy. Run `smelt explain modeling/forbidden-class-affix --verbose` for the rationale and analysis limits.",
@@ -6452,7 +6526,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "modeling/implicit-duration-unit",
       "description": "A numeric duration is named without its unit or written as an inline number. Run `smelt explain modeling/implicit-duration-unit --verbose` for the rationale and analysis limits.",
@@ -6472,7 +6547,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "modeling/misplaced-discriminator",
       "description": "A member of a discriminated union declares its discriminator at another place among its fields than configured. Run `smelt explain modeling/misplaced-discriminator --verbose` for the rationale and analysis limits.",
@@ -6492,7 +6568,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "modeling/missing-dataclass-option",
       "description": "A dataclass does not set an option its package requires. Run `smelt explain modeling/missing-dataclass-option --verbose` for the rationale and analysis limits.",
@@ -6512,7 +6589,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "modeling/mutable-field-in-frozen-dataclass",
       "description": "A frozen dataclass directly declares a mutable collection field. Run `smelt explain modeling/mutable-field-in-frozen-dataclass --verbose` for the rationale and analysis limits.",
@@ -6532,7 +6610,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "modeling/mutually-exclusive-boolean-parameters",
       "description": "A function rejects setting two boolean parameters together. Run `smelt explain modeling/mutually-exclusive-boolean-parameters --verbose` for the rationale and analysis limits.",
@@ -6552,7 +6631,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "modeling/parallel-mapping-fields",
       "description": "Mapping fields of one class share a key and are changed by the same methods. Run `smelt explain modeling/parallel-mapping-fields --verbose` for the rationale and analysis limits.",
@@ -6572,7 +6652,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "modeling/parallel-record-fields",
       "description": "Stored sequence fields of one instance are paired by position. Run `smelt explain modeling/parallel-record-fields --verbose` for the rationale and analysis limits.",
@@ -6592,7 +6673,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "modeling/prefer-domain-exception",
       "description": "Production code raises a builtin exception instead of the project hierarchy. Run `smelt explain modeling/prefer-domain-exception --verbose` for the rationale and analysis limits.",
@@ -6612,7 +6694,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "modeling/prefer-error-name",
       "description": "An exception class or module is named with Exception instead of Error. Run `smelt explain modeling/prefer-error-name --verbose` for the rationale and analysis limits.",
@@ -6632,7 +6715,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "modeling/prefer-project-base-class",
       "description": "A class inherits an outside base directly instead of the project base. Run `smelt explain modeling/prefer-project-base-class --verbose` for the rationale and analysis limits.",
@@ -6652,7 +6736,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "modeling/prefer-str-enum-alias",
       "description": "One module supplies a raw value of a Literal alias and another compares a different value. Run `smelt explain modeling/prefer-str-enum-alias --verbose` for the rationale and analysis limits.",
@@ -6672,11 +6757,12 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "modeling/prefer-str-enum-discriminator",
-      "description": "Prefer StrEnum members for single-string class discriminator fields. Run `smelt explain modeling/prefer-str-enum-discriminator --verbose` for the rationale and analysis limits.",
-      "markdownDescription": "Prefer StrEnum members for single-string class discriminator fields.\n\n**Problem**\n```python\nfrom dataclasses import dataclass, field\nfrom typing import Literal\n\n@dataclass\nclass CheckpointExtension:\n    tag: str\n    data: dict[str, object]\n    type: Literal[\"checkpoint.extension\"] = field(default=\"checkpoint.extension\", kw_only=True)\n```\n\n**Preferred**\n```python\nfrom dataclasses import dataclass, field\nfrom enum import StrEnum\nfrom typing import Literal\n\nclass EventType(StrEnum):\n    CHECKPOINT_EXTENSION = \"checkpoint.extension\"\n\n@dataclass\nclass CheckpointExtension:\n    tag: str\n    data: dict[str, object]\n    type: Literal[EventType.CHECKPOINT_EXTENSION] = field(default=EventType.CHECKPOINT_EXTENSION, kw_only=True)\n```\n\nFor variants in one protocol, define or reuse a shared StrEnum and use the same member in the annotation and the default. Keep explicit string values, because auto() may change the wire contract. If the variants belong to different features that each own one value, keep the literal with a reasoned suppression: a shared enum would force the core to list every feature.\n\nRun `smelt explain modeling/prefer-str-enum-discriminator --verbose` for the rationale and analysis limits.",
+      "description": "Prefer StrEnum members for string tags in discriminated unions. Run `smelt explain modeling/prefer-str-enum-discriminator --verbose` for the rationale and analysis limits.",
+      "markdownDescription": "Prefer StrEnum members for string tags in discriminated unions.\n\n**Problem**\n```python\nfrom typing import Literal\n\nclass Started:\n    kind: Literal[\"started\"]\n\nclass Finished:\n    kind: Literal[\"finished\"]\n\nEvent = Started | Finished\n```\n\n**Preferred**\n```python\nfrom enum import StrEnum\nfrom typing import Literal\n\nclass EventKind(StrEnum):\n    STARTED = \"started\"\n    FINISHED = \"finished\"\n\nclass Started:\n    kind: Literal[EventKind.STARTED]\n\nclass Finished:\n    kind: Literal[EventKind.FINISHED]\n\nEvent = Started | Finished\n```\n\nFor variants in one protocol, define or reuse a shared StrEnum and use the same member in the annotation and the default. Keep explicit string values, because auto() may change the wire contract. If the variants belong to different features that each own one value, keep the literal with a reasoned suppression: a shared enum would force the core to list every feature.\n\nRun `smelt explain modeling/prefer-str-enum-discriminator --verbose` for the rationale and analysis limits.",
       "examples": [
         "on"
       ]
@@ -6692,7 +6778,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "modeling/prefer-str-enum-dispatch",
       "description": "Branches compare an input with strings also spelled elsewhere in the package. Run `smelt explain modeling/prefer-str-enum-dispatch --verbose` for the rationale and analysis limits.",
@@ -6712,7 +6799,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "modeling/redundant-str-enum-value",
       "description": "Review .value on a known StrEnum member for direct use of the member. Run `smelt explain modeling/redundant-str-enum-value --verbose` for the rationale and analysis limits.",
@@ -6732,7 +6820,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "modeling/str-enum-value-convention",
       "description": "A StrEnum spells its values against the configured auto/explicit convention. Run `smelt explain modeling/str-enum-value-convention --verbose` for the rationale and analysis limits.",
@@ -6752,7 +6841,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "pydantic/mutable-field-in-frozen-model",
       "description": "A frozen Pydantic model declares a mutable collection field. Run `smelt explain pydantic/mutable-field-in-frozen-model --verbose` for the rationale and analysis limits.",
@@ -6772,7 +6862,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "pydantic/prefer-copy-replace",
       "description": "model_copy(update={...}) names the changed fields as strings in a dictionary. Run `smelt explain pydantic/prefer-copy-replace --verbose` for the rationale and analysis limits.",
@@ -6792,7 +6883,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "pydantic/prefer-model",
       "description": "A TypedDict with required fields is read by key in a package that uses Pydantic. Run `smelt explain pydantic/prefer-model --verbose` for the rationale and analysis limits.",
@@ -6812,7 +6904,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "pydantic/prefer-secret-type",
       "description": "A secret-named settings field accepts an unwrapped str or bytes value. Run `smelt explain pydantic/prefer-secret-type --verbose` for the rationale and analysis limits.",
@@ -6832,7 +6925,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "pydantic/prefer-settings",
       "description": "Code that could use pydantic-settings reads an environment variable directly. Run `smelt explain pydantic/prefer-settings --verbose` for the rationale and analysis limits.",
@@ -6852,7 +6946,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "pydantic/type-adapter-naming-convention",
       "description": "A module-level Pydantic TypeAdapter has a name that omits its role. Run `smelt explain pydantic/type-adapter-naming-convention --verbose` for the rationale and analysis limits.",
@@ -6872,7 +6967,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "tests/bundled-exception-cases",
       "description": "A test consists of several pytest.raises blocks with separate calls. Run `smelt explain tests/bundled-exception-cases --verbose` for the rationale and analysis limits.",
@@ -6891,7 +6987,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "tests/duplicate-test-double",
       "description": "Several test modules in one member define doubles of the same project port. Run `smelt explain tests/duplicate-test-double --verbose` for the rationale and analysis limits.",
@@ -6911,7 +7008,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "tests/echoed-expectation",
       "description": "Every outcome check in a test compares a result with a value the test configured itself. Run `smelt explain tests/echoed-expectation --verbose` for the rationale and analysis limits.",
@@ -6931,7 +7029,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "tests/elapsed-time-assertion",
       "description": "A test asserts how long the code took. Run `smelt explain tests/elapsed-time-assertion --verbose` for the rationale and analysis limits.",
@@ -6950,7 +7049,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "tests/excess-patches",
       "description": "A collected test exceeds its configured number of recognized patch calls. Run `smelt explain tests/excess-patches --verbose` for the rationale and analysis limits.",
@@ -6970,7 +7070,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "tests/fixture-shadowing",
       "description": "A module-level test fixture shadows an ancestor conftest fixture. Run `smelt explain tests/fixture-shadowing --verbose` for the rationale and analysis limits.",
@@ -6990,7 +7091,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "tests/forbidden-mock",
       "description": "A recognized mocking operation occurs in a test path that forbids mocks. Run `smelt explain tests/forbidden-mock --verbose` for the rationale and analysis limits.",
@@ -7010,7 +7112,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "tests/forbidden-test-import",
       "description": "A test or conftest.py imports another test module. Run `smelt explain tests/forbidden-test-import --verbose` for the rationale and analysis limits.",
@@ -7029,7 +7132,8 @@
         "min_modules": false,
         "repeated_cleanup": false,
         "polling_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "tests/independent-case-loop",
       "description": "A small literal loop repeats a candidate independent arrange/action/assert case. Run `smelt explain tests/independent-case-loop --verbose` for the rationale and analysis limits.",
@@ -7048,7 +7152,8 @@
         "min_modules": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "tests/inline-cleanup",
       "description": "A test runs cleanup in the finally block of its own try statement. Run `smelt explain tests/inline-cleanup --verbose` for the rationale and analysis limits.",
@@ -7068,7 +7173,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "tests/misplaced-test",
       "description": "A test file does not live where tests.layout expects it. Run `smelt explain tests/misplaced-test --verbose` for the rationale and analysis limits.",
@@ -7088,7 +7194,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "tests/missing-await-assertion",
       "description": "A known async mock is checked for calls without corresponding await evidence. Run `smelt explain tests/missing-await-assertion --verbose` for the rationale and analysis limits.",
@@ -7107,7 +7214,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "tests/missing-case-id",
       "description": "At least two container cases in a pytest table lack explicit IDs. Run `smelt explain tests/missing-case-id --verbose` for the rationale and analysis limits.",
@@ -7127,7 +7235,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "tests/missing-mock-spec",
       "description": "A mock stands in for an object without specifying its interface. Run `smelt explain tests/missing-mock-spec --verbose` for the rationale and analysis limits.",
@@ -7147,7 +7256,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "tests/missing-outcome-check",
       "description": "A collected test has no recognized explicit outcome assertion. Run `smelt explain tests/missing-outcome-check --verbose` for the rationale and analysis limits.",
@@ -7166,7 +7276,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "tests/missing-skip-reason",
       "description": "A test is skipped, expected to fail or rerun without a tracked reason. Run `smelt explain tests/missing-skip-reason --verbose` for the rationale and analysis limits.",
@@ -7186,7 +7297,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "tests/nondeterministic-data",
       "description": "A test module calls a known random or time-derived data generator, or reads the wall clock. Run `smelt explain tests/nondeterministic-data --verbose` for the rationale and analysis limits.",
@@ -7206,7 +7318,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "tests/opaque-assertion",
       "description": "A membership assertion hides the compared values inside any(). Run `smelt explain tests/opaque-assertion --verbose` for the rationale and analysis limits.",
@@ -7225,7 +7338,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "tests/parameter-dependent-branch",
       "description": "A parametrized test checks an outcome only in a branch on its parameter. Run `smelt explain tests/parameter-dependent-branch --verbose` for the rationale and analysis limits.",
@@ -7245,7 +7359,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "tests/private-access",
       "description": "A test imports or reads a private production name through a known module or instance. Run `smelt explain tests/private-access --verbose` for the rationale and analysis limits.",
@@ -7265,7 +7380,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "tests/real-time-wait",
       "description": "A test or fixture sleeps for a fixed time. Run `smelt explain tests/real-time-wait --verbose` for the rationale and analysis limits.",
@@ -7285,7 +7401,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "tests/redundant-parametrization",
       "description": "A pytest decorator supplies a single fixed scalar to one parameter. Run `smelt explain tests/redundant-parametrization --verbose` for the rationale and analysis limits.",
@@ -7305,7 +7422,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "tests/string-patch-target",
       "description": "A recognized patch call or decorator uses a literal string target. Run `smelt explain tests/string-patch-target --verbose` for the rationale and analysis limits.",
@@ -7325,7 +7443,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "tests/stubbed-subject",
       "description": "A test replaces a method or a private collaborator of the production object it exercises. Run `smelt explain tests/stubbed-subject --verbose` for the rationale and analysis limits.",
@@ -7344,7 +7463,8 @@
         "min_modules": false,
         "repeated_cleanup": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "tests/unbounded-wait",
       "description": "A known test wait has no local deadline, or the scheduler clock is replaced. Run `smelt explain tests/unbounded-wait --verbose` for the rationale and analysis limits.",
@@ -7364,7 +7484,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "tests/vacuous-assertion",
       "description": "Every recognized outcome can be skipped or pass trivially on empty input. Run `smelt explain tests/vacuous-assertion --verbose` for the rationale and analysis limits.",
@@ -7384,7 +7505,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "typing/deprecated-async-contextmanager-return",
       "description": "An @asynccontextmanager function annotates its return as AsyncIterator[T]. Run `smelt explain typing/deprecated-async-contextmanager-return --verbose` for the rationale and analysis limits.",
@@ -7404,7 +7526,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "typing/duplicate-annotated-type",
       "description": "Three or more functions repeat the same inline Annotated parameter contract. Run `smelt explain typing/duplicate-annotated-type --verbose` for the rationale and analysis limits.",
@@ -7424,7 +7547,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "typing/duplicate-literal-type",
       "description": "Review repeated multi-value Literal types for a shared type alias. Run `smelt explain typing/duplicate-literal-type --verbose` for the rationale and analysis limits.",
@@ -7444,7 +7568,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "typing/forbidden-future-annotations",
       "description": "The annotations future import violates a package or Python-version policy. Run `smelt explain typing/forbidden-future-annotations --verbose` for the rationale and analysis limits.",
@@ -7464,7 +7589,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "typing/implicit-keyword-contract",
       "description": "A definition or call site hides its keyword contract. Run `smelt explain typing/implicit-keyword-contract --verbose` for the rationale and analysis limits.",
@@ -7484,7 +7610,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "typing/literal-duplicates-enum",
       "description": "A multi-value Literal type repeats the values of a project StrEnum. Run `smelt explain typing/literal-duplicates-enum --verbose` for the rationale and analysis limits.",
@@ -7504,7 +7631,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "typing/prefer-inline-type-parameters",
       "description": "A generic class uses an explicit Generic[...] base on a Python 3.12+ target. Run `smelt explain typing/prefer-inline-type-parameters --verbose` for the rationale and analysis limits.",
@@ -7524,7 +7652,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "typing/prefer-named-mapping-key",
       "description": "Mappings of one project class use str keys in three or more modules. Run `smelt explain typing/prefer-named-mapping-key --verbose` for the rationale and analysis limits.",
@@ -7544,7 +7673,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "typing/prefer-narrow-string-parameter",
       "description": "A private method branches on a str parameter that only receives literals. Run `smelt explain typing/prefer-narrow-string-parameter --verbose` for the rationale and analysis limits.",
@@ -7564,7 +7694,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "typing/prefer-self-return",
       "description": "A method returns self or a new instance of its class but names the class as its return type. Run `smelt explain typing/prefer-self-return --verbose` for the rationale and analysis limits.",
@@ -7584,7 +7715,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "typing/prefer-type-statement",
       "description": "A type alias is a plain assignment on a Python 3.12+ target. Run `smelt explain typing/prefer-type-statement --verbose` for the rationale and analysis limits.",
@@ -7604,7 +7736,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "typing/prefer-unquoted-annotations",
       "description": "An annotation is quoted where deferred evaluation makes quotes unnecessary. Run `smelt explain typing/prefer-unquoted-annotations --verbose` for the rationale and analysis limits.",
@@ -7624,7 +7757,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "typing/redundant-future-annotations",
       "description": "Review an annotations future import with no detected postponement need. Run `smelt explain typing/redundant-future-annotations --verbose` for the rationale and analysis limits.",
@@ -7644,7 +7778,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "typing/redundant-optional-collection",
       "description": "A parameter accepts None only to replace it with an empty collection. Run `smelt explain typing/redundant-optional-collection --verbose` for the rationale and analysis limits.",
@@ -7664,7 +7799,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "typing/untyped-dict-field",
       "description": "A record declares a dictionary without field types as one of its fields. Run `smelt explain typing/untyped-dict-field --verbose` for the rationale and analysis limits.",
@@ -7684,7 +7820,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "typing/untyped-dict-return",
       "description": "A function declares a dictionary without field types as its result. Run `smelt explain typing/untyped-dict-return --verbose` for the rationale and analysis limits.",
@@ -7704,7 +7841,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "visibility/foreign-private-access",
       "description": "Production code uses a private symbol or private attribute owned by another project module. Run `smelt explain visibility/foreign-private-access --verbose` for the rationale and analysis limits.",
@@ -7724,7 +7862,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "visibility/prefer-private-symbol",
       "description": "A public symbol has no observed production use beyond its visibility boundary. Run `smelt explain visibility/prefer-private-symbol --verbose` for the rationale and analysis limits.",
@@ -7744,7 +7883,8 @@
         "repeated_cleanup": false,
         "polling_loops": false,
         "exception_loops": false,
-        "min_keys": false
+        "min_keys": false,
+        "min_items": false
       },
       "title": "visibility/redundant-private-delegate",
       "description": "A method only forwards its parameters to a private method used nowhere else. Run `smelt explain visibility/redundant-private-delegate --verbose` for the rationale and analysis limits.",
@@ -7772,7 +7912,8 @@
             "repeated_cleanup": false,
             "polling_loops": false,
             "exception_loops": false,
-            "min_keys": false
+            "min_keys": false,
+            "min_items": false
           }
         }
       ]
@@ -7853,9 +7994,6 @@
         "complexity/duplicate-function": {
           "$ref": "#/$defs/Rule.complexity.duplicate-function"
         },
-        "complexity/duplicate-parameter-group": {
-          "$ref": "#/$defs/Rule.complexity.duplicate-parameter-group"
-        },
         "complexity/excess-attribute-depth": {
           "$ref": "#/$defs/Rule.complexity.excess-attribute-depth"
         },
@@ -7906,9 +8044,6 @@
         },
         "complexity/inline-constructor-receiver": {
           "$ref": "#/$defs/Rule.complexity.inline-constructor-receiver"
-        },
-        "complexity/repeated-numeric-factor": {
-          "$ref": "#/$defs/Rule.complexity.repeated-numeric-factor"
         },
         "complexity/unused-definition": {
           "$ref": "#/$defs/Rule.complexity.unused-definition"
@@ -8327,7 +8462,7 @@
         "complexity": {
           "$ref": "#/$defs/BroadRuleSetting",
           "title": "complexity: every rule in the complexity family",
-          "description": "complexity: every rule in the complexity family. Members: complexity/duplicate-function, complexity/duplicate-parameter-group, complexity/excess-attribute-depth, complexity/excess-boolean-nesting, complexity/excess-boolean-terms, complexity/excess-branch-statements, complexity/excess-comprehension-steps, complexity/excess-constructor-decisions, complexity/excess-constructor-parameters, complexity/excess-module-imports, complexity/excess-positional-parameters, complexity/excess-private-definitions, complexity/forbidden-generator-unpacking, complexity/forbidden-nested-conditional, complexity/inline-aggregate-argument, complexity/inline-await-argument, complexity/inline-comprehension-argument, complexity/inline-conditional-argument, complexity/inline-constructor-receiver, complexity/repeated-numeric-factor, complexity/unused-definition. Disable rules; individual entries take precedence.",
+          "description": "complexity: every rule in the complexity family. Members: complexity/duplicate-function, complexity/excess-attribute-depth, complexity/excess-boolean-nesting, complexity/excess-boolean-terms, complexity/excess-branch-statements, complexity/excess-comprehension-steps, complexity/excess-constructor-decisions, complexity/excess-constructor-parameters, complexity/excess-module-imports, complexity/excess-positional-parameters, complexity/excess-private-definitions, complexity/forbidden-generator-unpacking, complexity/forbidden-nested-conditional, complexity/inline-aggregate-argument, complexity/inline-await-argument, complexity/inline-comprehension-argument, complexity/inline-conditional-argument, complexity/inline-constructor-receiver, complexity/unused-definition. Disable rules; individual entries take precedence.",
           "examples": [
             "off"
           ]
@@ -8383,7 +8518,7 @@
         "ALL": {
           "$ref": "#/$defs/BroadRuleSetting",
           "title": "ALL: every rule in the catalog",
-          "description": "ALL: every rule in the catalog. Members: api/deep-reexport, api/excess-package-import-paths, api/forbidden-module-import, api/forbidden-symbol-import, api/foreign-reexport, api/misplaced-dunder-all, api/missing-facade-export, api/missing-required-module, api/prefer-facade-import, api/reexport-convention, api/reexport-only-module, architecture/composition-root-leak, architecture/cross-feature-import, architecture/eager-optional-import, architecture/forbidden-importer, architecture/forbidden-layer-dependency, architecture/import-cycle, architecture/member-boundary, architecture/shared-imports-feature, architecture/unclassified-module, architecture/uncovered-source, architecture/undeclared-member-dependency, architecture/unknown-layer, complexity/duplicate-function, complexity/duplicate-parameter-group, complexity/excess-attribute-depth, complexity/excess-boolean-nesting, complexity/excess-boolean-terms, complexity/excess-branch-statements, complexity/excess-comprehension-steps, complexity/excess-constructor-decisions, complexity/excess-constructor-parameters, complexity/excess-module-imports, complexity/excess-positional-parameters, complexity/excess-private-definitions, complexity/forbidden-generator-unpacking, complexity/forbidden-nested-conditional, complexity/inline-aggregate-argument, complexity/inline-await-argument, complexity/inline-comprehension-argument, complexity/inline-conditional-argument, complexity/inline-constructor-receiver, complexity/repeated-numeric-factor, complexity/unused-definition, docs/excess-document-words, docs/excess-instruction-words, docs/forbidden-document, docs/missing-document-budget, idioms/bundled-instance-assignment, idioms/conditional-dict-unpacking, idioms/duplicate-narrowing-assert, idioms/fallback-on-falsy-value, idioms/forbidden-broad-suppress, idioms/inline-dict-lookup, idioms/loop-invariant-collection, idioms/prefer-explicit-else, idioms/prefer-match-type-dispatch, idioms/redundant-getattr, idioms/redundant-name-alias, layout/callee-before-caller, layout/definition-order, layout/duplicate-module-prefix, layout/excess-module-name-parts, layout/file-name-convention, layout/forbidden-comment, layout/forbidden-directory, layout/forbidden-docstring, layout/forbidden-nested-class, layout/import-style-convention, layout/misplaced-local-helper, layout/misplaced-module-logger, layout/misplaced-private-constant, layout/misplaced-static-helper, layout/module-docstring-convention, layout/module-logger-name-convention, layout/module-name-convention, layout/redundant-comment, layout/redundant-module-name, layout/workspace-layout-convention, meta/empty-project-rule-scope, meta/empty-project-rule-target, meta/missing-rule-policy, meta/missing-suppression-reason, meta/missing-tool-suppression-reason, meta/prefer-inline-suppression, meta/redundant-exclusion, meta/uncovered-package-facade, meta/unknown-project-rule-package, meta/unused-allowance, meta/unused-project-rule-exclusion, meta/unused-suppression, modeling/anonymous-dict-return, modeling/anonymous-tuple-record, modeling/dataclass-field-mutation, modeling/discriminator-name-convention, modeling/duplicate-class-name, modeling/duplicate-str-enum, modeling/excess-literal-key-lookups, modeling/forbidden-class-affix, modeling/implicit-duration-unit, modeling/misplaced-discriminator, modeling/missing-dataclass-option, modeling/mutable-field-in-frozen-dataclass, modeling/mutually-exclusive-boolean-parameters, modeling/parallel-mapping-fields, modeling/parallel-record-fields, modeling/prefer-domain-exception, modeling/prefer-error-name, modeling/prefer-project-base-class, modeling/prefer-str-enum-alias, modeling/prefer-str-enum-discriminator, modeling/prefer-str-enum-dispatch, modeling/redundant-str-enum-value, modeling/str-enum-value-convention, pydantic/mutable-field-in-frozen-model, pydantic/prefer-copy-replace, pydantic/prefer-model, pydantic/prefer-secret-type, pydantic/prefer-settings, pydantic/type-adapter-naming-convention, tests/bundled-exception-cases, tests/duplicate-test-double, tests/echoed-expectation, tests/elapsed-time-assertion, tests/excess-patches, tests/fixture-shadowing, tests/forbidden-mock, tests/forbidden-test-import, tests/independent-case-loop, tests/inline-cleanup, tests/misplaced-test, tests/missing-await-assertion, tests/missing-case-id, tests/missing-mock-spec, tests/missing-outcome-check, tests/missing-skip-reason, tests/nondeterministic-data, tests/opaque-assertion, tests/parameter-dependent-branch, tests/private-access, tests/real-time-wait, tests/redundant-parametrization, tests/string-patch-target, tests/stubbed-subject, tests/unbounded-wait, tests/vacuous-assertion, typing/deprecated-async-contextmanager-return, typing/duplicate-annotated-type, typing/duplicate-literal-type, typing/forbidden-future-annotations, typing/implicit-keyword-contract, typing/literal-duplicates-enum, typing/prefer-inline-type-parameters, typing/prefer-named-mapping-key, typing/prefer-narrow-string-parameter, typing/prefer-self-return, typing/prefer-type-statement, typing/prefer-unquoted-annotations, typing/redundant-future-annotations, typing/redundant-optional-collection, typing/untyped-dict-field, typing/untyped-dict-return, visibility/foreign-private-access, visibility/prefer-private-symbol, visibility/redundant-private-delegate. Disable rules; individual entries take precedence.",
+          "description": "ALL: every rule in the catalog. Members: api/deep-reexport, api/excess-package-import-paths, api/forbidden-module-import, api/forbidden-symbol-import, api/foreign-reexport, api/misplaced-dunder-all, api/missing-facade-export, api/missing-required-module, api/prefer-facade-import, api/reexport-convention, api/reexport-only-module, architecture/composition-root-leak, architecture/cross-feature-import, architecture/eager-optional-import, architecture/forbidden-importer, architecture/forbidden-layer-dependency, architecture/import-cycle, architecture/member-boundary, architecture/shared-imports-feature, architecture/unclassified-module, architecture/uncovered-source, architecture/undeclared-member-dependency, architecture/unknown-layer, complexity/duplicate-function, complexity/excess-attribute-depth, complexity/excess-boolean-nesting, complexity/excess-boolean-terms, complexity/excess-branch-statements, complexity/excess-comprehension-steps, complexity/excess-constructor-decisions, complexity/excess-constructor-parameters, complexity/excess-module-imports, complexity/excess-positional-parameters, complexity/excess-private-definitions, complexity/forbidden-generator-unpacking, complexity/forbidden-nested-conditional, complexity/inline-aggregate-argument, complexity/inline-await-argument, complexity/inline-comprehension-argument, complexity/inline-conditional-argument, complexity/inline-constructor-receiver, complexity/unused-definition, docs/excess-document-words, docs/excess-instruction-words, docs/forbidden-document, docs/missing-document-budget, idioms/bundled-instance-assignment, idioms/conditional-dict-unpacking, idioms/duplicate-narrowing-assert, idioms/fallback-on-falsy-value, idioms/forbidden-broad-suppress, idioms/inline-dict-lookup, idioms/loop-invariant-collection, idioms/prefer-explicit-else, idioms/prefer-match-type-dispatch, idioms/redundant-getattr, idioms/redundant-name-alias, layout/callee-before-caller, layout/definition-order, layout/duplicate-module-prefix, layout/excess-module-name-parts, layout/file-name-convention, layout/forbidden-comment, layout/forbidden-directory, layout/forbidden-docstring, layout/forbidden-nested-class, layout/import-style-convention, layout/misplaced-local-helper, layout/misplaced-module-logger, layout/misplaced-private-constant, layout/misplaced-static-helper, layout/module-docstring-convention, layout/module-logger-name-convention, layout/module-name-convention, layout/redundant-comment, layout/redundant-module-name, layout/workspace-layout-convention, meta/empty-project-rule-scope, meta/empty-project-rule-target, meta/missing-rule-policy, meta/missing-suppression-reason, meta/missing-tool-suppression-reason, meta/prefer-inline-suppression, meta/redundant-exclusion, meta/uncovered-package-facade, meta/unknown-project-rule-package, meta/unused-allowance, meta/unused-project-rule-exclusion, meta/unused-suppression, modeling/anonymous-dict-return, modeling/anonymous-tuple-record, modeling/dataclass-field-mutation, modeling/discriminator-name-convention, modeling/duplicate-class-name, modeling/duplicate-str-enum, modeling/excess-literal-key-lookups, modeling/forbidden-class-affix, modeling/implicit-duration-unit, modeling/misplaced-discriminator, modeling/missing-dataclass-option, modeling/mutable-field-in-frozen-dataclass, modeling/mutually-exclusive-boolean-parameters, modeling/parallel-mapping-fields, modeling/parallel-record-fields, modeling/prefer-domain-exception, modeling/prefer-error-name, modeling/prefer-project-base-class, modeling/prefer-str-enum-alias, modeling/prefer-str-enum-discriminator, modeling/prefer-str-enum-dispatch, modeling/redundant-str-enum-value, modeling/str-enum-value-convention, pydantic/mutable-field-in-frozen-model, pydantic/prefer-copy-replace, pydantic/prefer-model, pydantic/prefer-secret-type, pydantic/prefer-settings, pydantic/type-adapter-naming-convention, tests/bundled-exception-cases, tests/duplicate-test-double, tests/echoed-expectation, tests/elapsed-time-assertion, tests/excess-patches, tests/fixture-shadowing, tests/forbidden-mock, tests/forbidden-test-import, tests/independent-case-loop, tests/inline-cleanup, tests/misplaced-test, tests/missing-await-assertion, tests/missing-case-id, tests/missing-mock-spec, tests/missing-outcome-check, tests/missing-skip-reason, tests/nondeterministic-data, tests/opaque-assertion, tests/parameter-dependent-branch, tests/private-access, tests/real-time-wait, tests/redundant-parametrization, tests/string-patch-target, tests/stubbed-subject, tests/unbounded-wait, tests/vacuous-assertion, typing/deprecated-async-contextmanager-return, typing/duplicate-annotated-type, typing/duplicate-literal-type, typing/forbidden-future-annotations, typing/implicit-keyword-contract, typing/literal-duplicates-enum, typing/prefer-inline-type-parameters, typing/prefer-named-mapping-key, typing/prefer-narrow-string-parameter, typing/prefer-self-return, typing/prefer-type-statement, typing/prefer-unquoted-annotations, typing/redundant-future-annotations, typing/redundant-optional-collection, typing/untyped-dict-field, typing/untyped-dict-return, visibility/foreign-private-access, visibility/prefer-private-symbol, visibility/redundant-private-delegate. Disable rules; individual entries take precedence.",
           "examples": [
             "off"
           ]
@@ -8404,7 +8539,8 @@
             "repeated_cleanup": false,
             "polling_loops": false,
             "exception_loops": false,
-            "min_keys": false
+            "min_keys": false,
+            "min_items": false
           }
         }
       },
@@ -8483,9 +8619,6 @@
         "complexity/duplicate-function": {
           "$ref": "#/$defs/Rule.complexity.duplicate-function"
         },
-        "complexity/duplicate-parameter-group": {
-          "$ref": "#/$defs/Rule.complexity.duplicate-parameter-group"
-        },
         "complexity/excess-attribute-depth": {
           "$ref": "#/$defs/Rule.complexity.excess-attribute-depth"
         },
@@ -8536,9 +8669,6 @@
         },
         "complexity/inline-constructor-receiver": {
           "$ref": "#/$defs/Rule.complexity.inline-constructor-receiver"
-        },
-        "complexity/repeated-numeric-factor": {
-          "$ref": "#/$defs/Rule.complexity.repeated-numeric-factor"
         },
         "complexity/unused-definition": {
           "$ref": "#/$defs/Rule.complexity.unused-definition"
@@ -8825,7 +8955,7 @@
         "complexity": {
           "$ref": "#/$defs/BroadRuleSetting",
           "title": "complexity: the source rules in the complexity family",
-          "description": "complexity: the source rules in the complexity family. Members: complexity/duplicate-function, complexity/duplicate-parameter-group, complexity/excess-attribute-depth, complexity/excess-boolean-nesting, complexity/excess-boolean-terms, complexity/excess-branch-statements, complexity/excess-comprehension-steps, complexity/excess-constructor-decisions, complexity/excess-constructor-parameters, complexity/excess-module-imports, complexity/excess-positional-parameters, complexity/excess-private-definitions, complexity/forbidden-generator-unpacking, complexity/forbidden-nested-conditional, complexity/inline-aggregate-argument, complexity/inline-await-argument, complexity/inline-comprehension-argument, complexity/inline-conditional-argument, complexity/inline-constructor-receiver, complexity/repeated-numeric-factor, complexity/unused-definition. Disable rules; individual entries take precedence.",
+          "description": "complexity: the source rules in the complexity family. Members: complexity/duplicate-function, complexity/excess-attribute-depth, complexity/excess-boolean-nesting, complexity/excess-boolean-terms, complexity/excess-branch-statements, complexity/excess-comprehension-steps, complexity/excess-constructor-decisions, complexity/excess-constructor-parameters, complexity/excess-module-imports, complexity/excess-positional-parameters, complexity/excess-private-definitions, complexity/forbidden-generator-unpacking, complexity/forbidden-nested-conditional, complexity/inline-aggregate-argument, complexity/inline-await-argument, complexity/inline-comprehension-argument, complexity/inline-conditional-argument, complexity/inline-constructor-receiver, complexity/unused-definition. Disable rules; individual entries take precedence.",
           "examples": [
             "off"
           ]
@@ -8865,7 +8995,7 @@
         "ALL": {
           "$ref": "#/$defs/BroadRuleSetting",
           "title": "ALL: every source rule in the catalog",
-          "description": "ALL: every source rule in the catalog. Members: api/deep-reexport, api/excess-package-import-paths, api/forbidden-module-import, api/forbidden-symbol-import, api/foreign-reexport, api/misplaced-dunder-all, api/missing-facade-export, api/missing-required-module, api/prefer-facade-import, api/reexport-convention, api/reexport-only-module, architecture/composition-root-leak, architecture/cross-feature-import, architecture/eager-optional-import, architecture/forbidden-importer, architecture/forbidden-layer-dependency, architecture/import-cycle, architecture/member-boundary, architecture/shared-imports-feature, architecture/unclassified-module, architecture/undeclared-member-dependency, architecture/unknown-layer, complexity/duplicate-function, complexity/duplicate-parameter-group, complexity/excess-attribute-depth, complexity/excess-boolean-nesting, complexity/excess-boolean-terms, complexity/excess-branch-statements, complexity/excess-comprehension-steps, complexity/excess-constructor-decisions, complexity/excess-constructor-parameters, complexity/excess-module-imports, complexity/excess-positional-parameters, complexity/excess-private-definitions, complexity/forbidden-generator-unpacking, complexity/forbidden-nested-conditional, complexity/inline-aggregate-argument, complexity/inline-await-argument, complexity/inline-comprehension-argument, complexity/inline-conditional-argument, complexity/inline-constructor-receiver, complexity/repeated-numeric-factor, complexity/unused-definition, idioms/bundled-instance-assignment, idioms/conditional-dict-unpacking, idioms/duplicate-narrowing-assert, idioms/fallback-on-falsy-value, idioms/forbidden-broad-suppress, idioms/inline-dict-lookup, idioms/loop-invariant-collection, idioms/prefer-explicit-else, idioms/prefer-match-type-dispatch, idioms/redundant-getattr, idioms/redundant-name-alias, layout/callee-before-caller, layout/definition-order, layout/duplicate-module-prefix, layout/excess-module-name-parts, layout/forbidden-comment, layout/forbidden-docstring, layout/forbidden-nested-class, layout/import-style-convention, layout/misplaced-local-helper, layout/misplaced-module-logger, layout/misplaced-private-constant, layout/misplaced-static-helper, layout/module-docstring-convention, layout/module-logger-name-convention, layout/module-name-convention, layout/redundant-comment, layout/redundant-module-name, meta/missing-tool-suppression-reason, modeling/anonymous-dict-return, modeling/anonymous-tuple-record, modeling/dataclass-field-mutation, modeling/discriminator-name-convention, modeling/duplicate-class-name, modeling/duplicate-str-enum, modeling/excess-literal-key-lookups, modeling/forbidden-class-affix, modeling/implicit-duration-unit, modeling/misplaced-discriminator, modeling/missing-dataclass-option, modeling/mutable-field-in-frozen-dataclass, modeling/mutually-exclusive-boolean-parameters, modeling/parallel-mapping-fields, modeling/parallel-record-fields, modeling/prefer-domain-exception, modeling/prefer-error-name, modeling/prefer-project-base-class, modeling/prefer-str-enum-alias, modeling/prefer-str-enum-discriminator, modeling/prefer-str-enum-dispatch, modeling/redundant-str-enum-value, modeling/str-enum-value-convention, pydantic/mutable-field-in-frozen-model, pydantic/prefer-copy-replace, pydantic/prefer-model, pydantic/prefer-secret-type, pydantic/prefer-settings, pydantic/type-adapter-naming-convention, typing/deprecated-async-contextmanager-return, typing/duplicate-annotated-type, typing/duplicate-literal-type, typing/forbidden-future-annotations, typing/implicit-keyword-contract, typing/literal-duplicates-enum, typing/prefer-inline-type-parameters, typing/prefer-named-mapping-key, typing/prefer-narrow-string-parameter, typing/prefer-self-return, typing/prefer-type-statement, typing/prefer-unquoted-annotations, typing/redundant-future-annotations, typing/redundant-optional-collection, typing/untyped-dict-field, typing/untyped-dict-return, visibility/foreign-private-access, visibility/prefer-private-symbol, visibility/redundant-private-delegate. Disable rules; individual entries take precedence.",
+          "description": "ALL: every source rule in the catalog. Members: api/deep-reexport, api/excess-package-import-paths, api/forbidden-module-import, api/forbidden-symbol-import, api/foreign-reexport, api/misplaced-dunder-all, api/missing-facade-export, api/missing-required-module, api/prefer-facade-import, api/reexport-convention, api/reexport-only-module, architecture/composition-root-leak, architecture/cross-feature-import, architecture/eager-optional-import, architecture/forbidden-importer, architecture/forbidden-layer-dependency, architecture/import-cycle, architecture/member-boundary, architecture/shared-imports-feature, architecture/unclassified-module, architecture/undeclared-member-dependency, architecture/unknown-layer, complexity/duplicate-function, complexity/excess-attribute-depth, complexity/excess-boolean-nesting, complexity/excess-boolean-terms, complexity/excess-branch-statements, complexity/excess-comprehension-steps, complexity/excess-constructor-decisions, complexity/excess-constructor-parameters, complexity/excess-module-imports, complexity/excess-positional-parameters, complexity/excess-private-definitions, complexity/forbidden-generator-unpacking, complexity/forbidden-nested-conditional, complexity/inline-aggregate-argument, complexity/inline-await-argument, complexity/inline-comprehension-argument, complexity/inline-conditional-argument, complexity/inline-constructor-receiver, complexity/unused-definition, idioms/bundled-instance-assignment, idioms/conditional-dict-unpacking, idioms/duplicate-narrowing-assert, idioms/fallback-on-falsy-value, idioms/forbidden-broad-suppress, idioms/inline-dict-lookup, idioms/loop-invariant-collection, idioms/prefer-explicit-else, idioms/prefer-match-type-dispatch, idioms/redundant-getattr, idioms/redundant-name-alias, layout/callee-before-caller, layout/definition-order, layout/duplicate-module-prefix, layout/excess-module-name-parts, layout/forbidden-comment, layout/forbidden-docstring, layout/forbidden-nested-class, layout/import-style-convention, layout/misplaced-local-helper, layout/misplaced-module-logger, layout/misplaced-private-constant, layout/misplaced-static-helper, layout/module-docstring-convention, layout/module-logger-name-convention, layout/module-name-convention, layout/redundant-comment, layout/redundant-module-name, meta/missing-tool-suppression-reason, modeling/anonymous-dict-return, modeling/anonymous-tuple-record, modeling/dataclass-field-mutation, modeling/discriminator-name-convention, modeling/duplicate-class-name, modeling/duplicate-str-enum, modeling/excess-literal-key-lookups, modeling/forbidden-class-affix, modeling/implicit-duration-unit, modeling/misplaced-discriminator, modeling/missing-dataclass-option, modeling/mutable-field-in-frozen-dataclass, modeling/mutually-exclusive-boolean-parameters, modeling/parallel-mapping-fields, modeling/parallel-record-fields, modeling/prefer-domain-exception, modeling/prefer-error-name, modeling/prefer-project-base-class, modeling/prefer-str-enum-alias, modeling/prefer-str-enum-discriminator, modeling/prefer-str-enum-dispatch, modeling/redundant-str-enum-value, modeling/str-enum-value-convention, pydantic/mutable-field-in-frozen-model, pydantic/prefer-copy-replace, pydantic/prefer-model, pydantic/prefer-secret-type, pydantic/prefer-settings, pydantic/type-adapter-naming-convention, typing/deprecated-async-contextmanager-return, typing/duplicate-annotated-type, typing/duplicate-literal-type, typing/forbidden-future-annotations, typing/implicit-keyword-contract, typing/literal-duplicates-enum, typing/prefer-inline-type-parameters, typing/prefer-named-mapping-key, typing/prefer-narrow-string-parameter, typing/prefer-self-return, typing/prefer-type-statement, typing/prefer-unquoted-annotations, typing/redundant-future-annotations, typing/redundant-optional-collection, typing/untyped-dict-field, typing/untyped-dict-return, visibility/foreign-private-access, visibility/prefer-private-symbol, visibility/redundant-private-delegate. Disable rules; individual entries take precedence.",
           "examples": [
             "off"
           ]
@@ -8886,7 +9016,8 @@
             "repeated_cleanup": false,
             "polling_loops": false,
             "exception_loops": false,
-            "min_keys": false
+            "min_keys": false,
+            "min_items": false
           }
         }
       },

@@ -26,13 +26,13 @@ reference exceeds **both** margins in that column.
 | Full check of 1,000 modules and their tests | 350 ms |
 | `smelt context` for a planned module of the same project | 100 ms |
 | Staged or changed edit of the same project | 600 ms |
-| Overlapping parameter groups | 250 ms |
+| Duplicate functions | 250 ms |
 | Complete hook chain after a test, rule or core edit | 1,400 ms |
 
 Inspect native profiles in the `latency` artifact. Check
 [threshold changes](../../scripts/benchmarks/latency.py) against recorded runs.
 Most ceilings account for variation across 20 successful runs through
-`a613e3af`. The parameter-group limit stayed fixed. The `context` limit
+`a613e3af`. The duplicate-function workload keeps the previous 250 ms budget. The `context` limit
 rests on one run with a 17 ms median.
 
 ## Reproduce a run

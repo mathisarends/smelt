@@ -10,6 +10,7 @@ from smelt.config.models import (
     ALL_RULES,
     LIMIT_RULES,
     POLICY_DEFAULTS,
+    RECORD_PARAMETERS,
     RULE_PARAMETERS,
     RuleOverride,
 )
@@ -904,7 +905,9 @@ class RuleSettings:
             where = f"{location}.{key}.{field}"
             if self.codes.get(key) != rule:
                 yield ConfigIssue(where, f"{field} belongs to {rule}")
-            elif location != "rules" and field != "min_keys":
+            elif location != "rules" and field not in {
+                p.field for p in RECORD_PARAMETERS.values()
+            }:
                 yield ConfigIssue(where, _ROOT_SCOPE)
 
     def _strict_guard(self) -> frozenset[str]:

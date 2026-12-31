@@ -1,44 +1,47 @@
 # modeling/prefer-str-enum-discriminator
 
-Prefer StrEnum members for single-string class discriminator fields.
+Prefer StrEnum members for string tags in discriminated unions.
 
 - **Category:** modeling
 - **Activation:** explicit — Enable by rule setting or --select.
 - **Automatic fix:** none; repair by hand
-- **Guide:** Use StrEnum members for string discriminator fields
+- **Guide:** Use StrEnum members for the string tags of discriminated unions
 
 ## Why
 
-Discriminated union variants often repeat protocol strings in Literal annotations, field defaults and dispatch code. A shared StrEnum gives those values one named definition while Literal[EventType.MEMBER] preserves each variant's narrow type. The rule reports class fields named type, kind or tag whose Literal contains exactly one raw string, in dataclasses, models and TypedDicts. The field shape is a review candidate, not proof of union membership. The rule is quiet when the declared Python minimum is below 3.11.
+Discriminated union variants often repeat protocol strings in Literal annotations, field defaults and dispatch code. A shared StrEnum gives those values one named definition while Literal[EventType.MEMBER] preserves each variant's narrow type. The rule requires a resolved union of at least two project classes. An explicit Field(discriminator=...) names the tag. A top-level union alias can also establish it through one shared field with distinct single-value Literal annotations. A field named type, kind or tag alone is insufficient. Requires Python 3.11 or later.
 
 ## Bad
 
 ```python
-from dataclasses import dataclass, field
 from typing import Literal
 
-@dataclass
-class CheckpointExtension:
-    tag: str
-    data: dict[str, object]
-    type: Literal["checkpoint.extension"] = field(default="checkpoint.extension", kw_only=True)
+class Started:
+    kind: Literal["started"]
+
+class Finished:
+    kind: Literal["finished"]
+
+Event = Started | Finished
 ```
 
 ## Good
 
 ```python
-from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Literal
 
-class EventType(StrEnum):
-    CHECKPOINT_EXTENSION = "checkpoint.extension"
+class EventKind(StrEnum):
+    STARTED = "started"
+    FINISHED = "finished"
 
-@dataclass
-class CheckpointExtension:
-    tag: str
-    data: dict[str, object]
-    type: Literal[EventType.CHECKPOINT_EXTENSION] = field(default=EventType.CHECKPOINT_EXTENSION, kw_only=True)
+class Started:
+    kind: Literal[EventKind.STARTED]
+
+class Finished:
+    kind: Literal[EventKind.FINISHED]
+
+Event = Started | Finished
 ```
 
 ## How to fix

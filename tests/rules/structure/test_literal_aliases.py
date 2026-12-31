@@ -587,3 +587,21 @@ def test_separate_cases_can_cover_the_alias(tmp_path: Path) -> None:
     [finding] = violations(_project(tmp_path, {"app/display.py": display}), OPTIONS)
     assert finding.expected is not None
     assert finding.expected["compared"] == ["failed", "finished", "queued", "running"]
+
+
+def test_shared_alias_has_one_recommendation_when_its_literal_repeats(
+    tmp_path: Path,
+) -> None:
+    root = _project(
+        tmp_path,
+        {
+            "app/contracts.py": CONTRACTS
+            + """
+    type Extra = Literal["failed", "finished", "running", "queued"]
+    """
+        },
+    )
+    options = CheckOptions(select=(*OPTIONS.select, "typing/duplicate-literal-type"))
+    assert [item.code for item in violations(root, options)] == [
+        "modeling/prefer-str-enum-alias"
+    ]

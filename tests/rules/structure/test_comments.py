@@ -375,3 +375,19 @@ def test_the_guide_asks_for_no_comments_under_the_policy(tmp_path: Path) -> None
     assert instructions(tmp_path, "app/orders.py")["layout/forbidden-comment"] == (
         "Write no comments; say it in names, types and tests"
     )
+
+
+def test_comment_ban_takes_precedence_only_for_the_banned_text(tmp_path: Path) -> None:
+    config = (
+        CONFIG + "style: {comments: forbid}\nrules: {layout/redundant-comment: on}\n"
+    )
+    _source(
+        tmp_path,
+        '# Get user by id\ndef get_user_by_id(user_id):\n    """Get user by id."""\n',
+        config=config,
+    )
+    assert [(item.code, item.line) for item in violations(tmp_path)] == [
+        ("layout/forbidden-comment", 1),
+        ("layout/redundant-comment", 3),
+    ]
+    assert [item.line for item in violations(tmp_path, OPTIONS)] == [1, 3]

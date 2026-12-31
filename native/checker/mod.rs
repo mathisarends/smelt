@@ -1250,7 +1250,8 @@ fn check_files(
         let mut suppressed = 0;
         // YAML files and package directories hold no suppression comments.
         let mut violations: Vec<Violation> = by_path.into_values().flatten().collect();
-        for (found, hidden) in settled {
+        for (mut found, hidden) in settled {
+            rules::overlap::resolve(&mut found);
             violations.extend(found);
             suppressed += hidden;
         }

@@ -24,7 +24,7 @@ def test_three_revisions_rotate_through_all_positions() -> None:
         ("synthetic: context of a planned module", False, 0.10),
         ("synthetic: staged edit", False, 0.60),
         ("synthetic: changed edit", False, 0.60),
-        ("synthetic: overlapping parameter groups", False, 0.25),
+        ("synthetic: duplicate functions", False, 0.25),
         ("strict full check after test edit", True, 0.50),
         ("test body", True, 1.40),
         ("rule implementation", True, 1.40),
@@ -118,7 +118,7 @@ def test_small_absolute_changes_to_fast_rules_are_tolerated() -> None:
     samples = {"base": [0.010], "release": [0.011], "candidate": [0.016]}
 
     _, failures = summarize(
-        {"synthetic: overlapping parameter groups": samples},
+        {"synthetic: duplicate functions": samples},
         list(samples),
         hooks=False,
         compare_release=True,

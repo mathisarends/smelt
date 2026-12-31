@@ -160,6 +160,12 @@ _INFORMATION_HIDING = "information-hiding"
 _INFORMATION_HIDING_TARGET = "visibility/prefer-private-symbol"
 
 _REMOVED_RULES = {
+    "complexity/duplicate-parameter-group": (
+        "matching parameter names do not establish a shared record"
+    ),
+    "complexity/repeated-numeric-factor": (
+        "equal factors can represent unrelated units or calculations"
+    ),
     "meta/resolved-debt": "persistent debt baselines were removed",
     "docs/excess-paragraph-words": ("splitting a paragraph does not shorten the text"),
     "fastapi/missing-route-contract": _REMOVED_PACK_REASON,

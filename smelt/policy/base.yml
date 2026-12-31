@@ -60,7 +60,6 @@ rules:
   architecture/unclassified-module: on
   architecture/uncovered-source: on
   complexity/duplicate-function: on
-  complexity/duplicate-parameter-group: on
   complexity/excess-attribute-depth: on
   complexity/excess-boolean-nesting: on
   complexity/excess-boolean-terms: {max: 4}
@@ -70,15 +69,12 @@ rules:
   complexity/excess-constructor-parameters: on
   complexity/excess-module-imports: {max: 10}
   complexity/excess-positional-parameters: {max: 3}
-  complexity/excess-private-definitions: {max: 12}
   complexity/forbidden-generator-unpacking: on
   complexity/forbidden-nested-conditional: on
   complexity/inline-aggregate-argument: on
   complexity/inline-await-argument: on
   complexity/inline-comprehension-argument: on
   complexity/inline-conditional-argument: on
-  complexity/inline-constructor-receiver: on
-  complexity/repeated-numeric-factor: on
   complexity/unused-definition: on
   docs/excess-instruction-words: {max: 250}
   idioms/bundled-instance-assignment: on
@@ -94,7 +90,8 @@ rules:
   layout/callee-before-caller: on
   layout/definition-order: on
   layout/duplicate-module-prefix: on
-  layout/excess-module-name-parts: on
+  layout/excess-module-name-parts: {max: 3}
+  layout/forbidden-nested-class: on
   layout/misplaced-local-helper: on
   layout/misplaced-module-logger: on
   layout/misplaced-private-constant: on
@@ -111,10 +108,9 @@ rules:
   meta/unused-allowance: on
   meta/unused-project-rule-exclusion: on
   modeling/anonymous-dict-return: on
-  modeling/anonymous-tuple-record: on
+  modeling/anonymous-tuple-record: {min_items: 3}
   modeling/dataclass-field-mutation: on
   modeling/duplicate-class-name: on
-  modeling/duplicate-str-enum: on
   modeling/excess-literal-key-lookups: on
   modeling/implicit-duration-unit: on
   modeling/mutable-field-in-frozen-dataclass: on

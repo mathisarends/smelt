@@ -9,7 +9,7 @@ Prefer an existing package re-export over an implementation import.
 
 ## Why
 
-Importing names from a common package keeps callers independent of implementation paths and allows related imports to be combined. The rule reports a from-import when an ancestor __init__.py re-exports every imported name publicly, directly and under the same name, and suggests the nearest such package. Production imports inside that package are excluded, while tests are checked. Conditional, star and dynamic exports are outside this check. Installed packages are checked only when style.third_party_reexports lists them.
+Importing names from a common package keeps callers independent of implementation paths and allows related imports to be combined. The rule reports a from-import when an ancestor __init__.py re-exports every imported name publicly, directly and under the same name, and suggests the nearest such package allowed by the caller's import rules. Production imports inside that package are excluded, while tests are checked. Conditional, star and dynamic exports are outside this check. Installed packages are checked only when style.third_party_reexports lists them.
 
 ## Bad
 

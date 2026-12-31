@@ -81,6 +81,7 @@ def test_editor_rule_completion_uses_the_runtime_catalog_and_examples() -> None:
     assert schema["$defs"]["RuleOverride"]["anyOf"] == [
         {"required": ["max"]},
         {"required": ["min_keys"]},
+        {"required": ["min_items"]},
         {"required": ["expected_values"]},
         {"required": ["max_string_length"]},
         {"required": ["reason_pattern"]},
@@ -206,6 +207,8 @@ def test_rule_entries_only_allow_parameters_owned_by_the_rule() -> None:
         for name, entry in definitions["RuleSettings"]["properties"].items()
         if "/" in name
     }
+    assert "min_items" not in rules["modeling/anonymous-tuple-record"]["properties"]
+    assert rules["modeling/anonymous-dict-return"]["properties"]["min_items"] is False
     assert "min_keys" not in rules["modeling/anonymous-dict-return"]["properties"]
     assert rules["modeling/anonymous-dict-return"]["properties"]["max"] is False
     assert "max" not in rules["complexity/excess-positional-parameters"]["properties"]

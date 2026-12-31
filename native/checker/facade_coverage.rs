@@ -88,7 +88,8 @@ pub fn uncovered_imports(inputs: &FacadeInputs<'_>) -> Vec<Violation> {
                 continue;
             }
             let names: Vec<&str> = node.names.iter().map(|alias| alias.name.as_str()).collect();
-            if covering_package(&facades, &base, &source.module, &names, false).is_some() {
+            if covering_package(&facades, &base, &source.module, &names, false, |_| true).is_some()
+            {
                 continue; // api/prefer-facade-import itself reports this statement.
             }
             let Some(package) = enclosing_facade(&facades, &base, &source.module) else {

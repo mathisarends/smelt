@@ -381,3 +381,52 @@ def test_enum_literal_review_is_opt_in_and_suppressible(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     assert not violations(root)
+
+
+def test_filters_matching_enums_by_the_importers_layer(tmp_path: Path) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": CONFIG
+            + "architecture:\n  layer_root: app\n  layers: {domain: [], ui: [domain]}\n",
+            "app/__init__.py": "",
+            "app/ui/__init__.py": SIDES,
+            "app/domain/__init__.py": "",
+            "app/domain/cost.py": 'from typing import Literal\nSide = Literal["buy", "sell"]\n',
+        },
+    )
+    options = CheckOptions(select=("typing/literal-duplicates-enum",))
+    assert violations(root, options) == []
+    write_project(root, {"app/domain/sides.py": SIDES})
+    [item] = violations(root, options)
+    assert item.expected is not None
+    assert [entry["name"] for entry in item.expected["enums"]] == [
+        "app.domain.sides.OrderSide"
+    ]
+
+
+def test_prefer_an_existing_enum_to_a_second_alias_for_the_same_values(
+    tmp_path: Path,
+) -> None:
+    root = _trading(
+        tmp_path,
+        (
+            "from typing import Literal\n"
+            "Side = Literal['buy', 'sell']\n"
+            "Other = Literal['sell', 'buy']\n"
+            "Mode = Literal['open', 'closed']\n"
+            "OtherMode = Literal['closed', 'open']\n"
+        ),
+    )
+    options = CheckOptions(
+        select=("typing/literal-duplicates-enum", "typing/duplicate-literal-type")
+    )
+    found = violations(root, options)
+    assert [(v.code, v.line) for v in found] == [
+        ("typing/literal-duplicates-enum", 2),
+        ("typing/duplicate-literal-type", 4),
+    ]
+    assert (
+        len(violations(root, CheckOptions(select=("typing/duplicate-literal-type",))))
+        == 2
+    )

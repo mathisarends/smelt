@@ -33,7 +33,6 @@ RULES_SINCE_V3 = frozenset(
         "complexity/inline-await-argument",
         "complexity/inline-comprehension-argument",
         "complexity/inline-conditional-argument",
-        "complexity/repeated-numeric-factor",
         "complexity/unused-definition",
         "docs/excess-document-words",
         "docs/forbidden-document",

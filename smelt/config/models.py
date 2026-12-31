@@ -75,6 +75,7 @@ class RuleOverride(FrozenInputModel):
         description="Turn this rule on or off. Omit state to refine inherited parameters without changing activation.",
     )
     min_keys: int | None = Field(default=None, ge=2)
+    min_items: int | None = Field(default=None, ge=2)
     reason_pattern: str | None = None
     min_modules: int | None = Field(default=None, ge=2)
     repeated_cleanup: RepeatedCleanup | None = None
@@ -109,6 +110,7 @@ class RuleOverride(FrozenInputModel):
             value is not None
             for value in (
                 self.min_keys,
+                self.min_items,
                 self.reason_pattern,
                 self.min_modules,
                 self.repeated_cleanup,
@@ -591,6 +593,7 @@ class PackagePolicy(FrozenInputModel):
 
 
 class RuleLimits(FrozenInputModel):
+    anonymous_tuple_min_items: int | None = Field(default=None, ge=2)
     anonymous_dict_min_keys: int | None = Field(
         default=None,
         ge=2,
@@ -638,6 +641,7 @@ class PolicyDefaults:
     max_constructor_decisions: int = 2
     max_constructor_parameters: int = 8
     anonymous_dict_min_keys: int = 3
+    anonymous_tuple_min_items: int = 3
     max_private_definitions: int = 12
     max_uncovered_facade_callers: int = 2
     str_enum_values: StrEnumValueStyle = "explicit"
@@ -798,7 +802,14 @@ class RuleParameter(NamedTuple):
     field: str
 
 
-_DICT_KEYS_PARAMETER = RuleParameter("modeling/anonymous-dict-return", "min_keys")
+RECORD_PARAMETERS = {
+    "anonymous_dict_min_keys": RuleParameter(
+        "modeling/anonymous-dict-return", "min_keys"
+    ),
+    "anonymous_tuple_min_items": RuleParameter(
+        "modeling/anonymous-tuple-record", "min_items"
+    ),
+}
 TEST_PARAMETERS = {
     "expected_values": RuleParameter(
         "tests/parameter-dependent-branch", "expected_values"
@@ -816,7 +827,7 @@ TEST_PARAMETERS = {
 
 RULE_PARAMETERS = {
     parameter.field: parameter.rule
-    for parameter in (*TEST_PARAMETERS.values(), _DICT_KEYS_PARAMETER)
+    for parameter in (*TEST_PARAMETERS.values(), *RECORD_PARAMETERS.values())
 }
 
 
@@ -1274,11 +1285,15 @@ def _with_limits[T: _ReasonedStyle](policy: T, rules: Mapping[str, RuleSetting])
             update[option] = setting.max
             if setting.reason is not None:
                 reasons[option] = setting.reason
-    dictionary = rules.get("modeling/anonymous-dict-return")
-    if isinstance(dictionary, RuleOverride) and dictionary.min_keys is not None:
-        update["anonymous_dict_min_keys"] = dictionary.min_keys
-        if dictionary.reason:
-            reasons["anonymous_dict_min_keys"] = dictionary.reason
+    for option, parameter in RECORD_PARAMETERS.items():
+        record = rules.get(parameter.rule)
+        if (
+            isinstance(record, RuleOverride)
+            and (minimum := getattr(record, parameter.field)) is not None
+        ):
+            update[option] = minimum
+            if record.reason:
+                reasons[option] = record.reason
     if reasons != policy.reasons:
         update["reasons"] = reasons
     return policy.model_copy(update=update)

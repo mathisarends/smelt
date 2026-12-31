@@ -35,10 +35,10 @@ class DuplicateEnumLiteral(Rule):
             "Literal until someone notices, and callers convert between the two "
             "with .value or raw strings. The rule reports a Literal of two or "
             "more strings that exactly matches the values of a StrEnum in the "
-            "same root package, once per file and value set. Subsets, "
-            "single-value Literals, other enum types and test files are excluded. "
-            "Equal values can still name unrelated concepts, so every matching "
-            "enum is listed for review."
+            "same root package, once per file and value set. The declared "
+            "layers, features and package contracts must permit that reference. "
+            "Subsets, single-value Literals, other enum types and test files are "
+            "excluded. Equal values can still name unrelated concepts."
         ),
         bad='from enum import StrEnum\nfrom typing import Literal\n\nclass OrderSide(StrEnum):\n    BUY = "buy"\n    SELL = "sell"\n\ndef fee(side: Literal["buy", "sell"]) -> int:\n    return 1 if side == "buy" else 2',
         good='from enum import StrEnum\n\nclass OrderSide(StrEnum):\n    BUY = "buy"\n    SELL = "sell"\n\ndef fee(side: OrderSide) -> int:\n    return 1 if side is OrderSide.BUY else 2',
@@ -52,7 +52,7 @@ class DuplicateEnumLiteral(Rule):
         canonical="Annotate with the StrEnum instead of repeating its values in a Literal",
         config=("rules", "overrides"),
         smell="One value set has two definitions that can drift apart.",
-        no_smell="Keep a Literal that only shares its spelling with the enum or must not import it; suppress it with that reason.",
+        no_smell="A Literal can share the spelling of an unrelated enum. Suppress it with that reason.",
         repair="Annotate with the listed enum, or with Literal[Enum.MEMBER] for one variant.",
         group_by=("enum",),
         subject="{literal} -> {enum}",

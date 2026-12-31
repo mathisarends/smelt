@@ -52,6 +52,7 @@ type PolicyOption = Literal[
     "max_constructor_decisions",
     "max_constructor_parameters",
     "anonymous_dict_min_keys",
+    "anonymous_tuple_min_items",
     "max_private_definitions",
     "str_enum_values",
     "dataclass_options",
