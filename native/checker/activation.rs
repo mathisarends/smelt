@@ -128,6 +128,12 @@ pub fn declared(config: &Value) -> Vec<Declared> {
             };
             Declared { code, root, scope }
         })
+        // Version 5 enabled facade coverage unless the project disabled it.
+        .chain((config["version"] == 5).then_some(Declared {
+            code: "meta/uncovered-package-facade",
+            root: true,
+            scope: Scope::Root,
+        }))
         .collect()
 }
 

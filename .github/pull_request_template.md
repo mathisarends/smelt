@@ -4,9 +4,9 @@
 
 ## Policy and compatibility
 
-<!-- For each new or changed rule, give its activation and options in
-     smelt/policy/base.yml, which smelt.yml extends. Explain any
-     omission, and any deviation in smelt.yml. -->
+<!-- Explain activation and parameters for each changed rule. The optional
+     House Style lives in smelt/policy/style.yml. Project import boundaries
+     live in .smelt/architecture.yml. Explain overrides in smelt.yml. -->
 
 <!-- Existing rule fix or new rule? Code/name, default/opt-in behavior, config changes,
      false-positive boundaries, Python/layout assumptions. State "unchanged" if appropriate. -->
@@ -21,7 +21,7 @@
 - [ ] Unique stable code/name; explicit registration and complete RuleDoc
 - [ ] Regression and valid counterexample; portable fixtures
 - [ ] Configuration/schema and agent context updated where applicable
-- [ ] Recorded the House Policy setting and fixed Smelt's own findings, or explained exclusions
+- [ ] Recorded the style or architecture setting and fixed Smelt's own findings, or explained exclusions
 - [ ] Generated files refreshed; catalog tests and architecture check pass
 
 <!-- See CONTRIBUTING.md. Remove this checklist for changes unrelated to rules. -->

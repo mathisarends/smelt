@@ -56,10 +56,11 @@ def build_parser() -> argparse.ArgumentParser:
         _add_check(actions, domain)
         _add_rules(actions)
         _add_explain(actions)
+        _add_domain_settings(actions, domain)
     _add_init(sub)
     _add_rules(sub)
     _add_config(sub)
-    _add_policy(sub)
+    _add_legacy_policy(sub)
     _add_extensions(sub)
     _add_skill(sub)
     for command in sub.choices.values():
@@ -304,33 +305,55 @@ def _add_extensions(sub: _Subparsers) -> None:
         command.set_defaults(handler=commands.handler("extensions"))
 
 
-def _add_policy(sub: _Subparsers) -> None:
+def _add_domain_settings(actions: _Subparsers, domain: RuleDomain) -> None:
+    show = actions.add_parser(
+        "show", help=f"print the resolved {domain.value} configuration"
+    )
+    show.add_argument("--format", choices=["yaml", "json"], default="yaml")
+    show.set_defaults(handler=commands.handler("config_show"), sources=False)
+    if domain == RuleDomain.STYLE:
+        _add_style_sync(actions)
+    else:
+        init = actions.add_parser(
+            "init", help="move project boundaries into .smelt/architecture.yml"
+        )
+        init.set_defaults(handler=commands.handler("architecture_init"))
+
+
+def _add_legacy_policy(sub: _Subparsers) -> None:
     policy = sub.add_parser(
-        "policy",
-        help="manage shared Smelt settings",
-        description="Manage the optional Smelt base beside pyproject.toml.",
+        "policy", description="Use smelt style sync to manage the House Style."
     )
     actions = policy.add_subparsers(dest="action", metavar="ACTION", required=True)
-    for action, help_text in (
-        ("sync", "write .smelt/base.yml and update schema references"),
-        (
-            "check",
-            "check the shared base, schema references, skill and redundant settings",
-        ),
-        ("show", "show policy versions, sources and project settings"),
-    ):
-        command = actions.add_parser(action, help=help_text, description=help_text)
-        command.set_defaults(handler=commands.handler("policy"))
-        if action == "sync":
-            command.add_argument(
-                "--force", action="store_true", help="replace an unrecognized base file"
-            )
-        elif action == "check":
-            command.add_argument(
-                "--active",
-                action="store_true",
-                help="also require the project to extend the managed base",
-            )
+    _add_style_sync(actions)
+    check = actions.add_parser(
+        "check", help="check shared settings, schema references and the installed skill"
+    )
+    check.add_argument("--active", action="store_true")
+    check.set_defaults(handler=commands.handler("style_sync"))
+    show = actions.add_parser(
+        "show", help="review shared settings and local deviations"
+    )
+    show.set_defaults(handler=commands.handler("style_sync"), check=False)
+
+
+def _add_style_sync(actions: _Subparsers) -> None:
+    sync = actions.add_parser(
+        "sync", help="copy the optional House Style to .smelt/style.yml"
+    )
+    sync.set_defaults(handler=commands.handler("style_sync"))
+    mode = sync.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--force", action="store_true", help="replace an unrecognized style file"
+    )
+    mode.add_argument(
+        "--check", action="store_true", help="check for drift without writing files"
+    )
+    sync.add_argument(
+        "--active",
+        action="store_true",
+        help="with --check, also require the project to extend .smelt/style.yml",
+    )
 
 
 def _add_skill(sub: _Subparsers) -> None:

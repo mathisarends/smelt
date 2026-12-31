@@ -235,18 +235,48 @@ docs: {allow: ["{member}/README.md"]}
     ]
 
 
-def test_shared_policy_limits_readmes_and_agent_files_at_every_depth(
+def test_house_style_leaves_markdown_files_and_word_limits_to_the_project(
     tmp_path: Path,
 ) -> None:
     write_project(
         tmp_path,
         {
-            ".smelt/base.yml": files("smelt")
-            .joinpath("policy/base.yml")
+            ".smelt/style.yml": files("smelt")
+            .joinpath("policy/style.yml")
             .read_text(encoding="utf-8"),
             "smelt.yml": """\
-version: 5
-extends: [.smelt/base.yml]
+version: 6
+extends: [.smelt/style.yml]
+project: {root_packages: [app]}
+""",
+            "app/__init__.py": "",
+            "docs/draft.md": "Unpublished.",
+            "README.md": "word " * 401,
+            "AGENTS.md": "word " * 251,
+            "app/CLAUDE.md": "word " * 251,
+        },
+    )
+
+    outcome = check(tmp_path)
+    assert not any(rule.name.startswith("docs/") for rule in outcome.active)
+    assert outcome.report.violations == ()
+
+
+def test_project_budgets_limit_readmes_and_agent_files_at_every_depth(
+    tmp_path: Path,
+) -> None:
+    write_project(
+        tmp_path,
+        {
+            ".smelt/docs.yml": """\
+version: 6
+docs:
+  allow: [README.md, "{member}/README.md", "**/AGENTS.md", "**/CLAUDE.md"]
+  prose_budgets: {"**/README.md": 400, "**/AGENTS.md": 150, "**/CLAUDE.md": 150}
+""",
+            "smelt.yml": """\
+version: 6
+extends: [.smelt/docs.yml]
 project: {workspace: uv}
 docs: {allow: {extend: [frontend/README.md]}}
 """,

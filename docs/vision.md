@@ -1,7 +1,8 @@
 # Smelt
 
 Smelt enforces each project’s Python conventions in `smelt.yml` after edits,
-at commit and in CI. Only `extends` activates bundled [policies](policy.md).
+at commit and in CI. Projects own their import boundaries. Only `extends` activates
+the optional [House Style](policy.md).
 
 Agents need executable checks. Use few, precise rules based on observable
 facts. Explain each violation and its repair. Fix every violation of enabled

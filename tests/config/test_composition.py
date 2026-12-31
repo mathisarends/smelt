@@ -9,7 +9,7 @@ from smelt.config.models import RuleOverride
 from smelt.engine.check import CheckOptions
 from tests.helpers import check, write_project
 
-_SMELT_POLICY = (Path(__file__).parents[2] / "smelt/policy/base.yml").read_text(
+_HOUSE_STYLE = (Path(__file__).parents[2] / "smelt/policy/style.yml").read_text(
     encoding="utf-8"
 )
 
@@ -151,8 +151,6 @@ def test_listed_bases_apply_in_order_before_the_file_itself(tmp_path: Path) -> N
         pytest.param(
             "",
             {
-                "api/excess-package-import-paths",
-                "api/missing-facade-export",
                 "meta/empty-project-rule-scope",
                 "meta/empty-project-rule-target",
                 "meta/unknown-project-rule-package",
@@ -163,7 +161,8 @@ def test_listed_bases_apply_in_order_before_the_file_itself(tmp_path: Path) -> N
             id="no-project-policy",
         ),
         pytest.param(
-            "style: {errors: {base: app.AppError}, bases: {pydantic.BaseModel: app.Model}}\n"
+            "rules:\n  modeling/prefer-domain-exception: {base: app.AppError}\n"
+            "  modeling/prefer-project-base-class: {bases: {pydantic.BaseModel: app.Model}}\n"
             "extensions: [.smelt/rules.py]\n"
             "architecture: {packages: [{match: app, min_imports_to_bundle: 3, "
             "min_importers_to_export: 2}]}\n",
@@ -172,14 +171,14 @@ def test_listed_bases_apply_in_order_before_the_file_itself(tmp_path: Path) -> N
         ),
     ],
 )
-def test_smelt_policy_activates_enabled_rules_with_a_policy(
+def test_house_style_activates_enabled_rules_with_a_policy(
     tmp_path: Path, project_policy: str, dormant: set[str]
 ) -> None:
     write_project(
         tmp_path,
         {
-            ".smelt/base.yml": _SMELT_POLICY,
-            "smelt.yml": "version: 5\nextends: [.smelt/base.yml]\n"
+            ".smelt/style.yml": _HOUSE_STYLE,
+            "smelt.yml": "version: 6\nextends: [.smelt/style.yml]\n"
             f"project: {{root_packages: [app]}}\n{project_policy}",
             ".smelt/rules.py": """
                 from smelt.rules import classes, forbid
@@ -193,31 +192,26 @@ def test_smelt_policy_activates_enabled_rules_with_a_policy(
     outcome = check(tmp_path)
 
     disabled = {name for name, value in named.items() if value == "off"}
-    assert disabled == {"meta/uncovered-package-facade"}
+    assert disabled == set()
     assert set(named) - {rule.name for rule in outcome.active} == dormant | disabled
     assert len(outcome.active) == len({rule.name for rule in outcome.active})
     assert outcome.report.configuration_diagnostics == ()
 
 
-def test_smelt_policy_inherits_remaining_defaults_and_style_checks(
+def test_house_style_inherits_remaining_defaults_and_style_checks(
     tmp_path: Path,
 ) -> None:
     root = write_project(
         tmp_path,
         {
-            ".smelt/base.yml": _SMELT_POLICY,
-            "smelt.yml": "version: 5\nextends: .smelt/base.yml\nproject: {root_packages: [app]}\n",
+            ".smelt/style.yml": _HOUSE_STYLE,
+            "smelt.yml": "version: 6\nextends: .smelt/style.yml\nproject: {root_packages: [app]}\n",
             "app/__init__.py": "",
         },
     )
     implicit = {
-        "api/reexport-convention",
-        "idioms/prefer-match-type-dispatch",
         "meta/missing-rule-policy",
         "meta/unused-suppression",
-        "modeling/forbidden-class-affix",
-        "modeling/missing-dataclass-option",
-        "modeling/str-enum-value-convention",
         "typing/redundant-future-annotations",
     }
 
@@ -233,26 +227,27 @@ def test_smelt_policy_inherits_remaining_defaults_and_style_checks(
 @pytest.mark.parametrize(
     ("project_rule", "count"),
     [
-        ("", 0),
-        ("rules: {complexity/excess-boolean-terms: {state: on, max: 3}}\n", 1),
+        ("", 1),
+        ("rules: {complexity/excess-boolean-terms: {max: 3}}\n", 1),
+        ("rules: {complexity/excess-boolean-terms: off}\n", 0),
     ],
 )
-def test_smelt_policy_limits_preserve_a_prior_disable_until_enabled(
+def test_house_style_limits_enable_a_rule_unless_disabled_later(
     tmp_path: Path, project_rule: str, count: int
 ) -> None:
     root = write_project(
         tmp_path,
         {
             "team.yml": "rules: {complexity/excess-boolean-terms: off}\n",
-            ".smelt/base.yml": _SMELT_POLICY,
+            ".smelt/style.yml": _HOUSE_STYLE,
             "smelt.yml": (
-                "version: 5\nextends: [team.yml, .smelt/base.yml]\n"
+                "version: 6\nextends: [team.yml, .smelt/style.yml]\n"
                 "architecture: {shared: [app]}\n"
                 f"project: {{root_packages: [app]}}\n{project_rule}"
             ),
             "app/__init__.py": (
                 "def active(options):\n"
-                "    if options.a and options.b and options.c and options.d:\n"
+                "    if options.a and options.b and options.c and options.d and options.e:\n"
                 "        return True\n"
                 "    return False\n"
             ),
@@ -264,16 +259,16 @@ def test_smelt_policy_limits_preserve_a_prior_disable_until_enabled(
     assert [finding.rule for finding in findings] == [rule] * count
 
 
-def test_smelt_policy_distinguishes_bounded_and_unbounded_test_polls(
+def test_house_style_distinguishes_bounded_and_unbounded_test_polls(
     tmp_path: Path,
 ) -> None:
     write_project(
         tmp_path,
         {
-            ".smelt/base.yml": _SMELT_POLICY,
+            ".smelt/style.yml": _HOUSE_STYLE,
             "smelt.yml": """\
-                version: 5
-                extends: .smelt/base.yml
+                version: 6
+                extends: .smelt/style.yml
                 project: {root_packages: [app], test_roots: [tests]}
                 """,
             "app/__init__.py": "",
@@ -296,16 +291,16 @@ def test_smelt_policy_distinguishes_bounded_and_unbounded_test_polls(
     ]
 
 
-def test_smelt_policy_reports_ambiguous_pytest_cases(tmp_path: Path) -> None:
+def test_house_style_reports_ambiguous_pytest_cases(tmp_path: Path) -> None:
     at_limit = ["a" * 100, "b" * 100]
     over_limit = ["a" * 101, "b" * 101]
     write_project(
         tmp_path,
         {
-            ".smelt/base.yml": _SMELT_POLICY,
+            ".smelt/style.yml": _HOUSE_STYLE,
             "smelt.yml": """\
-                version: 5
-                extends: .smelt/base.yml
+                version: 6
+                extends: .smelt/style.yml
                 project: {root_packages: [app], test_roots: [tests]}
                 """,
             "app/__init__.py": "",
@@ -349,14 +344,14 @@ def test_smelt_policy_reports_ambiguous_pytest_cases(tmp_path: Path) -> None:
     ]
 
 
-def test_smelt_policy_names_all_four_kinds_of_call_argument(tmp_path: Path) -> None:
+def test_house_style_names_all_four_kinds_of_call_argument(tmp_path: Path) -> None:
     write_project(
         tmp_path,
         {
-            ".smelt/base.yml": _SMELT_POLICY,
+            ".smelt/style.yml": _HOUSE_STYLE,
             "smelt.yml": """\
-                version: 5
-                extends: .smelt/base.yml
+                version: 6
+                extends: .smelt/style.yml
                 project: {root_packages: [app]}
                 architecture: {shared: [app]}
                 """,
@@ -388,14 +383,14 @@ def test_smelt_policy_names_all_four_kinds_of_call_argument(tmp_path: Path) -> N
     ]
 
 
-def test_smelt_policy_allows_four_terms_in_a_condition(tmp_path: Path) -> None:
+def test_house_style_allows_four_terms_in_a_condition(tmp_path: Path) -> None:
     write_project(
         tmp_path,
         {
-            ".smelt/base.yml": _SMELT_POLICY,
+            ".smelt/style.yml": _HOUSE_STYLE,
             "smelt.yml": """\
-                version: 5
-                extends: .smelt/base.yml
+                version: 6
+                extends: .smelt/style.yml
                 project: {root_packages: [app]}
                 architecture: {shared: [app]}
                 """,
@@ -418,16 +413,16 @@ def test_smelt_policy_allows_four_terms_in_a_condition(tmp_path: Path) -> None:
     assert finding.expected["max_boolean_terms"] == 4
 
 
-def test_smelt_policy_allows_schema_descriptions_but_reports_model_prose(
+def test_house_style_allows_schema_descriptions_but_reports_model_prose(
     tmp_path: Path,
 ) -> None:
     write_project(
         tmp_path,
         {
-            ".smelt/base.yml": _SMELT_POLICY,
+            ".smelt/style.yml": _HOUSE_STYLE,
             "smelt.yml": """\
-                version: 5
-                extends: .smelt/base.yml
+                version: 6
+                extends: .smelt/style.yml
                 project: {root_packages: [app]}
                 architecture: {layers: {inputs: []}, layer_modules: {inputs: [app]}, third_party: {inputs: [pydantic]}}
                 """,
@@ -456,14 +451,14 @@ def test_smelt_policy_allows_schema_descriptions_but_reports_model_prose(
     ]
 
 
-def test_smelt_policy_distinguishes_optional_fields_from_keyword_contracts(
+def test_house_style_distinguishes_optional_fields_from_keyword_contracts(
     tmp_path: Path,
 ) -> None:
     write_project(
         tmp_path,
         {
-            ".smelt/base.yml": _SMELT_POLICY,
-            "smelt.yml": "version: 5\nextends: .smelt/base.yml\nproject: {root_packages: [app]}\n",
+            ".smelt/style.yml": _HOUSE_STYLE,
+            "smelt.yml": "version: 6\nextends: .smelt/style.yml\nproject: {root_packages: [app]}\n",
             "app/__init__.py": """\
                 from typing import TypedDict
 
@@ -691,4 +686,4 @@ def test_a_package_base_names_the_command_that_replaces_it(
 
     [issue] = caught.value.issues
     assert issue.path == "extends"
-    assert "run `smelt policy sync` and set extends: [.smelt/base.yml]" in issue.message
+    assert "run `smelt style sync` and set extends: [.smelt/style.yml]" in issue.message

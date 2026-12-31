@@ -56,7 +56,7 @@ qualifier: `redundant-`, `missing-`, `forbidden-`, `excess-`, `misplaced-`,
 
 Ship library conventions as [static rule packs](docs/project-rules.md#ship-rules-with-a-library).
 Keep names, imports, options and examples in the library wheel. Add reusable
-selectors to Smelt as needed. Smelt Policy must work without packs.
+selectors to Smelt as needed. The House Style must work without packs.
 
 Edit `.smelt/packs/*.py` and run `uv run python scripts/generate.py`
 to refresh `smelt/packs/*.json`.
@@ -74,11 +74,11 @@ families need entries in `Category` and `CATEGORIES` in `native/command/`.
 Rules are off until `smelt.yml` names them or declares the policy they check
 (`PolicyActivation`).
 
-For each new or changed rule, decide whether it applies across the Python
-projects that share [Smelt Policy](docs/policy.md). Enable broadly
-applicable conventions in `smelt/policy/base.yml`. Smelt's own
-`smelt.yml` extends that file, so fix the new findings in the same PR. List a
-deviation in `smelt.yml` only when the PR explains it.
+Register each rule in `smelt/rules/style.py` or `smelt/rules/architecture.py`.
+The [House Style](docs/policy.md) shares conventions through `smelt/policy/style.yml`.
+Keep this project's import boundaries in `.smelt/architecture.yml` and its
+Markdown permissions and word limits in `.smelt/docs.yml`. Smelt extends all
+three files. Fix findings in the same PR and explain project overrides.
 This repository configures Ruff separately in `pyproject.toml`.
 Keep the CLI defaults independent of these decisions.
 

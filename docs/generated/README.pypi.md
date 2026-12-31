@@ -22,7 +22,8 @@ smelt check                 # Check the project
 ```
 
 Review the generated [configuration](https://github.com/mathisarends/smelt/blob/v0.42.0/docs/configuration.md). Every finding
-from an enabled rule fails the check.
+from an enabled rule fails the check. Run `smelt style check` or
+`smelt architecture check` to focus on one domain.
 
 ## Architecture
 
@@ -38,10 +39,14 @@ architecture:
     infrastructure: [domain, application]
 ```
 
+Run `smelt architecture init` to move these settings into a project-owned
+`.smelt/architecture.yml`.
+
 ## Code style
 
 Pick a rule from the [catalog](https://github.com/mathisarends/smelt/blob/v0.42.0/docs/rules/README.md) and enable it
-under `rules` in the same file.
+under `rules` in `smelt.yml`. You can also opt into the
+[House Style](https://github.com/mathisarends/smelt/blob/v0.42.0/docs/policy.md) to share conventions across projects.
 
 ```yaml
 rules:

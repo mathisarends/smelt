@@ -82,9 +82,10 @@ when a package exposes several entry points.
 
 ## Shared settings
 
-Use `extends: [.smelt/base.yml]` to inherit [Smelt Policy](policy.md).
+Adopt the [House Style](policy.md) with `extends: [.smelt/style.yml]`.
+`smelt architecture init` [extracts boundaries](policy-settings.md).
 Lists normally replace inherited values. Use `{extend: [item]}` to append
-where supported. Inspect the result with `smelt config show --sources`.
+where supported. Review with `smelt config show --sources`.
 In a uv workspace, run `smelt init --member packages/new` from the root
 and run the full check there.
 

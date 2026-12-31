@@ -1,0 +1,49 @@
+# Markdown files and word budgets for the Smelt repository.
+version: 6
+
+docs:
+  # List guides individually to catch stray drafts.
+  allow:
+    - README.md
+    - "{member}/README.md"
+    - "**/AGENTS.md"
+    - "**/CLAUDE.md"
+    - CHANGELOG.md
+    - CONTRIBUTING.md
+    - "**/SKILL.md"
+    - "**/skills/**/*.md"
+    - .github/pull_request_template.md
+    - docs/README.md
+    - docs/adoption.md
+    - docs/cli.md
+    - docs/configuration.md
+    - docs/integrations.md
+    - docs/policy-settings.md
+    - docs/policy.md
+    - docs/project-rules.md
+    - docs/reports.md
+    - docs/rule-selection.md
+    - docs/upgrading.md
+    - docs/vision.md
+    - docs/benchmarks/README.md
+    - docs/benchmarks/record-boundaries.md
+    - docs/generated/README.pypi.md
+    - docs/integrations/**/*.md
+    - docs/rules/**/*.md
+  markdown: [README.md, CONTRIBUTING.md, "docs/**/*.md"]
+  prose_budgets:
+    "**/README.md": 400
+    "**/AGENTS.md": 150
+    "**/CLAUDE.md": 150
+    "docs/*.md": 300
+    docs/benchmarks/record-boundaries.md: 2600
+    docs/generated/README.pypi.md: 400
+    "docs/rules/**/*.md": 300
+    "docs/integrations/**/*.md": 300
+    CLAUDE.md: 100
+    "**/SKILL.md": 500
+    CONTRIBUTING.md: 800
+
+rules:
+  docs/excess-instruction-words: {max: 250}
+  docs/missing-document-budget: on

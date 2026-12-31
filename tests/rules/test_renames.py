@@ -112,7 +112,7 @@ def test_retired_hint_points_to_the_replacement(key: str, hint: str) -> None:
 def test_a_removed_rule_has_no_replacement(key: str, reason: str) -> None:
     assert retired_hint(key, CODES) == (
         f"; removed because {reason}. Run `smelt config migrate --write` to delete the "
-        "selector, or `smelt policy sync` for a copy of Smelt Policy "
+        "selector, or `smelt style sync` for a copy of the House Style "
         f"(see {UPGRADE_GUIDE_URL})"
     )
     assert key not in migration_catalog()

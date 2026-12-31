@@ -15,6 +15,9 @@ SELF_CHECK = ("check", "--strict-coverage")
 CHECK_EXIT_CODES = (0, 1)
 _POLICY_FILES = (
     "smelt.yml",
+    ".smelt/architecture.yml",
+    ".smelt/docs.yml",
+    "smelt/policy/style.yml",
     "smelt/policy/base.yml",
     "policies/house_policy/base.yml",
 )

@@ -15,7 +15,7 @@ from smelt.config.models import (
     RuleOverride,
 )
 from smelt.config.patterns import module_matches, module_prefixes
-from smelt.config.source import SourceStore, policy_version
+from smelt.config.source import SourceStore, style_version
 from smelt.config.workspace import architecture_scopes
 from smelt.diagnostics.violation import Category
 from smelt.rules.renames import retired_hint, selector_hint
@@ -162,12 +162,12 @@ class RuleSettings:
             return f"in {dormant.file}"
         if rule.code in self._implied:
             return f"by its policy in {display(self._policy_source(rule))}"
-        if rule.enabled_by_default:
+        if self._built_in_default(rule):
             return "by default"
         return ""
 
     def origin(self, rule: RuleContract) -> RuleOrigin | None:
-        default = rule.enabled_by_default
+        default = self._built_in_default(rule)
         by_policy = not default and self._activated_by_policy(rule)
         if self.loaded.uses_rule_options and self._deciding_setting(rule.code):
             by_policy = False
@@ -741,7 +741,13 @@ class RuleSettings:
         )
 
     def _default_enabled(self, rule: RuleContract) -> bool:
-        return rule.enabled_by_default or rule.code in self._implied
+        return self._built_in_default(rule) or rule.code in self._implied
+
+    def _built_in_default(self, rule: RuleContract) -> bool:
+        return rule.enabled_by_default or (
+            not self.loaded.uses_rule_options
+            and rule.code == "meta/uncovered-package-facade"
+        )
 
     def _package_enablements(self) -> dict[str, dict[str, _Setting]]:
         implied: dict[str, dict[str, _Setting]] = {name: {} for name in self._packages}
@@ -913,12 +919,12 @@ class RuleSettings:
         hint = _suggestion(key, self.codes)
         if source and retired_hint(key, self.codes):
             name = self.loaded.display_source(source)
-            if name in {".smelt/base.yml", "smelt.base.yml"}:
+            if name == ".smelt/style.yml":
                 store = self.loaded.source or SourceStore()
-                if policy_version(store.read_text(self.loaded.root / name)):
+                if style_version(store.read_text(self.loaded.root / name)):
                     hint = (
-                        ". Save local changes to the managed base, then run "
-                        "`smelt policy sync` before migrating project settings"
+                        ". Save local changes to the managed style, then run "
+                        "`smelt style sync` before migrating project settings"
                     )
         return ConfigIssue(location, f'unknown rule "{key}"{hint}')
 

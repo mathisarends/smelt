@@ -131,12 +131,33 @@ def check_policy(binary: Path, root: Path) -> None:
         '[project]\nname = "app"\n', encoding="utf-8"
     )
     check_policy_upgrade(binary, project)
-    run([str(binary), "policy", "sync"], project)
-    run([str(binary), "policy", "check", "--active"], project)
-    run([str(binary), "policy", "show"], project)
-    run([str(binary), "check"], project)
+    base = project / ".smelt/base.yml"
+    previous = base.read_bytes()
+    if not previous.startswith(b"# Project settings preserved from Smelt Policy "):
+        raise AssertionError("the migrated base must belong to the project")
+    cli = str(binary)
+    run([cli, "style", "sync"], project)
+    if base.read_bytes() != previous:
+        raise AssertionError("style sync replaced a migrated base")
+    config = project / "smelt.yml"
+    config.write_text(
+        "version: 6\nextends: [.smelt/style.yml]\nproject: {root_packages: [app]}\n"
+        "architecture: {shared: [app]}\n",
+        encoding="utf-8",
+    )
+    run([cli, "architecture", "init"], project)
+    architecture = project / ".smelt/architecture.yml"
+    before = architecture.read_bytes(), config.read_bytes()
+    run([cli, "style", "sync"], project)
+    run([cli, "style", "sync", "--check", "--active"], project)
+    if before != (architecture.read_bytes(), config.read_bytes()):
+        raise AssertionError("style sync changed project settings")
+    for domain in ("style", "architecture"):
+        run([cli, domain, "show"], project)
+        run([cli, domain, "check"], project)
+    run([cli, "check"], project)
     if (project / ".smelt/ruff.toml").exists():
-        raise AssertionError("policy sync wrote a Ruff configuration")
+        raise AssertionError("style sync wrote a Ruff configuration")
 
 
 def check_policy_upgrade(binary: Path, project: Path) -> None:
@@ -232,7 +253,7 @@ def check_version(binary: Path, python: Path, root: Path, *, package: Path) -> N
     ).strip()
     if version != f"smelt {expected_version}" or metadata_version != expected_version:
         raise AssertionError("distribution version differs from release manifest")
-    for path in ("policy/base.yml", "rules/catalog.json"):
+    for path in ("policy/style.yml", "config/rule_options.json", "rules/catalog.json"):
         expected = (manifest.parent / "smelt" / path).read_text(encoding="utf-8")
         if (package / path).read_text(encoding="utf-8") != expected:
             raise AssertionError(f"installed {path} differs from the build source")

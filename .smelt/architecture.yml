@@ -1,0 +1,66 @@
+# Smelt's import boundaries and package interfaces.
+version: 6
+
+architecture:
+  # The documentation generator can use shared code without owning a layer.
+  shared: [smelt.docs]
+  # Maintainer programs wire the layers together and are not shipped.
+  composition_root: [smelt.__main__, scripts]
+
+  layer_root: smelt
+  layers:
+    config: []
+    model: [config]
+    analysis: [config, model]
+    diagnostics: [config]
+    rules: [analysis, config, diagnostics, model]
+    engine: [analysis, config, diagnostics, model, rules]
+    cli: [analysis, config, diagnostics, engine, model, rules]
+
+  third_party:
+    config: [pydantic, pydantic_core, yaml]
+    analysis: [packaging]
+    diagnostics: [pydantic]
+    engine: [pydantic, yaml]
+    smelt.engine.architecture_init: [ruamel.yaml]
+    smelt.engine.library_migration: [ruamel.yaml]
+    smelt.engine.merge_keys: [ruamel.yaml]
+    smelt.engine.migration: [ruamel.yaml]
+    smelt.engine.placement_migration: [ruamel.yaml]
+    smelt.engine.policy_document: [ruamel.yaml]
+    smelt.engine.policy_edits: [ruamel.yaml]
+    smelt.engine.rules.renaming: [ruamel.yaml]
+    smelt.engine.style_migration: [ruamel.yaml]
+    scripts.config_parity.cases: [yaml]
+
+  import_graph:
+    cycles: [modules]
+    transitive: true
+
+  packages:
+    - match: smelt.model
+      required: [architecture]
+      public: ['.']
+      symbols:
+        '.':
+          smelt.rules.**: [ModuleInfo, ModuleKind]
+      min_imports_to_bundle: 2
+      min_importers_to_export: 2
+
+rules:
+  api/deep-reexport: on
+  api/excess-package-import-paths: on
+  api/foreign-reexport: on
+  api/missing-facade-export: on
+  api/reexport-only-module: on
+
+  architecture/import-cycle: on
+  architecture/unclassified-module: on
+  architecture/uncovered-source: on
+
+  complexity/excess-module-imports: {max: 10, exemptions: [facades, composition_root, wiring]}
+
+  meta/uncovered-package-facade: on
+  meta/unused-allowance: on
+
+  visibility/foreign-private-access: on

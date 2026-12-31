@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, NamedTuple
 
 from smelt.analysis.native import request
 from smelt.cli.file_replacement import replace_file
-from smelt.cli.policy_files import project_config
+from smelt.cli.style_files import project_config
 from smelt.cli.support import EXIT_OK, EXIT_VIOLATIONS, CliError, Console
 from smelt.config.composition import compose_config
 from smelt.config.extensions import REMOVED_PACK_SOURCES, PackSource, pack_source

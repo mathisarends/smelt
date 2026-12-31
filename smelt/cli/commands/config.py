@@ -30,7 +30,7 @@ def config_show(args: argparse.Namespace, console: Console, cwd: Path) -> int:
         if explained is exc:
             raise
         raise explained from exc
-    policy = effective_policy(settings)
+    policy = effective_policy(settings, domain=args.domain)
     data: dict[str, Any] = dict(policy.config)
     text = policy.to_yaml()
     if args.sources:

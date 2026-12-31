@@ -78,12 +78,12 @@ for a full check.
 ```yaml
 - uses: astral-sh/setup-uv@v7
 - run: uv sync --locked
-- run: uv run --frozen smelt policy check --active
+- run: uv run --frozen smelt style sync --check --active
 - if: ${{ !cancelled() }}
   run: uv run --frozen smelt check --format github
 ```
 
-Keep the `policy check` step only if the project extends [Smelt Policy](policy.md).
+Keep the `style sync` step only if you extend the [House Style](policy.md).
 
 ## Without a project environment
 

@@ -10,6 +10,7 @@ if TYPE_CHECKING:
 
     from smelt.cli.support import Console
 
+    from .architecture import architecture_init
     from .check import check
     from .config import config_schema, config_show
     from .discover import context
@@ -17,12 +18,13 @@ if TYPE_CHECKING:
     from .extensions import extensions
     from .init import init
     from .migrate import config_migrate
-    from .policy import policy
     from .rules import rules
     from .skill import skill_install
+    from .style import style_sync
 
 
 __all__ = [
+    "architecture_init",
     "check",
     "config_migrate",
     "config_schema",
@@ -32,12 +34,13 @@ __all__ = [
     "extensions",
     "handler",
     "init",
-    "policy",
     "rules",
     "skill_install",
+    "style_sync",
 ]
 
 _MODULES = {
+    "architecture_init": "architecture",
     "check": "check",
     "config_migrate": "migrate",
     "config_schema": "config",
@@ -46,7 +49,7 @@ _MODULES = {
     "explain": "explain",
     "extensions": "extensions",
     "init": "init",
-    "policy": "policy",
+    "style_sync": "style",
     "rules": "rules",
     "skill_install": "skill",
 }

@@ -277,7 +277,7 @@ fn visit(
 
 const BASE_FORMS: &str =
     "each base must be a local relative file path; list several bases to apply them in order";
-const PACKAGE_BASES: &str = "bases from installed packages (pkg:) were removed; run `smelt policy sync` and set extends: [.smelt/base.yml] before running `smelt config migrate`";
+const PACKAGE_BASES: &str = "bases from installed packages (pkg:) were removed; run `smelt style sync` and set extends: [.smelt/style.yml] before running `smelt config migrate`";
 
 /// The bases a file extends, in the order they apply.
 fn bases<'a>(raw: &'a Yaml, source: &str) -> Result<Vec<&'a str>, ConfigError> {

@@ -26,7 +26,7 @@ class ForbiddenLayerDependency(Rule):
             "layer; other paths still count. Indirect findings include a shortest import "
             "chain. Once architecture.third_party is set, a layer may import only the "
             "libraries listed under everywhere, the layer itself or the importing module. "
-            "Smelt Policy sets an empty third_party, so every library needs an entry."
+            "Set third_party to an empty mapping to require explicit permission for every library."
         ),
         bad=(
             "# voice/application/session.py\n"

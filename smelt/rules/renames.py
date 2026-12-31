@@ -308,7 +308,7 @@ def _removal_hint(key: str) -> str:
         return ""
     return (
         f"; removed because {reason}. Run `smelt config migrate --write` to delete the "
-        "selector, or `smelt policy sync` for a copy of Smelt Policy "
+        "selector, or `smelt style sync` for a copy of the House Style "
         f"(see {UPGRADE_GUIDE_URL})"
     )
 

@@ -9,13 +9,24 @@ from ruamel.yaml.comments import CommentedMap, CommentedSeq
 from smelt.config.base_versions import CURRENT_VERSION, MIN_VERSION
 from smelt.config.errors import invalid
 from smelt.config.rule_options import rule_entry, rule_path, style_parameters
+from smelt.config.source import legacy_policy_version
 
-from .policy_document import Migration, begin_migration, load_policy, write_migration
+from .policy_document import (
+    Migration,
+    begin_migration,
+    load_policy,
+    rule_maps,
+    write_migration,
+)
 
 if TYPE_CHECKING:
     from smelt.config.documents import JsonObject
 
     from .migrated_files import MigratedFile
+
+
+_FACADE = "api/prefer-facade-import"
+_COVERAGE = "meta/uncovered-package-facade"
 
 
 def migrate_styles(project: list[MigratedFile], members: list[MigratedFile]) -> None:
@@ -24,8 +35,37 @@ def migrate_styles(project: list[MigratedFile], members: list[MigratedFile]) -> 
     current = root.get("version") == CURRENT_VERSION
     for file in project:
         _convert(file, inherited, current=current)
+        _keep_project_settings(file)
     for file in members:
         _convert(file, inherited.copy(), current=current, member=True)
+    if current or _switch(_COVERAGE, inherited) is not None:
+        return
+    if _enabled(_FACADE, inherited) or _scoped_facades(project, members):
+        _keep_facade_check(project[-1])
+
+
+def _scoped_facades(project: list[MigratedFile], members: list[MigratedFile]) -> bool:
+    for file in (*project, *members):
+        if _FACADE not in file.after:
+            continue
+        _, root = load_policy(file.after)
+        for key, rules in rule_maps(root):
+            if key == "rules" and file not in members:
+                continue
+            entry = rules.get(_FACADE)
+            if entry == "on" or (
+                isinstance(entry, dict) and entry.get("state") != "off"
+            ):
+                return True
+    return False
+
+
+def _keep_facade_check(file: MigratedFile) -> None:
+    yaml, root = load_policy(file.after)
+    original = begin_migration(file.after, root)
+    root.setdefault("rules", CommentedMap())[_COVERAGE] = "on"
+    note = f"Kept {_COVERAGE} enabled for {_FACADE}. New projects opt in."
+    file.apply(write_migration(yaml, root, original, notes=[note]))
 
 
 def _convert(
@@ -126,15 +166,18 @@ def _remember_switches(
     current: bool = False,
 ) -> None:
     previous = states.copy()
-    for selector in rules:
-        if not isinstance(selector, str) or "/" in selector:
+    for key in rules:
+        if not isinstance(key, str):
             continue
-        for key in tuple(states):
-            if selector in ("ALL", key.partition("/")[0]):
-                del states[key]
+        selector = key.removesuffix("/")
+        if "/" in selector:
+            continue
+        for previous_key in tuple(states):
+            if selector in ("ALL", previous_key.partition("/")[0]):
+                del states[previous_key]
         states[selector] = "off"
     for name, value in rules.items():
-        if not isinstance(name, str) or "/" not in name:
+        if not isinstance(name, str) or "/" not in name.removesuffix("/"):
             continue
         state = value.get("state") if isinstance(value, dict) else value
         if state in ("on", "off"):
@@ -191,3 +234,18 @@ def _keep_comments(
         name = rule_path(f"style.{option}").split(".")[1]
         if name in rules and name not in rules.ca.items:
             rules.ca.items[name] = deepcopy(comment)
+
+
+def _keep_project_settings(file: MigratedFile) -> None:
+    version = legacy_policy_version(file.after)
+    if version is None:
+        return
+    _, _, body = file.after.partition("\n")
+    body = body.removeprefix("# Deviations belong in smelt.yml.\n")
+    text = f"# Project settings preserved from Smelt Policy {version}.\n{body}"
+    note = (
+        "Kept the old shared settings and architecture in this project-owned file. "
+        "`smelt style sync` manages only .smelt/style.yml. "
+        "Review the differences before changing extends."
+    )
+    file.apply(Migration(text, (note,)))

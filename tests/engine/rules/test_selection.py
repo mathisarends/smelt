@@ -102,7 +102,8 @@ class TestRuleMeta:
             if rule_meta(rule).activation.mode == "default"
         }
 
-        assert defaults == set(_active({}))
+        assert _active({"version": 6}) == defaults
+        assert _active({"version": 5}) == defaults | {"meta/uncovered-package-facade"}
 
     def test_catalog_exposes_every_rule_activation_decision(self) -> None:
         modes = {rule.code: rule_meta(rule).activation.mode for rule in RULES.rules}

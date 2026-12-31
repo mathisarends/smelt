@@ -1281,7 +1281,7 @@ def test_native_check_names_unjudged_ignore_entries_like_python(
             "local.yml", b"local.yml uses version 7, which smelt", id="newer-release"
         ),
         pytest.param(
-            "pkg:house_policy/base.yml", b"run `smelt policy sync`", id="package"
+            "pkg:house_policy/base.yml", b"run `smelt style sync`", id="package"
         ),
     ],
 )
