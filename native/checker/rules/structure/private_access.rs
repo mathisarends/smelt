@@ -5,8 +5,9 @@ use crate::checker::analysis::module_access::module_attributes;
 use crate::checker::analysis::namespace::{
     Namespace, project_namespaces, resolve_dotted, resolve_export, resolve_relative,
 };
+use crate::checker::analysis::nodes::walk_statements;
 use crate::checker::analysis::private_attributes::PrivateAttributeIndex;
-use crate::checker::analysis::walk::{TreeNode, children, tree_nodes};
+use crate::checker::analysis::walk::{TreeNode, children};
 use crate::checker::files::SourceFile;
 use crate::checker::patterns::is_within;
 use crate::checker::source::ParsedSource;
@@ -50,17 +51,22 @@ fn symbols(
     ignore_guarded: bool,
     found: &mut Vec<StructureFinding>,
 ) {
-    let guarded = type_checking_lines(parsed);
+    let empty = HashSet::new();
+    let ignored = if ignore_guarded {
+        type_checking_lines(parsed)
+    } else {
+        &empty
+    };
     let scoped = module_scope_imports(parsed.module());
     let mut accesses: Vec<SymbolAccess<'_>> = Vec::new();
-    for node in tree_nodes(parsed.module()) {
-        let TreeNode::Statement(statement @ Stmt::ImportFrom(node)) = node else {
+    for statement in walk_statements(parsed.module()) {
+        let Stmt::ImportFrom(node) = statement else {
             continue;
         };
         let line = parsed
             .text
             .line_at(usize::from(parsed.statement_start(statement)));
-        if ignore_guarded && guarded.contains(&line) {
+        if ignored.contains(&line) {
             continue;
         }
         let base = resolve_relative(
@@ -92,12 +98,7 @@ fn symbols(
             }
         }
     }
-    let ignored = if ignore_guarded {
-        guarded
-    } else {
-        HashSet::new()
-    };
-    for read in module_attributes(parsed, &source.module, source.is_package, &ignored) {
+    for read in module_attributes(parsed, &source.module, source.is_package, ignored) {
         let attribute = read.node.attr.as_str();
         if !is_private(attribute) {
             continue;

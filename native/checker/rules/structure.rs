@@ -52,12 +52,11 @@ use crate::checker::analysis::discriminated_unions::{DiscriminatedUnion, discrim
 use crate::checker::analysis::members::MemberUsageIndex;
 use crate::checker::analysis::namespace::project_namespaces;
 use crate::checker::analysis::python_target::PythonTargets;
-use crate::checker::analysis::test_syntax::{self, TestModule};
+use crate::checker::analysis::test_syntax::TestModule;
 use crate::checker::analysis::workspace::entry_point_objects;
 use crate::checker::config::{FileNaming, Project, TestPolicy};
 use crate::checker::contracts::Contracts;
 use crate::checker::files::{FileIndex, SourceFile};
-use crate::checker::patterns::PathPattern;
 use crate::checker::profile;
 use crate::checker::rules::{reads_fact, shared_fact};
 use crate::checker::settings::CatalogRule;
@@ -183,10 +182,9 @@ pub struct StructureContext<'a> {
     pub strict_coverage: bool,
     /// The strict coverage of the run, which its report reads as well.
     pub coverage: &'a OnceLock<Coverage>,
-    /// Tests the test-quality rules exempt; they still count as use evidence.
-    pub quality_exclude: &'a [PathPattern],
+    /// Tests outside quality exclusions. All tests still count as use evidence.
+    pub test_modules: &'a [TestModule<'a>],
     pub member_usage: OnceLock<MemberUsageIndex<'a>>,
-    pub test_modules: OnceLock<Vec<TestModule<'a>>>,
     pub definitions: OnceLock<Definitions<'a>>,
     pub discriminated_unions: OnceLock<Vec<DiscriminatedUnion<'a>>>,
 }
@@ -197,7 +195,7 @@ const MEMBER_USAGE_RULES: [&str; 3] = [
     "layout/misplaced-static-helper",
     "visibility/prefer-private-symbol",
 ];
-const TEST_MODULE_RULES: [&str; 1] = ["visibility/prefer-private-symbol"];
+pub const TEST_MODULE_RULES: [&str; 1] = ["visibility/prefer-private-symbol"];
 const DEFINITION_RULES: [&str; 18] = [
     "modeling/anonymous-dict-return",
     "complexity/excess-constructor-parameters",
@@ -230,12 +228,7 @@ impl<'a> StructureContext<'a> {
     fn prepare(&self, rules: &[&CatalogRule]) {
         rayon::join(
             || reads_fact(rules, &MEMBER_USAGE_RULES).then(|| self.member_usage()),
-            || {
-                rayon::join(
-                    || reads_fact(rules, &TEST_MODULE_RULES).then(|| self.test_modules()),
-                    || reads_fact(rules, &DEFINITION_RULES).then(|| self.definitions()),
-                )
-            },
+            || reads_fact(rules, &DEFINITION_RULES).then(|| self.definitions()),
         );
         if reads_fact(rules, &UNION_RULES) {
             self.discriminated_unions();
@@ -260,24 +253,6 @@ impl<'a> StructureContext<'a> {
     pub(super) fn discriminated_unions(&self) -> &[DiscriminatedUnion<'a>] {
         shared_fact(&self.discriminated_unions, || {
             discriminated_unions(self.definitions(), self.sources)
-        })
-    }
-
-    /// The analyzed tests outside `tests.quality_exclude`.
-    fn test_modules(&self) -> &[TestModule<'a>] {
-        shared_fact(&self.test_modules, || {
-            let tests: Vec<_> = self
-                .tests
-                .iter()
-                .copied()
-                .filter(|(test, _)| {
-                    !self
-                        .quality_exclude
-                        .iter()
-                        .any(|item| item.matches(&test.path))
-                })
-                .collect();
-            test_syntax::analyze(self.sources, &tests)
         })
     }
 }

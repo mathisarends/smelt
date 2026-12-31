@@ -331,7 +331,7 @@ pub fn check_test_only_functions(context: &StructureContext<'_>) -> Vec<Structur
     let usage = context.member_usage();
     let scope = MemberUsageIndex::usage_scope(context.project);
     let mut found = Vec::new();
-    for (function, references) in usage.test_only_functions(context.test_modules()) {
+    for (function, references) in usage.test_only_functions(context.test_modules) {
         let node = &function.node;
         let module = &function.source.module;
         let suggested = private_name(&node.name, &function.occupied_names);
@@ -373,8 +373,7 @@ pub fn check_test_only_attributes(context: &StructureContext<'_>) -> Vec<Structu
     let scope = MemberUsageIndex::usage_scope(context.project);
     let boundary_for = boundary_for(context);
     let mut found = Vec::new();
-    for (attribute, references) in usage.test_only_attributes(context.test_modules(), &boundary_for)
-    {
+    for (attribute, references) in usage.test_only_attributes(context.test_modules, &boundary_for) {
         let suggested = private_name(&attribute.name, &attribute.occupied_names);
         let boundary = boundary_for(&attribute.source.module);
         found.push(StructureFinding {

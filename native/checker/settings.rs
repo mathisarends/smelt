@@ -217,34 +217,35 @@ impl<'a> Settings<'a> {
             .map(|(_, entries)| entries)
     }
 
-    /// The root layers, the member owning `path`, then the contracts around `module`.
-    fn target_settings(
+    /// The last applicable setting wins. An explicit package decision beats the
+    /// implied one at the same scope, then the member and root supply defaults.
+    fn target_setting(
         &self,
         code: &str,
         contracts: &Contracts<'_>,
         module: &str,
         path: &str,
-    ) -> Vec<&Setting<'a>> {
-        let mut settings: Vec<&Setting<'a>> = self
-            .layers
-            .iter()
-            .filter_map(|layer| layer.get(code))
-            .collect();
-        settings.extend(self.member_for(path).and_then(|entries| entries.get(code)));
-        if !module.is_empty() {
-            let mut candidates: Vec<_> = contracts
+    ) -> Option<&Setting<'a>> {
+        if !module.is_empty()
+            && let Some((_, setting)) = contracts
                 .resolved
                 .iter()
                 .filter(|contract| is_within(module, contract.package))
-                .collect();
-            candidates.sort_by_key(|contract| contract.priority());
-            settings.extend(candidates.into_iter().flat_map(|contract| {
-                [&self.implied_packages, &self.packages]
-                    .into_iter()
-                    .filter_map(|packages| packages.get(contract.name)?.get(code))
-            }));
+                .filter_map(|contract| {
+                    let setting = self
+                        .packages
+                        .get(contract.name)
+                        .and_then(|entries| entries.get(code))
+                        .or_else(|| self.implied_packages.get(contract.name)?.get(code))?;
+                    Some((contract.priority(), setting))
+                })
+                .max_by_key(|(priority, _)| *priority)
+        {
+            return Some(setting);
         }
-        settings
+        self.member_for(path)
+            .and_then(|entries| entries.get(code))
+            .or_else(|| self.layers.iter().rev().find_map(|layer| layer.get(code)))
     }
 
     /// The ported rules this selection runs.
@@ -323,10 +324,7 @@ impl<'a> Settings<'a> {
         module: &str,
         path: &str,
     ) -> Option<(&str, Option<&'a str>)> {
-        let setting = self
-            .target_settings(code, contracts, module, path)
-            .last()
-            .copied()?;
+        let setting = self.target_setting(code, contracts, module, path)?;
         setting
             .enabled
             .then_some((setting.location.as_str(), setting.source))
@@ -340,8 +338,7 @@ impl<'a> Settings<'a> {
         path: &str,
         selected: bool,
     ) -> bool {
-        self.target_settings(&rule.code, contracts, module, path)
-            .last()
+        self.target_setting(&rule.code, contracts, module, path)
             .map_or_else(
                 || selected || self.default_enabled(rule),
                 |setting| setting.enabled,

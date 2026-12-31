@@ -1,10 +1,10 @@
 //! layout/definition-order: definitions out of public-first order within execution boundaries.
-use super::RuleInput;
 use crate::checker::analysis::edits::{fix, whole_line_edit};
 use crate::checker::analysis::ordering::{self, FileOrder, OrderingConfig, rewrite_order};
 use crate::checker::analysis::python_target::PythonTargets;
 use crate::checker::contracts::Contracts;
 use crate::checker::files::SourceFile;
+use crate::checker::settings::CatalogRule;
 use crate::checker::source::ParsedSource;
 use crate::checker::violation::Violation;
 use serde_json::{Value, json};
@@ -25,11 +25,14 @@ pub fn file_order<'a>(
     ordering::analyze(parsed, config, contract.to_owned(), &target)
 }
 
-pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
-    let source = input.source;
-    let order = file_order(source, input.parsed, input.contracts, input.targets);
+pub fn check(
+    rule: &CatalogRule,
+    source: &SourceFile,
+    parsed: &ParsedSource,
+    order: &FileOrder<'_>,
+) -> Vec<Violation> {
     order
-        .findings(input.parsed, &source.path)
+        .findings(parsed, &source.path)
         .into_iter()
         .map(|finding| {
             let mut expected = finding.expected;
@@ -37,12 +40,12 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
             if expected["fixable"] == Value::Bool(true) {
                 let key = expected["section"].as_str().unwrap_or_default();
                 if let Some(section) = order.fixable_section(key) {
-                    match rewrite_order(input.parsed, section) {
+                    match rewrite_order(parsed, section) {
                         Ok(rewritten) => {
                             repair = Some(fix(
                                 "safe",
                                 "Move the section's definitions into the expected order",
-                                vec![whole_line_edit(&input.parsed.text, &rewritten)],
+                                vec![whole_line_edit(&parsed.text, &rewritten)],
                             ));
                         }
                         Err(reason) => expected["fix_reason"] = json!(reason),
@@ -57,9 +60,9 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
                 "Keep execution boundaries and prerequisite definitions in place. {reason}"
             );
             Violation {
-                code: input.rule.code.clone(),
-                rule: input.rule.name.clone(),
-                category: input.rule.category.clone(),
+                code: rule.code.clone(),
+                rule: rule.name.clone(),
+                category: rule.category.clone(),
                 message: finding.message,
                 path: source.path.clone(),
                 line: Some(finding.line),
