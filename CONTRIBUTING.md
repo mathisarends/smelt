@@ -67,7 +67,7 @@ on the rule. Use `scope = "test"` for checks of tests. Shared analysis goes in
 `native/checker/analysis/`. Retain published selectors, including `tests/` for
 pytest checks. General rules that also understand a library stay in the core.
 
-Use a library namespace such as `fastapi/` or `pydantic/` without repeating
+Use a library namespace such as `dishka/` or `pydantic/` without repeating
 the library in the finding. Packs declare their own namespace. Only built-in
 families need entries in `Category` and `CATEGORIES` in `native/command/`.
 

@@ -2,14 +2,16 @@
 
 ## Upgrade from 0.41 to 0.42
 
-Start with a clean checkout. Pin `smelt-cli==0.42.0` in the project,
-[hooks and CI](integrations.md) and update the lockfile.
-The migration renames `docs.budgets` to `docs.prose_budgets`.
-If a file contains both keys, combine the limits under `docs.prose_budgets`
-first. Fenced code no longer counts. Review limits that included examples.
+In a clean checkout, pin `smelt-cli==0.42.0` and update the lockfile,
+[hooks and CI](integrations.md). Migration renames `docs.budgets` to
+`docs.prose_budgets`. If a file sets both, combine them first.
+Review limits that counted fenced code.
+
+Migration removes `package:smelt-cli/fastapi` and `package:smelt-cli/fastapi-canon`,
+their rules and exceptions. Delete unused snapshots from `.smelt/extensions/`
+afterwards. Review new findings on handlers and injected parameters.
 
 Skip `smelt policy` commands unless you use [Smelt Policy](policy.md).
-Preview the changes first.
 
 ```console
 smelt policy sync
@@ -35,8 +37,8 @@ ignore:
     reason: A browser run spans the whole application.
 ```
 
-Check the reasons taken from comments. Replace each `Moved from tests.mirror_exclude`
-placeholder with a reason. A local list replaces inherited entries, so review
+Review migrated comments. Replace `Moved from tests.mirror_exclude`
+placeholders with reasons. A local list replaces inherited entries, so review
 copied entries when the base changes.
 
 ## Check the result

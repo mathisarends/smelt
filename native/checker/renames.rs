@@ -65,8 +65,7 @@ pub fn safe_replacement(key: &str) -> Option<&'static str> {
         "visibility/prefer-private-symbol"
         | "architecture/forbidden-layer-dependency"
         | "layout/module-name-convention"
-        | "typing/implicit-keyword-contract"
-        | "fastapi-canon/contract-in-router" => None,
+        | "typing/implicit-keyword-contract" => None,
         _ => Some(target),
     }
 }
@@ -94,9 +93,7 @@ pub fn retired_hint(key: &str, _names: &HashMap<&str, &str>) -> String {
     }
     let family = key.trim_end_matches('/');
     if family.eq_ignore_ascii_case("frameworks") {
-        return "; the frameworks family was split by library into dishka, fastapi, \
-                fastapi-canon and pydantic"
-            .to_owned();
+        return "; use dishka or pydantic for the remaining frameworks rules".to_owned();
     }
     let bytes = key.as_bytes();
     if family.eq_ignore_ascii_case("imports")

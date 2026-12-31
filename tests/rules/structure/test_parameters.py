@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from smelt.engine.check import CheckOptions
-from tests.helpers import add_packs, violations, write_project
+from tests.helpers import add_sample_pack, violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -386,10 +386,8 @@ def test_contract_activation_is_limited_to_its_package(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     "router",
     [
-        "fastapi.FastAPI",
-        "fastapi.APIRouter",
-        "fastapi_canon.Router",
-        "fastapi_canon.APIRouter",
+        "sample.App",
+        "sample.Router",
     ],
 )
 def test_only_resolved_http_handlers_are_exempt(tmp_path: Path, router: str) -> None:
@@ -408,7 +406,7 @@ def helper(day, user, service): ...
 def unknown(day, user, service): ...
 """
     root = _project(tmp_path, source)
-    add_packs(root, "fastapi", "fastapi-canon")
+    add_sample_pack(root)
     found = violations(root, SELECT)
     assert [item.expected["function"] for item in found if item.expected] == [
         "helper",

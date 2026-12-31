@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 from smelt.engine.check import CheckOptions
-from tests.helpers import add_packs, codes_at, violations, write_project
+from tests.helpers import add_sample_pack, codes_at, violations, write_project
 
 _RULE = "typing/implicit-keyword-contract"
 _SELECTED = CheckOptions(select=(_RULE,))
@@ -490,7 +490,7 @@ def test_only_stable_typed_parameters_expose_project_methods(tmp_path: Path) -> 
             """,
             "app/use.py": """\
             from typing import TypedDict
-            from fastapi_canon import Inject as Dependency
+            from sample import Inject as Dependency
             from .service import Writer as W
             class Local(W): ...
             class Fields(TypedDict):
@@ -509,7 +509,7 @@ def test_only_stable_typed_parameters_expose_project_methods(tmp_path: Path) -> 
                 d.save(**body.model_dump())
             """,
             "app/shadow.py": """\
-            from fastapi_canon import Inject
+            from sample import Inject
             from .service import Writer
             Inject = other
             def route(body, writer: Inject[Writer]):
@@ -517,7 +517,7 @@ def test_only_stable_typed_parameters_expose_project_methods(tmp_path: Path) -> 
             """,
         },
     )
-    add_packs(root, "fastapi-canon")
+    add_sample_pack(root)
     found = violations(root, _SELECTED)
     assert [(v.path, v.line) for v in found] == [("app/use.py", 8), ("app/use.py", 12)]
 

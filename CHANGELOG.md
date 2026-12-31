@@ -16,6 +16,10 @@ rules and test layout exceptions before writing them.
 
 ### Project policy and exceptions
 
+- **Breaking change.** Smelt no longer ships the `fastapi` and `fastapi-canon`
+  packs or their six rules. Run [`smelt config migrate`](docs/upgrading.md#upgrade-from-041-to-042)
+  to preview removal of the pack sources, rule settings and exceptions.
+  Review handler signatures and injected parameters that relied on these packs.
 - `# smelt: ignore[<rule>] -- <reason>` on its own line now covers the statement
   below it, as [Ruff's `ruff:ignore`](https://github.com/astral-sh/ruff/blob/main/crates/ruff_linter/resources/mdtest/suppression/ignore.md)
   does. `ignore-next` is retired. It still hides its finding, and

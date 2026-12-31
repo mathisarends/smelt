@@ -160,7 +160,7 @@ def test_counts_do_not_recommend_rules_for_libraries_the_project_does_not_import
             "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
         },
     )
-    add_packs(tmp_path, "fastapi", "fastapi-canon", "dishka")
+    add_packs(tmp_path, "dishka")
     monkeypatch.chdir(tmp_path)
 
     assert main(["rules", "--unconfigured", "--counts"]) == 0
@@ -169,31 +169,30 @@ def test_counts_do_not_recommend_rules_for_libraries_the_project_does_not_import
     found = {rule["name"]: rule for rule in json.loads(capsys.readouterr().out)}
 
     listed = {line.split()[1] for line in queue if line.strip()[:1].isdigit()}
-    assert all("fastapi" not in line and "pydantic" not in line for line in queue)
+    assert all("pydantic" not in line for line in queue)
     assert "dishka/redundant-provider" in listed
-    assert "fastapi-canon/contract-in-router" not in listed
+    assert "pydantic/prefer-model" not in listed
     assert found["dishka/redundant-provider"]["framework_imported"] is True
     assert found["pydantic/prefer-model"]["framework_imported"] is False
     assert "framework_imported" not in found["idioms/redundant-name-alias"]
 
 
-def test_canon_import_alone_does_not_recommend_plain_route_contracts(
+def test_similar_import_prefix_does_not_recommend_a_pack(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     write_project(
         tmp_path,
         {
-            "app/__init__.py": "from fastapi_canon import APIRouter as Router\n",
+            "app/__init__.py": "from dishka_helpers import Provider\n",
             "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
         },
     )
-    add_packs(tmp_path, "fastapi", "fastapi-canon", "dishka")
+    add_packs(tmp_path, "dishka")
     monkeypatch.chdir(tmp_path)
 
     assert main(["rules", "--unconfigured", "--counts", "--format", "json"]) == 0
     found = {rule["name"]: rule for rule in json.loads(capsys.readouterr().out)}
-    assert found["fastapi/missing-route-contract"]["framework_imported"] is False
-    assert found["fastapi-canon/prefer-empty-response"]["framework_imported"] is True
+    assert found["dishka/redundant-provider"]["framework_imported"] is False
 
 
 def test_counts_require_the_unconfigured_listing(
@@ -215,11 +214,11 @@ def test_integration_listing_preserves_rule_families(
             "app/__init__.py": "",
         },
     )
-    add_packs(tmp_path, "fastapi", "fastapi-canon", "dishka")
+    add_packs(tmp_path, "dishka")
     monkeypatch.chdir(tmp_path)
     assert main(["rules", "--all"]) == 0
     listing = capsys.readouterr().out
-    assert "fastapi-canon/contract-in-router" in listing
+    assert "dishka/redundant-provider" in listing
     assert "tests/independent-case-loop" in listing
     assert "[pytest]" in listing
     assert "tests/missing-case-id" in listing
@@ -229,8 +228,6 @@ def test_integration_listing_preserves_rule_families(
     assert {row["integration"] for row in catalog if row.get("integration")} == {
         "dishka",
         "pytest",
-        "fastapi",
-        "fastapi-canon",
         "pydantic",
     }
     case = next(row for row in catalog if row["name"] == "tests/missing-case-id")
@@ -247,26 +244,25 @@ def test_discovery_uses_source_and_test_imports_without_enabling_rules(
     write_project(
         tmp_path,
         {
-            "app/__init__.py": '"""\nfrom fastapi_canon import APIRouter\n"""\nimport pytest\n',
-            "app/endpoints.py": "from fastapi import APIRouter as Router\n",
-            "tests/test_endpoint.py": "import dishka\ndef test_endpoint(): ...\n",
-            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\nrules: {pydantic/prefer-model: on}\n",
+            "app/__init__.py": '"""\nfrom pydantic import BaseModel\n"""\nimport pytest\n',
+            "app/endpoints.py": "from dishka import Provider as Base\n",
+            "tests/test_endpoint.py": "import pydantic\ndef test_endpoint(): ...\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\nrules: {idioms/redundant-name-alias: on}\n",
         },
     )
-    add_packs(tmp_path, "fastapi", "fastapi-canon", "dishka")
+    add_packs(tmp_path, "dishka")
     monkeypatch.chdir(tmp_path)
     assert main(["rules"]) == 0
     default = capsys.readouterr().out
-    assert "pydantic" in default
-    assert "fastapi" not in default
+    assert "idioms" in default
+    assert "dishka" not in default
     assert main(["rules", "--unconfigured", "--format", "json"]) == 0
     entries = {
         row["name"]: row["status"] for row in json.loads(capsys.readouterr().out)
     }
-    assert entries["fastapi/missing-route-contract"] == "off"
-    assert "fastapi-canon/contract-in-router" not in entries
+    assert entries["dishka/redundant-provider"] == "off"
     assert "tests/missing-case-id" not in entries
-    assert "dishka/redundant-provider" not in entries
+    assert "pydantic/prefer-model" not in entries
     assert "tests/missing-skip-reason" in entries
     (tmp_path / "tests/test_endpoint.py").write_text("import pytest as pt\n")
     assert main(["rules", "--unconfigured"]) == 0
