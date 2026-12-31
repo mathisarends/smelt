@@ -7,13 +7,19 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
-- Remove the bundled `fastapi` and `fastapi-canon` packs and their six rules.
-  Run [`smelt config migrate`](docs/upgrading.md) to preview removal of the
-  pack sources, rule settings and exceptions. Review handler signatures and
-  injected parameters that relied on these packs.
+## [0.42.0] - 2026-12-31
 
-- Start with the [configuration example](docs/configuration.md). The [guides](docs/README.md) now link directly to rule examples and earlier migrations.
+[Upgrade from 0.41 to 0.42](docs/upgrading.md#upgrade-from-041-to-042).
+Projects can now choose which Markdown files to keep and limit their prose.
+Run `smelt config migrate` to preview changes to document budgets, retired
+rules and test layout exceptions before writing them.
 
+### Project policy and exceptions
+
+- **Breaking change.** Smelt no longer ships the `fastapi` and `fastapi-canon`
+  packs or their six rules. Run [`smelt config migrate`](docs/upgrading.md#upgrade-from-041-to-042)
+  to preview removal of the pack sources, rule settings and exceptions.
+  Review handler signatures and injected parameters that relied on these packs.
 - `# smelt: ignore[<rule>] -- <reason>` on its own line now covers the statement
   below it, as [Ruff's `ruff:ignore`](https://github.com/astral-sh/ruff/blob/main/crates/ruff_linter/resources/mdtest/suppression/ignore.md)
   does. `ignore-next` is retired. It still hides its finding, and
@@ -32,10 +38,16 @@ current configuration and complete rule contracts, see the [README](README.md),
 - File discovery respects repository `.gitignore` files and skips nested Git
   checkouts. Tracked files remain eligible. Full checks report redundant
   `project.exclude` entries with [`meta/redundant-exclusion`](docs/rules/meta/redundant-exclusion.md).
-- [Forbid directories by name](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/configuration.md#forbid-directories-by-name) with
-  `project.forbidden_directories: [examples]`.
-  [layout/forbidden-directory](docs/rules/layout/forbidden-directory.md) reports them
-  at any depth and with files of any type.
+- Set `project.forbidden_directories: [examples]` to flag directories named
+  `examples` at any depth. [layout/forbidden-directory](docs/rules/layout/forbidden-directory.md)
+  checks files of any type.
+- **Compatibility.** `smelt policy check` now fails on settings that only repeat a
+  base or a default, and [lists them](docs/policy-settings.md#redundant-settings).
+  Delete the listed entries, also after `smelt policy sync` brings a rule that
+  the project already enabled.
+
+### Architecture
+
 - [Let layers inherit permissions](docs/configuration.md#inherit-permissions) with
   `architecture.layer_access: inherited`. A layer may then import the layers it lists
   and everything those may import, so a stacked architecture needs one or two entries
@@ -43,10 +55,6 @@ current configuration and complete rule contracts, see the [README](README.md),
   `exact` keeps today's findings, and libraries are never inherited.
   `smelt context --verbose` shows which entry grants an inherited layer
   ([#926](https://github.com/mathisarends/smelt/issues/926)).
-- **Compatibility.** `smelt policy check` now fails on settings that only repeat a
-  base or a default, and [lists them](docs/policy-settings.md#redundant-settings).
-  Delete the listed entries, also after `smelt policy sync` brings a rule that
-  the project already enabled.
 - `smelt config migrate` keeps the `layer_modules` entry of a layer that covers the
   features root. It used to drop the entry, which left the modules without a layer and
   hid forbidden imports. It now also names the modules whose layer changes
@@ -75,7 +83,7 @@ current configuration and complete rule contracts, see the [README](README.md),
 ### Documents
 
 - New rule [docs/forbidden-document](docs/rules/docs/forbidden-document.md) reports
-  every Markdown file that the new list [`docs.allow`](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/configuration.md#permitted-markdown-files)
+  every Markdown file that [`docs.allow`](docs/configuration.md#documentation)
   does not permit, such as an `IMPLEMENTATION_SUMMARY.md`. A project adds its
   pages to an inherited list with `allow: {extend: [...]}`.
 - **Breaking change.** Run `smelt config migrate --write` to rename
@@ -90,7 +98,6 @@ current configuration and complete rule contracts, see the [README](README.md),
   which deletes the entry from `smelt.yml`. Limit prose per file with
   `docs.prose_budgets`. The JSON output of `smelt context` no longer has
   `document.paragraph_limit`.
-  [Upgrade notes](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#remove-docsexcess-paragraph-words).
 - **Compatibility.** After `smelt policy sync`, Smelt Policy permits `README.md`
   at the project root and directly inside each included uv workspace member.
   Prefix a glob in `docs.allow`, `docs.markdown` or `docs.prose_budgets` with
@@ -103,6 +110,8 @@ current configuration and complete rule contracts, see the [README](README.md),
   for `README.md` and 150 each for `AGENTS.md` and `CLAUDE.md`. The lowest
   matching budget applies. To change a shared limit, use the same glob as
   the base, such as `"**/README.md"`.
+- Start with the [configuration example](docs/configuration.md). The [guides](docs/README.md)
+  now link directly to rule examples and earlier migrations.
 
 ## [0.41.0] - 2026-12-30
 
@@ -3882,7 +3891,8 @@ smelt explain SMT313 --format json
 - Import fanout, match suggestions and missing-assertion checks are review aids;
   their default severities differ. Configure policy and severity deliberately.
 
-[Unreleased]: https://github.com/mathisarends/smelt/compare/v0.41.0...HEAD
+[Unreleased]: https://github.com/mathisarends/smelt/compare/v0.42.0...HEAD
+[0.42.0]: https://github.com/mathisarends/smelt/compare/v0.41.0...v0.42.0
 [0.41.0]: https://github.com/mathisarends/smelt/compare/v0.40.0...v0.41.0
 [0.40.0]: https://github.com/mathisarends/smelt/compare/v0.39.0...v0.40.0
 [0.39.0]: https://github.com/mathisarends/smelt/compare/v0.38.0...v0.39.0

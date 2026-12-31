@@ -2,9 +2,10 @@
 
 ## Upgrade from 0.41 to 0.42
 
-Update the pin, lockfile, [hooks and CI](integrations.md) in a clean checkout.
-Migration renames `docs.budgets` to `docs.prose_budgets`. If both exist,
-combine them first. Review limits that counted fenced code.
+In a clean checkout, pin `smelt-cli==0.42.0` and update the lockfile,
+[hooks and CI](integrations.md). Migration renames `docs.budgets` to
+`docs.prose_budgets`. If a file sets both, combine them first.
+Review limits that counted fenced code.
 
 Migration removes `package:smelt-cli/fastapi` and `package:smelt-cli/fastapi-canon`,
 their rules and exceptions. Delete unused snapshots from `.smelt/extensions/`
