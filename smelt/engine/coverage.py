@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any
 
 from smelt.analysis.contracts import ContractBrief, ResolvedContract
 from smelt.diagnostics.coverage import CoverageReport
+from smelt.diagnostics.violation import RuleDomain
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -29,13 +30,15 @@ _SUMMARY = (
 
 
 def effective_coverage(
-    loaded: LoadedConfig, facts: Mapping[str, Any]
+    loaded: LoadedConfig, facts: Mapping[str, Any], *, domain: RuleDomain | None = None
 ) -> CoverageReport:
     config = loaded.config
     project = config.project
     architecture = config.architecture
     report = {
-        "mode": "strict" if config.strict_coverage else "configured",
+        "mode": "strict"
+        if domain != RuleDomain.STYLE and config.strict_coverage
+        else "configured",
         "architecture_configured": bool(
             architecture.has_layout
             or any(member.governs_architecture for member in config.members.values())

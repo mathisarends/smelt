@@ -5,6 +5,7 @@
 //! the Python CLI reports it instead.
 use super::validate::Inventory;
 pub(crate) use crate::checker::CatalogRule as Rule;
+use crate::checker::RuleDomain;
 use crate::checker::activation::{Activation, Declared, Named, Scope, declared, lacks_policy};
 use crate::checker::config::{models::TEST_PARAMETERS, override_priority};
 use crate::checker::patterns::ModulePattern;
@@ -491,10 +492,21 @@ impl<'a> Policy<'a> {
     }
 
     /// The codes `--select` prefixes name; `Err` for an unknown one.
-    pub fn selected_codes(&self, prefixes: &[String]) -> Result<Vec<&'a str>, ()> {
+    pub fn selected_codes(
+        &self,
+        prefixes: &[String],
+        domain: Option<RuleDomain>,
+    ) -> Result<Vec<&'a str>, ()> {
         let mut codes = Vec::new();
         for prefix in prefixes {
-            let matches = self.catalog.matching_codes(prefix);
+            let mut matches = self.catalog.matching_codes(prefix);
+            if domain.is_some() {
+                matches.retain(|code| {
+                    self.catalog
+                        .by_code(code)
+                        .is_some_and(|rule| rule.in_domain(domain))
+                });
+            }
             if matches.is_empty() {
                 return Err(());
             }

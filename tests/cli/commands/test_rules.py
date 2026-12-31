@@ -13,6 +13,34 @@ if TYPE_CHECKING:
     import pytest
 
 
+def test_domain_catalogs_partition_the_family_and_preserve_rule_names(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    assert main(["rules", "--format", "json"]) == 0
+    catalog = json.loads(capsys.readouterr().out)
+    assert main(["style", "rules", "--format", "json"]) == 0
+    style = json.loads(capsys.readouterr().out)
+    assert main(["architecture", "rules", "--format", "json"]) == 0
+    architecture = json.loads(capsys.readouterr().out)
+    assert style == [item for item in catalog if item["domain"] == "style"]
+    assert architecture == [
+        item for item in catalog if item["domain"] == "architecture"
+    ]
+    assert len(style) + len(architecture) == len(catalog)
+    assert "api/prefer-facade-import" in {item["name"] for item in style}
+    assert {
+        "api/forbidden-module-import",
+        "complexity/excess-module-imports",
+        "layout/workspace-layout-convention",
+    } <= {item["name"] for item in architecture}
+    assert main(["architecture", "explain", "api", "--format", "json"]) == 0
+    family = json.loads(capsys.readouterr().out)["rules"]
+    assert {item["name"] for item in family} == {
+        item["name"] for item in architecture if item["category"] == "api"
+    }
+
+
 def test_unconfigured_rules_skip_named_decisions_and_policy_activation(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

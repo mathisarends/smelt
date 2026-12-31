@@ -7,6 +7,7 @@ from smelt.diagnostics.violation import Category
 
 if TYPE_CHECKING:
     from smelt.diagnostics.report import RuleMeta
+    from smelt.diagnostics.violation import RuleDomain
     from smelt.engine.rules.settings import RuleSettings, RuleStatus
 
     from .support import Console
@@ -72,6 +73,7 @@ def print_families(
     settings: RuleSettings | None,
     *,
     families: set[Category],
+    domain: RuleDomain | None = None,
 ) -> None:
     for family in Category:
         if family not in families:
@@ -83,7 +85,8 @@ def print_families(
         f"\n{source} · {len(statuses)} rules · {counts['on']} active · "
         f"{counts['scoped']} scoped · {counts['off']} off · {counts['needs policy']} need policy"
     )
-    console.print("smelt explain FAMILY · smelt rules --all")
+    command = f"smelt {domain}" if domain else "smelt"
+    console.print(f"{command} explain FAMILY · {command} rules --all")
 
 
 def print_queue(

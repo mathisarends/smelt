@@ -1,5 +1,6 @@
 //! architecture/import-cycle: import cycles between architecture nodes or concrete modules.
-use super::{GraphContext, ImportFinding, import_violation, skip_import, wiring_facade};
+use super::{GraphContext, ImportFinding, import_violation, skip_import};
+use crate::checker::analysis::access::wiring_facade;
 use crate::checker::analysis::architecture::{ModuleInfo, ModuleKind};
 use crate::checker::analysis::imports::ImportDetail;
 use crate::checker::patterns::is_within;

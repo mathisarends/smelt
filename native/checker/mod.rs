@@ -51,8 +51,8 @@ use rules::testing::{self, TEST_RULES, TestProject};
 use rules::{CONFIG_ONLY_RULES, TEST_SOURCE_RULES};
 use serde::Deserialize;
 use serde_json::{Value, json};
-pub(crate) use settings::CatalogRule;
 use settings::Settings;
+pub(crate) use settings::{CatalogRule, RuleDomain};
 use snapshot::Snapshot;
 use source::ParsedSource;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -116,6 +116,7 @@ pub struct Options {
     /// Rule codes the run is narrowed to; empty runs the configured rules.
     #[serde(default)]
     select: Vec<String>,
+    domain: Option<RuleDomain>,
     /// Enable architecture/uncovered-source for this run.
     #[serde(default)]
     strict_coverage: bool,
@@ -197,12 +198,14 @@ pub(crate) struct Compared<'a> {
 pub(crate) fn check_loaded(
     loaded: &config::load::LoadedConfig,
     select: Vec<String>,
+    domain: Option<RuleDomain>,
     strict_coverage: bool,
     configuration_findings: bool,
     baseline: Option<Compared>,
 ) -> Option<Outcome> {
     let load = || {
         let mut request = Request::from_loaded(loaded, select.clone())?;
+        request.domain = domain;
         if strict_coverage {
             request.force_strict_coverage()?;
         }
@@ -493,6 +496,7 @@ fn run(options: Options) -> Result<Outcome, Failure> {
     let load = || {
         let _span = profile::span("load configuration");
         let mut request = Request::load(&config, options.select.clone())?;
+        request.domain = options.domain;
         if options.strict_coverage {
             request.force_strict_coverage()?;
         }
@@ -720,7 +724,7 @@ fn check_files(
     let (meta_rules, mut active): (Vec<&CatalogRule>, Vec<&CatalogRule>) = settings
         .active(&request.select)
         .into_iter()
-        .filter(|_| with_rules)
+        .filter(|rule| with_rules && rule.in_domain(request.domain))
         .partition(|rule| META_RULES.contains(&rule.code.as_str()));
     // A standalone audit needs the same inline evidence as a configured run. A
     // combined selection intentionally scopes that evidence to the other rules.
@@ -734,7 +738,9 @@ fn check_files(
         active = settings
             .active(&[])
             .into_iter()
-            .filter(|rule| !META_RULES.contains(&rule.code.as_str()))
+            .filter(|rule| {
+                rule.in_domain(request.domain) && !META_RULES.contains(&rule.code.as_str())
+            })
             .collect();
     }
     // The rules a full run with this configuration executes, as meta/missing-rule-policy and meta/uncovered-package-facade judge it.
@@ -1352,7 +1358,7 @@ fn check_files(
                 .collect(),
             executed: settings
                 .selected(&request.select)
-                .filter(|_| with_rules)
+                .filter(|rule| with_rules && rule.in_domain(request.domain))
                 .map(|rule| rule.code.as_str())
                 .collect(),
             omitted: &omitted,

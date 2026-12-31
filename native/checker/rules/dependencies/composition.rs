@@ -1,6 +1,7 @@
 //! The composition root can publish constructors, but project code receives dependencies.
 use super::{BoundaryImport, GraphContext, ImportFinding, import_violation, skip_import};
-use crate::checker::analysis::architecture::{ArchitectureModel, ModuleInfo, ModuleKind};
+use crate::checker::analysis::access::composition_leak;
+use crate::checker::analysis::architecture::ModuleKind;
 use crate::checker::analysis::imports::{ImportDetail, type_checking_lines};
 use crate::checker::analysis::installed::static_all;
 use crate::checker::analysis::module_access::module_attributes;
@@ -177,17 +178,6 @@ fn crosses_unused_export(
             && reaches(edge, &export.edge.importer)
             && export.used_by(edge, reads)
     })
-}
-
-pub(super) fn composition_leak(
-    model: &ArchitectureModel<'_>,
-    source: &ModuleInfo,
-    target: &ModuleInfo,
-) -> bool {
-    source.kind != ModuleKind::CompositionRoot
-        && !source.wiring
-        && (target.kind == ModuleKind::CompositionRoot || target.wiring)
-        && !super::wiring_facade(model, source, target)
 }
 
 pub fn check_composition_root(

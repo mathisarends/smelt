@@ -7,6 +7,10 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- Run `smelt style check` or `smelt architecture check` to check one domain.
+  `smelt check` still runs both. Use `rules` and `explain` in either domain
+  to find the checks it owns, including project rules.
+
 ## [0.42.0] - 2026-12-31
 
 [Upgrade from 0.41 to 0.42](docs/upgrading.md#upgrade-from-041-to-042).

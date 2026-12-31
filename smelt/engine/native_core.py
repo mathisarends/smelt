@@ -24,6 +24,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from smelt.config import LoadedConfig
+    from smelt.diagnostics.violation import RuleDomain
 
 _VIOLATIONS_ADAPTER = TypeAdapter(list[Violation], config=ConfigDict(defer_build=True))
 
@@ -52,6 +53,7 @@ class NativeRun:
     baseline: Baseline | None = None
     rules: bool = True
     document_targets: tuple[str, ...] = ()
+    domain: RuleDomain | None = None
 
 
 def analyze(loaded: LoadedConfig, run: NativeRun) -> NativeAnalysis:
@@ -59,6 +61,7 @@ def analyze(loaded: LoadedConfig, run: NativeRun) -> NativeAnalysis:
     request = {
         "config": str(loaded.path),
         "select": list(run.select),
+        "domain": run.domain,
         "strict_coverage": run.strict_coverage,
         "configuration_findings": run.configuration_findings,
         "index": (
@@ -97,7 +100,7 @@ def analyze(loaded: LoadedConfig, run: NativeRun) -> NativeAnalysis:
         tuple(_violations(data["violations"])),
         data["suppressed"],
         data["ignored"],
-        effective_coverage(loaded, facts),
+        effective_coverage(loaded, facts, domain=run.domain),
         data["modules"],
         tuple(data["paths"]),
         tuple(data.get("configuration_diagnostics", ())),

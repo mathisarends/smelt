@@ -40,7 +40,7 @@ def build_report(
         modules=analyzed.modules,
         categories=tuple(c for c in _CATEGORY_ORDER if c in categories),
         rules=tuple(rule_meta(rule) for rule in active),
-        skipped=skipped_rule(settings, options.select, active),
+        skipped=skipped_rule(settings, options.select, active, domain=options.domain),
         suppressed=analyzed.suppressed,
         ignored=analyzed.ignored,
         scope=options.paths,

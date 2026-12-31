@@ -1,5 +1,6 @@
 //! The `smelt check` invocations the native command runs, read as argparse
 //! reads them. Anything else, including every error, is left to the Python CLI.
+use crate::checker::RuleDomain;
 use std::ffi::OsString;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -14,6 +15,7 @@ pub enum Format {
 #[derive(Debug, Default)]
 pub struct Args {
     pub config: Option<String>,
+    pub domain: Option<RuleDomain>,
     pub paths: Vec<String>,
     pub format: Option<Format>,
     /// The value of every `--select`, each a comma-separated list.
@@ -82,9 +84,18 @@ fn option(args: &mut Args, name: &str, value: String) -> Option<()> {
 /// The check `arguments` ask for; `None` for any other command or option.
 pub fn parse(arguments: &[OsString]) -> Option<Args> {
     let arguments = texts(arguments)?;
-    let (config, mut index) = command(&arguments, "check")?;
+    let (domain, global, offset) = if let Some((config, index)) = command(&arguments, "style") {
+        (Some(RuleDomain::Style), config, index)
+    } else if let Some((config, index)) = command(&arguments, "architecture") {
+        (Some(RuleDomain::Architecture), config, index)
+    } else {
+        (None, None, 0)
+    };
+    let (config, local) = command(&arguments[offset..], "check")?;
+    let mut index = offset + local;
     let mut args = Args {
-        config,
+        config: config.or(global),
+        domain,
         ..Args::default()
     };
     // The paths are one run of positional arguments, as argparse takes them.
@@ -113,7 +124,8 @@ pub fn parse(arguments: &[OsString]) -> Option<Args> {
         }
     }
     // argparse rejects the two together.
-    if args.changed && args.staged {
+    if (args.changed && args.staged) || (domain == Some(RuleDomain::Style) && args.strict_coverage)
+    {
         return None;
     }
     Some(args)
@@ -175,10 +187,26 @@ pub fn value(arguments: &[&str], index: usize, inline: Option<&str>) -> Option<(
 #[cfg(test)]
 mod tests {
     use super::{Format, parse};
+    use crate::checker::RuleDomain;
     use std::ffi::OsString;
 
     fn arguments(text: &str) -> Vec<OsString> {
         text.split_whitespace().map(OsString::from).collect()
+    }
+
+    #[test]
+    fn domain_checks_preserve_local_config_and_coverage_scope() {
+        let style = parse(&arguments("--config a.yml style --config b.yml check")).expect("style");
+        assert_eq!(style.domain, Some(RuleDomain::Style));
+        assert_eq!(style.config.as_deref(), Some("b.yml"));
+        let architecture = parse(&arguments(
+            "architecture check --config c.yml --strict-coverage",
+        ))
+        .expect("architecture");
+        assert_eq!(architecture.domain, Some(RuleDomain::Architecture));
+        assert!(architecture.strict_coverage);
+        assert!(parse(&arguments("style check --strict-coverage")).is_none());
+        assert!(parse(&arguments("style rules")).is_none());
     }
 
     #[test]

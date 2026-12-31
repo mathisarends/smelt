@@ -2,12 +2,12 @@
 use super::enum_values::{StringEnum, string_enums};
 use super::narrow_strings::{Narrowed, enumerated, narrowed_parameters};
 use super::{StructureContext, StructureFinding};
+use crate::checker::analysis::access::permits_reference;
 use crate::checker::analysis::bindings::{
     BindingCounts, Coverage, direct_import_bindings, dotted_name,
 };
 use crate::checker::analysis::python_target::PythonTarget;
 use crate::checker::files::SourceFile;
-use crate::checker::rules::dependencies::permits_reference;
 use crate::checker::source::ParsedSource;
 use rayon::prelude::*;
 use ruff_python_ast::visitor::{self, Visitor};

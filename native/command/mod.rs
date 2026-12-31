@@ -23,7 +23,7 @@ use crate::checker::config::load::{LoadedConfig, load_config, rule_layers};
 use crate::checker::config::paths;
 use crate::checker::config::workspace::member_directories;
 use crate::checker::{
-    Compared, await_search_path, check_loaded, profile, search_path_unanswered, vfs,
+    Compared, RuleDomain, await_search_path, check_loaded, profile, search_path_unanswered, vfs,
 };
 use args::{Args, Format};
 pub use context::{context, serve_context};
@@ -280,15 +280,16 @@ fn run(args: &Args) -> Result<(String, i32), &'static str> {
     let policy = Policy::new(&catalog, &loaded.config, &layers, loaded.inherited_layers())
         .map_err(|()| "invalid rule settings")?;
     let select = policy
-        .selected_codes(&selectors(&args.select))
+        .selected_codes(&selectors(&args.select), args.domain)
         .map_err(|()| "an unknown --select prefix")?;
     let distinct: HashSet<&str> = select.iter().copied().collect();
     if args.rule_view(distinct.len()) {
         return Err("the rule view of one selected rule");
     }
-    let active = policy
+    let mut active = policy
         .active(&select)
         .map_err(|()| "invalid strict coverage")?;
+    active.retain(|rule| rule.in_domain(args.domain));
     // Python startup can modify sys.path through .pth files and sitecustomize,
     // so the interpreter names the path the installed packages are read from.
     let structure = &loaded.config["__structure__"];
@@ -349,6 +350,7 @@ fn run(args: &Args) -> Result<(String, i32), &'static str> {
     let outcome = check_loaded(
         &loaded,
         owned(&select),
+        args.domain,
         args.strict_coverage,
         scope.is_empty() && comparison.is_none(),
         baseline,
@@ -427,7 +429,7 @@ fn run(args: &Args) -> Result<(String, i32), &'static str> {
     let mut coverage = match coverage::effective(
         &loaded.config,
         &layers,
-        configured_strict || args.strict_coverage,
+        args.domain != Some(RuleDomain::Style) && (configured_strict || args.strict_coverage),
         outcome.coverage,
     ) {
         Value::Object(coverage) => coverage,

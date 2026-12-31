@@ -32,7 +32,7 @@ class TestBuiltins:
 
         registered = {type(rule) for rule in build_rule_set().rules}
         assert implementations == registered, (
-            "Register new rules in smelt/rules/registry.py; keep abstract helpers private",
+            "Register new rules in the style or architecture catalog; keep abstract helpers private",
             implementations ^ registered,
         )
 
@@ -82,6 +82,7 @@ def test_lazy_selection_preserves_catalog_metadata() -> None:
         for attribute in (
             "name",
             "category",
+            "domain",
             "requires",
             "scope",
             "integration",

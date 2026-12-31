@@ -13,10 +13,9 @@ mod prefixes;
 mod unmatched;
 
 pub use optional::startup_loads;
-pub(super) use permissions::permits_reference;
 pub use unmatched::unmatched;
 
-use crate::checker::analysis::architecture::{ArchitectureModel, ModuleInfo};
+use crate::checker::analysis::architecture::ArchitectureModel;
 use crate::checker::analysis::facade_usage::FacadeUsage;
 use crate::checker::analysis::imports::{ImportDetail, ImportIndex};
 use crate::checker::analysis::mirror::Mirroring;
@@ -465,22 +464,6 @@ fn boundary_imports<'a>(context: &GraphContext<'a>) -> Vec<BoundaryImport<'a>> {
     let reached: Vec<Vec<BoundaryImport<'a>>> = owned.par_iter().map(chains).collect();
     result.extend(reached.into_iter().flatten());
     result
-}
-
-/// A feature or package initializer may export its own provider module.
-fn wiring_facade(model: &ArchitectureModel<'_>, source: &ModuleInfo, target: &ModuleInfo) -> bool {
-    if !target.wiring {
-        return false;
-    }
-    let parent = target
-        .name
-        .rsplit_once('.')
-        .map_or(target.name.as_str(), |(parent, _)| parent);
-    source.name == parent
-        || target.feature.as_ref().is_some_and(|feature| {
-            source.feature.as_ref() == Some(feature)
-                && source.name == model.feature_package_for(feature)
-        })
 }
 
 fn import_violation(

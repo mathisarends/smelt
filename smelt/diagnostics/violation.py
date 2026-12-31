@@ -24,6 +24,11 @@ class SortKey(NamedTuple):
     message: str
 
 
+class RuleDomain(StrEnum):
+    STYLE = "style"
+    ARCHITECTURE = "architecture"
+
+
 class Category(StrEnum):
     ARCHITECTURE = "architecture"
     API = "api"

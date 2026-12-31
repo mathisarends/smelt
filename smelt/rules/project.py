@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, Any
 from smelt.analysis.context import Index
 from smelt.analysis.native import request
 from smelt.config import ConfigError, ConfigIssue
-from smelt.diagnostics.violation import Category
+from smelt.diagnostics.violation import Category, RuleDomain
 
 from .base import RuleDoc
 from .packs import PackedRule
@@ -74,6 +74,7 @@ class ProjectRule:
         self.requires = frozenset(
             {Index.SYNTAX, Index.IMPORTS} if imports else {Index.SYNTAX}
         )
+        self.domain = RuleDomain.ARCHITECTURE if imports else RuleDomain.STYLE
         self.code = code
         self.name = code
         self.doc = RuleDoc(

@@ -14,6 +14,7 @@ from .settings import RuleSettings
 
 if TYPE_CHECKING:
     from smelt.config import LoadedConfig
+    from smelt.diagnostics.violation import RuleDomain
     from smelt.rules.activation import PolicyActivation
     from smelt.rules.base import RuleContract, RuleSet
 
@@ -26,11 +27,13 @@ def active_rules(
     loaded: LoadedConfig,
     *,
     select: tuple[str, ...] = (),
+    domain: RuleDomain | None = None,
 ) -> list[RuleContract]:
     settings = RuleSettings(rules, loaded)
-    selected = _matching_codes(rules, select)
+    scoped = rules.in_domain(domain)
+    selected = _matching_codes(scoped, select)
     active: list[RuleContract] = []
-    for rule in rules.rules:
+    for rule in scoped.rules:
         if rule.code == _COVERAGE and loaded.config.strict_coverage:
             _validate_strict_coverage(loaded, settings.global_value(rule))
             active.append(rule)
@@ -48,8 +51,10 @@ def skipped_rule(
     settings: RuleSettings,
     select: tuple[str, ...],
     active: list[RuleContract],
+    *,
+    domain: RuleDomain | None = None,
 ) -> SkippedRule | None:
-    codes = set(selected_codes(settings.rules, select))
+    codes = set(selected_codes(settings.rules.in_domain(domain), select))
     if len(codes) != 1:
         return None
     code = codes.pop()
@@ -84,6 +89,7 @@ def rule_meta(rule: RuleContract) -> RuleMeta:
         code=rule.code,
         name=rule.name,
         category=rule.category,
+        domain=rule.domain,
         integration=rule.integration,
         import_roots=tuple(sorted(rule.import_roots)),
         enabled_by_default=default,

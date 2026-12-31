@@ -91,8 +91,9 @@ def _rule_brief(
     if args.statistics or args.verbose:
         return None
     codes: set[str] = set()
+    rules = outcome.rules.in_domain(args.domain)
     for selector in select:
-        codes.update(outcome.rules.matching_codes(selector))
+        codes.update(rules.matching_codes(selector))
     rule = outcome.rules.lookup(codes.pop()) if len(codes) == 1 else None
     if rule is None:
         return None

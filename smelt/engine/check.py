@@ -10,6 +10,7 @@ if TYPE_CHECKING:
 
     from smelt.analysis.context import AnalysisContext
     from smelt.diagnostics.report import Comparison, Report
+    from smelt.diagnostics.violation import RuleDomain
     from smelt.rules.base import RuleContract, RuleSet
 
 
@@ -25,6 +26,7 @@ class CheckOptions:
     staged: bool = False
     repository_root: Path | None = None
     comparison: Comparison | None = None
+    domain: RuleDomain | None = None
 
     def includes(self, path: str | None) -> bool:
         return not self.paths or within_any(path, self.paths)
