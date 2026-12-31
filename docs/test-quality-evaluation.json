@@ -199,5 +199,5 @@
     "No full Maximus native, Linux or PostgreSQL suite, nor the Python 3.12/other-OS CI matrix, was executed in this iteration.",
     "Comparison completion permits analysis findings; it does not mean either project inventory is clean."
   ],
-  "reproduce": "Use scripts/evaluate.py on a fixed source revision with two Smelt import roots and identical policy bytes. Candidate-only policies require a separate review run. See README evaluation workflow."
+  "reproduce": "Check out 07eb9f5b, which still contains scripts/evaluate.py, and use it on a fixed source revision with two Smelt import roots and identical policy bytes. Candidate-only policies require a separate review run. See README evaluation workflow."
 }
