@@ -3,18 +3,18 @@
 A member of a discriminated union declares its discriminator at another place among its fields than configured.
 
 - **Category:** modeling
-- **Activation:** policy — Enabled when style or a package override sets discriminator_position.
+- **Activation:** explicit — Enable with rules: {modeling/misplaced-discriminator: on}.
 - **Automatic fix:** none; repair by hand
 - **Guide:** Declare the discriminator of a union member at the configured end of its fields
 
 ## Why
 
-Set style.discriminator_position to first or last. The rule reads the same unions as modeling/discriminator-name-convention and reports each member class once when its discriminator is not at that end of the fields declared in its own body. ClassVar, InitVar and model_config are no fields, and a class with one field is never reported. When the move would put a default before a required field in a dataclass or attrs class, the finding says so.
+Set rules.modeling/misplaced-discriminator.position to first or last. The rule reads the same unions as modeling/discriminator-name-convention and reports each member class once when its discriminator is not at that end of the fields declared in its own body. ClassVar, InitVar and model_config are no fields, and a class with one field is never reported. When the move would put a default before a required field in a dataclass or attrs class, the finding says so.
 
 ## Bad
 
 ```python
-# style: {discriminator_position: first}
+# modeling/misplaced-discriminator: {position: first}
 @dataclass(frozen=True, slots=True)
 class Started:
     sensor: str
@@ -31,7 +31,7 @@ type Event = Started | Stopped
 ## Good
 
 ```python
-# style: {discriminator_position: first}
+# modeling/misplaced-discriminator: {position: first}
 @dataclass(frozen=True, slots=True)
 class Started:
     kind: Literal["started"] = field(default="started", init=False)
@@ -51,7 +51,7 @@ Move the discriminator to the configured end of the class's own fields. In a dat
 
 ## Config
 
-- `style.discriminator_position`
+- `rules.modeling/misplaced-discriminator.position`
 - `overrides`
 
 Explain it in the terminal with `smelt explain modeling/misplaced-discriminator`.

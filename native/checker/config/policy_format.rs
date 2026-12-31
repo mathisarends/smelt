@@ -5,22 +5,22 @@ use super::errors::Issue;
 use super::models::{DOTTED_LINE, is_module_pattern};
 use super::yaml::Yaml;
 
-type Fields = Vec<(Yaml, Yaml)>;
+pub(super) type Fields = Vec<(Yaml, Yaml)>;
 
 const MIGRATE: &str = "Run smelt config migrate --write";
 
-fn key(name: &str) -> Yaml {
+pub(super) fn key(name: &str) -> Yaml {
     Yaml::Str(name.to_owned())
 }
 
-fn field<'a>(fields: &'a mut [(Yaml, Yaml)], name: &str) -> Option<&'a mut Yaml> {
+pub(super) fn field<'a>(fields: &'a mut [(Yaml, Yaml)], name: &str) -> Option<&'a mut Yaml> {
     fields
         .iter_mut()
         .find(|(k, _)| k.as_str() == Some(name))
         .map(|(_, v)| v)
 }
 
-fn take(fields: &mut Fields, name: &str) -> Option<Yaml> {
+pub(super) fn take(fields: &mut Fields, name: &str) -> Option<Yaml> {
     let index = fields.iter().position(|(k, _)| k.as_str() == Some(name))?;
     Some(fields.remove(index).1)
 }

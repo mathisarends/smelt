@@ -767,7 +767,6 @@ fn check_files(
             contracts.facade_policies(policy).map_err(Failure::Config)?;
         }
     }
-    let report_ordering = active.iter().any(|rule| rule.code == DEFINITION_ORDER);
     let report_test_quality = active
         .iter()
         .any(|rule| TEST_QUALITY_RULES.contains(&rule.code.as_str()));
@@ -933,6 +932,21 @@ fn check_files(
         };
         let all_test_pairs: Vec<(&SourceFile, &ParsedSource)> =
             all_tests.iter().copied().zip(&parsed_tests).collect();
+        // Test-quality exclusions only exempt tests from the test rules.
+        let test_pairs: Vec<(&SourceFile, &ParsedSource)> = all_test_pairs
+            .iter()
+            .copied()
+            .filter(|(test, _)| !quality_exclude.iter().any(|item| item.matches(&test.path)))
+            .collect();
+        let test_modules = if !test_rules.is_empty()
+            || rules::reads_fact(&structure_rules, &structure::TEST_MODULE_RULES)
+        {
+            profile::time("test syntax", || {
+                test_syntax::analyze(&source_pairs, &test_pairs)
+            })
+        } else {
+            Vec::new()
+        };
         let parsed_support = if checks_test_sources || imports_tests {
             profile::time("parse test support", || {
                 test_support
@@ -950,18 +964,18 @@ fn check_files(
             .copied()
             .chain(parsed_support.iter().map(|(file, parsed)| (*file, parsed)))
             .collect();
-        let mut outcomes: Vec<Vec<Violation>> =
+        let (mut outcomes, ordering) =
             profile::time("file rules", || {
-                let mut outcomes: Vec<Vec<Violation>> = source_pairs
+                let (mut outcomes, summaries): (Vec<_>, Vec<_>) = source_pairs
                     .par_iter()
                     .map(|(source, parsed)| analysis.file(source, parsed))
-                    .collect();
+                    .unzip();
                 if !test_source_rules.is_empty() {
                     outcomes.par_extend(test_sources.par_iter().map(|(test, parsed)| {
                         analysis.test_source(&test_source_rules, test, parsed)
                     }));
                 }
-                outcomes
+                (outcomes, summaries)
             });
         let shared_coverage = OnceLock::new();
         let model_span = profile::span("architecture model");
@@ -1090,9 +1104,8 @@ fn check_files(
                         test_policy: &request.tests,
                         strict_coverage: request.strict_coverage,
                         coverage: &shared_coverage,
-                        quality_exclude: &quality_exclude,
                         member_usage: OnceLock::new(),
-                        test_modules: OnceLock::new(),
+                        test_modules: &test_modules,
                         definitions: OnceLock::new(),
                         discriminated_unions: OnceLock::new(),
                     };
@@ -1163,12 +1176,6 @@ fn check_files(
             }
             outcomes.push(found);
         }
-        // Test-quality exclusions only exempt tests from the test rules.
-        let test_pairs: Vec<(&SourceFile, &ParsedSource)> = all_test_pairs
-            .iter()
-            .copied()
-            .filter(|(test, _)| !quality_exclude.iter().any(|item| item.matches(&test.path)))
-            .collect();
         if let Some(rule) = test_rules
             .iter()
             .find(|rule| rule.code == "tests/duplicate-test-double")
@@ -1193,17 +1200,10 @@ fn check_files(
                 |path| settings.enabled(rule, &contracts, "", path, analysis.selected),
             ));
         }
-        let test_modules = if test_rules.is_empty() {
-            None
-        } else {
-            Some(profile::time("test syntax", || {
-                test_syntax::analyze(&source_pairs, &test_pairs)
-            }))
-        };
-        if let Some(modules) = &test_modules {
+        if !test_rules.is_empty() {
             let _span = profile::span("test rules");
             outcomes.par_extend(
-                modules
+                test_modules
                     .par_iter()
                     .map(|module| analysis.test_file(&test_rules, module, &test_project)),
             );
@@ -1333,10 +1333,13 @@ fn check_files(
             contracts: &contracts,
             targets: &targets,
             sources: &source_pairs,
-            ordering: report_ordering,
-            test_modules: test_modules.as_deref().filter(|_| report_test_quality),
+            test_modules: report_test_quality.then_some(&test_modules),
             coverage: &shared_coverage,
         })?;
+        let summaries: BTreeMap<_, _> = ordering.into_iter().flatten().collect();
+        if !summaries.is_empty() {
+            coverage["ordering"] = Value::Array(summaries.into_values().collect());
+        }
         if !unresolved.is_empty() {
             coverage["unresolved_imports"] = Value::Array(unresolved);
         }
@@ -1504,17 +1507,35 @@ struct Analysis<'a> {
 }
 
 impl Analysis<'_> {
-    fn file(&self, source: &SourceFile, parsed: &ParsedSource) -> Vec<Violation> {
+    fn file<'s>(
+        &self,
+        source: &'s SourceFile,
+        parsed: &ParsedSource,
+    ) -> (Vec<Violation>, Option<(&'s str, Value)>) {
         let mut found = Vec::new();
+        let mut summary = None;
         let bindings = FileBindings::new(parsed);
         for rule in self.active {
-            if self.settings.enabled(
+            let enabled = self.settings.enabled(
                 rule,
                 self.project.contracts,
                 &source.module,
                 &source.path,
                 self.selected,
-            ) {
+            );
+            if rule.code == DEFINITION_ORDER {
+                // Coverage includes locally disabled modules, while findings obey overrides.
+                let order = rules::definition_order::file_order(
+                    source,
+                    parsed,
+                    self.project.contracts,
+                    self.project.targets,
+                );
+                summary = Some((source.path.as_str(), order.summary(&source.path)));
+                if enabled {
+                    found.extend(rules::definition_order::check(rule, source, parsed, &order));
+                }
+            } else if enabled {
                 found.extend(rules::check(
                     rule,
                     source,
@@ -1524,7 +1545,7 @@ impl Analysis<'_> {
                 ));
             }
         }
-        found
+        (found, summary)
     }
 
     /// Source rules over a test module, which belongs to no package.

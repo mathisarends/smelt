@@ -4,7 +4,7 @@ mod lazy;
 
 use super::edits::python_lines;
 use super::namespace::resolve_relative;
-use super::walk::{TreeNode, tree_nodes};
+use super::nodes::walk_statements;
 use crate::checker::files::{FileIndex, SourceFile};
 use crate::checker::patterns::is_within;
 use crate::checker::source::ParsedSource;
@@ -725,11 +725,11 @@ fn eager_sites(body: &[Stmt], sites: &mut HashSet<TextSize>) {
 }
 
 fn import_statements(parsed: &ParsedSource) -> Vec<ImportStatement<'_>> {
-    tree_nodes(parsed.module())
+    walk_statements(parsed.module())
         .into_iter()
         .filter_map(|node| match node {
-            TreeNode::Statement(Stmt::Import(item)) => Some(ImportStatement::Plain(item)),
-            TreeNode::Statement(Stmt::ImportFrom(item)) => Some(ImportStatement::From(item)),
+            Stmt::Import(item) => Some(ImportStatement::Plain(item)),
+            Stmt::ImportFrom(item) => Some(ImportStatement::From(item)),
             _ => None,
         })
         .collect()
@@ -744,7 +744,13 @@ pub fn is_type_checking(test: &Expr) -> bool {
 }
 
 /// Line numbers inside `if TYPE_CHECKING:` blocks, which also covers an `elif`.
-pub fn type_checking_lines(parsed: &ParsedSource) -> HashSet<usize> {
+pub fn type_checking_lines(parsed: &ParsedSource) -> &HashSet<usize> {
+    parsed
+        .type_checking_lines
+        .get_or_init(|| collect_type_checking_lines(parsed))
+}
+
+fn collect_type_checking_lines(parsed: &ParsedSource) -> HashSet<usize> {
     let mut lines = HashSet::new();
     let mut add_body = |body: &[Stmt]| {
         for child in body {
@@ -755,8 +761,8 @@ pub fn type_checking_lines(parsed: &ParsedSource) -> HashSet<usize> {
             lines.extend(first..=last);
         }
     };
-    for node in tree_nodes(parsed.module()) {
-        let TreeNode::Statement(Stmt::If(item)) = node else {
+    for node in walk_statements(parsed.module()) {
+        let Stmt::If(item) = node else {
             continue;
         };
         if is_type_checking(&item.test) {

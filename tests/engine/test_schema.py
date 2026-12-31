@@ -24,7 +24,7 @@ def test_editor_schema_accepts_one_or_several_bases_and_policy_fragments() -> No
 def test_editor_uses_the_current_placements_and_extras() -> None:
     schema: dict[str, Any] = config_json_schema()
     definitions = schema["$defs"]
-    assert definitions["ConfigVersion"] == {"const": 5, "type": "integer"}
+    assert definitions["ConfigVersion"] == {"const": 6, "type": "integer"}
     assert schema["properties"]["architecture"]["$ref"] == "#/$defs/ArchitectureConfig"
     arch = definitions["ArchitectureConfig"]["properties"]
     assert {
@@ -62,12 +62,16 @@ def test_editor_rule_completion_uses_the_runtime_catalog_and_examples() -> None:
     assert not re.fullmatch(pattern, "project/bad_name")
     assert not re.fullmatch(pattern, "api/typo")
     assert settings["patternProperties"][pattern]["$ref"] == "#/$defs/RuleSetting"
-    assert settings["patternProperties"][pattern]["properties"]["max"] is False
+    assert schema["$defs"]["RuleOverride"]["properties"].keys() == {"state", "reason"}
     for rule in build_rule_set().rules:
         reference = settings["properties"][rule.name]
         entry = schema["$defs"][reference["$ref"].removeprefix("#/$defs/")]
         assert reference.keys() == {"$ref"}
-        assert entry["$ref"] == "#/$defs/RuleSetting"
+        if "anyOf" in entry:
+            assert entry["anyOf"][0] == {"$ref": "#/$defs/RuleSwitch"}
+            assert entry["anyOf"][1]["additionalProperties"] is False
+        else:
+            assert entry["$ref"] == "#/$defs/RuleSetting"
         assert entry["title"] == rule.code
         assert rule.explain().summary in entry["description"]
         assert rule.explain().bad in entry["markdownDescription"]
@@ -78,54 +82,47 @@ def test_editor_rule_completion_uses_the_runtime_catalog_and_examples() -> None:
     assert schema["$defs"]["RuleSwitch"]["enum"] == ["on", "off"]
     assert schema["$defs"]["BroadRuleSetting"]["anyOf"][0] == {"const": "off"}
     assert "severity" not in schema["$defs"]["RuleOverride"]["properties"]
-    assert schema["$defs"]["RuleOverride"]["anyOf"] == [
-        {"required": ["max"]},
-        {"required": ["min_keys"]},
-        {"required": ["min_items"]},
-        {"required": ["expected_values"]},
-        {"required": ["max_string_length"]},
-        {"required": ["reason_pattern"]},
-        {"required": ["min_modules"]},
-        {"required": ["repeated_cleanup"]},
-        {"required": ["polling_loops"]},
-        {"required": ["exception_loops"]},
-        {"required": ["state", "reason"]},
-    ]
+    assert schema["$defs"]["RuleOverride"]["required"] == ["state", "reason"]
 
 
-def test_editor_schema_accepts_inline_style_reasons() -> None:
+def test_editor_schema_offers_rule_parameters_and_exceptions() -> None:
     schema: dict[str, Any] = config_json_schema()
     definitions = schema["$defs"]
-
-    assert {"$ref": "#/$defs/MemberStyleConfig"} in schema["properties"]["style"][
-        "anyOf"
-    ]
-    for name in ("StyleConfig", "MemberStyleConfig"):
-        properties = definitions[name]["properties"]
-        assert properties["reasons"]["deprecated"] is True
-        _, reasoned = properties["future_annotations"]["anyOf"]
-        assert reasoned["required"] == ["value", "reason"]
-        assert reasoned["additionalProperties"] is False
+    assert "style" not in schema["properties"]
+    assert "style" not in definitions["StyleOverride"]["properties"]
+    assert "StyleConfig" not in definitions
+    assert "MemberStyleConfig" not in definitions
+    options = definitions["Rule.layout.forbidden-docstring"]["anyOf"][1]
+    assert set(options["properties"]) == {
+        "state",
+        "reason",
+        "except",
+        "readers",
+        "attribute_readers",
+    }
+    assert options["properties"]["except"]["items"] == {"const": "interfaces"}
+    assert {"required": ["state", "reason"]} in options["anyOf"]
+    assert {"required": ["except"]} in options["anyOf"]
 
 
 def test_editor_schema_offers_extend_beside_the_plain_list() -> None:
     schema: dict[str, Any] = config_json_schema()
     definitions = schema["$defs"]
-    style = definitions["StyleConfig"]["properties"]
-
-    names = style["forbidden_names"]
+    names = definitions["Rule.layout.module-name-convention"]["anyOf"][1]["properties"][
+        "forbidden_names"
+    ]
     assert names["type"] == ["array", "object"]
     assert names["title"] == "Forbidden Names"
     assert names["required"] == ["extend"]
     assert names["properties"].keys() == {"extend"}
-    plain, _, extension = style["forbidden_class_affixes"]["anyOf"]
-    assert plain["title"] == "Forbidden Class Affixes"
-    assert extension["required"] == ["extend"]
-    assert extension["properties"].keys() == {"extend", "reason"}
+    affixes = definitions["Rule.modeling.forbidden-class-affix"]["anyOf"][1][
+        "properties"
+    ]["affixes"]
+    assert affixes["title"] == "Forbidden Class Affixes"
+    assert affixes["required"] == ["extend"]
+    assert affixes["properties"].keys() == {"extend"}
     cycles = definitions["ImportsConfig"]["properties"]["cycles"]
     assert cycles["properties"]["extend"]["items"] == cycles["items"]
-    member = definitions["MemberStyleConfig"]["properties"]["forbidden_class_affixes"]
-    assert len(member["anyOf"]) == 2
 
 
 def test_editor_schema_does_not_advertise_removed_switches() -> None:
@@ -207,18 +204,22 @@ def test_rule_entries_only_allow_parameters_owned_by_the_rule() -> None:
         for name, entry in definitions["RuleSettings"]["properties"].items()
         if "/" in name
     }
-    assert "min_items" not in rules["modeling/anonymous-tuple-record"]["properties"]
-    assert rules["modeling/anonymous-dict-return"]["properties"]["min_items"] is False
-    assert "min_keys" not in rules["modeling/anonymous-dict-return"]["properties"]
-    assert rules["modeling/anonymous-dict-return"]["properties"]["max"] is False
-    assert "max" not in rules["complexity/excess-positional-parameters"]["properties"]
-    assert rules["tests/inline-cleanup"]["properties"]["min_keys"] is False
-    assert "repeated_cleanup" not in rules["tests/inline-cleanup"]["properties"]
-    branches = rules["tests/parameter-dependent-branch"]["properties"]
-    ids = rules["tests/missing-case-id"]["properties"]
-    assert "expected_values" not in branches
-    assert branches["max_string_length"] is False
-    assert "max_string_length" not in ids
-    assert ids["expected_values"] is False
+    parameters = {
+        name: set(definition["anyOf"][1]["properties"]) - {"state", "reason"}
+        for name, definition in rules.items()
+        if "anyOf" in definition
+    }
+    assert parameters["modeling/anonymous-tuple-record"] == {"min_items"}
+    assert parameters["modeling/anonymous-dict-return"] == {"min_keys"}
+    assert parameters["complexity/excess-positional-parameters"] == {"max"}
+    assert parameters["complexity/excess-module-imports"] == {"max", "exemptions"}
+    assert parameters["layout/import-style-convention"] == {
+        "style",
+        "max_relative_level",
+    }
+    assert parameters["tests/inline-cleanup"] == {"repeated_cleanup"}
+    assert parameters["tests/parameter-dependent-branch"] == {"expected_values"}
+    assert parameters["tests/missing-case-id"] == {"max_string_length"}
+    assert "layout/forbidden-comment" not in parameters
     broad = definitions["BroadRuleSetting"]["anyOf"][1]
-    assert broad["properties"]["min_keys"] is False
+    assert broad["properties"] == {"state": {"const": "off"}}

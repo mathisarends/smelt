@@ -56,8 +56,8 @@ class ForbiddenComment(Rule):
         rationale=(
             "A comment that justifies a workaround is copied next to the next "
             "workaround, and prose drifts from the code it describes. Smelt "
-            "cannot judge whether a comment is relevant, so under comments: "
-            "forbid every comment in production modules, tests and test support "
+            "cannot judge whether a comment is relevant, so with the rule "
+            "enabled every comment in production modules, tests and test support "
             "files is a finding. Tool directives in their own syntax with the "
             "reason of a suppression, a shebang, an encoding line and a license "
             "header stay. Links and issue references get no exception. An inline "
@@ -82,7 +82,7 @@ class ForbiddenComment(Rule):
             "as an issue, and why the code changed in the commit message."
         ),
         canonical="Write no comments; say it in names, types and tests",
-        config=("style.comments", "overrides"),
+        config=("rules.layout/forbidden-comment", "overrides"),
         smell=(
             "Prose in a comment explains or excuses code that could say it "
             "itself, and the excuse is copied to the next workaround."

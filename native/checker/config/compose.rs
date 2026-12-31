@@ -2,10 +2,10 @@
 use super::errors::{ConfigError, Issue, Segment, format_loc};
 use super::extend::{misplaced_extensions, resolve_extensions};
 use super::models::POLICY_FIELDS;
-use super::paths;
 use super::schema::key_segment;
 use super::workspace::member_raw_issues;
 use super::yaml::{self, Yaml};
+use super::{paths, rule_options};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Component, Path, PathBuf};
 
@@ -88,7 +88,7 @@ pub fn source_for(origins: &Origins, location: &str) -> Option<String> {
 /// Read each file's bases first and merge raw values before applying defaults.
 pub fn compose_config(path: &Path) -> Result<Composition, ConfigError> {
     let mut composed = Composition::default();
-    visit(&paths::resolve(path), &mut Vec::new(), &mut composed)?;
+    visit(&paths::resolve(path), &mut Vec::new(), &mut composed, false)?;
     Ok(composed)
 }
 
@@ -114,7 +114,7 @@ pub fn add_member(
             Some(source.clone()),
         )
     })?;
-    let raw = if matches!(raw, Yaml::Null) {
+    let mut raw = if matches!(raw, Yaml::Null) {
         Yaml::Map(Vec::new())
     } else {
         raw
@@ -124,6 +124,17 @@ pub fn add_member(
         return Err(ConfigError::new(issues, Some(source)));
     }
     check_tree(&raw, &mut Vec::new(), &source)?;
+    if rule_options::version_six(
+        &raw,
+        rule_options::version_six(&composed.raw_value(), false),
+    ) {
+        rule_options::compile(&mut raw, &source)?;
+        if raw.get("version").is_none()
+            && let Yaml::Map(fields) = &mut raw
+        {
+            fields.push((Yaml::Str("version".to_owned()), Yaml::Int(6)));
+        }
+    }
     let issues = misplaced_extensions(&raw);
     if !issues.is_empty() {
         return Err(ConfigError::new(issues, Some(source)));
@@ -159,6 +170,7 @@ fn visit(
     path: &Path,
     parents: &mut Vec<PathBuf>,
     composed: &mut Composition,
+    inherited_version_six: bool,
 ) -> Result<(), ConfigError> {
     let source = paths::posix(path);
     let referring = parents.last().map(|parent| paths::posix(parent));
@@ -201,11 +213,11 @@ fn visit(
             Some(source.clone()),
         )
     })?;
-    let raw = match raw {
+    let mut raw = match raw {
         Yaml::Null => Yaml::Map(Vec::new()),
         other => other,
     };
-    let Yaml::Map(pairs) = &raw else {
+    let Yaml::Map(_) = &raw else {
         return Err(ConfigError::one(
             "",
             "the top level must be a mapping",
@@ -216,7 +228,7 @@ fn visit(
     // The Python CLI names the release to upgrade to.
     if let Some(referring) = &referring
         && let Some(Yaml::Int(version)) = raw.get("version")
-        && *version != READ_VERSION
+        && !matches!(*version, 5 | 6)
     {
         return Err(ConfigError::one(
             "extends",
@@ -224,10 +236,15 @@ fn visit(
             referring,
         ));
     }
+    let version_six = rule_options::version_six(&raw, inherited_version_six);
+    if version_six {
+        rule_options::compile(&mut raw, &source)?;
+    }
+    let pairs = raw.as_map().expect("checked above");
     for entry in bases(&raw, &source)? {
         let next = paths::resolve(&path.parent().unwrap_or(path).join(entry));
         parents.push(path.to_path_buf());
-        let outcome = visit(&next, parents, composed);
+        let outcome = visit(&next, parents, composed, version_six);
         parents.pop();
         outcome?;
     }
@@ -238,7 +255,8 @@ fn visit(
         .collect();
     let own = resolve_extensions(&own, &composed.raw, &source, &|location| {
         composed.source_for(location)
-    })?;
+    })
+    .map_err(|error| rule_options::public_error(error, version_six))?;
     merge(
         &mut composed.raw,
         &own.options,
@@ -257,8 +275,6 @@ fn visit(
     Ok(())
 }
 
-/// The configuration format this release reads.
-const READ_VERSION: i128 = 5;
 const BASE_FORMS: &str =
     "each base must be a local relative file path; list several bases to apply them in order";
 const PACKAGE_BASES: &str = "bases from installed packages (pkg:) were removed; run `smelt policy sync` and set extends: [.smelt/base.yml] before running `smelt config migrate`";

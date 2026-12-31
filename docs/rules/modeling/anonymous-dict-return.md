@@ -3,7 +3,7 @@
 A function returns an anonymous dictionary with fixed fields.
 
 - **Category:** modeling
-- **Activation:** policy — Enabled when style or a package override sets anonymous_dict_min_keys. Enable by rule setting or --select to check the built-in default.
+- **Activation:** explicit — Enable with rules: {modeling/anonymous-dict-return: on}.
 - **Automatic fix:** none; repair by hand
 - **Guide:** Name fixed-field records with a dataclass or a model and serialize at the boundary
 - **Smell:** Callers must know an undocumented set of field names to read the result.

@@ -13,6 +13,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 _HEAD = "version: 5\nproject: {root_packages: [app]}\n"
+_CURRENT_HEAD = "version: 6\nproject: {root_packages: [app]}\n"
 
 
 def _migrate(tmp_path: Path, files: dict[str, str]) -> dict[str, str]:
@@ -22,7 +23,7 @@ def _migrate(tmp_path: Path, files: dict[str, str]) -> dict[str, str]:
     migrated = migrated_config(path)
     review_migration(path, migrated)
     return {
-        file.relative_to(root).as_posix(): entry.after.removeprefix(_HEAD)
+        file.relative_to(root).as_posix(): entry.after.removeprefix(_CURRENT_HEAD)
         for file, entry in migrated.items()
     }
 

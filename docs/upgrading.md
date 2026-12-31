@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+Version 5 files still load. To switch to version 6, preview `smelt config migrate`
+from the project root, then run `smelt config migrate --write`. Review all changed
+bases and workspace members together. Keep shared files at the same version
+across projects.
+
+Move each `style` setting under its rule. For example, `style: {comments: forbid}`
+becomes `rules: {layout/forbidden-comment: on}`. Parameters enable their rule.
+Migration keeps a disabled rule off when it has custom parameters.
+
 `smelt config migrate` previews removal of `complexity/duplicate-parameter-group`
 and `complexity/repeated-numeric-factor`. Matching names alone cannot justify a
 new record. Equal factors can describe unrelated units. `complexity/duplicate-function`

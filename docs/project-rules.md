@@ -19,7 +19,7 @@ forbid(
 List the file in the root `smelt.yml` and enable its rule.
 
 ```yaml
-version: 5
+version: 6
 project: {root_packages: [app]}
 extensions: [.smelt/rules/*.py]
 rules:
@@ -37,7 +37,7 @@ Choose the sources in the root `smelt.yml`. Keep existing local rule files
 in the same list. Each project decides which rules to enforce.
 
 ```yaml
-version: 5
+version: 6
 project: {root_packages: [app]}
 extensions:
   - package:smelt-cli/dishka

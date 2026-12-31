@@ -35,7 +35,7 @@ class ModuleImportFanout(Rule):
             "by responsibility"
         ),
         config=(
-            "style.module_import_exemptions",
+            "rules.complexity/excess-module-imports.exemptions",
             "overrides",
             "rules",
             "architecture.composition_root",

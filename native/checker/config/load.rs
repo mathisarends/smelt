@@ -142,12 +142,16 @@ fn load_selected(path: &Path, member: Option<String>) -> Result<LoadedConfig, Co
         }
         misplaced = misplaced_configs(&root, &composed.files);
     }
-    let parsed = parse_config(composed.raw_value(), Some(&name), &root);
-    let (mut config, diagnostics) = match parsed {
-        Ok(parsed) => parsed,
-        Err(error) if composed.composite() => return Err(with_origins(error, &composed)),
-        Err(error) => return Err(error),
-    };
+    let raw = composed.raw_value();
+    let version_six = super::rule_options::version_six(&raw, false);
+    let (mut config, diagnostics) = parse_config(raw, Some(&name), &root).map_err(|error| {
+        let error = if composed.composite() {
+            with_origins(error, &composed)
+        } else {
+            error
+        };
+        super::rule_options::public_error(error, version_six)
+    })?;
     if composed.rule_layers.len() > 1 {
         let layers = validated_layers(&composed)?;
         config["__rule_layers__"] = Value::Array(layers);
@@ -163,6 +167,9 @@ fn load_selected(path: &Path, member: Option<String>) -> Result<LoadedConfig, Co
     } else {
         diagnostics
     };
+    if version_six {
+        super::rule_options::paths(&mut shown);
+    }
     shown.extend(misplaced);
     let plans = super::extensions::load(&root, &mut config, &mut composed.files)
         .map_err(|message| ConfigError::one("extensions", message, &name))?;
@@ -301,7 +308,7 @@ fn parse_config(
     if raw.get("version").is_none() {
         return Err(fail(vec![Issue::new(
             "version",
-            "`version: 5` is required",
+            "`version: 6` is required",
         )]));
     }
     let outdated = outdated_versions(&raw);

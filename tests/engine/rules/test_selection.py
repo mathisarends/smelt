@@ -5,9 +5,10 @@ from pathlib import Path
 import pytest
 
 from smelt.analysis.errors import InvalidOptionError
-from smelt.config import LoadedConfig
+from smelt.config import ConfigError, LoadedConfig, parse_config
 from smelt.config.models import SmeltConfig
-from smelt.engine.rules.selection import active_rules, rule_meta, selected_codes
+from smelt.engine.rules.selection import active_rules, selected_codes
+from smelt.engine.rules.usage import rule_meta
 from smelt.rules.activation import PolicyActivation
 from smelt.rules.registry import build_rule_set
 
@@ -109,8 +110,32 @@ class TestRuleMeta:
         assert set(modes.values()) == {"default", "policy", "explicit"}
         for rule in RULES.rules:
             activation = getattr(rule, "activation", None)
-            assert (modes[rule.code] == "policy") == (activation is not None)
-            if activation is not None:
+            if activation is None:
+                assert modes[rule.code] != "policy"
+            else:
                 assert isinstance(activation, PolicyActivation)
                 assert activation.description.strip()
                 assert not rule_meta(rule).enabled_by_default
+
+    def test_explicit_checks_only_need_their_switch(self) -> None:
+        checks = [
+            rule for rule in RULES.rules if rule_meta(rule).activation.mode != "default"
+        ]
+        assert {rule.name for rule in checks} >= {
+            "layout/forbidden-comment",
+            "modeling/prefer-domain-exception",
+        }
+        for rule in checks:
+            config, _ = parse_config(
+                {
+                    "version": 6,
+                    "project": {"root_packages": ["app"]},
+                    "rules": {rule.code: "on"},
+                }
+            )
+            loaded = LoadedConfig(config, Path("smelt.yml"))
+            if rule_meta(rule).activation.mode == "policy":
+                with pytest.raises(ConfigError, match=rule.code):
+                    active_rules(RULES, loaded)
+            else:
+                assert rule in active_rules(RULES, loaded), rule.code

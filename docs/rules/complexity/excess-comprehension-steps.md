@@ -25,7 +25,7 @@ values = [resolve_item(x) for x in items]
 
 ## How to fix
 
-Name the per-item decision or use an explicit loop. Preserve generator laziness, iteration/filter order and conditional evaluation. No automatic rewrite is performed. Enable rules: {complexity/excess-comprehension-steps: on} or select complexity/excess-comprehension-steps; set max on the entry, e.g. {state: on, max: 2}. The limit defaults to 1; an entry in a style override's rules can permit intentional flattening.
+Name the per-item decision or use an explicit loop. Preserve generator laziness, iteration/filter order and conditional evaluation. No automatic rewrite is performed. Enable rules: {complexity/excess-comprehension-steps: on} or select complexity/excess-comprehension-steps; set max on the entry, e.g. {max: 2}. The limit defaults to 1; an entry in a package override's rules can permit intentional flattening.
 
 ## Config
 

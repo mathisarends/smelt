@@ -13,7 +13,7 @@ class MisplacedDiscriminator(Rule):
     doc = RuleDoc(
         summary="A member of a discriminated union declares its discriminator at another place among its fields than configured.",
         rationale=(
-            "Set style.discriminator_position to first or last. The rule reads "
+            "Set rules.modeling/misplaced-discriminator.position to first or last. The rule reads "
             "the same unions as modeling/discriminator-name-convention and "
             "reports each member class once when its discriminator is not at that "
             "end of the fields declared in its own body. ClassVar, InitVar and "
@@ -22,7 +22,7 @@ class MisplacedDiscriminator(Rule):
             "in a dataclass or attrs class, the finding says so."
         ),
         bad=(
-            "# style: {discriminator_position: first}\n"
+            "# modeling/misplaced-discriminator: {position: first}\n"
             "@dataclass(frozen=True, slots=True)\n"
             "class Started:\n"
             "    sensor: str\n"
@@ -34,7 +34,7 @@ class MisplacedDiscriminator(Rule):
             "type Event = Started | Stopped"
         ),
         good=(
-            "# style: {discriminator_position: first}\n"
+            "# modeling/misplaced-discriminator: {position: first}\n"
             "@dataclass(frozen=True, slots=True)\n"
             "class Started:\n"
             '    kind: Literal["started"] = field(default="started", init=False)\n'
@@ -53,5 +53,5 @@ class MisplacedDiscriminator(Rule):
             "patterns and serialized output, so check those uses."
         ),
         canonical="Declare the discriminator of a union member at the configured end of its fields",
-        config=("style.discriminator_position", "overrides"),
+        config=("rules.modeling/misplaced-discriminator.position", "overrides"),
     )

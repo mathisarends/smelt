@@ -605,7 +605,7 @@ def test_composition_never_supplies_missing_required_values(tmp_path: Path) -> N
         },
     )
 
-    with pytest.raises(ConfigError, match=r"version: 5.*required"):
+    with pytest.raises(ConfigError, match=r"version: 6.*required"):
         load_config(tmp_path / "smelt.yml")
 
 

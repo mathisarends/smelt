@@ -4,7 +4,8 @@ import re
 from typing import TYPE_CHECKING, Any
 
 from .extended_lists import EXTENDABLE_LISTS
-from .models import RECORD_PARAMETERS, TEST_PARAMETERS, PackagePolicy, SmeltConfig
+from .models import LIMIT_RULES, RULE_PARAMETERS, TEST_PARAMETERS, SmeltConfig
+from .rule_options import RULE_OPTIONS
 
 if TYPE_CHECKING:
     from .documents import JsonObject
@@ -59,36 +60,16 @@ def config_json_schema() -> JsonObject:
     schema.pop("required", None)
     for definition in schema.get("$defs", {}).values():
         definition.pop("required", None)
-    schema["$defs"]["RuleOverride"]["anyOf"] = [
-        *(
-            {"required": [name]}
-            for name in (
-                "max",
-                *(parameter.field for parameter in RECORD_PARAMETERS.values()),
-                *(parameter for _, parameter in TEST_PARAMETERS.values()),
-            )
-        ),
-        {"required": ["state", "reason"]},
-    ]
+    schema["$defs"]["ConfigVersion"] = {"const": 6, "type": "integer"}
     for field in TEST_PARAMETERS:
         del schema["$defs"]["TestsConfig"]["properties"][field]
-    schema["$defs"]["ImportStyleConfig"] = {
-        "anyOf": [
-            {"enum": ["absolute", "relative"]},
-            schema["$defs"]["ImportStyleConfig"],
-        ]
-    }
-    _describe_style_values(schema["$defs"])
     _describe_extensions(schema["$defs"])
     schema["properties"].pop("members", None)
     for name in ("MemberConfig", "MemberProjectConfig"):
         schema.get("$defs", {}).pop(name, None)
-    schema["properties"]["style"] = {
-        "anyOf": [
-            schema["properties"]["style"],
-            {"$ref": "#/$defs/MemberStyleConfig"},
-        ],
-    }
+    schema["properties"].pop("style")
+    schema["$defs"]["StyleOverride"]["properties"].pop("style")
+    schema["$defs"].pop("MemberStyleConfig")
     base = {"type": "string", "minLength": 1}
     schema["properties"]["extends"] = {
         "anyOf": [
@@ -104,6 +85,35 @@ def config_json_schema() -> JsonObject:
         **schema,
         "title": "smelt.yml",
     }
+
+
+def rule_parameters(definitions: dict[str, Any]) -> dict[str, JsonObject]:
+    fields = definitions["RuleOverride"]["properties"]
+    style = definitions.pop("StyleConfig")["properties"]
+    result: dict[str, JsonObject] = {}
+    limit = _value_schema(fields.pop("max"))
+    for name in LIMIT_RULES.values():
+        result[name] = {"max": limit}
+    for parameter, name in RULE_PARAMETERS.items():
+        result[name] = {parameter: _value_schema(fields.pop(parameter))}
+    definitions["RuleOverride"].update(required=["state", "reason"])
+    fields["state"] = {"$ref": "#/$defs/RuleSwitch"}
+    fields["reason"] = _REASON
+    for name, spec in RULE_OPTIONS.items():
+        parameters = result.setdefault(name, {})
+        if spec.group:
+            group = _value_schema(style[spec.group])
+            model = str(group["$ref"]).removeprefix("#/$defs/")
+            parameters.update(definitions[model]["properties"])
+        for parameter, key in spec.fields.items():
+            parameters[parameter] = _value_schema(style[key])
+            if key == "docstrings":
+                parameters[parameter] = {
+                    "type": "array",
+                    "items": {"const": "interfaces"},
+                    "maxItems": 1,
+                }
+    return result
 
 
 def _describe_policy(schema: dict[str, Any]) -> None:
@@ -217,45 +227,26 @@ def _describe_extensions(definitions: dict[str, Any]) -> None:
     for key in EXTENDABLE_LISTS:
         section, _, name = key.rpartition(".")
         option = definitions[_LIST_SECTIONS[section]]["properties"][name]
-        reasoned = name in PackagePolicy.model_fields
-        items = option["anyOf"][0]["anyOf"][0]["items"] if reasoned else option["items"]
-        extension: dict[str, Any] = {
-            "additionalProperties": False,
-            "required": ["extend"],
-            "properties": {
+        shape = option["anyOf"][0] if "anyOf" in option else option
+        shape.update(
+            type=["array", "object"],
+            additionalProperties=False,
+            required=["extend"],
+            properties={
                 "extend": {
                     "type": "array",
-                    "items": items,
+                    "items": shape["items"],
                     "minItems": 1,
                     "description": "Entries to add to the list of a base.",
                 }
             },
-        }
-        if reasoned:
-            extension["properties"]["reason"] = _REASON
-            option["anyOf"].append({"type": "object", **extension})
-        else:
-            option.update(type=["array", "object"], **extension)
+        )
 
 
-def _describe_style_values(definitions: dict[str, Any]) -> None:
-    for model in ("StyleConfig", "MemberStyleConfig"):
-        properties = definitions[model]["properties"]
-        properties["reasons"]["deprecated"] = True
-        for name in PackagePolicy.model_fields:
-            option = properties[name]
-            properties[name] = {
-                "description": option.get("description", ""),
-                "anyOf": [
-                    option,
-                    {
-                        "type": "object",
-                        "additionalProperties": False,
-                        "required": ["value", "reason"],
-                        "properties": {
-                            "value": {"allOf": [option, {"not": {"type": "null"}}]},
-                            "reason": _REASON,
-                        },
-                    },
-                ],
-            }
+def _value_schema(option: dict[str, Any]) -> JsonObject:
+    if "anyOf" not in option:
+        return option
+    return {
+        **option["anyOf"][0],
+        **{name: option[name] for name in ("description", "title") if name in option},
+    }

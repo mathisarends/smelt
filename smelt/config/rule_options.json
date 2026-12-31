@@ -1,0 +1,155 @@
+{
+  "api/prefer-facade-import": {
+    "fields": {
+      "third_party": "third_party_reexports"
+    }
+  },
+  "api/reexport-convention": {
+    "fields": {
+      "mode": "reexports"
+    }
+  },
+  "complexity/excess-attribute-depth": {
+    "group": "navigation"
+  },
+  "complexity/excess-module-imports": {
+    "fields": {
+      "exemptions": "module_import_exemptions"
+    }
+  },
+  "idioms/prefer-match-type-dispatch": {
+    "group": "type_dispatch",
+    "defaults": {
+      "type_dispatch": {
+        "style": "match"
+      }
+    }
+  },
+  "layout/definition-order": {
+    "group": "ordering"
+  },
+  "layout/file-name-convention": {
+    "group": "file_naming",
+    "defaults": {
+      "file_naming": {
+        "yaml_extension": "yml"
+      }
+    }
+  },
+  "layout/forbidden-comment": {
+    "defaults": {
+      "comments": "forbid"
+    }
+  },
+  "layout/forbidden-docstring": {
+    "fields": {
+      "except": "docstrings",
+      "readers": "docstring_readers",
+      "attribute_readers": "attribute_docstring_readers"
+    },
+    "defaults": {
+      "docstrings": "forbid"
+    }
+  },
+  "layout/import-style-convention": {
+    "group": "imports",
+    "defaults": {
+      "imports": {
+        "style": "relative"
+      }
+    }
+  },
+  "layout/module-docstring-convention": {
+    "fields": {
+      "mode": "module_docstrings"
+    },
+    "defaults": {
+      "module_docstrings": "forbid"
+    }
+  },
+  "layout/module-logger-name-convention": {
+    "fields": {
+      "name": "module_logger_name"
+    },
+    "defaults": {
+      "module_logger_name": "logger"
+    }
+  },
+  "layout/module-name-convention": {
+    "fields": {
+      "private_modules": "private_modules",
+      "forbidden_names": "forbidden_names"
+    },
+    "defaults": {
+      "private_modules": "forbid"
+    }
+  },
+  "modeling/discriminator-name-convention": {
+    "fields": {
+      "name": "discriminator_name"
+    },
+    "defaults": {
+      "discriminator_name": "type"
+    }
+  },
+  "modeling/forbidden-class-affix": {
+    "fields": {
+      "affixes": "forbidden_class_affixes"
+    }
+  },
+  "modeling/misplaced-discriminator": {
+    "fields": {
+      "position": "discriminator_position"
+    },
+    "defaults": {
+      "discriminator_position": "first"
+    }
+  },
+  "modeling/missing-dataclass-option": {
+    "fields": {
+      "required": "dataclass_options"
+    },
+    "defaults": {
+      "dataclass_options": [
+        "frozen",
+        "slots"
+      ]
+    }
+  },
+  "modeling/prefer-domain-exception": {
+    "group": "errors"
+  },
+  "modeling/prefer-project-base-class": {
+    "fields": {
+      "bases": "bases"
+    }
+  },
+  "modeling/str-enum-value-convention": {
+    "fields": {
+      "mode": "str_enum_values"
+    }
+  },
+  "typing/forbidden-future-annotations": {
+    "fields": {
+      "mode": "future_annotations"
+    },
+    "defaults": {
+      "future_annotations": "forbid"
+    }
+  },
+  "typing/redundant-future-annotations": {
+    "defaults": {
+      "future_annotations": "when-needed"
+    }
+  },
+  "visibility/foreign-private-access": {
+    "fields": {
+      "boundary": "private_attribute_boundary"
+    }
+  },
+  "visibility/prefer-private-symbol": {
+    "fields": {
+      "boundary": "public_attribute_boundary"
+    }
+  }
+}

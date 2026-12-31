@@ -10,10 +10,8 @@ use super::config::{IgnoreEntry, Request};
 use super::contracts::Contracts;
 use super::files::{FileIndex, SourceFile, relative_path};
 use super::patterns::{ModulePattern, PathPattern};
-use super::rules::definition_order::file_order;
 use super::source::ParsedSource;
 use super::vfs;
-use rayon::prelude::*;
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
@@ -28,8 +26,6 @@ pub struct ReportInputs<'a> {
     pub contracts: &'a Contracts<'a>,
     pub targets: &'a PythonTargets,
     pub sources: &'a [(&'a SourceFile, &'a ParsedSource)],
-    /// Whether definition ordering ran, which adds its per-file summary.
-    pub ordering: bool,
     /// The analyzed tests, when a test-quality rule ran.
     pub test_modules: Option<&'a [TestModule<'a>]>,
     /// The coverage architecture/uncovered-source built, when it ran with the same inputs.
@@ -111,21 +107,6 @@ pub fn facts(inputs: &ReportInputs<'_>) -> Result<(Value, Vec<OmittedMember>), S
         "omitted_workspace_members".to_owned(),
         Value::Array(omitted),
     );
-    if inputs.ordering && !inputs.sources.is_empty() {
-        let mut summaries: Vec<(&str, Value)> = inputs
-            .sources
-            .par_iter()
-            .map(|(source, parsed)| {
-                let order = file_order(source, parsed, inputs.contracts, inputs.targets);
-                (source.path.as_str(), order.summary(&source.path))
-            })
-            .collect();
-        summaries.sort_by(|left, right| left.0.cmp(right.0));
-        facts.insert(
-            "ordering".to_owned(),
-            summaries.into_iter().map(|(_, summary)| summary).collect(),
-        );
-    }
     if let Some(modules) = inputs.test_modules.filter(|modules| !modules.is_empty()) {
         facts.insert(
             "test_quality".to_owned(),

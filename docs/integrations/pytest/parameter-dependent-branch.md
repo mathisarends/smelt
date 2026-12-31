@@ -3,7 +3,7 @@
 A parametrized test checks an outcome only in a branch on its parameter.
 
 - **Category:** tests
-- **Activation:** policy — Enabled when rules.tests/parameter-dependent-branch.expected_values configures conditional expectations. Enable by rule setting or --select to check the built-in default.
+- **Activation:** explicit — Enable with rules: {tests/parameter-dependent-branch: on}.
 - **Automatic fix:** none; repair by hand
 - **Guide:** Keep one scenario per parametrized test and pass expectations as parameters
 - **Smell:** Cases that run different checks hide behind one test name.

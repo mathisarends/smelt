@@ -3,7 +3,7 @@
 A module or package violates a declared naming convention.
 
 - **Category:** layout
-- **Activation:** policy — Enabled when style.forbidden_names lists names or a policy forbids private modules.
+- **Activation:** explicit — Enable with rules: {layout/module-name-convention: on}.
 - **Automatic fix:** none; repair by hand
 - **Guide:** Follow the module and package naming policy
 
@@ -33,8 +33,8 @@ Choose a descriptive permitted module name and update imports and exports. No fi
 
 - `architecture.shared`
 - `architecture.layers`
-- `style.forbidden_names`
-- `style.private_modules`
+- `rules.layout/module-name-convention.forbidden_names`
+- `rules.layout/module-name-convention.private_modules`
 - `overrides`
 
 Explain it in the terminal with `smelt explain layout/module-name-convention`.

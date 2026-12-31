@@ -3,13 +3,13 @@
 A class definition uses a prefix or suffix forbidden by the naming policy.
 
 - **Category:** modeling
-- **Activation:** policy — Enabled when style or a package override sets forbidden_class_affixes. Enable by rule setting or --select to check the built-in default.
+- **Activation:** explicit — Enable with rules: {modeling/forbidden-class-affix: on}.
 - **Automatic fix:** none; repair by hand
 - **Guide:** Name classes after their responsibility without a forbidden prefix or suffix
 
 ## Why
 
-BaseService and MessageBase name a position in an inheritance hierarchy rather than the abstraction's responsibility. The rule checks all class definitions in production modules. The default forbids Base; style.forbidden_class_affixes sets other affixes for the project or a package, and an empty list lifts the restriction. Matching is case-sensitive and respects word starts, so Database remains valid with Data configured. This is a naming convention, not an inheritance ban: inheriting from an imported BaseModel is allowed.
+BaseService and MessageBase name a position in an inheritance hierarchy rather than the abstraction's responsibility. The rule checks all class definitions in production modules. The default forbids Base; rules.modeling/forbidden-class-affix.affixes sets other affixes for the project or a package, and an empty list lifts the restriction. Matching is case-sensitive and respects word starts, so Database remains valid with Data configured. This is a naming convention, not an inheritance ban: inheriting from an imported BaseModel is allowed.
 
 ## Bad
 
@@ -44,7 +44,7 @@ Choose a name describing the class's responsibility or contract, then update ref
 ## Config
 
 - `rules`
-- `style.forbidden_class_affixes`
+- `rules.modeling/forbidden-class-affix.affixes`
 - `overrides`
 
 Explain it in the terminal with `smelt explain modeling/forbidden-class-affix`.

@@ -21,6 +21,7 @@ from smelt.diagnostics.violation import Category
 from smelt.rules.renames import retired_hint, selector_hint
 
 from .dormant import DormantRule, missing_policies
+from .usage import LIMIT_OPTIONS, RuleStatus, requires_policy
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator, Mapping
@@ -46,7 +47,6 @@ _ROOT_LIMITS = frozenset(
         "max_instruction_words",
     )
 )
-_LIMIT_OPTIONS = {code: option for option, code in LIMIT_RULES.items()}
 
 
 @dataclass(frozen=True, slots=True)
@@ -73,17 +73,6 @@ class _RuleScope(NamedTuple):
     pattern: str | None = None
 
 
-type RuleState = Literal["on", "scoped", "off", "needs policy"]
-
-
-@dataclass(frozen=True, slots=True)
-class RuleStatus:
-    state: RuleState
-
-    def to_json(self) -> dict[str, str]:
-        return {"status": self.state}
-
-
 type ActivationSource = Literal["default", "policy", "base", "project"]
 
 
@@ -105,39 +94,6 @@ class ProjectOption:
 
 
 @dataclass(frozen=True, slots=True)
-class RuleUsage:
-    enable: str
-    options: tuple[str, ...]
-    requires: str | None
-
-
-def rule_usage(rule: RuleContract) -> RuleUsage:
-    options = []
-    if (option := _LIMIT_OPTIONS.get(rule.code)) is not None:
-        default = getattr(POLICY_DEFAULTS, option, None)
-        options.append(
-            f"max (default {default})" if default is not None else "max (required)"
-        )
-        enable = f"rules: {{{rule.name}: {{state: on, max: {default if default is not None else '<n>'}}}}}"
-    else:
-        enable = f"rules: {{{rule.name}: on}}"
-    if rule.enabled_by_default:
-        enable = f"on by default; turn it off with rules: {{{rule.name}: off}}"
-    options.extend(key for key in rule.config if key != "rules")
-    activation = getattr(rule, "activation", None)
-    requires = activation.description if activation and activation.required else None
-    return RuleUsage(enable, tuple(options), requires)
-
-
-def catalog_status(rule: RuleContract) -> RuleStatus:
-    if rule.enabled_by_default:
-        return RuleStatus("on")
-    activation = getattr(rule, "activation", None)
-    needs = activation is not None and activation.required
-    return RuleStatus("needs policy" if needs else "off")
-
-
-@dataclass(frozen=True, slots=True)
 class RuleDecision:
     enabled: bool
     location: str | None = None
@@ -154,6 +110,7 @@ class RuleSettings:
             self.config,
             *(scope.config for scope in architecture_scopes(self.config)[1:]),
         )
+        self._missing = tuple(missing_policies(rules, self._policies))
         self.source = loaded.path.name
         self.loaded = loaded
         self.rules = rules
@@ -185,12 +142,16 @@ class RuleSettings:
             return RuleStatus("scoped")
         if rule.code in self.dormant:
             return RuleStatus("needs policy")
-        activation = getattr(rule, "activation", None)
-        if value is not None or activation is None:
+        if value is not None:
             return RuleStatus("off")
-        if activation.required and not activation.matches(self.config):
+        if requires_policy(
+            rule, legacy=not self.loaded.uses_rule_options
+        ) and self.missing_policy(rule):
             return RuleStatus("needs policy")
         return RuleStatus("off")
+
+    def missing_policy(self, rule: RuleContract) -> bool:
+        return any(item.code == rule.code for item, _ in self._missing)
 
     def status_origin(self, rule: RuleContract) -> str:
         winner = self._deciding_setting(rule.code)
@@ -208,6 +169,8 @@ class RuleSettings:
     def origin(self, rule: RuleContract) -> RuleOrigin | None:
         default = rule.enabled_by_default
         by_policy = not default and self._activated_by_policy(rule)
+        if self.loaded.uses_rule_options and self._deciding_setting(rule.code):
+            by_policy = False
         value = "on" if default or by_policy else None
         winner = None
         parameters: JsonObject = {}
@@ -279,7 +242,7 @@ class RuleSettings:
         if self.global_value(rule) in (None, "off"):
             return None
         structure = self.config.structure
-        option = _LIMIT_OPTIONS.get(rule.code)
+        option = LIMIT_OPTIONS.get(rule.code)
         if option:
             source = self.config if option in _ROOT_LIMITS else structure
             limit = getattr(source, option, None)
@@ -293,8 +256,8 @@ class RuleSettings:
         style = structure.model_dump(mode="json", include={name})
         value = style.get(name)
         if value is None:
-            value = getattr(POLICY_DEFAULTS, name, None)
-        return ProjectOption(f"style.{name}", value) if value is not None else None
+            return None
+        return self._project_setting(name, value, rule=rule)
 
     def member_value(self, rule: RuleContract, member: str) -> str | None:
         value = self.global_value(rule)
@@ -319,6 +282,20 @@ class RuleSettings:
             if rule.code not in named | self.dormant.keys()
             and not self._default_enabled(rule)
         }
+
+    def _project_setting(
+        self, name: str, value: object, *, rule: RuleContract
+    ) -> ProjectOption:
+        key = f"style.{name}"
+        if self.loaded.uses_rule_options:
+            if name == "comments":
+                return ProjectOption("state", "on")
+            if name == "docstrings":
+                return ProjectOption(
+                    "except", ["interfaces"] if value == "interfaces" else []
+                )
+            key = self.loaded.option_path(key).removeprefix(f"rules.{rule.name}.")
+        return ProjectOption(key, value)
 
     def _add_root_layers(self, pending: list[ConfigIssue]) -> None:
         for layer, source in self._root_entries():
@@ -456,6 +433,7 @@ class RuleSettings:
         key = self._policy_key(rule)
         if key is not None:
             source = self.loaded.source_for(key)
+            key = self.loaded.option_path(key)
             return RuleOrigin("policy", key, self.loaded.display_source(source))
         entry = f"rules.{rule.name}"
         if entry in self.loaded.origins:
@@ -592,7 +570,7 @@ class RuleSettings:
             )
             if self._is_own(source)
         ]
-        for rule, policy in missing_policies(self.rules, self._policies):
+        for rule, policy in self._missing:
             decision = self._deciding_setting(rule.code)
             if decision is None or not decision.enables:
                 continue
@@ -607,7 +585,7 @@ class RuleSettings:
 
     def _validate_policies(self) -> None:
         issues = []
-        for rule, policy in missing_policies(self.rules, self._policies):
+        for rule, policy in self._missing:
             root_enabled = self._apply_layers(rule.code, None) not in (None, "off")
             root_layers = self._layers if root_enabled else []
             location = next(
@@ -1011,8 +989,8 @@ def _suggestion(key: str, codes: dict[str, str]) -> str:
 
 
 def _limit_issues(code: str, value: int, location: str) -> list[ConfigIssue]:
-    if code not in _LIMIT_OPTIONS:
-        names = ", ".join(_LIMIT_OPTIONS)
+    if code not in LIMIT_OPTIONS:
+        names = ", ".join(LIMIT_OPTIONS)
         return [
             ConfigIssue(location, f"this rule takes no max; max applies to {names}")
         ]

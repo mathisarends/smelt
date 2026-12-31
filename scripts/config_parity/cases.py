@@ -435,6 +435,11 @@ def single_cases(generator: random.Random, limit: int) -> Iterator[Case]:
 
 
 def workspace_cases(generator: random.Random, limit: int) -> Iterator[Case]:
+    yield Case(
+        "version six member",
+        "packages/a/smelt.yml",
+        "version: 6\nrules:\n  layout/import-style-convention: {style: absolute, reason: Published.}\n",
+    )
     root = WORKSPACE_ROOT | {"version": 5}
     yield Case("v4 workspace", "smelt.yml", dump(root))
     yield Case(
@@ -470,6 +475,11 @@ def workspace_cases(generator: random.Random, limit: int) -> Iterator[Case]:
 
 
 def composed_cases(generator: random.Random, limit: int) -> Iterator[Case]:
+    yield Case(
+        "version six overrides an inherited limit",
+        "smelt.yml",
+        "version: 6\nextends: base.yml\nrules:\n  complexity/excess-positional-parameters: {max: 2}\n",
+    )
     child: JsonObject = {
         "extends": "base.yml",
         "style": {"reexports": "all"},
@@ -598,6 +608,41 @@ def _sampled(
 
 
 def _format_cases() -> Iterator[Case]:
+    version_six = "version: 6\nproject: {root_packages: [app]}\n"
+    yield Case(
+        "rule-owned options",
+        "smelt.yml",
+        version_six
+        + """\
+rules:
+  layout/forbidden-comment: on
+  layout/forbidden-docstring: {except: [interfaces], readers: [app.tool]}
+  layout/import-style-convention: {style: relative, max_relative_level: 1}
+  layout/definition-order: {constants_first: true}
+  layout/module-docstring-convention: {mode: require}
+  layout/module-name-convention: {private_modules: forbid, forbidden_names: [utils]}
+  modeling/missing-dataclass-option: {required: [frozen, slots]}
+  typing/forbidden-future-annotations: {mode: when-needed}
+  complexity/excess-module-imports: {max: 10, exemptions: [facades, wiring]}
+  complexity/excess-positional-parameters: {max: 3}
+overrides:
+  - match: app
+    rules:
+      layout/forbidden-comment: off
+      layout/forbidden-docstring: {except: [], reason: Internal.}
+      modeling/str-enum-value-convention: {mode: explicit}
+""",
+    )
+    for entry in (
+        "style: {comments: forbid}",
+        "rules: {layout/forbidden-docstring: {except: [all]}}",
+        "rules: {layout/import-style-convention: {style: sideways}}",
+        "rules: {modeling/missing-dataclass-option: {required: [unknown]}}",
+        "rules: {layout/definition-order: {unknown: true}}",
+        "rules: {layout/module-logger-name-convention: {name: 42}}",
+        "overrides: {api: {match: app, rules: {layout/forbidden-docstring: {except: [all]}}}}",
+    ):
+        yield Case(f"invalid v6 {entry}", "smelt.yml", version_six + entry)
     project = "version: 5\nproject: {root_packages: [app], exclude: {'build/**': Generated.}}\n"
     yield Case(
         "v4 policy",

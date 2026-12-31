@@ -1,9 +1,9 @@
 # layout/module-docstring-convention
 
-A module docstring is missing or present against the package's module_docstrings convention.
+A module docstring is missing or present against the package's module docstring convention.
 
 - **Category:** layout
-- **Activation:** policy — Enabled when style or a package override sets module_docstrings to require or forbid.
+- **Activation:** explicit — Enable with rules: {layout/module-docstring-convention: on}.
 - **Automatic fix:** none; repair by hand
 - **Guide:** Follow the package's module docstring convention
 
@@ -14,7 +14,7 @@ A package chooses one module-docstring convention. require: a consistent module 
 ## Bad
 
 ```python
-# module_docstrings: require
+# layout/module-docstring-convention: {mode: require}
 VALUE = 1
 ```
 
@@ -31,7 +31,7 @@ Add a useful module docstring before imports and other statements under require;
 
 ## Config
 
-- `style.module_docstrings`
+- `rules.layout/module-docstring-convention.mode`
 - `overrides`
 
 Explain it in the terminal with `smelt explain layout/module-docstring-convention`.

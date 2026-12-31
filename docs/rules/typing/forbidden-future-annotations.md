@@ -3,7 +3,7 @@
 The annotations future import violates a package or Python-version policy.
 
 - **Category:** typing
-- **Activation:** policy — Enabled when style or a package override sets future_annotations to forbid or when-needed.
+- **Activation:** explicit — Enable with rules: {typing/forbidden-future-annotations: on}.
 - **Automatic fix:** none; repair by hand
 - **Guide:** Follow the package's from __future__ import annotations policy
 
@@ -31,7 +31,7 @@ Follow the declared convention while preserving forward references and runtime b
 
 ## Config
 
-- `style.future_annotations`
+- `rules.typing/forbidden-future-annotations.mode`
 - `overrides`
 
 Explain it in the terminal with `smelt explain typing/forbidden-future-annotations`.

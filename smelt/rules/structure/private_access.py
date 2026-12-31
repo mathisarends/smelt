@@ -43,7 +43,7 @@ class ForeignPrivateAccess(Rule):
             "Give a shared helper a module-public name, or move it into the "
             "module that uses it. For attributes, expose a meaningful operation "
             "on the owning class; do not merely rename or wrap internal state to "
-            "silence the report. Set private_attribute_boundary under style to "
+            "silence the report. Set boundary on the rule to "
             "package to allow attribute access between modules of the same "
             "package."
         ),
@@ -53,7 +53,7 @@ class ForeignPrivateAccess(Rule):
         ),
         config=(
             "rules",
-            "style.private_attribute_boundary",
+            "rules.visibility/foreign-private-access.boundary",
             "overrides",
             "architecture.import_graph.type_checking",
         ),

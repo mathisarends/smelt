@@ -14,22 +14,22 @@ An explicitly enabled rule can appear to enforce a convention even when its requ
 ## Bad
 
 ```yaml
-style:
-  overrides:
-    api: {match: app.api, imports: {style: absolute}}
-    jobs: {match: app.jobs, rules: {layout/import-style-convention: on}}
+architecture:
+  packages:
+    - {match: app.api, public: ['.']}
+overrides:
+  - match: app.jobs
+    rules: {api/forbidden-module-import: on}
 ```
 
 ## Good
 
 ```yaml
-style:
-  overrides:
-    api: {match: app.api, imports: {style: absolute}}
-    jobs:
-      match: app.jobs
-      imports: {style: relative}
-      rules: {layout/import-style-convention: on}
+architecture:
+  packages:
+    - {match: app.api, public: ['.']}
+rules:
+  api/forbidden-module-import: on
 ```
 
 ## How to fix
@@ -39,7 +39,7 @@ Configure the named policy for the intended scope. Remove the explicit rule sett
 ## Config
 
 - `rules`
-- `style.imports`
+- `rules.layout/import-style-convention`
 - `overrides`
 - `architecture.packages`
 

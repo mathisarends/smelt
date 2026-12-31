@@ -8,7 +8,8 @@ from smelt.diagnostics.violation import Category
 if TYPE_CHECKING:
     from smelt.diagnostics.report import RuleMeta
     from smelt.diagnostics.violation import RuleDomain
-    from smelt.engine.rules.settings import RuleSettings, RuleStatus
+    from smelt.engine.rules.settings import RuleSettings
+    from smelt.engine.rules.usage import RuleStatus
 
     from .support import Console
 

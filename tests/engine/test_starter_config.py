@@ -19,7 +19,7 @@ class TestRenderConfig:
 
         rendered = render_config(inferred)
 
-        assert "version: 5" in rendered
+        assert "version: 6" in rendered
         assert "  features: backend.features" in rendered
         assert "    domain: []" in rendered
         assert "  # third_party:  # each layer may then import only" in rendered

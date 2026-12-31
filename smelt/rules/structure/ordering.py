@@ -20,7 +20,7 @@ class PublicDefinitionsFirst(Rule):
             "stays before it. Smelt pins statements whose execution it cannot "
             "model, and pinned definitions are listed under "
             "coverage.ordering[].barriers with check --format json "
-            "--show-coverage. With constants_first: true in style.ordering, "
+            "--show-coverage. With constants_first: true in rules.layout/definition-order, "
             "uppercase constants bound once to a literal come first."
         ),
         bad="def _load():\n    return 1\n\ndef get():\n    return _load()",
@@ -35,5 +35,10 @@ class PublicDefinitionsFirst(Rule):
             "Put public definitions before private ones, in the configured "
             "section order"
         ),
-        config=("rules", "style.ordering", "overrides", "project.python_version"),
+        config=(
+            "rules",
+            "rules.layout/definition-order",
+            "overrides",
+            "project.python_version",
+        ),
     )

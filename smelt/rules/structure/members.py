@@ -28,7 +28,7 @@ class PreferPrivateSymbol(Rule):
         canonical="Keep implementation details private even when tests use them",
         config=(
             "rules",
-            "style.public_attribute_boundary",
+            "rules.visibility/prefer-private-symbol.boundary",
             "overrides",
             "architecture.packages.<name>.public_symbols",
             "project.test_roots",

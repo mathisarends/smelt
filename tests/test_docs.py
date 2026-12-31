@@ -6,7 +6,7 @@ import sys
 import tomllib
 from pathlib import Path
 
-from smelt.config import SmeltConfig
+from smelt.config import parse_config
 from smelt.config.schema import SCHEMA_ID
 from smelt.config.strict_yaml import load_yaml
 from smelt.diagnostics.violation import DOCS_BASE_URL
@@ -17,7 +17,7 @@ from smelt.docs import (
     check_generated_files,
     write_generated_files,
 )
-from smelt.engine.rules.selection import rule_meta
+from smelt.engine.rules.usage import rule_meta
 from smelt.rules.registry import build_rule_set
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -195,8 +195,8 @@ class TestRulePages:
 
         assert examples
         for example in sorted(examples):
-            source = f"version: 5\nproject: {{root_packages: [app]}}\n{example}\n"
-            config = SmeltConfig.model_validate(load_yaml(source))
+            source = f"version: 6\nproject: {{root_packages: [app]}}\n{example}\n"
+            config, _ = parse_config(load_yaml(source))
             assert config.rules.keys() <= names, example
 
     def test_every_docs_url_points_at_a_page_with_repair_advice(self) -> None:

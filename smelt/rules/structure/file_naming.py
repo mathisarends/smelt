@@ -14,7 +14,7 @@ class FileNameConvention(Rule):
     doc = RuleDoc(
         summary="A YAML or Compose filename differs from the project's canonical spelling.",
         rationale=(
-            "Choose spellings once in style.file_naming to keep configuration "
+            "Choose spellings once in rules.layout/file-name-convention to keep configuration "
             "filenames consistent. yaml_extension (yaml or yml) checks lowercase "
             ".yaml and .yml filenames below the directory containing smelt.yml, "
             "including the Smelt configuration itself, Compose files and hidden "
@@ -36,8 +36,8 @@ class FileNameConvention(Rule):
         fix="Rename the file to the expected path and update references to its old name, including CI, scripts, docker compose -f arguments and extends entries. Check for existing destination files before renaming. No file or reference is changed automatically. Use a reasoned project.exclude or ignore.paths entry for other filenames that an external tool or service requires.",
         canonical="Use the project's canonical YAML and Compose file names",
         config=(
-            "style.file_naming.yaml_extension",
-            "style.file_naming.compose_basename",
+            "rules.layout/file-name-convention.yaml_extension",
+            "rules.layout/file-name-convention.compose_basename",
             "project.exclude",
             "ignore",
         ),

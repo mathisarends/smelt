@@ -5,7 +5,8 @@ import pytest
 from smelt.config import ConfigError, LoadedConfig
 from smelt.config.models import SmeltConfig
 from smelt.engine.rules.selection import active_rules
-from smelt.engine.rules.settings import RuleSettings, RuleStatus
+from smelt.engine.rules.settings import RuleSettings
+from smelt.engine.rules.usage import RuleStatus
 from smelt.rules.base import Rule
 from smelt.rules.registry import build_rule_set
 

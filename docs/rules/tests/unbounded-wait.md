@@ -3,7 +3,7 @@
 A known test wait has no local deadline, or the scheduler clock is replaced.
 
 - **Category:** tests
-- **Activation:** policy — Enabled when rules.tests/unbounded-wait.polling_loops is true. Enable by rule setting or --select to check the built-in default.
+- **Activation:** explicit — Enable with rules: {tests/unbounded-wait: on}.
 - **Automatic fix:** none; repair by hand
 - **Guide:** Bound every wait in tests with a timeout
 

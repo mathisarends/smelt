@@ -223,7 +223,7 @@
       "rules",
       "architecture.import_graph.type_checking",
       "project.test_roots",
-      "style.third_party_reexports"
+      "rules.api/prefer-facade-import.third_party"
     ],
     "before_edit": false,
     "instruction": "Import names through the package that re-exports them, not their implementation module",
@@ -249,7 +249,7 @@
     "summary": "A package initializer spells a re-export against its configured convention.",
     "config": [
       "rules",
-      "style.reexports",
+      "rules.api/reexport-convention.mode",
       "overrides"
     ],
     "before_edit": false,
@@ -641,7 +641,7 @@
     "summary": "Review a method call reached through multiple instance attributes.",
     "config": [
       "rules",
-      "style.navigation",
+      "rules.complexity/excess-attribute-depth",
       "overrides"
     ],
     "before_edit": false,
@@ -800,7 +800,7 @@
     "fix_availability": "none",
     "summary": "A module imports too many project modules outside its own package.",
     "config": [
-      "style.module_import_exemptions",
+      "rules.complexity/excess-module-imports.exemptions",
       "overrides",
       "rules",
       "architecture.composition_root",
@@ -1334,7 +1334,7 @@
     "fix_availability": "none",
     "summary": "Review a same-subject isinstance/elif chain or run of exiting isinstance guards for match/case under an explicit package policy.",
     "config": [
-      "style.type_dispatch",
+      "rules.idioms/prefer-match-type-dispatch",
       "overrides",
       "project.python_version"
     ],
@@ -1427,7 +1427,7 @@
     "summary": "Definitions are out of public-first order within modeled execution boundaries.",
     "config": [
       "rules",
-      "style.ordering",
+      "rules.layout/definition-order",
       "overrides",
       "project.python_version"
     ],
@@ -1495,8 +1495,8 @@
     "fix_availability": "none",
     "summary": "A YAML or Compose filename differs from the project's canonical spelling.",
     "config": [
-      "style.file_naming.yaml_extension",
-      "style.file_naming.compose_basename",
+      "rules.layout/file-name-convention.yaml_extension",
+      "rules.layout/file-name-convention.compose_basename",
       "project.exclude",
       "ignore"
     ],
@@ -1523,7 +1523,7 @@
     "fix_availability": "none",
     "summary": "A comment where the package's comments convention forbids it.",
     "config": [
-      "style.comments",
+      "rules.layout/forbidden-comment",
       "overrides"
     ],
     "before_edit": true,
@@ -1577,9 +1577,9 @@
     "fix_availability": "none",
     "summary": "A class or function docstring, or a string used as a comment, where the package's docstrings convention forbids it.",
     "config": [
-      "style.docstrings",
-      "style.docstring_readers",
-      "style.attribute_docstring_readers",
+      "rules.layout/forbidden-docstring.except",
+      "rules.layout/forbidden-docstring.readers",
+      "rules.layout/forbidden-docstring.attribute_readers",
       "overrides"
     ],
     "before_edit": true,
@@ -1628,7 +1628,7 @@
     "fix_availability": "sometimes",
     "summary": "An import does not follow the package's declared relative/absolute style.",
     "config": [
-      "style.imports",
+      "rules.layout/import-style-convention",
       "overrides",
       "architecture.import_graph.type_checking",
       "project.test_roots"
@@ -1744,9 +1744,9 @@
     "architecture_scoped": false,
     "scope": "source",
     "fix_availability": "none",
-    "summary": "A module docstring is missing or present against the package's module_docstrings convention.",
+    "summary": "A module docstring is missing or present against the package's module docstring convention.",
     "config": [
-      "style.module_docstrings",
+      "rules.layout/module-docstring-convention.mode",
       "overrides"
     ],
     "before_edit": false,
@@ -1770,13 +1770,13 @@
     "architecture_scoped": false,
     "scope": "source",
     "fix_availability": "none",
-    "summary": "A module logger is bound to a name other than the configured module_logger_name.",
+    "summary": "A module logger is bound to a name other than the configured logger name.",
     "config": [
-      "style.module_logger_name",
+      "rules.layout/module-logger-name-convention.name",
       "overrides"
     ],
     "before_edit": false,
-    "instruction": "Bind the module logger to the configured module_logger_name",
+    "instruction": "Bind the module logger to the configured logger name",
     "activation": {
       "description": "style or a package override sets module_logger_name.",
       "option": "module_logger_name",
@@ -1800,8 +1800,8 @@
     "config": [
       "architecture.shared",
       "architecture.layers",
-      "style.forbidden_names",
-      "style.private_modules",
+      "rules.layout/module-name-convention.forbidden_names",
+      "rules.layout/module-name-convention.private_modules",
       "overrides"
     ],
     "before_edit": true,
@@ -1955,7 +1955,7 @@
     "summary": "An explicitly enabled rule is missing the policy it needs in its scope.",
     "config": [
       "rules",
-      "style.imports",
+      "rules.layout/import-style-convention",
       "overrides",
       "architecture.packages"
     ],
@@ -2189,7 +2189,7 @@
     "before_edit": false,
     "instruction": "Name fixed-field records with a dataclass or a model and serialize at the boundary",
     "activation": {
-      "description": "style or a package override sets anonymous_dict_min_keys.",
+      "description": "the rule sets min_keys.",
       "option": "anonymous_dict_min_keys",
       "required": false
     }
@@ -2254,7 +2254,7 @@
     "fix_availability": "none",
     "summary": "A union tells its members apart by a field other than the configured name.",
     "config": [
-      "style.discriminator_name",
+      "rules.modeling/discriminator-name-convention.name",
       "overrides"
     ],
     "before_edit": false,
@@ -2348,7 +2348,7 @@
     "summary": "A class definition uses a prefix or suffix forbidden by the naming policy.",
     "config": [
       "rules",
-      "style.forbidden_class_affixes",
+      "rules.modeling/forbidden-class-affix.affixes",
       "overrides"
     ],
     "before_edit": false,
@@ -2396,7 +2396,7 @@
     "fix_availability": "none",
     "summary": "A member of a discriminated union declares its discriminator at another place among its fields than configured.",
     "config": [
-      "style.discriminator_position",
+      "rules.modeling/misplaced-discriminator.position",
       "overrides"
     ],
     "before_edit": false,
@@ -2423,7 +2423,7 @@
     "fix_availability": "none",
     "summary": "A dataclass does not set an option its package requires.",
     "config": [
-      "style.dataclass_options",
+      "rules.modeling/missing-dataclass-option.required",
       "overrides"
     ],
     "before_edit": true,
@@ -2538,13 +2538,13 @@
     "fix_availability": "none",
     "summary": "Production code raises a builtin exception instead of the project hierarchy.",
     "config": [
-      "style.errors",
+      "rules.modeling/prefer-domain-exception",
       "overrides"
     ],
     "before_edit": true,
     "instruction": "Raise the project's exception hierarchy instead of builtin exceptions",
     "activation": {
-      "description": "style or a package override sets errors, including {}.",
+      "description": "the rule sets base to the project exception.",
       "option": "errors",
       "required": true
     }
@@ -2587,13 +2587,13 @@
     "fix_availability": "none",
     "summary": "A class inherits an outside base directly instead of the project base.",
     "config": [
-      "style.bases",
+      "rules.modeling/prefer-project-base-class.bases",
       "overrides"
     ],
     "before_edit": true,
     "instruction": "Inherit the project base class instead of the configured outside base",
     "activation": {
-      "description": "style or a package override sets bases, including {}.",
+      "description": "the rule sets bases, including an empty mapping.",
       "option": "bases",
       "required": true
     }
@@ -2707,7 +2707,7 @@
     "summary": "A StrEnum spells its values against the configured auto/explicit convention.",
     "config": [
       "rules",
-      "style.str_enum_values",
+      "rules.modeling/str-enum-value-convention.mode",
       "overrides"
     ],
     "before_edit": true,
@@ -3603,7 +3603,7 @@
     "fix_availability": "none",
     "summary": "The annotations future import violates a package or Python-version policy.",
     "config": [
-      "style.future_annotations",
+      "rules.typing/forbidden-future-annotations.mode",
       "overrides"
     ],
     "before_edit": false,
@@ -3812,7 +3812,7 @@
     "fix_availability": "none",
     "summary": "Review an annotations future import with no detected postponement need.",
     "config": [
-      "style.future_annotations",
+      "rules.typing/redundant-future-annotations",
       "overrides"
     ],
     "before_edit": false,
@@ -3907,7 +3907,7 @@
     "summary": "Production code uses a private symbol or private attribute owned by another project module.",
     "config": [
       "rules",
-      "style.private_attribute_boundary",
+      "rules.visibility/foreign-private-access.boundary",
       "overrides",
       "architecture.import_graph.type_checking"
     ],
@@ -3938,7 +3938,7 @@
     "summary": "A public symbol has no observed production use beyond its visibility boundary.",
     "config": [
       "rules",
-      "style.public_attribute_boundary",
+      "rules.visibility/prefer-private-symbol.boundary",
       "overrides",
       "architecture.packages.<name>.public_symbols",
       "project.test_roots"

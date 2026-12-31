@@ -153,7 +153,7 @@ POLICIES = {
     ),
     "modeling/anonymous-dict-return": _option_policy(
         "anonymous_dict_min_keys",
-        "style or a package override sets anonymous_dict_min_keys.",
+        "the rule sets min_keys.",
         required=False,
     ),
     "architecture/member-boundary": PolicyActivation(
@@ -261,10 +261,10 @@ POLICIES = {
         required=False,
     ),
     "modeling/prefer-project-base-class": _option_policy(
-        "bases", "style or a package override sets bases, including {}."
+        "bases", "the rule sets bases, including an empty mapping."
     ),
     "modeling/prefer-domain-exception": _option_policy(
-        "errors", "style or a package override sets errors, including {}."
+        "errors", "the rule sets base to the project exception."
     ),
     "api/reexport-convention": _option_policy(
         "reexports",

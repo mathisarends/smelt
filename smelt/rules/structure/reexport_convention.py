@@ -17,7 +17,7 @@ class ReexportConvention(Rule):
     doc = RuleDoc(
         summary="A package initializer spells a re-export against its configured convention.",
         rationale=(
-            "Use style.reexports to give package APIs a consistent spelling. "
+            "Use rules.api/reexport-convention.mode to give package APIs a consistent spelling. "
             "all reports explicit same-name import aliases and uses __all__ for "
             "the public export list. alias reports ordinary imports named by a "
             "statically resolved __all__ when a same-name alias can mark the "
@@ -28,7 +28,7 @@ class ReexportConvention(Rule):
             "Selecting the rule without a style uses all."
         ),
         bad=(
-            "# style: {reexports: all}\n"
+            "# api/reexport-convention: {mode: all}\n"
             "# app/events/__init__.py\n"
             "from .models import Event as Event"
         ),
@@ -38,12 +38,12 @@ class ReexportConvention(Rule):
             "belongs to the public API. With alias, use a same-name alias such as "
             "Event as Event and preserve an intentional runtime export list. "
             "For a package that needs either spelling, set reexports to allow "
-            "in a style override with a reason. check --fix adds the same-name "
+            "in a package override with a reason. check --fix adds the same-name "
             "alias, or drops it where __all__ already lists the name; adding the "
             "name to __all__, or creating __all__, changes what star imports "
             "export and needs --unsafe-fixes. A dynamic __all__ is left for a "
             "manual edit."
         ),
         canonical="Follow the package's re-export convention in __init__.py",
-        config=("rules", "style.reexports", "overrides"),
+        config=("rules", "rules.api/reexport-convention.mode", "overrides"),
     )

@@ -23,7 +23,7 @@ def render_config(
         modeline(schema),
         "# Python guardrails for smelt. Reference: `smelt config schema`,",
         "# rule details: `smelt explain <rule>`.",
-        "version: 5",
+        "version: 6",
     ]
     out.extend(
         [
@@ -45,10 +45,6 @@ def render_config(
     out.extend(_architecture(inferred))
     out.extend(
         [
-            "",
-            "# Optional naming convention:",
-            "# style:",
-            "#   forbidden_names: [utils, helpers]",
             "",
             "tests:",
             f"  layout: {inferred.mirror.draft_layout if inferred.mirror else 'none'}",
@@ -75,6 +71,8 @@ def _rules_block() -> list[str]:
         "# rules:",
         "#   architecture/import-cycle: on",
         "#   architecture/unclassified-module: on",
+        "#   layout/module-name-convention: {forbidden_names: [utils, helpers]}",
+        "#   complexity/excess-positional-parameters: {max: 3}",
     ]
 
 

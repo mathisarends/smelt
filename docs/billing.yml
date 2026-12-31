@@ -1,5 +1,5 @@
-# Smelt v5 example for a layered Python project.
-version: 5
+# Smelt v6 example for a layered Python project.
+version: 6
 
 project:
   source_roots: [src]
@@ -22,15 +22,6 @@ architecture:
       public: ["."]
       test_access: mirrored
 
-style:
-  imports: absolute
-  private_modules: forbid
-  forbidden_names: [utils, helpers]
-  future_annotations: when-needed
-  reexports: all
-  dataclass_options: [slots]
-  str_enum_values: explicit
-
 tests:
   layout: mirror
   forbidden_mock_paths: ["tests/domain/**"]
@@ -45,13 +36,14 @@ rules:
   visibility/prefer-private-symbol: on
   visibility/foreign-private-access: on
 
-  complexity/excess-positional-parameters:
-    max: 3
-    state: on
-
-  modeling/anonymous-dict-return:
-    min_keys: 4
-    state: on
+  layout/import-style-convention: {style: absolute}
+  layout/module-name-convention: {private_modules: forbid, forbidden_names: [utils, helpers]}
+  api/reexport-convention: {mode: all}
+  complexity/excess-positional-parameters: {max: 3}
+  modeling/anonymous-dict-return: {min_keys: 4}
+  modeling/missing-dataclass-option: {required: [slots]}
+  modeling/str-enum-value-convention: {mode: explicit}
+  typing/forbidden-future-annotations: {mode: when-needed}
 
   typing/implicit-keyword-contract: on
   idioms/conditional-dict-unpacking: on
@@ -62,8 +54,8 @@ rules:
 overrides:
   domain:
     match: billing.domain
-    style:
-      dataclass_options: [slots, frozen]
+    rules:
+      modeling/missing-dataclass-option: {required: [slots, frozen]}
 
   api-inputs:
     match: billing.adapters.http

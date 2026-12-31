@@ -6,6 +6,8 @@ use ruff_python_ast::{Expr, ModModule, Stmt, StmtClassDef, StmtFunctionDef};
 use ruff_python_parser::{Mode, ParseOptions, Parsed, parse_unchecked};
 use ruff_text_size::{Ranged, TextRange, TextSize};
 use serde_json::{Value, json};
+use std::collections::HashSet;
+use std::sync::OnceLock;
 
 pub struct SourceText {
     pub text: String,
@@ -68,6 +70,7 @@ impl SourceText {
 pub struct ParsedSource {
     pub text: SourceText,
     pub parsed: Parsed<ModModule>,
+    pub(super) type_checking_lines: OnceLock<HashSet<usize>>,
     /// Why the source is not valid Python; only a tolerant read keeps such a source.
     pub syntax_error: Option<String>,
 }
@@ -104,6 +107,7 @@ impl ParsedSource {
         Ok(Self {
             text: SourceText::new(normalized),
             parsed,
+            type_checking_lines: OnceLock::new(),
             syntax_error,
         })
     }

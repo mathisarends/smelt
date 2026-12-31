@@ -118,7 +118,9 @@ def style_brief(
         reason = spec.reasons.get(name)
         settings[name] = StyleOption(
             value["value"] if reason is not None else value,
-            PolicyOrigin(location, policy_source(loaded, location), reason),
+            PolicyOrigin(
+                loaded.option_path(location), policy_source(loaded, location), reason
+            ),
         )
     return settings
 
@@ -234,11 +236,11 @@ def _activation(
         return RuleActivation("baseline")
     if (option := style.get(activation.option)) is not None:
         return RuleActivation("policy", option.origin)
-    for pattern in rule.config:
+    for pattern in (*activation.keys, *rule.config):
         key = pattern.split("<", maxsplit=1)[0].rstrip(".")
         if member and member != "." and getattr(rule, "architecture_scoped", False):
             key = f"members.{member}.{key}"
         if key in loaded.origins:
-            origin = PolicyOrigin(key, policy_source(loaded, key))
+            origin = PolicyOrigin(loaded.option_path(key), policy_source(loaded, key))
             return RuleActivation("policy", origin)
     return RuleActivation("policy", description=activation.description)

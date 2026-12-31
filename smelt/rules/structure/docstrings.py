@@ -15,9 +15,9 @@ class ForbiddenDocstring(Rule):
         summary="A class or function docstring, or a string used as a comment, where the package's docstrings convention forbids it.",
         rationale=(
             "Agents write docstrings that paraphrase the name and the signature. "
-            "docstrings: interfaces keeps them on Protocols with their members, "
+            "except: [interfaces] keeps them on Protocols with their members, "
             "and on abstract classes with their abstract methods, because their "
-            "callers have no code to read. docstrings: forbid reports the "
+            "callers have no code to read. except: [] reports the "
             "interfaces too. Every other class and function docstring and every "
             "string used as a comment is reported, also in tests. Module "
             "docstrings belong to layout/module-docstring-convention."
@@ -36,9 +36,9 @@ class ForbiddenDocstring(Rule):
         ),
         canonical="Write no docstrings, except on an interface for what its signature cannot say",
         config=(
-            "style.docstrings",
-            "style.docstring_readers",
-            "style.attribute_docstring_readers",
+            "rules.layout/forbidden-docstring.except",
+            "rules.layout/forbidden-docstring.readers",
+            "rules.layout/forbidden-docstring.attribute_readers",
             "overrides",
         ),
         smell=(
@@ -47,16 +47,16 @@ class ForbiddenDocstring(Rule):
             "discards."
         ),
         no_smell=(
-            "Under docstrings: interfaces a Protocol or abstract method keeps a "
+            "Under except: [interfaces] a Protocol or abstract method keeps a "
             "docstring for what its signature cannot say. A docstring that code reads at runtime "
             "stays by listing its decorator or base class in "
-            "style.docstring_readers; style.attribute_docstring_readers decides "
+            "rules.layout/forbidden-docstring.readers; rules.layout/forbidden-docstring.attribute_readers decides "
             "separately which bases keep attribute docstrings."
         ),
         repair=(
             "Move what the docstring says into names, types and tests and delete "
             "it, or list the decorator or base class that reads it in "
-            "style.docstring_readers, or the base that reads attribute "
-            "docstrings in style.attribute_docstring_readers."
+            "rules.layout/forbidden-docstring.readers, or the base that reads attribute "
+            "docstrings in rules.layout/forbidden-docstring.attribute_readers."
         ),
     )

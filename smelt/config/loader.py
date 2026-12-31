@@ -3,13 +3,14 @@ from __future__ import annotations
 import types
 from typing import TYPE_CHECKING
 
-from .base_versions import version_issues
+from .base_versions import CURRENT_VERSION, version_issues
 from .composition import add_member, compose_config
 from .errors import ConfigError, ConfigIssue
 from .extensions import ExtensionSource, extension_files
 from .loaded import LoadedConfig, with_origins
 from .locations import declares_workspace, misplaced_configs, workspace_of
 from .parsing import parse_config, parse_rule_layers
+from .rule_options import rule_error, rule_path
 from .source import SourceStore
 from .workspace import member_config_files
 
@@ -56,18 +57,27 @@ def _load_selected(
         misplaced = misplaced_configs(path, view, known=set(composed.files))
     try:
         config, diagnostics = parse_config(
-            composed.raw, source=path.name, root=path.parent, store=store
+            composed.raw, source=path.name, root=path.parent, store=store, composed=True
         )
     except ConfigError as exc:
-        if composed.composite:
-            raise with_origins(exc, composed) from exc
-        raise
+        error = with_origins(exc, composed) if composed.composite else exc
+        if composed.raw.get("version") == CURRENT_VERSION:
+            raise rule_error(error) from exc
+        if error is exc:
+            raise
+        raise error from exc
     if len(composed.rule_layers) > 1:
         layers = parse_rule_layers(composed.rule_layers, composed.rule_sources)
         config = config.with_rule_layers(layers)
-    if composed.composite:
+    if composed.composite or config.version == CURRENT_VERSION:
         diagnostics = tuple(
-            ConfigIssue(issue.path, issue.message, composed.source_for(issue.path))
+            ConfigIssue(
+                rule_path(issue.path)
+                if config.version == CURRENT_VERSION
+                else issue.path,
+                issue.message,
+                composed.source_for(issue.path) if composed.composite else issue.source,
+            )
             for issue in diagnostics
         )
     extensions = extension_files(path, config.extensions, view)

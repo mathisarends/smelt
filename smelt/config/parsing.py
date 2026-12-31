@@ -5,10 +5,12 @@ from typing import TYPE_CHECKING
 
 from pydantic import TypeAdapter, ValidationError
 
+from .base_versions import CURRENT_VERSION
 from .discovery import packages_in
 from .errors import ConfigError, ConfigIssue
 from .models import RuleSetting, SmeltConfig
 from .policy_format import expand_policy
+from .rule_options import compile_rules, rule_error
 from .validation import partial_layer_issues, validate_semantics
 from .validation_issues import issues_from_validation
 from .workspace import expand_workspace
@@ -32,8 +34,42 @@ def parse_config(
     source: str | None = None,
     root: Path | None = None,
     store: SourceStore | None = None,
+    composed: bool = False,
 ) -> tuple[SmeltConfig, tuple[ConfigIssue, ...]]:
-    config = _validated(_supported_mapping(raw, source), source)
+    data = _supported_mapping(raw, source)
+    direct = not composed and data["version"] == CURRENT_VERSION
+    if direct:
+        data = compile_rules(data, source=source)
+    try:
+        return _parse(data, source=source, root=root, store=store)
+    except ConfigError as exc:
+        if direct:
+            raise rule_error(exc) from exc
+        raise
+
+
+def parse_rule_layers(
+    layers: Iterable[Mapping[str, object]], sources: Iterable[str]
+) -> list[dict[str, RuleSetting]]:
+    adapter = TypeAdapter(dict[str, RuleSetting])
+    parsed = []
+    for raw, source in zip(layers, sources, strict=True):
+        try:
+            parsed.append(adapter.validate_python(raw))
+        except ValidationError as exc:
+            issues = issues_from_validation(exc, prefix=("rules",))
+            raise ConfigError(issues, source) from exc
+    return parsed
+
+
+def _parse(
+    data: JsonObject,
+    *,
+    source: str | None,
+    root: Path | None,
+    store: SourceStore | None,
+) -> tuple[SmeltConfig, tuple[ConfigIssue, ...]]:
+    config = _validated(data, source)
     if config.members and config.project.workspace is None:
         raise ConfigError(
             [ConfigIssue("members", "member configs require project.workspace: uv")],
@@ -51,27 +87,13 @@ def parse_config(
     return config, tuple(diagnostics)
 
 
-def parse_rule_layers(
-    layers: Iterable[Mapping[str, object]], sources: Iterable[str]
-) -> list[dict[str, RuleSetting]]:
-    adapter = TypeAdapter(dict[str, RuleSetting])
-    parsed = []
-    for raw, source in zip(layers, sources, strict=True):
-        try:
-            parsed.append(adapter.validate_python(raw))
-        except ValidationError as exc:
-            issues = issues_from_validation(exc, prefix=("rules",))
-            raise ConfigError(issues, source) from exc
-    return parsed
-
-
 def _supported_mapping(raw: object, source: str | None) -> JsonObject:
     if raw is None:
         raw = {}
     if not isinstance(raw, dict):
         raise ConfigError([ConfigIssue("", "the top level must be a mapping")], source)
     if "version" not in raw:
-        raise ConfigError([ConfigIssue("version", "`version: 5` is required")], source)
+        raise ConfigError([ConfigIssue("version", "`version: 6` is required")], source)
     if outdated := _outdated_versions(raw):
         raise ConfigError(outdated, source)
     return raw

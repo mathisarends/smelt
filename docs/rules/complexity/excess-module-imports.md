@@ -3,7 +3,7 @@
 A module imports too many project modules outside its own package.
 
 - **Category:** complexity
-- **Activation:** policy — Enabled when style or a package override sets module_import_exemptions. Enable by rule setting or --select to check the built-in default.
+- **Activation:** explicit — Enable with rules: {complexity/excess-module-imports: on}.
 - **Automatic fix:** none; repair by hand
 - **Guide:** Keep project imports outside the current package within the limit; split modules by responsibility
 
@@ -34,7 +34,7 @@ Split a cohesive responsibility into its own module or depend on deliberate pack
 
 ## Config
 
-- `style.module_import_exemptions`
+- `rules.complexity/excess-module-imports.exemptions`
 - `overrides`
 - `rules`
 - `architecture.composition_root`

@@ -419,7 +419,6 @@ pub fn check<'a>(
         "idioms/conditional-dict-unpacking" => unpacking::conditional(&input),
         "idioms/inline-dict-lookup" => inline_dict_lookup::check(&input),
         "layout/module-docstring-convention" => headers::check_docstring(&input),
-        "layout/definition-order" => definition_order::check(&input),
         "layout/callee-before-caller" => call_order::check(&input),
         "layout/misplaced-private-constant" => constants::check(&input),
         "layout/misplaced-local-helper" => local_helpers::check(&input),

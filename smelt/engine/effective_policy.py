@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 
 import yaml
 
+from smelt.config.base_versions import CURRENT_VERSION
 from smelt.config.models import TEST_PARAMETERS
 from smelt.config.policy_format import export_policy
 
@@ -60,8 +61,8 @@ def effective_policy(settings: RuleSettings) -> EffectivePolicy:
         mode="json",
         by_alias=True,
         exclude={"members": True, "tests": set(TEST_PARAMETERS)},
-        exclude_none=base is not None,
-        exclude_unset=base is not None,
+        exclude_none=base is not None or config.version == CURRENT_VERSION,
+        exclude_unset=base is not None or config.version == CURRENT_VERSION,
     )
     data["rules"], sources = _effective_rules(settings, data.get("rules", {}))
     ordered = {name: data[name] for name in type(config).model_fields if name in data}
@@ -90,6 +91,8 @@ def declared_origins(
             origins[entry] = files[origin.file]
         elif origin.source in ("default", "policy"):
             del origins[entry]
+    if loaded.uses_rule_options:
+        return {loaded.option_path(key): file for key, file in origins.items()}
     return origins
 
 

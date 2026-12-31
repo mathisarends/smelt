@@ -96,7 +96,7 @@ class TestParsing:
         )
 
     def test_version_is_required(self) -> None:
-        with pytest.raises(ConfigError, match="version: 5` is required"):
+        with pytest.raises(ConfigError, match="version: 6` is required"):
             parse_config({"project": {"root_packages": ["app"]}})
 
     def test_unknown_key_suggests_known_key(self) -> None:

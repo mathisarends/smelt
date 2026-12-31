@@ -12,12 +12,9 @@ from smelt.engine.briefing import build_briefing
 from smelt.engine.check import CheckOptions
 from smelt.engine.rules.settings import (
     RuleSettings,
-    RuleStatus,
-    RuleUsage,
-    catalog_status,
-    rule_usage,
     unknown_selectors,
 )
+from smelt.engine.rules.usage import RuleStatus, RuleUsage, catalog_status, rule_usage
 from smelt.engine.targets import resolve_target
 from smelt.rules.registry import build_rule_set
 from tests.helpers import (
@@ -1028,7 +1025,7 @@ def test_catalog_status_applies_without_a_configuration() -> None:
         (
             "complexity/excess-positional-parameters",
             RuleUsage(
-                "rules: {complexity/excess-positional-parameters: {state: on, max: 5}}",
+                "rules: {complexity/excess-positional-parameters: {max: 5}}",
                 ("max (default 5)", "overrides"),
                 None,
             ),
@@ -1036,7 +1033,7 @@ def test_catalog_status_applies_without_a_configuration() -> None:
         (
             "tests/excess-patches",
             RuleUsage(
-                "rules: {tests/excess-patches: {state: on, max: <n>}}",
+                "rules: {tests/excess-patches: {max: <n>}}",
                 ("max (required)", "tests.quality_exclude"),
                 "The tests/excess-patches entry sets max, including zero.",
             ),

@@ -19,8 +19,8 @@ class ImportStyle(Rule):
             "A predictable import style makes ownership easier to read. With relative "
             "style and max_relative_level: 1, local imports use one dot; parent and "
             "cross-root imports stay absolute. Deeper relative imports can be explicitly "
-            "allowed. The closest style override supplies the style, else "
-            "style.imports. No style is enforced without one, and this rule "
+            "allowed. The closest package override supplies the style, else "
+            "rules.layout/import-style-convention. No style is enforced without one, and this rule "
             "never changes bindings. Tests and support files in project.test_roots "
             "follow the same dot limit, including zero dots for absolute style. "
             "Test roots need not be importable packages, so absolute test imports "
@@ -39,7 +39,7 @@ class ImportStyle(Rule):
         ),
         canonical="Follow the package's relative/absolute import style",
         config=(
-            "style.imports",
+            "rules.layout/import-style-convention",
             "overrides",
             "architecture.import_graph.type_checking",
             "project.test_roots",

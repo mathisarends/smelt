@@ -3,13 +3,13 @@
 A YAML or Compose filename differs from the project's canonical spelling.
 
 - **Category:** layout
-- **Activation:** policy — Enabled when style.file_naming selects a canonical YAML extension or Compose basename.
+- **Activation:** explicit — Enable with rules: {layout/file-name-convention: on}.
 - **Automatic fix:** none; repair by hand
 - **Guide:** Use the project's canonical YAML and Compose file names
 
 ## Why
 
-Choose spellings once in style.file_naming to keep configuration filenames consistent. yaml_extension (yaml or yml) checks lowercase .yaml and .yml filenames below the directory containing smelt.yml, including the Smelt configuration itself, Compose files and hidden directories such as .github. compose_basename (compose or docker-compose) recognizes compose.yaml, docker-compose.yml and dotted variants such as docker-compose.override.yaml anywhere below the project root; variant suffixes are preserved. A file violating both options gets one finding with the fully corrected path. .pre-commit-config.yaml, .pre-commit-hooks.yaml and pnpm-lock.yaml are never reported, because pre-commit and pnpm require these exact names. Skill metadata keeps the required path skills/*/agents/openai.yaml. Custom filenames such as stack.yaml are not classified by content. Project exclusions and tool/cache directories are skipped. No YAML contents are parsed, and an omitted option permits either spelling even with --select ALL.
+Choose spellings once in rules.layout/file-name-convention to keep configuration filenames consistent. yaml_extension (yaml or yml) checks lowercase .yaml and .yml filenames below the directory containing smelt.yml, including the Smelt configuration itself, Compose files and hidden directories such as .github. compose_basename (compose or docker-compose) recognizes compose.yaml, docker-compose.yml and dotted variants such as docker-compose.override.yaml anywhere below the project root; variant suffixes are preserved. A file violating both options gets one finding with the fully corrected path. .pre-commit-config.yaml, .pre-commit-hooks.yaml and pnpm-lock.yaml are never reported, because pre-commit and pnpm require these exact names. Skill metadata keeps the required path skills/*/agents/openai.yaml. Custom filenames such as stack.yaml are not classified by content. Project exclusions and tool/cache directories are skipped. No YAML contents are parsed, and an omitted option permits either spelling even with --select ALL.
 
 ## Bad
 
@@ -33,8 +33,8 @@ Rename the file to the expected path and update references to its old name, incl
 
 ## Config
 
-- `style.file_naming.yaml_extension`
-- `style.file_naming.compose_basename`
+- `rules.layout/file-name-convention.yaml_extension`
+- `rules.layout/file-name-convention.compose_basename`
 - `project.exclude`
 - `ignore`
 

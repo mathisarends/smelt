@@ -2,9 +2,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from .base_versions import CURRENT_VERSION
 from .errors import ConfigError, invalid
 from .layer_placement import expand_layers, export_layers
 from .optional_imports import expand_extras
+from .rule_options import export_rules
 from .third_party import MIGRATE, check_third_party
 
 if TYPE_CHECKING:
@@ -21,6 +23,8 @@ _REMOVED = {
 
 
 def export_policy(data: JsonObject) -> JsonObject:
+    if data.get("version") == CURRENT_VERSION:
+        export_rules(data)
     arch = data.get("architecture")
     if not isinstance(arch, dict):
         return data

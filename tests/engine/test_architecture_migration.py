@@ -14,6 +14,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 _HEAD = "version: 5\nproject: {root_packages: [app]}\n"
+_CURRENT_HEAD = "version: 6\nproject: {root_packages: [app]}\n"
 
 
 def _migrate(tmp_path: Path, files: dict[str, str]) -> dict[str, str]:
@@ -38,7 +39,7 @@ def _third_party(text: str) -> object:
 
 def _architecture(tmp_path: Path, before: str) -> str:
     after = _migrate(tmp_path, {"smelt.yml": _HEAD + textwrap.dedent(before)})
-    return after["smelt.yml"].removeprefix(_HEAD)
+    return after["smelt.yml"].removeprefix(_CURRENT_HEAD)
 
 
 def test_importers_and_layer_lists_become_one_map(tmp_path: Path) -> None:
@@ -183,7 +184,7 @@ def test_a_comment_after_the_last_importer_stays_with_the_next_section(
     )
 
     assert after.endswith(
-        "\n\n# How the code looks.\nstyle:\n  future_annotations: forbid\n"
+        "\n\n# How the code looks.\nrules:\n  typing/forbidden-future-annotations: {mode: forbid}\n"
     )
 
 
@@ -281,7 +282,7 @@ def test_a_library_that_whole_layers_own_moves_into_their_lists(tmp_path: Path) 
     root = write_project(tmp_path, {"smelt.yml": before, "app/__init__.py": ""})
     [file] = migrated_config(root / "smelt.yml").values()
 
-    assert file.after == _HEAD + textwrap.dedent("""\
+    assert file.after == _CURRENT_HEAD + textwrap.dedent("""\
         architecture:
           layer_root: app
           layers:
@@ -294,6 +295,7 @@ def test_a_library_that_whole_layers_own_moves_into_their_lists(tmp_path: Path) 
         "Removed with its importers entry: The store owns the database.",
         "Only layers list sqlalchemy now, so modules outside the layers may import "
         "them. List a library for a module to reserve it.",
+        "Updated configuration to version 6.",
     ]
 
 
@@ -385,7 +387,7 @@ def test_a_policy_without_an_equivalent_needs_a_decision(
 
 
 def test_a_migrated_policy_stays_as_it_is(tmp_path: Path) -> None:
-    current = _HEAD + textwrap.dedent("""\
+    current = _CURRENT_HEAD + textwrap.dedent("""\
         architecture:
           features: app.features
           layers: {domain: [], infrastructure: [domain]}
@@ -426,7 +428,7 @@ def test_a_central_layer_stays_out_of_a_feature_with_an_equally_named_file(
         },
     )
 
-    assert after["smelt.yml"].removeprefix(_HEAD) == textwrap.dedent("""\
+    assert after["smelt.yml"].removeprefix(_CURRENT_HEAD) == textwrap.dedent("""\
         architecture:
           features: app.features
           layers:

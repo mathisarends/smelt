@@ -45,18 +45,18 @@ class ModuleLoggerNameConvention(Rule):
     category = Category.LAYOUT
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
-        summary="A module logger is bound to a name other than the configured module_logger_name.",
+        summary="A module logger is bound to a name other than the configured logger name.",
         rationale=(
             "With one name for module loggers, such as logger or _logger, every "
             "module logs the same way and the spelling needs no correction in "
             "review. The rule reports a module-level assignment of "
             "logging.getLogger(__name__) to another name than "
-            "style.module_logger_name. Loggers with another name argument, custom "
+            "rules.layout/module-logger-name-convention.name. Loggers with another name argument, custom "
             "factories and local or conditional assignments are not checked. "
             "Placement belongs to layout/misplaced-module-logger."
         ),
         bad=(
-            "# style: {module_logger_name: logger}\n"
+            "# layout/module-logger-name-convention: {name: logger}\n"
             "import logging\n\n"
             "_logger = logging.getLogger(__name__)\n\n\n"
             "def refresh() -> None:\n"
@@ -76,11 +76,11 @@ class ModuleLoggerNameConvention(Rule):
             "Rename the binding and update its references, including imports in "
             "other modules; the name passed to getLogger stays __name__. When the "
             "module already binds the configured name to something else, rename "
-            "that binding first. Set style.module_logger_name, or the style of a "
+            "that binding first. Set rules.layout/module-logger-name-convention.name, or the style of a "
             "package override, to enable the rule."
         ),
-        canonical="Bind the module logger to the configured module_logger_name",
-        config=("style.module_logger_name", "overrides"),
+        canonical="Bind the module logger to the configured logger name",
+        config=("rules.layout/module-logger-name-convention.name", "overrides"),
         smell="A module binds logging.getLogger(__name__) to a name other than the configured one.",
         no_smell="A logger name that code outside the project imports; keep it with a reasoned suppression or set the name in a package override.",
         repair="Rename the module logger to the configured name and update its references; resolve a collision with an existing binding first.",
@@ -95,7 +95,7 @@ class ModuleDocstringConvention(Rule):
     category = Category.LAYOUT
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
-        summary="A module docstring is missing or present against the package's module_docstrings convention.",
+        summary="A module docstring is missing or present against the package's module docstring convention.",
         rationale=(
             "A package chooses one module-docstring convention. require: a "
             "consistent module introduction helps readers understand each file's "
@@ -109,11 +109,11 @@ class ModuleDocstringConvention(Rule):
             "adds no requirement. Separately discovered tests and excluded files "
             "are unaffected."
         ),
-        bad="# module_docstrings: require\nVALUE = 1",
+        bad="# layout/module-docstring-convention: {mode: require}\nVALUE = 1",
         good='"""Constants for the calculation service."""\nVALUE = 1',
         fix="Add a useful module docstring before imports and other statements under require; remove or move the module introduction under forbid. Use a reasoned YAML ignore entry for a file exception. No documentation is generated or deleted automatically.",
         canonical="Follow the package's module docstring convention",
-        config=("style.module_docstrings", "overrides"),
+        config=("rules.layout/module-docstring-convention.mode", "overrides"),
     )
 
 
@@ -130,7 +130,7 @@ class ForbiddenFutureAnnotations(Rule):
         good="VALUE = 1",
         fix="Follow the declared convention while preserving forward references and runtime behavior. When-needed mode reports unnecessary imports on earlier or unknown targets and forbids the import on declared Python 3.14+ targets. An explicit allow exception can retain a runtime compatibility contract. No automatic rewrite is performed.",
         canonical="Follow the package's from __future__ import annotations policy",
-        config=("style.future_annotations", "overrides"),
+        config=("rules.typing/forbidden-future-annotations.mode", "overrides"),
     )
 
 
@@ -150,5 +150,5 @@ class RedundantFutureAnnotations(Rule):
             "Drop from __future__ import annotations when no annotation needs"
             " postponing"
         ),
-        config=("style.future_annotations", "overrides"),
+        config=("rules.typing/redundant-future-annotations", "overrides"),
     )

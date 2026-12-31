@@ -64,12 +64,13 @@ fn qualified_reads<'a>(
         {
             continue;
         }
+        let empty = HashSet::new();
         let ignored = if context.model.config.import_graph.include_type_checking {
-            HashSet::new()
+            &empty
         } else {
             type_checking_lines(parsed)
         };
-        let names = module_attributes(parsed, &source.module, source.is_package, &ignored)
+        let names = module_attributes(parsed, &source.module, source.is_package, ignored)
             .into_iter()
             .filter(|read| exports.contains_key(read.qualified.as_str()))
             .map(|read| format!("{}.{}", read.qualified, read.node.attr))

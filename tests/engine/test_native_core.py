@@ -20,6 +20,7 @@ from smelt.engine.fixes import apply_fixes
 from tests.helpers import (
     MEMBER_BOUNDARIES,
     check,
+    coverage_of,
     violations,
     write_project,
 )
@@ -113,6 +114,69 @@ def test_fix_leaves_a_source_edited_since_the_check(
     assert fixed.files == ()
     assert "changed since the check" in fixed.skipped[0].reason
     assert helpers.read_text() == edited
+
+
+def test_ordering_report_keeps_modules_with_local_exemptions(tmp_path: Path) -> None:
+    definitions = "def _private(): ...\n\n\ndef public(): ...\n"
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": """
+                version: 6
+                project: {root_packages: [shop]}
+                rules: {layout/definition-order: on}
+                overrides:
+                  exempt:
+                    match: shop.generated
+                    rules: {layout/definition-order: off}
+            """,
+            "shop/__init__.py": "",
+            "shop/core.py": definitions,
+            "shop/generated/__init__.py": "",
+            "shop/generated/client.py": definitions,
+        },
+    )
+    report = check(tmp_path, BASE).report
+    assert [
+        v.path for v in report.violations if v.code == "layout/definition-order"
+    ] == ["shop/core.py"]
+    assert [item["path"] for item in coverage_of(report)["ordering"]] == [
+        "shop/__init__.py",
+        "shop/core.py",
+        "shop/generated/__init__.py",
+        "shop/generated/client.py",
+    ]
+
+
+def test_visibility_and_test_rules_share_only_eligible_tests(tmp_path: Path) -> None:
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": """
+                version: 6
+                project: {root_packages: [shop], test_roots: [tests]}
+                tests: {quality_exclude: [tests/test_generated.py]}
+                rules:
+                  visibility/prefer-private-symbol: on
+                  tests/missing-outcome-check: on
+            """,
+            "shop/__init__.py": "",
+            "shop/orders.py": "def place(): return 42\n",
+            "tests/test_orders.py": "from shop.orders import place\n\ndef test_order(): place()\n",
+            "tests/test_generated.py": "def test_generated(): pass\n",
+        },
+    )
+    report = check(tmp_path, BASE).report
+    summary = coverage_of(report)["test_quality"]
+    assert summary["files"] == 1
+    assert summary["collected_tests"] == 1
+    assert [
+        v.path for v in report.violations if v.code == "tests/missing-outcome-check"
+    ] == ["tests/test_orders.py"]
+    visibility = check(
+        tmp_path, replace(BASE, select=("visibility/prefer-private-symbol",))
+    )
+    assert "test_quality" not in coverage_of(visibility.report)
 
 
 def test_member_architecture_follows_only_its_own_import_paths(

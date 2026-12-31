@@ -28,7 +28,7 @@ backend/features/cars/application/exporter.py
 
 ## How to fix
 
-Review the shorter filename and update imports and facade exports when renaming. An occupied module/package name is not suggested. No files are renamed automatically. Enable with rules: {layout/redundant-module-name: on}, globally or in a style override, or --select layout/redundant-module-name. Use a package off override or a reasoned file suppression for intentional public names.
+Review the shorter filename and update imports and facade exports when renaming. An occupied module/package name is not suggested. No files are renamed automatically. Enable with rules: {layout/redundant-module-name: on}, globally or in a package override, or --select layout/redundant-module-name. Use a package off override or a reasoned file suppression for intentional public names.
 
 ## Config
 

@@ -7,6 +7,11 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- New projects use YAML version 6. Put options next to the rule name.
+  For example, `layout/forbidden-docstring: {except: [interfaces]}` turns
+  on the check and configures it. Version 5 still loads. Preview the changes
+  with `smelt config migrate` and apply them with `smelt config migrate --write`.
+
 - Run `smelt style check` or `smelt architecture check` to check one domain.
   `smelt check` still runs both. Use `rules` and `explain` in either domain
   to find the checks it owns, including project rules.
