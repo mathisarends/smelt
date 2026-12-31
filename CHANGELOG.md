@@ -73,8 +73,8 @@ current configuration and complete rule contracts, see the [README](README.md),
   every Markdown file that the new list [`docs.allow`](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/configuration.md#permitted-markdown-files)
   does not permit, such as an `IMPLEMENTATION_SUMMARY.md`. A project adds its
   pages to an inherited list with `allow: {extend: [...]}`.
-- **Breaking change.** `docs.budgets` is now `docs.prose_budgets`. Rename the key
-  in `smelt.yml`; the old one is a configuration error.
+- **Breaking change.** Run `smelt config migrate --write` to rename
+  `docs.budgets` to `docs.prose_budgets`. The old key is a configuration error.
   `docs/excess-document-words` and `smelt context` no longer count code blocks
   in `.md` files, so lower a budget that left room for examples. A table counts
   the words in its cells, not the pipes that draw it.

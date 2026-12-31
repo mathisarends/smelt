@@ -229,6 +229,63 @@ ignore:
     assert migrated["ignore"] == []
 
 
+def test_migrate_renames_document_budgets_in_place(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = """\
+version: 5
+extends: base.yml
+project: {root_packages: [app]}
+docs:
+  budgets:
+    "docs/*.md": 250  # Keep guides short.
+  markdown: [README.md, "docs/*.md"]
+"""
+    base = "docs: {budgets: {README.md: 400}}\n"
+    write_project(
+        tmp_path, {"smelt.yml": source, "base.yml": base, "app/__init__.py": ""}
+    )
+    path = tmp_path / "smelt.yml"
+    inherited = tmp_path / "base.yml"
+    args = ["config", "migrate", "--config", str(path)]
+
+    assert main(args) == 0
+    assert "Renamed docs.budgets to docs.prose_budgets" in capsys.readouterr().out
+    assert path.read_text(encoding="utf-8") == source
+    assert inherited.read_text(encoding="utf-8") == base
+
+    assert main([*args, "--write"]) == 0
+    assert load_config(path).config.docs.prose_budgets == {
+        "README.md": 400,
+        "docs/*.md": 250,
+    }
+    assert main([*args, "--write"]) == 0
+    assert path.read_text(encoding="utf-8") == source.replace(
+        "budgets:", "prose_budgets:"
+    )
+    assert inherited.read_text(encoding="utf-8") == base.replace(
+        "budgets:", "prose_budgets:"
+    )
+
+
+def test_migrate_refuses_to_overwrite_prose_budgets(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = """\
+version: 5
+project: {root_packages: [app]}
+docs:
+  budgets: {README.md: 400}
+  prose_budgets: {README.md: 200}
+"""
+    write_project(tmp_path, {"smelt.yml": source, "app/__init__.py": ""})
+    path = tmp_path / "smelt.yml"
+
+    assert main(["config", "migrate", "--config", str(path), "--write"]) == 2
+    assert "prose_budgets already exists" in capsys.readouterr().err
+    assert path.read_text(encoding="utf-8") == source
+
+
 def test_migrate_drops_a_removed_rule_that_set_a_limit(tmp_path: Path) -> None:
     kept = "version: 5\nproject: {root_packages: [app]}\nrules:\n  docs/missing-document-budget: on\n"
     removed = "  docs/excess-paragraph-words: {max: 75}\n"

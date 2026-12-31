@@ -3,8 +3,9 @@
 ## Upgrade from 0.41 to 0.42
 
 Start with a clean checkout. Update the project pin, lockfile, [hooks and CI](integrations.md)
-together. Rename `docs.budgets` to `docs.prose_budgets` before migrating.
-Fenced code no longer counts. Review limits that included examples.
+together. The migration renames `docs.budgets` to `docs.prose_budgets`.
+If a file contains both keys, combine the limits under `docs.prose_budgets`
+first. Fenced code no longer counts. Review limits that included examples.
 
 Skip `smelt policy` commands unless you use [Smelt Policy](policy.md).
 Preview the changes first.

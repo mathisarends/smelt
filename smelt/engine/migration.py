@@ -32,6 +32,10 @@ def migrate_policy(text: str, *, inherited_layers: set[str] | None = None) -> Mi
     notes: list[str] = []
     if root.get("version") in (1, 2, 3, 4):
         raise ConfigError([ConfigIssue("version", OUTDATED_VERSION)])
+    docs = root.get("docs")
+    if isinstance(docs, CommentedMap) and "budgets" in docs:
+        move_entry(docs, "budgets", docs, new="prose_budgets")
+        notes.append("Renamed docs.budgets to docs.prose_budgets.")
     drop_removed_rules(root, notes)
     _split_layer_settings(root, inherited_layers, notes=notes)
     for _, rules in rule_maps(root):
