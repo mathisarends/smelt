@@ -208,7 +208,74 @@ def test_only_listed_markdown_files_are_permitted(tmp_path: Path) -> None:
         ("docs/forbidden-document", "docs/adr/drafts/0002-use-redis.md"),
     ]
     assert violations[0].hint is not None
-    assert violations[0].hint.startswith("Delete the file.")
+    assert "docs.allow" in violations[0].hint
+    assert "runtime" in violations[0].hint
+
+
+def test_member_pattern_alone_permits_nothing_outside_a_workspace(
+    tmp_path: Path,
+) -> None:
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": """\
+version: 5
+project: {root_packages: [app]}
+docs: {allow: ["{member}/README.md"]}
+""",
+            "app/__init__.py": "",
+            "README.md": "",
+            "app/README.md": "",
+        },
+    )
+
+    assert [v.path for v in check(tmp_path).report.violations] == [
+        "README.md",
+        "app/README.md",
+    ]
+
+
+def test_shared_policy_limits_readmes_and_agent_files_at_every_depth(
+    tmp_path: Path,
+) -> None:
+    write_project(
+        tmp_path,
+        {
+            ".smelt/base.yml": files("smelt")
+            .joinpath("policy/base.yml")
+            .read_text(encoding="utf-8"),
+            "smelt.yml": """\
+version: 5
+extends: [.smelt/base.yml]
+project: {workspace: uv}
+docs: {allow: {extend: [frontend/README.md]}}
+""",
+            "pyproject.toml": '[tool.uv.workspace]\nmembers = ["libs/*"]\nexclude = ["libs/old"]',
+            "libs/core/pyproject.toml": '[project]\nname = "core"',
+            "libs/core/src/core/__init__.py": "",
+            "README.md": "word " * 400,
+            "libs/core/README.md": "word " * 401,
+            "libs/core/src/core/README.md": "",
+            "libs/core/AGENTS.md": "word " * 151,
+            "libs/core/src/CLAUDE.md": "word " * 151,
+            "libs/old/README.md": "",
+            "frontend/README.md": "",
+            "docs/README.md": "",
+        },
+    )
+
+    report = check(
+        tmp_path, CheckOptions(select=("docs/forbidden-document", RULE))
+    ).report
+
+    assert [(v.path, v.code) for v in report.violations] == [
+        ("docs/README.md", "docs/forbidden-document"),
+        ("libs/core/AGENTS.md", RULE),
+        ("libs/core/README.md", RULE),
+        ("libs/core/src/CLAUDE.md", RULE),
+        ("libs/core/src/core/README.md", "docs/forbidden-document"),
+        ("libs/old/README.md", "docs/forbidden-document"),
+    ]
 
 
 def test_a_project_list_replaces_the_inherited_one(tmp_path: Path) -> None:

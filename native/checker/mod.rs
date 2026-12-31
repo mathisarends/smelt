@@ -317,6 +317,8 @@ struct FilesRequest {
     #[serde(default)]
     document_budgets: std::collections::BTreeMap<String, u64>,
     #[serde(default)]
+    workspace_members: Vec<String>,
+    #[serde(default)]
     forbidden_directories: Vec<String>,
     /// Also report the imports between uv workspace members, as `member_edges`.
     #[serde(default)]
@@ -352,7 +354,7 @@ pub fn serve_files() -> i32 {
                 uv_workspace: false,
                 workspace_layout: None,
             };
-            let files = FileIndex::scan(&request.root, &project)?;
+            let files = FileIndex::scan(&request.root, &project, request.workspace_members.iter())?;
             let mut inventory = files.inventory(request.yaml);
             if request.member_edges {
                 inventory["member_edges"] = json!(member_edges(&files, &project.root_packages)?);

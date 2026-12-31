@@ -374,6 +374,41 @@ docs: {allow: [README.md]}
     assert "docs/forbidden-document" not in out
 
 
+@pytest.mark.parametrize(
+    "view", [pytest.param((), id="summary"), pytest.param(("--verbose",), id="verbose")]
+)
+def test_context_permits_a_planned_readme_only_at_the_member_root(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    view: tuple[str, ...],
+) -> None:
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": """
+version: 5
+project: {workspace: uv}
+docs:
+  allow: ["{member}/README.md"]
+  prose_budgets: {"{member}/README.md": 400}
+""",
+            "pyproject.toml": '[tool.uv.workspace]\nmembers = ["libs/*"]',
+            "libs/api/src/api/__init__.py": "",
+        },
+    )
+    monkeypatch.chdir(tmp_path)
+
+    code, out, err = run_cli(capsys, "context", "libs/api/README.md", *view)
+    assert (code, err) == (0, "")
+    assert "docs/forbidden-document" not in out
+    assert "400" in out
+
+    code, out, err = run_cli(capsys, "context", "libs/api/src/README.md", *view)
+    assert (code, err) == (0, "")
+    assert "docs/forbidden-document" in out
+
+
 def test_markdown_context_resolves_relative_paths_and_exceptions(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],

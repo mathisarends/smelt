@@ -1648,14 +1648,18 @@ fn smelt_after(out: &mut Out) -> Result<(), String> {
 }
 
 pub(crate) fn document_glob(raw: &str) -> Result<String, String> {
-    if raw.contains(['[', ']', '{', '}']) {
+    let pattern = relative_glob(raw)
+        .filter(|pattern| pattern != "." && !raw.trim().ends_with(['/', '\\']))
+        .ok_or_else(|| {
+            "document globs must be project-relative file paths without '..'".to_owned()
+        })?;
+    let file = pattern.strip_prefix("{member}/").unwrap_or(&pattern);
+    if file.contains(['[', ']', '{', '}']) {
         return Err(format!(
-            "document glob \"{raw}\" supports only *, **, **/ and ? as wildcards"
+            "document glob \"{raw}\" supports only *, **, **/ and ? and an optional {{member}}/ prefix"
         ));
     }
-    relative_glob(raw)
-        .filter(|pattern| pattern != "." && !raw.trim().ends_with(['/', '\\']))
-        .ok_or_else(|| "document globs must be project-relative file paths without '..'".to_owned())
+    Ok(pattern)
 }
 
 fn document_budgets(value: &mut Value) -> Result<(), String> {

@@ -656,6 +656,9 @@ overrides:
         '{"docs/": 100}',
         '{"docs/[ab].md": 100}',
         '{"docs/{a,b}.md": 100}',
+        '{"{member}/README.md": 400}',
+        '{"docs/{member}/README.md": 400}',
+        '{"{member}/{member}/README.md": 400}',
     ):
         yield Case(
             f"document budgets {budgets}",

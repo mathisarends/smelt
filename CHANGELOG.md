@@ -86,14 +86,18 @@ current configuration and complete rule contracts, see the [README](README.md),
   `docs.prose_budgets`. The JSON output of `smelt context` no longer has
   `document.paragraph_limit`.
   [Upgrade notes](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/upgrading.md#remove-docsexcess-paragraph-words).
-- **Compatibility.** Smelt Policy permits every `README.md`, `AGENTS.md`,
-  `CLAUDE.md` and agent skill, plus the root `CHANGELOG.md` and
-  `CONTRIBUTING.md`. After `smelt policy sync`, any other Markdown file is an
-  error. Delete working notes and add the pages the project keeps with
+- **Compatibility.** After `smelt policy sync`, Smelt Policy permits `README.md`
+  at the project root and directly inside each included uv workspace member.
+  Prefix a glob in `docs.allow`, `docs.markdown` or `docs.prose_budgets` with
+  `{member}/` to match those member paths. Outside a uv workspace it matches
+  nothing. The policy also permits `AGENTS.md`, `CLAUDE.md`, agent skills and
+  the root `CHANGELOG.md` and `CONTRIBUTING.md`. Check runtime use and links
+  before removing other Markdown files. Add required files with
   `docs: {allow: {extend: [...]}}`.
-- **Compatibility.** Smelt Policy limits prose to 400 words for the root
-  `README.md` and to 150 for the root `AGENTS.md`. A project's own number for the
-  same path wins. Without one, expect findings after `smelt policy sync`.
+- **Compatibility.** Smelt Policy limits prose at every depth to 400 words
+  for `README.md` and 150 each for `AGENTS.md` and `CLAUDE.md`. The lowest
+  matching budget applies. To change a shared limit, use the same glob as
+  the base, such as `"**/README.md"`.
 
 ## [0.41.0] - 2026-12-30
 

@@ -8,11 +8,11 @@ A Markdown file is not on the project's list of permitted documents.
 - **Guide:** Do not create this Markdown file; docs.allow does not permit its path
 - **Smell:** IMPLEMENTATION_SUMMARY.md appears beside the README after a change.
 - **No smell:** Files that match docs.allow, and documents in other formats.
-- **Fix:** Delete the file or move its lasting content into a permitted document.
+- **Fix:** Check runtime use and links. Keep required files explicitly and fold useful notes into a permitted page.
 
 ## Why
 
-Agents leave summaries, plans and reports next to the code. Nobody maintains them, and the next agent reads them as current. List the documents the project keeps in docs.allow; every other .md file is a finding. Paths are relative to the project root, so README.md permits only the root file and **/README.md permits one in each directory. The check compares paths and never reads the file. It skips files Git ignores, virtual environments, tool caches and paths in project.exclude. docs.markdown does not narrow it. A project adds its own pages to an inherited list with {extend: [...]}.
+Agents leave summaries, plans and reports next to the code. Nobody maintains them, and the next agent reads them as current. List the documents the project keeps in docs.allow; every other .md file is a finding. Paths are relative to the project root. README.md permits the root file. With project.workspace: uv, {member}/README.md permits one directly inside each declared, included member. It matches nothing outside a workspace. **/README.md permits one in any directory. The check compares paths and never reads the file. It skips files Git ignores, virtual environments, tool caches and paths in project.exclude. docs.markdown does not narrow it. A project adds its own pages to an inherited list with {extend: [...]}.
 
 ## Bad
 
@@ -32,7 +32,7 @@ docs:
 
 ## How to fix
 
-Delete the file. Move what readers still need into a permitted document, and history into the commit or pull request. Extend docs.allow only for a kind of document the project wants permanently.
+Check runtime use and links before removing a file. Move lasting guidance into a permitted page. For a required file such as a prompt the application loads, extend docs.allow with its exact path.
 
 ## Config
 

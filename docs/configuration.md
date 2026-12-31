@@ -1,8 +1,7 @@
 # Configure a project
 
 Run `smelt init` beside `pyproject.toml`. The generated `smelt.yml` links to
-the [schema](schema/smelt.schema.json) for editor completion. Start with
-the paths you own and add only the conventions you want to enforce.
+the [schema](schema/smelt.schema.json) for editor completion.
 
 ```yaml
 version: 5
@@ -97,12 +96,14 @@ and `project.exclude` for files outside the analysis.
 
 ```yaml
 docs:
-  allow: [README.md, "docs/*.md"]
-  markdown: [README.md, "docs/*.md"]
+  allow: [README.md, "{member}/README.md", "docs/*.md"]
+  markdown: ["**/README.md", "docs/*.md"]
   prose_budgets: {"**/*.md": 300}
 rules:
   docs/missing-document-budget: on
 ```
 
-`allow` limits which Markdown files may exist. `markdown` selects files
-that need a budget. The smallest matching budget applies. Fenced code is free.
+`allow` limits Markdown files. `markdown` selects those requiring budgets.
+The lowest matching limit applies. Code blocks are free.
+In all three settings, `{member}/` starts a path at each included uv
+member when `project.workspace: uv`. Elsewhere it matches nothing.

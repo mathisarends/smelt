@@ -30,18 +30,19 @@ style:
 docs:
   # Any other Markdown file is an error, so working notes cannot stay behind.
   allow:
-    - "**/README.md"
+    - README.md
+    - "{member}/README.md"
     - "**/AGENTS.md"
     - "**/CLAUDE.md"
     - CHANGELOG.md
     - CONTRIBUTING.md
     - "**/SKILL.md"
     - "**/skills/**/*.md"
-  # Words outside code blocks. The lowest matching number applies,
-  # so a project changes one only under the same path.
+  # Count prose at every depth. The lowest matching limit applies.
   prose_budgets:
-    AGENTS.md: 150
-    README.md: 400
+    "**/README.md": 400
+    "**/AGENTS.md": 150
+    "**/CLAUDE.md": 150
 
 architecture:
   # Each layer may import only the libraries a project lists for it.

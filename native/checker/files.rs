@@ -95,11 +95,20 @@ pub struct FileIndex {
 
 impl FileIndex {
     pub fn discover(request: &Request) -> Result<Self, String> {
-        Self::scan(&request.root, &request.project)
+        Self::scan(
+            &request.root,
+            &request.project,
+            request.workspace_packages.keys(),
+        )
     }
 
     /// Discover the sources and tests the project settings describe below `root`.
-    pub fn scan(root: &Path, project: &Project) -> Result<Self, String> {
+    pub fn scan<'a>(
+        root: &Path,
+        project: &Project,
+        members: impl Iterator<Item = &'a String> + Clone,
+    ) -> Result<Self, String> {
+        let document = |pattern: &String| PathPattern::document(pattern, members.clone());
         let root = vfs::canonicalize(root)
             .map_err(|error| format!("cannot resolve project root: {error}"))?;
         let exclude = project
@@ -194,13 +203,13 @@ impl FileIndex {
             markdown: project
                 .markdown
                 .iter()
-                .map(|pattern| PathPattern::file(pattern))
+                .map(document)
                 .collect::<Result<_, _>>()?,
             include_markdown: false,
             allowed_documents: project
                 .allowed_documents
                 .iter()
-                .map(|pattern| PathPattern::file(pattern))
+                .map(document)
                 .collect::<Result<_, _>>()?,
             include_forbidden: false,
             document_budgets: project
@@ -209,7 +218,7 @@ impl FileIndex {
                 .map(|(glob, &maximum)| {
                     Ok(DocumentBudget {
                         glob: glob.clone(),
-                        pattern: PathPattern::file(glob)?,
+                        pattern: document(glob)?,
                         maximum,
                     })
                 })

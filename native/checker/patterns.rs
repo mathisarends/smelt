@@ -5,16 +5,29 @@ pub struct PathPattern(Regex);
 
 impl PathPattern {
     pub fn new(pattern: &str) -> Result<Self, String> {
-        Self::compile(pattern, ")(?:/.*)?$")
+        Self::compile(pattern, "", ")(?:/.*)?$")
     }
 
-    pub fn file(pattern: &str) -> Result<Self, String> {
-        Self::compile(pattern, ")$")
+    /// Member names are literal paths, even when they contain glob or regex syntax.
+    pub fn document<'a>(
+        pattern: &str,
+        members: impl Iterator<Item = &'a String>,
+    ) -> Result<Self, String> {
+        let Some(file) = pattern.strip_prefix("{member}/") else {
+            return Self::compile(pattern, "", ")$");
+        };
+        let roots = members
+            .filter(|path| !path.is_empty())
+            .map(|path| regex::escape(path))
+            .collect::<Vec<_>>()
+            .join("|");
+        // With no members the leading slash cannot match a project-relative path.
+        Self::compile(file, &format!("(?:{roots})/"), ")$")
     }
 
-    fn compile(pattern: &str, suffix: &str) -> Result<Self, String> {
+    fn compile(pattern: &str, prefix: &str, suffix: &str) -> Result<Self, String> {
         let chars: Vec<char> = pattern.trim_matches('/').chars().collect();
-        let mut expression = String::from("^(?:");
+        let mut expression = format!("^(?:{prefix}");
         let mut index = 0;
         while index < chars.len() {
             if chars[index..].starts_with(&['*', '*', '/']) {

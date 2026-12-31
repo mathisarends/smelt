@@ -56,15 +56,16 @@ def module_matches(pattern: str, module: str) -> bool:
 
 
 def document_glob(raw: str) -> str:
-    if any(char in raw for char in "[]{}"):
-        raise ValueError(
-            f'document glob "{raw}" supports only *, **, **/ and ? as wildcards'
-        )
     glob = raw.strip().replace("\\", "/")
     pattern = posixpath.normpath(glob)
     if pattern == "." or escapes_root(glob) or glob.endswith("/"):
         raise ValueError(
             "document globs must be project-relative file paths without '..'"
+        )
+    file = pattern.removeprefix("{member}/")
+    if any(char in file for char in "[]{}"):
+        raise ValueError(
+            f'document glob "{raw}" supports only *, **, **/ and ? and an optional {{member}}/ prefix'
         )
     return pattern
 

@@ -1039,17 +1039,17 @@ class MemberConfig(FrozenInputModel):
 class DocsConfig(FrozenInputModel):
     allow: tuple[str, ...] = Field(
         default_factory=tuple,
-        description="Project-relative globs of the only Markdown files the project may contain. Every other .md file is a finding. A project adds its pages to an inherited list with {extend: [...]}.",
+        description="Only Markdown files matching these project-relative globs are permitted. A leading {member}/ matches each uv workspace member directory. Use {extend: [...]} to add pages to an inherited list.",
     )
     markdown: tuple[str, ...] = Field(
         default_factory=lambda: ("**/*.md",),
-        description="Markdown file globs that docs/missing-document-budget covers. File budgets and instruction limits retain their own paths.",
+        description="Markdown file globs that docs/missing-document-budget covers. A leading {member}/ matches each uv workspace member directory. File budgets and instruction limits retain their own paths.",
     )
     prose_budgets: Mapping[
         str, Annotated[int, Field(ge=0, le=2**63 - 1, strict=True)]
     ] = Field(
         default_factory=dict,
-        description="Project-relative file globs and word limits. Code blocks in Markdown do not count. The lowest matching limit applies to each file.",
+        description="Project-relative file globs and word limits. A leading {member}/ matches each uv workspace member directory. Code blocks in Markdown do not count. The lowest matching limit applies to each file.",
     )
 
     @field_validator("allow", "markdown")

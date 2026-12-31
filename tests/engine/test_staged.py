@@ -616,6 +616,33 @@ def test_staged_check_reports_a_new_document_outside_the_list(
     ]
 
 
+def test_staged_readmes_use_the_staged_workspace_members(
+    repo: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    write_project(
+        repo,
+        {
+            "smelt.yml": """
+version: 5
+project: {workspace: uv}
+docs: {allow: ["{member}/README.md"]}
+""",
+            "pyproject.toml": '[tool.uv.workspace]\nmembers = ["libs/api"]',
+            "libs/api/src/api/__init__.py": "",
+            "libs/api/README.md": "",
+            "libs/other/README.md": "",
+        },
+    )
+    _git(repo, "add", ".")
+    write_project(repo, {"pyproject.toml": '[tool.uv.workspace]\nmembers = ["libs/*"]'})
+    monkeypatch.chdir(repo)
+
+    code, data = _check(repo, capsys, "--select", "docs/forbidden-document")
+
+    assert code == 1
+    assert [v["path"] for v in data["violations"]] == ["libs/other/README.md"]
+
+
 def test_staged_instruction_budget_reads_the_staged_markdown(
     repo: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:

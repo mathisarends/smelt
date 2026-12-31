@@ -93,7 +93,7 @@ pub fn forbidden(context: &StructureContext<'_>) -> Vec<StructureFinding> {
         .map(|path| StructureFinding {
             path: path.clone(),
             message: format!("{path} is not a Markdown file that docs.allow permits"),
-            hint: "Delete the file. Move what readers still need into a permitted document. Extend docs.allow only when the project wants this kind of document permanently.".to_owned(),
+            hint: "Check runtime use and links before removing the file. Keep lasting guidance in a permitted page. For a required file, add its exact path to docs.allow.".to_owned(),
             ..StructureFinding::default()
         })
         .collect()
