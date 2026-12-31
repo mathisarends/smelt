@@ -11,6 +11,7 @@ from ruamel.yaml.comments import CommentedMap
 from ruamel.yaml.error import CommentMark, YAMLError
 
 from smelt.config import ConfigError, ConfigIssue
+from smelt.config.extensions import REMOVED_PACK_SOURCES
 from smelt.rules.renames import removal_reason
 
 from .merge_keys import expand_merge_keys, restore_merge_keys
@@ -80,6 +81,7 @@ def write_migration(
 
 
 def drop_removed_rules(root: CommentedMap, notes: list[str]) -> None:
+    _drop_removed_packs(root, notes)
     emptied: list[CommentedMap] = []
     for location, rules in rule_maps(root):
         for name in list(rules):
@@ -145,6 +147,20 @@ def move_entry(
 def entry_column(owner: CommentedMap) -> int:
     column = getattr(owner.lc, "col", None)
     return _SECTION_COLUMN if column is None else column
+
+
+def _drop_removed_packs(root: CommentedMap, notes: list[str]) -> None:
+    extensions = root.get("extensions")
+    if not isinstance(extensions, list):
+        return
+    for source in list(extensions):
+        if source in REMOVED_PACK_SOURCES:
+            extensions.remove(source)
+            notes.append(
+                f"Removed {source} from extensions. Smelt no longer ships this pack."
+            )
+            if not extensions:
+                _reset(root, "extensions")
 
 
 def _tidy_overrides(

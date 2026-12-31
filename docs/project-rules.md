@@ -40,12 +40,8 @@ in the same list. Each project decides which rules to enforce.
 version: 5
 project: {root_packages: [app]}
 extensions:
-  - package:smelt-cli/fastapi
-  - package:smelt-cli/fastapi-canon
   - package:smelt-cli/dishka
 rules:
-  fastapi/missing-route-contract: on
-  fastapi-canon/contract-in-router: on
   dishka/redundant-provider: on
 ```
 

@@ -12,6 +12,12 @@ if TYPE_CHECKING:
     from .source import SourceStore
 
 
+REMOVED_PACK_SOURCES = (
+    "package:smelt-cli/fastapi",
+    "package:smelt-cli/fastapi-canon",
+)
+
+
 class ExtensionSource(NamedTuple):
     path: str
     text: str

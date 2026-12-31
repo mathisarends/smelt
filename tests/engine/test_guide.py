@@ -160,20 +160,13 @@ def test_guide_names_the_features_a_module_may_import(
     assert instructions["architecture/cross-feature-import"] == instruction
 
 
-def test_route_guidance_distinguishes_plain_fastapi_and_canon(project: Path) -> None:
-    add_packs(project, "fastapi", "fastapi-canon")
-    add_rules(
-        project,
-        {
-            "fastapi/missing-route-contract": "on",
-            "fastapi-canon/prefer-empty-response": "on",
-        },
-    )
-    instructions = _instructions(guide(project, "app/application/router.py"))
-
-    assert "plain FastAPI" in instructions["fastapi/missing-route-contract"]
+def test_guide_includes_enabled_pack_instructions(project: Path) -> None:
+    add_packs(project, "dishka")
+    add_rules(project, {"dishka/redundant-provider": "on"})
+    instructions = _instructions(guide(project, "app/application/providers.py"))
     assert (
-        "CanonResponse.empty()" in instructions["fastapi-canon/prefer-empty-response"]
+        "Register a Dishka constructor directly"
+        in instructions["dishka/redundant-provider"]
     )
 
 

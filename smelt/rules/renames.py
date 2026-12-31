@@ -43,8 +43,9 @@ _V3_TARGETS = {
     "typing/unstructured-kwargs": "typing/implicit-keyword-contract",
     "idioms/implicit-keyword-arguments": "typing/implicit-keyword-contract",
     "typing/implicit-optional-default": "idioms/fallback-on-falsy-value",
-    "frameworks/fastapi-canon-wire-model-in-router": "frameworks/fastapi-canon-contract-in-router",
-    "frameworks/fastapi-canon-error-in-router": "frameworks/fastapi-canon-contract-in-router",
+    "frameworks/fastapi-canon-contract-in-router": "fastapi-canon/contract-in-router",
+    "frameworks/fastapi-canon-wire-model-in-router": "fastapi-canon/contract-in-router",
+    "frameworks/fastapi-canon-error-in-router": "fastapi-canon/contract-in-router",
     "frameworks/forbidden-settings-default": "pydantic/forbidden-settings-default",
     "tests/duplicate-fixture-name": "tests/fixture-shadowing",
 }
@@ -153,9 +154,20 @@ _CURRENT_RENAMES = {
     "modeling/forbidden-base-class-affix": "modeling/forbidden-class-affix",
 }
 
+_REMOVED_PACK_REASON = "Smelt no longer ships the FastAPI and FastAPI Canon packs"
+
+_INFORMATION_HIDING = "information-hiding"
+_INFORMATION_HIDING_TARGET = "visibility/prefer-private-symbol"
+
 _REMOVED_RULES = {
     "meta/resolved-debt": "persistent debt baselines were removed",
     "docs/excess-paragraph-words": ("splitting a paragraph does not shorten the text"),
+    "fastapi/missing-route-contract": _REMOVED_PACK_REASON,
+    "fastapi/redundant-router-name": _REMOVED_PACK_REASON,
+    "fastapi-canon/contract-in-router": _REMOVED_PACK_REASON,
+    "fastapi-canon/prefer-empty-response": _REMOVED_PACK_REASON,
+    "fastapi-canon/redundant-channel-name": _REMOVED_PACK_REASON,
+    "fastapi-canon/redundant-server-name": _REMOVED_PACK_REASON,
     "idioms/missing-broad-except-reason": (
         "a comment does not make a swallowed error visible"
     ),
@@ -170,9 +182,6 @@ _REMOVED_RULES = {
         "a test file at the mirrored path does not show that the module is tested"
     ),
 }
-
-_INFORMATION_HIDING = "information-hiding"
-_INFORMATION_HIDING_TARGET = "visibility/prefer-private-symbol"
 
 _MERGED_CODES: dict[str, str] = {
     "SMT325": "LAY002",
@@ -263,10 +272,7 @@ def _legacy_hint(key: str) -> str:
             )
         return f'; renamed to "{replacements[0]}"; run `smelt config migrate` (see {UPGRADE_GUIDE_URL})'
     if key.lower().removesuffix("/") == _SPLIT_FAMILY:
-        return (
-            "; the frameworks family was split by library into dishka, fastapi, "
-            "fastapi-canon and pydantic"
-        )
+        return "; use dishka or pydantic for the remaining frameworks rules"
     if key.lower().removesuffix("/") == "imports" or re.fullmatch(
         r"[A-Z]{3}\d*", key.upper()
     ):

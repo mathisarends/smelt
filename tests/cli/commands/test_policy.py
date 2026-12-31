@@ -70,14 +70,14 @@ def test_sync_reports_checks_moved_to_optional_packs(
     base = project / ".smelt/base.yml"
     with base.open("a", encoding="utf-8") as file:
         file.write(
-            "\n  fastapi/missing-route-contract: on\n  dishka/redundant-provider: off\n"
+            "\n  dishka/redundant-provider: on\n  fastapi/missing-route-contract: on\n"
         )
     code, out, err = run_cli(capsys, "policy", "sync")
     assert code == 0, err
-    assert "fastapi/missing-route-contract" in out
-    assert "package:smelt-cli/fastapi" in out
+    assert "dishka/redundant-provider" in out
+    assert "package:smelt-cli/dishka" in out
     assert "smelt extensions sync" in out
-    assert "dishka/redundant-provider" not in out
+    assert "fastapi" not in out
     assert "fastapi/" not in base.read_text(encoding="utf-8")
 
 
