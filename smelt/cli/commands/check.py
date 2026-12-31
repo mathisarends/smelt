@@ -70,6 +70,7 @@ def _check_loaded(
     index_hash = staged.index_hash if staged else None
     origin = replace(loaded, path=original) if original else loaded
     options = CheckOptions(
+        domain=args.domain,
         strict_coverage=args.strict_coverage,
         show_coverage=args.show_coverage,
         paths=requested_paths(origin, cwd, args.paths),

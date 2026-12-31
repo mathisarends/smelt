@@ -10,8 +10,16 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 const ALL_RULES: &str = "ALL";
 const STRICT_COVERAGE: &str = "architecture/uncovered-source";
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum RuleDomain {
+    Style,
+    Architecture,
+}
+
 #[derive(Deserialize)]
 pub struct CatalogRule {
+    pub domain: RuleDomain,
     pub code: String,
     pub name: String,
     #[serde(default)]
@@ -28,6 +36,12 @@ pub struct CatalogRule {
     /// Whether the instruction is worth reading before any edit.
     #[serde(default)]
     pub before_edit: bool,
+}
+
+impl CatalogRule {
+    pub fn in_domain(&self, domain: Option<RuleDomain>) -> bool {
+        domain.is_none_or(|domain| domain == self.domain)
+    }
 }
 
 struct Setting<'a> {

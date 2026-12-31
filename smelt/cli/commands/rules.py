@@ -26,14 +26,16 @@ def rules(args: argparse.Namespace, console: Console, cwd: Path) -> int:
     if args.counts and not args.unconfigured:
         raise CliError("--counts requires --unconfigured", option="--counts")
     settings = project_settings(args, cwd, required=args.unconfigured)
-    rule_set = settings.rules if settings else build_rule_set()
+    rule_set = (settings.rules if settings else build_rule_set()).in_domain(args.domain)
     selected, unused = _selected_rules(args, settings, rule_set)
     status_of = settings.status if settings else catalog_status
     statuses = {rule.code: status_of(rule) for rule in selected}
     lists_rules = args.all or args.unconfigured
     if args.format == "text" and not lists_rules:
         families = {rule.category for rule in selected}
-        print_families(console, statuses, settings, families=families)
+        print_families(
+            console, statuses, settings, families=families, domain=args.domain
+        )
         return EXIT_OK
     metas = [rule_meta(rule) for rule in selected]
     counts = (

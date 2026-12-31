@@ -41,6 +41,16 @@ rules:
 Declaring a policy enables the rule that checks it. An explicit entry under `rules`
 wins over that.
 
+## Domains
+
+`smelt style check` and `smelt architecture check` split the configured checks.
+`--select` can try additional rules within that domain. For example, `smelt
+architecture check --select api` checks package boundaries. `smelt style explain
+api` lists conventions for using a public interface.
+
+`smelt rules --format json` includes each rule's `domain`. Import queries in
+project rules belong to architecture. Other project rules belong to style.
+
 ## Families
 
 ```yaml

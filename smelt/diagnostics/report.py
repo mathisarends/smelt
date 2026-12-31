@@ -5,6 +5,7 @@ from dataclasses import asdict, dataclass
 from typing import TYPE_CHECKING, Any, Literal
 
 from .fixes import FixAvailability, FixReport
+from .violation import RuleDomain
 
 if TYPE_CHECKING:
     from smelt.config.documents import JsonObject
@@ -53,6 +54,7 @@ class RuleMeta:
     summary: str
     docs_url: str
     activation: RuleActivation
+    domain: RuleDomain = RuleDomain.STYLE
     requires: tuple[str, ...] = ()
     config: tuple[str, ...] = ()
     scope: str = "source"
@@ -64,6 +66,7 @@ class RuleMeta:
         data: dict[str, Any] = {
             "name": self.name,
             "category": self.category.value,
+            "domain": self.domain.value,
             "enabled_by_default": self.enabled_by_default,
             "summary": self.summary,
             "docs_url": self.docs_url,

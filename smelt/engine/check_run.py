@@ -48,7 +48,7 @@ def _run_check(
     if options.strict_coverage and not loaded.config.strict_coverage:
         loaded = replace(loaded, config=loaded.config.with_strict_coverage())
     rules = build_rule_set(loaded, lazy=True)
-    active = active_rules(rules, loaded, select=options.select)
+    active = active_rules(rules, loaded, select=options.select, domain=options.domain)
     project = analyze_project(loaded, rules, options, context=context)
     ctx = project.context
     settings = RuleSettings(rules, loaded)

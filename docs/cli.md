@@ -19,10 +19,15 @@ rely on them.
 
 ```bash
 smelt check
+smelt style check
+smelt architecture check
 smelt check src/app/orders
 smelt check --changed --base origin/main
 smelt check --staged
 ```
+
+`smelt check` runs both domains. Prefix `check`, `rules` or `explain` with
+`style` or `architecture` to work in one. Each uses the same `smelt.yml`.
 
 `--changed` and `--staged` report only new findings. Without `--base`, both compare
 with `HEAD`.

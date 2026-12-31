@@ -8,6 +8,7 @@ from smelt.diagnostics.fixes import Fix, FixAvailability
 from smelt.diagnostics.violation import (
     Category,
     ImportLink,
+    RuleDomain,
     Violation,
     docs_url,
 )
@@ -53,6 +54,7 @@ class RuleContract(Protocol):
     code: str
     name: str
     category: Category
+    domain: RuleDomain
     requires: frozenset[Index]
 
     import_roots: frozenset[str]
@@ -81,6 +83,7 @@ class Rule:
     code: str
     name: str
     category: Category
+    domain: RuleDomain
     requires: frozenset[Index] = frozenset()
     integration: Integration | None = None
     import_roots: frozenset[str] = frozenset()
@@ -152,6 +155,11 @@ class RuleSet:
 
     def __post_init__(self) -> None:
         _reject_duplicate_rules(self.rules)
+
+    def in_domain(self, domain: RuleDomain | None) -> RuleSet:
+        if domain is None:
+            return self
+        return RuleSet(tuple(rule for rule in self.rules if rule.domain == domain))
 
     def selectors(self) -> dict[str, str]:
         return {rule.name: rule.code for rule in self.rules}

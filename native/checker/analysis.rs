@@ -1,5 +1,6 @@
 //! Python semantics the ported rules share: name binding, `repr`, `ast.unparse`
 //! and the declared Python version.
+pub mod access;
 pub mod architecture;
 pub mod bindings;
 pub mod captures;

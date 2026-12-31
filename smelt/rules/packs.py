@@ -8,7 +8,7 @@ from smelt.analysis.context import Index
 from smelt.analysis.native import request
 from smelt.config import ConfigError, ConfigIssue
 from smelt.config.source import SourceStore
-from smelt.diagnostics.violation import Category
+from smelt.diagnostics.violation import Category, RuleDomain
 
 from .base import RuleDoc
 
@@ -43,6 +43,7 @@ class PackedRule:
         structure: bool,
         imports: bool = False,
     ) -> None:
+        self.domain = RuleDomain.STYLE
         self.code = code
         self.name = code
         self.integration = code.partition("/")[0]
@@ -51,6 +52,7 @@ class PackedRule:
         if structure:
             required.add(Index.FILES)
         if imports:
+            self.domain = RuleDomain.ARCHITECTURE
             required.add(Index.IMPORTS)
         self.requires = frozenset(required)
         self.doc = RuleDoc(

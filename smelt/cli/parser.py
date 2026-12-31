@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import NoReturn
 
 from smelt import __version__
+from smelt.diagnostics.violation import RuleDomain
 
 from . import commands
 from .support import CliError
@@ -42,8 +43,19 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--version", action="version", version=f"smelt {__version__}")
     parser.add_argument("--config", metavar="PATH", help="path to smelt.yml")
     sub = parser.add_subparsers(dest="command", metavar="COMMAND")
+    parser.set_defaults(domain=None)
     _add_check(sub)
     _add_discovery(sub)
+    _add_explain(sub)
+    for domain in RuleDomain:
+        group = sub.add_parser(
+            domain.value, help=f"check and explore {domain.value} rules"
+        )
+        group.set_defaults(domain=domain)
+        actions = group.add_subparsers(dest="action", required=True, metavar="COMMAND")
+        _add_check(actions, domain)
+        _add_rules(actions)
+        _add_explain(actions)
     _add_init(sub)
     _add_rules(sub)
     _add_config(sub)
@@ -69,7 +81,7 @@ def _allow_local_config(parser: argparse.ArgumentParser) -> None:
                 _allow_local_config(child)
 
 
-def _add_check(sub: _Subparsers) -> None:
+def _add_check(sub: _Subparsers, domain: RuleDomain | None = None) -> None:
     check = sub.add_parser("check", help="check the project against smelt.yml")
     check.add_argument(
         "paths", nargs="*", metavar="PATHS", help="only report these files"
@@ -136,11 +148,14 @@ def _add_check(sub: _Subparsers) -> None:
         action="store_true",
         help="with --diff, also show suggested edits that --fix never applies",
     )
-    check.add_argument(
-        "--strict-coverage",
-        action="store_true",
-        help="require every discovered production source to have a policy or a reasoned exclusion",
-    )
+    if domain == RuleDomain.STYLE:
+        check.set_defaults(strict_coverage=False)
+    else:
+        check.add_argument(
+            "--strict-coverage",
+            action="store_true",
+            help="require every discovered production source to have a policy or a reasoned exclusion",
+        )
     check.add_argument(
         "--show-coverage",
         action="store_true",
@@ -171,6 +186,8 @@ def _add_discovery(sub: _Subparsers) -> None:
     )
     context.set_defaults(handler=commands.handler("context"))
 
+
+def _add_explain(sub: _Subparsers) -> None:
     explain = sub.add_parser(
         "explain", help="find a smell in a family or see how to fix it"
     )

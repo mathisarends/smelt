@@ -1,5 +1,6 @@
 //! Explain default-deny cross-feature allowances using architecture/cross-feature-import's own edges.
-use super::{BoundaryImport, GraphContext, boundaries::feature_pair, policy_prefix, skip_import};
+use super::{BoundaryImport, GraphContext, policy_prefix, skip_import};
+use crate::checker::analysis::access::feature_pair;
 use crate::checker::analysis::namespace::resolve_export;
 use crate::checker::settings::CatalogRule;
 use crate::checker::violation::Violation;

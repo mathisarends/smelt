@@ -26,8 +26,9 @@ if TYPE_CHECKING:
 
 def explain(args: argparse.Namespace, console: Console, cwd: Path) -> int:
     settings = project_settings(args, cwd, required=False)
-    rules = settings.rules if settings else build_rule_set()
-    group = _rule_group(args.rule.strip().lower().removesuffix("/"), rules)
+    rules = (settings.rules if settings else build_rule_set()).in_domain(args.domain)
+    command = f"smelt {args.domain}" if args.domain else "smelt"
+    group = _rule_group(args.rule.strip().lower().removesuffix("/"), rules, command)
     if group is not None:
         if args.format == "json":
             console.print(group.document())
@@ -40,7 +41,9 @@ def explain(args: argparse.Namespace, console: Console, cwd: Path) -> int:
     if rule is None:
         msg = f'unknown rule "{args.rule}"{_suggestion(args.rule, rules)}'
         raise CliError(
-            f"{msg}; `smelt rules --all` lists them all", option="rule", value=args.rule
+            f"{msg}; `{command} rules --all` lists them all",
+            option="rule",
+            value=args.rule,
         )
     if args.format == "json":
         console.print(_rule_document(rule, settings))
@@ -64,17 +67,19 @@ class _RuleGroup:
         return json.dumps({self.kind: self.name, "rules": members}, indent=2)
 
 
-def _rule_group(name: str, rules: RuleSet) -> _RuleGroup | None:
+def _rule_group(name: str, rules: RuleSet, command: str) -> _RuleGroup | None:
     family = rules.family_codes(name)
     if family is not None:
         kind = "family"
-        heading = f"{name} [rule family]\n\nExplore: smelt check --select {name}\n"
+        heading = f"{name} [rule family]\n\nExplore: {command} check --select {name}\n"
         selected = [rule for rule in rules.rules if rule.code in family]
     elif name in Integration:
         kind = "integration"
         heading = f"{name} [integration]"
         selected = [rule for rule in rules.rules if rule.integration == name]
     else:
+        return None
+    if not selected and command != "smelt":
         return None
     return _RuleGroup(kind, name, heading, tuple(rule_meta(rule) for rule in selected))
 

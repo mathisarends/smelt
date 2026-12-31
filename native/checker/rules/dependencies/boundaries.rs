@@ -3,7 +3,10 @@ use super::{
     BoundaryImport, GraphContext, ImportFinding, import_links, import_violation, imported_names,
     join, skip_import,
 };
-use crate::checker::analysis::architecture::{ArchitectureModel, ModuleInfo, ModuleKind};
+use crate::checker::analysis::access::{
+    forbidden_feature, forbidden_layer, may_depend_on, shared_feature,
+};
+use crate::checker::analysis::architecture::ModuleKind;
 use crate::checker::analysis::imports::ImportDetail;
 use crate::checker::analysis::stdlib::is_stdlib;
 use crate::checker::config::architecture::{Architecture, MissingGrant};
@@ -58,41 +61,6 @@ pub fn check_layers(
     found
 }
 
-fn may_depend_on<'m>(model: &'m ArchitectureModel<'_>, layer: &str) -> &'m [String] {
-    model
-        .config
-        .layer(layer)
-        .map_or(&[], |layer| &layer.may_depend_on)
-}
-
-/// The target's layer if `source` must not import `target`.
-fn forbidden_layer<'t>(
-    model: &ArchitectureModel<'_>,
-    source: &ModuleInfo,
-    target: Option<&'t ModuleInfo>,
-) -> Option<&'t str> {
-    let target = target?;
-    if source.wiring || !(source.in_grid() && target.in_grid()) {
-        return None;
-    }
-    let source_layer = source.layer.as_deref()?;
-    let target_layer = target.layer.as_deref()?;
-    if source_layer == target_layer {
-        return None;
-    }
-    // Across features architecture/cross-feature-import decides; a central module shares its layer rules with all.
-    if source.feature != target.feature && !(source.central || target.central) {
-        return None;
-    }
-    if may_depend_on(model, source_layer)
-        .iter()
-        .any(|layer| layer == target_layer)
-    {
-        return None;
-    }
-    Some(target_layer)
-}
-
 fn layer_hint(layer: &str, allowed: &[String], chain: &[&ImportDetail]) -> String {
     if allowed.is_empty() && chain.is_empty() {
         return format!(
@@ -113,54 +81,6 @@ fn layer_hint(layer: &str, allowed: &[String], chain: &[&ImportDetail]) -> Strin
         "Move what {layer} needs into a layer it may depend on ({allowed}), or invert the \
          dependency behind an abstraction."
     )
-}
-
-pub(super) fn feature_pair<'a>(
-    source: &'a ModuleInfo,
-    target: &'a ModuleInfo,
-) -> Option<(&'a str, &'a str)> {
-    if source.wiring || !(source.in_grid() && target.in_grid()) {
-        return None;
-    }
-    let from = source.feature.as_deref()?;
-    let to = target.feature.as_deref()?;
-    (from != to).then_some((from, to))
-}
-
-/// Layer and feature boundaries belong to the importing workspace member.
-pub(super) fn permits_dependency(
-    model: &ArchitectureModel<'_>,
-    importer: &str,
-    module: &str,
-) -> bool {
-    let part = model.part_for(importer);
-    let (Some(source), Some(target)) = (part.info(importer), part.info(module)) else {
-        return false;
-    };
-    if !part.owns(module)
-        || forbidden_layer(part, &source, Some(&target)).is_some()
-        || shared_feature(part, &source, &target).is_some()
-        || super::composition::composition_leak(part, &source, &target)
-    {
-        return false;
-    }
-    forbidden_feature(part, &source, &target).is_none()
-}
-
-fn forbidden_feature<'a>(
-    model: &ArchitectureModel<'_>,
-    source: &'a ModuleInfo,
-    target: &'a ModuleInfo,
-) -> Option<(&'a str, &'a str)> {
-    if !model.config.cross_feature.deny_by_default {
-        return None;
-    }
-    let (from, to) = feature_pair(source, target)?;
-    let layers = source.layer.as_deref().zip(target.layer.as_deref());
-    if layers.is_some_and(|(a, b)| model.config.permits_cross_feature((from, a), (to, b))) {
-        return None;
-    }
-    Some((from, to))
 }
 
 /// An import from one feature into another.
@@ -529,20 +449,6 @@ fn third_party_hint(context: &GraphContext<'_>, detail: &ImportDetail, layer: &s
         "Keep {package} in a layer that allows it ({}) and let {layer} depend on an abstraction.",
         join(&welcoming)
     )
-}
-
-fn shared_feature<'t>(
-    model: &ArchitectureModel<'_>,
-    source: &ModuleInfo,
-    target: &'t ModuleInfo,
-) -> Option<&'t str> {
-    // The features root may re-export its features as their facade.
-    if source.kind != ModuleKind::Shared
-        && (!source.central || model.is_features_root(&source.name))
-    {
-        return None;
-    }
-    target.feature.as_deref().filter(|_| target.in_grid())
 }
 
 pub fn check_shared(

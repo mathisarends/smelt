@@ -12,6 +12,7 @@ import pytest
 
 from smelt.cli import main
 from smelt.config.models import LIMIT_RULES
+from smelt.rules.registry import build_rule_set
 from tests.helpers import write_project
 
 if TYPE_CHECKING:
@@ -358,7 +359,7 @@ def test_native_check_leaves_the_rule_view_to_python(exceptions_project: Path) -
 
 
 def _check(
-    root: Path, args: tuple[str, ...], *, native: bool
+    root: Path, args: tuple[str, ...], *, native: bool, domain: str | None = None
 ) -> tuple[int, bytes, bool]:
     env = {**os.environ, "SMELT_TRACE": "1"}
     env.pop("NO_COLOR", None)
@@ -367,7 +368,7 @@ def _check(
     else:
         env["SMELT_NATIVE_CHECK"] = "0"
     done = subprocess.run(
-        [str(NATIVE), "check", *args],
+        [str(NATIVE), *([domain] if domain else []), "check", *args],
         cwd=root,
         capture_output=True,
         check=False,
@@ -375,6 +376,148 @@ def _check(
         timeout=120,
     )
     return done.returncode, done.stdout, _FALLBACK in done.stderr
+
+
+@pytest.mark.parametrize("domain", ["style", "architecture"])
+@pytest.mark.parametrize(
+    "select",
+    [
+        pytest.param((), id="configured"),
+        pytest.param(("--select", "ALL"), id="all"),
+        pytest.param(("--select", "api"), id="mixed-family"),
+    ],
+)
+def test_domain_check_matches_python_and_limits_the_report(
+    domain: str, select: tuple[str, ...]
+) -> None:
+    root = FIXTURES / "rust_parity_layers"
+    args = ("--format", "json", *select)
+    code, report, fell_back = _check(root, args, native=True, domain=domain)
+    assert not fell_back
+    assert (code, report) == _check(root, args, native=False, domain=domain)[:2]
+    result = json.loads(report)
+    catalog = build_rule_set()
+    allowed = {r.code for r in catalog.rules if r.domain == domain}
+    scoped = set(result["scope"]["rules"])
+    assert scoped <= allowed
+    assert {v["rule"] for v in result["violations"]} <= scoped
+    combined = json.loads(_check(root, args, native=True)[1])
+    assert scoped == set(combined["scope"]["rules"]) & allowed
+    assert result["violations"] == [
+        item for item in combined["violations"] if item["rule"] in allowed
+    ]
+
+
+@pytest.mark.parametrize("scope", ["--changed", "--staged"])
+@pytest.mark.parametrize("domain", ["style", "architecture"])
+def test_domain_comparison_filters_both_revisions(
+    tmp_path: Path, scope: str, domain: str
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": (
+                "version: 5\nproject: {root_packages: [app]}\n"
+                "architecture: {layer_root: app, layers: {domain: [], ui: [domain]}}\n"
+                "rules: {complexity/excess-positional-parameters: {max: 2}}\n"
+            ),
+            "app/__init__.py": "",
+            "app/domain/__init__.py": "",
+            "app/ui/__init__.py": "class Widget: pass\n",
+            "app/domain/original.py": "from app.ui import Widget\ndef f(a, b, c): pass\n",
+        },
+    )
+    _git(root, "init", "-q")
+    _git(root, "add", "-A")
+    _git(root, "commit", "-qm", "base")
+    (root / "app/domain/new.py").write_text(
+        "from app.ui import Widget\ndef g(a, b, c): pass\n", encoding="utf-8"
+    )
+    _git(root, "add", "-A")
+    args = (scope, "--format", "json")
+    code, report, fell_back = _check(root, args, native=True, domain=domain)
+    assert not fell_back
+    assert (code, report) == _check(root, args, native=False, domain=domain)[:2]
+    expected = {
+        "style": "complexity/excess-positional-parameters",
+        "architecture": "architecture/forbidden-layer-dependency",
+    }
+    assert [
+        (item["path"], item["rule"]) for item in json.loads(report)["violations"]
+    ] == [("app/domain/new.py", expected[domain])]
+
+
+def test_style_audit_does_not_retire_an_architecture_suppression(
+    tmp_path: Path,
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": (
+                "version: 5\nproject: {root_packages: [app]}\n"
+                "architecture: {layer_root: app, layers: {domain: [], ui: [domain]}}\n"
+            ),
+            "app/__init__.py": "",
+            "app/domain/__init__.py": "",
+            "app/ui/__init__.py": "class Widget: pass\n",
+            "app/domain/widget.py": (
+                "from app.ui import Widget  # smelt: ignore[architecture/forbidden-layer-dependency] -- transitional\n"
+            ),
+        },
+    )
+    args = ("--format", "json")
+    code, report, _ = _check(root, args, native=True, domain="style")
+    assert code == 0
+    assert json.loads(report)["violations"] == []
+    _, architecture, _ = _check(root, args, native=True, domain="architecture")
+    assert json.loads(architecture)["summary"]["suppressed"] == 1
+
+
+def test_style_check_skips_configured_strict_coverage(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": (
+                "version: 5\nproject: {root_packages: [app]}\n"
+                "rules: {architecture/uncovered-source: on}\n"
+            ),
+            "app/__init__.py": "",
+            "app/logic.py": "pass\n",
+        },
+    )
+    args = ("--format", "json")
+    code, report, fell_back = _check(root, args, native=True, domain="style")
+    assert not fell_back
+    assert (code, report) == _check(root, args, native=False, domain="style")[:2]
+    assert "architecture/uncovered-source" not in json.loads(report)["scope"]["rules"]
+    architecture = _check(root, args, native=True, domain="architecture")
+    assert (
+        "architecture/uncovered-source" in json.loads(architecture[1])["scope"]["rules"]
+    )
+    assert main(["style", "check", "--strict-coverage"]) == 2
+    assert "--strict-coverage" in capsys.readouterr().err
+
+
+def test_domain_rejects_a_selector_from_another_domain(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    config = FIXTURES / "rust_parity_layers/smelt.yml"
+    assert (
+        main(
+            [
+                "--config",
+                str(config),
+                "style",
+                "check",
+                "--select",
+                "architecture/import-cycle",
+            ]
+        )
+        == 2
+    )
+    assert "architecture/import-cycle" in capsys.readouterr().err
 
 
 @pytest.fixture

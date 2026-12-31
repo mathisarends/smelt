@@ -32,6 +32,7 @@ pub struct Request {
     /// The file that declared each explicitly set key, for composed configs.
     pub origins: BTreeMap<String, String>,
     pub select: Vec<String>,
+    pub domain: Option<super::RuleDomain>,
     pub strict_coverage: bool,
     pub project: Project,
     pub architecture: Architecture,
@@ -199,6 +200,7 @@ impl Request {
             max_instruction_words,
             document_targets: Vec::new(),
             select,
+            domain: None,
             strict_coverage: load::strict_coverage(policy),
             project: Project {
                 instructions: max_instruction_words.is_some(),

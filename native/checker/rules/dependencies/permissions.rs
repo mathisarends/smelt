@@ -1,12 +1,10 @@
 //! Direct dependency permissions. Transitive consumers never need a grant.
 use super::{
-    GraphContext, ImportFinding, boundaries, import_violation, imported_names, join, policy_prefix,
-    skip_import,
+    GraphContext, ImportFinding, import_violation, imported_names, join, policy_prefix, skip_import,
 };
-use crate::checker::analysis::architecture::ArchitectureModel;
+use crate::checker::analysis::access::withheld;
 use crate::checker::config::architecture::ReservedLibrary;
-use crate::checker::contracts::Contracts;
-use crate::checker::patterns::{is_within, selects};
+use crate::checker::patterns::selects;
 use crate::checker::settings::CatalogRule;
 use crate::checker::violation::Violation;
 use serde_json::json;
@@ -68,53 +66,6 @@ pub fn check_reserved_libraries(
         ));
     }
     found
-}
-
-/// The reservation that keeps `importer` from importing `name`.
-fn withheld<'m>(
-    model: &'m ArchitectureModel<'_>,
-    importer: &str,
-    name: &str,
-) -> Option<&'m ReservedLibrary> {
-    let reserved = model.config.reservation(name)?;
-    let info = model.info(importer);
-    let layer = info.as_deref().and_then(|info| info.layer.as_deref());
-    (!model.config.permits_library(importer, layer, name)).then_some(reserved)
-}
-
-/// Check a known type against direct import restrictions before recommending it.
-pub(crate) fn permits_reference(
-    model: &ArchitectureModel<'_>,
-    contracts: &Contracts<'_>,
-    importer: &str,
-    qualified: &str,
-) -> bool {
-    let Some((module, symbol)) = qualified.rsplit_once('.') else {
-        return false;
-    };
-    if withheld(model.part_for(importer), importer, qualified).is_some()
-        || !boundaries::permits_dependency(model, importer, module)
-    {
-        return false;
-    }
-    for contract in &contracts.resolved {
-        if !is_within(module, contract.package) {
-            continue;
-        }
-        if !is_within(importer, contract.package)
-            && (!contract.exposes(module) || contract.restriction(importer, module).is_some())
-        {
-            return false;
-        }
-        if contract.spec.symbols.iter().any(|rule| {
-            selects(&rule.consumer, importer)
-                && contract.qualify(&rule.entry) == module
-                && !rule.allowed.iter().any(|allowed| allowed == symbol)
-        }) {
-            return false;
-        }
-    }
-    true
 }
 
 /// A named import is checked at the facade, before the caller's local alias.
