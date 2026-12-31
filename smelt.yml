@@ -1,7 +1,9 @@
 # yaml-language-server: $schema=docs/schema/smelt.schema.json
 # Run `uv run smelt check` from the repository root.
-version: 5
-extends: [smelt/policy/base.yml]
+version: 6
+extends:
+  - smelt/policy/style.yml
+  - .smelt/architecture.yml
 
 project:
   root_packages: [smelt, scripts]
@@ -11,61 +13,10 @@ project:
     "tests/fixtures/**": Deliberately violating example projects, checked by the test suite.
   forbidden_directories: [examples]
 
-architecture:
-  # The documentation generator can use shared code without owning a layer.
-  shared: [smelt.docs]
-  # Maintainer programs wire the layers together and are not shipped.
-  composition_root: [smelt.__main__, scripts]
-
-  layer_root: smelt
-  layers:
-    config: []
-    model: [config]
-    analysis: [config, model]
-    diagnostics: [config]
-    rules: [analysis, config, diagnostics, model]
-    engine: [analysis, config, diagnostics, model, rules]
-    cli: [analysis, config, diagnostics, engine, model, rules]
-
-  third_party:
-    config: [pydantic, pydantic_core, yaml]
-    analysis: [packaging]
-    diagnostics: [pydantic]
-    engine: [pydantic, yaml]
-    smelt.engine.library_migration: [ruamel.yaml]
-    smelt.engine.merge_keys: [ruamel.yaml]
-    smelt.engine.migration: [ruamel.yaml]
-    smelt.engine.placement_migration: [ruamel.yaml]
-    smelt.engine.policy_document: [ruamel.yaml]
-    smelt.engine.policy_edits: [ruamel.yaml]
-    smelt.engine.rules.renaming: [ruamel.yaml]
-    smelt.engine.style_migration: [ruamel.yaml]
-    scripts.config_parity.cases: [yaml]
-
-  import_graph:
-    transitive: true
-
-  packages:
-    - match: smelt.model
-      required: [architecture]
-      public: ['.']
-      symbols:
-        '.':
-          smelt.rules.**: [ModuleInfo, ModuleKind]
-      min_imports_to_bundle: 2
-      min_importers_to_export: 2
-
-style:
-  discriminator_name: type
-
-  # All Pydantic input models reject unknown fields through this project base.
-  bases:
-    pydantic.BaseModel: smelt.config.input_model.InputModel
-
 overrides:
   - match: smelt.analysis
-    style:
-      errors: {base: smelt.analysis.errors.AnalysisError}
+    rules:
+      modeling/prefer-domain-exception: {base: smelt.analysis.errors.AnalysisError}
 
 docs:
   # A new kind of page needs an entry here, so working notes cannot stay behind.
@@ -106,13 +57,15 @@ tests:
   forbidden_mock_paths: ['tests/rules/**']
 
 rules:
-  # Smelt keeps its package boundaries and type alias conventions explicit.
-  api/deep-reexport: on
   api/misplaced-dunder-all: on
-  meta/uncovered-package-facade: on
-  typing/prefer-type-statement: on
-
   docs/missing-document-budget: on
+  typing/prefer-type-statement: on
+  modeling/discriminator-name-convention: {name: type}
+
+  # All Pydantic input models reject unknown fields through this project base.
+  modeling/prefer-project-base-class:
+    bases:
+      pydantic.BaseModel: smelt.config.input_model.InputModel
 
 ignore:
   - rule: meta/uncovered-package-facade

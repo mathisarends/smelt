@@ -9,7 +9,7 @@ A layer imports a forbidden internal or third-party dependency.
 
 ## Why
 
-Layers only stay replaceable and testable when dependencies point in one direction. An application service that imports infrastructure cannot be used without the database, HTTP client or framework behind it. With architecture.import_graph.transitive, the allowlist also applies to every reachable layer, including paths through allowed layers and helpers. With architecture.layer_access: inherited, a layer may also import what the layers it lists may import. A library reached through a module whose layer may import it belongs to that layer; other paths still count. Indirect findings include a shortest import chain. Once architecture.third_party is set, a layer may import only the libraries listed under everywhere, the layer itself or the importing module. Smelt Policy sets an empty third_party, so every library needs an entry.
+Layers only stay replaceable and testable when dependencies point in one direction. An application service that imports infrastructure cannot be used without the database, HTTP client or framework behind it. With architecture.import_graph.transitive, the allowlist also applies to every reachable layer, including paths through allowed layers and helpers. With architecture.layer_access: inherited, a layer may also import what the layers it lists may import. A library reached through a module whose layer may import it belongs to that layer; other paths still count. Indirect findings include a shortest import chain. Once architecture.third_party is set, a layer may import only the libraries listed under everywhere, the layer itself or the importing module. Set third_party to an empty mapping to require explicit permission for every library.
 
 ## Bad
 

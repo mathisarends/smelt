@@ -1,97 +1,83 @@
-# Project settings on top of Smelt Policy
+# Project settings with the House Style
 
-Add what only the project knows, and change the shared conventions it does not
-follow. [Smelt Policy](policy.md) explains how to adopt the base.
+Here is a project after [adopting the style](policy.md) and running
+`smelt architecture init`. You can omit either file from `extends`.
 
-## Describe the project
+## Project and style overrides
+
+Use `smelt.yml` for the project layout and deliberate changes to shared rules.
 
 ```yaml
 version: 6
-extends: [.smelt/base.yml]
+extends:
+  - .smelt/style.yml
+  - .smelt/architecture.yml
 
 project:
-  source_roots: [.]
+  source_roots: [src]
   root_packages: [app]
   test_roots: [tests]
-
-architecture:
-  third_party: {everywhere: [pydantic]}
-  packages:
-    orders:
-      match: app.orders
-      min_imports_to_bundle: 3
-      min_importers_to_export: 2
 
 tests:
   layout: mirror
 
 rules:
-  modeling/prefer-domain-exception: {base: app.errors.AppError}
-```
-
-The base allows no third-party imports in a layer until `third_party` lists them.
-
-## Deviations
-
-```yaml
-rules:
   layout/import-style-convention: {style: absolute}
   layout/module-name-convention: {forbidden_names: {extend: [manager, managers]}}
-  typing/forbidden-future-annotations: {mode: forbid}
+  modeling/prefer-domain-exception: {base: app.errors.AppError}
   idioms/prefer-match-type-dispatch: off
   complexity/excess-boolean-terms: {max: 5}
-  complexity/excess-branch-statements: {max: 15}
-  docs/excess-instruction-words: {max: 350}
-```
-
-`extend` adds to a list of the base. A plain list replaces it.
-
-## Package APIs and type aliases
-
-```yaml
-rules:
-  api/deep-reexport: on
-  api/misplaced-dunder-all: on
-  meta/uncovered-package-facade: {max: 3}
   typing/prefer-type-statement: on
 ```
 
-In version 6, `max` also enables the rule.
+`on` enables a rule, `off` disables it and a mapping of parameters enables
+the rule with those values. For supported lists, `extend` appends to the
+inherited list. A plain list replaces it.
 
-## Redundant settings
+## Import permissions and package APIs
+
+Edit `.smelt/architecture.yml` to describe which modules may depend on one
+another. Here only the adapter layer may import HTTPX.
+
+```yaml
+version: 6
+architecture:
+  layer_root: app
+  layers:
+    domain: []
+    adapters: [domain]
+  third_party:
+    adapters: [httpx]
+  packages:
+    orders:
+      match: app.domain.orders
+      min_imports_to_bundle: 3
+      min_importers_to_export: 2
+
+rules:
+  architecture/import-cycle: on
+  api/deep-reexport: on
+  api/excess-package-import-paths: on
+  api/missing-facade-export: on
+```
+
+## Inspect resolved settings
 
 ```console
-smelt policy show
+smelt style show
+smelt architecture show
+smelt config show --sources
 ```
 
-```text
-  rules.complexity/excess-positional-parameters.max = 3  (redundant)
-  rules.tests/unbounded-wait = "on"  (drops polling_loops: true)
-Redundant settings: 1. Each repeats a base or a default. Without them, the resolved policy stays the same.
-```
-
-Delete redundant entries, because `smelt policy check` fails on them. A plain `on`
-drops the options that the base sets for the rule, so delete that entry too unless
-you want this.
-
-## Conditions
-
-```python
-if depth == 0 or path is None or path.name != "__init__.py" or module in seen:
-    return False
-```
-
-This condition has four terms, the shared limit. For more, name the terms that
-belong together or return early.
+The combined view also shows which file supplied each setting.
 
 ## Module docstrings that a program prints
+
+Add an exception in `smelt.yml` for the file that needs it.
 
 ```yaml
 ignore:
   - rule: layout/module-docstring-convention
-    paths: [app/cli.py]
+    paths: [src/app/cli.py]
     reason: argparse prints the module docstring as help.
 ```
-
-The base forbids module docstrings. Docstrings of protocols and abstract classes
-stay allowed.

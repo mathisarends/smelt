@@ -10,11 +10,23 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 
-_HEADER = re.compile(r"^# Smelt Policy (\S+)\. `smelt policy sync` writes this file\.")
+_LEGACY_HEADER = re.compile(
+    r"^# Smelt Policy (\S+)\. `smelt policy sync` writes this file\."
+)
 
 
-def policy_version(text: str) -> str | None:
-    header = _HEADER.match(text)
+_STYLE_HEADER = re.compile(
+    r"^# Smelt House Style (\S+)\. `smelt style sync` writes this file\."
+)
+
+
+def legacy_policy_version(text: str) -> str | None:
+    header = _LEGACY_HEADER.match(text)
+    return header[1] if header else None
+
+
+def style_version(text: str) -> str | None:
+    header = _STYLE_HEADER.match(text)
     return header[1] if header else None
 
 

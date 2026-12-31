@@ -31,8 +31,8 @@ _BASE_FORMS = (
     "them in order"
 )
 _PACKAGE_BASES = (
-    "bases from installed packages (pkg:) were removed; run `smelt policy sync` "
-    "and set extends: [.smelt/base.yml] before running `smelt config migrate`"
+    "bases from installed packages (pkg:) were removed; run `smelt style sync` "
+    "and set extends: [.smelt/style.yml] before running `smelt config migrate`"
 )
 
 

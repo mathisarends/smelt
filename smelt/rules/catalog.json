@@ -2051,7 +2051,7 @@
     "category": "meta",
     "domain": "architecture",
     "requires": [],
-    "enabled_by_default": true,
+    "enabled_by_default": false,
     "architecture_scoped": false,
     "scope": "project",
     "fix_availability": "none",

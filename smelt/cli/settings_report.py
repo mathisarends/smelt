@@ -13,13 +13,13 @@ if TYPE_CHECKING:
 
     from smelt.engine.redundant_settings import Location, SettingsReview
 
-    from .policy_files import PolicyCopy
+    from .style_files import StyleCopy
     from .support import Console
 
 _HIDDEN = frozenset({"version", "extends"})
 
 
-def show_settings(config: Path, console: Console, copy: PolicyCopy) -> None:
+def show_settings(config: Path, console: Console, copy: StyleCopy) -> None:
     if not config.is_file():
         console.print(f"Smelt   {config.name} missing. Run `smelt init`.")
         return

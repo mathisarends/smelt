@@ -74,7 +74,7 @@ pub fn retired_hint(key: &str, _names: &HashMap<&str, &str>) -> String {
     if let Some(reason) = removal(key) {
         return format!(
             "; removed because {reason}. Run `smelt config migrate --write` to delete the \
-             selector, or `smelt policy sync` for a copy of Smelt Policy (see {})",
+             selector, or `smelt style sync` for a copy of the House Style (see {})",
             upgrade_guide_url()
         );
     }

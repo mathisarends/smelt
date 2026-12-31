@@ -8,6 +8,7 @@ from smelt.config import ConfigError, load_config
 from smelt.config.composition import compose_config
 from smelt.config.extended_lists import EXTENDABLE_LISTS
 from smelt.config.models import RuleOverride
+from smelt.config.rule_options import rule_path
 from smelt.config.workspace import member_config_files
 from smelt.rules.registry import build_rule_set
 
@@ -77,6 +78,9 @@ def _extensions(
         path = tuple(key.split("."))
         inherited = _at(base.raw, path)
         local = _at(document, path)
+        if local is None and key.startswith("style."):
+            path = tuple(rule_path(key).split("."))
+            local = _at(document, path)
         if not isinstance(inherited, list) or not isinstance(local, list):
             continue
         if inherited and local[: len(inherited)] == inherited:

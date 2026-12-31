@@ -1,79 +1,65 @@
-# Smelt Policy
+# House Style
 
-Share one [base configuration](../smelt/policy/base.yml) between projects. Each
-repository commits a copy and [adds its own settings](policy-settings.md).
+The [House Style](../smelt/policy/style.yml) is an optional set of conventions
+for Python code, tests and documentation. Your project owns its import
+permissions, package APIs and dependency checks.
 
-## Adopt
+## Adopt the style
+
+Start at the root of a configured project or uv workspace. For a new project,
+run `smelt init` first.
 
 ```console
-uv add --dev smelt-cli
-uv run smelt init
-uv run smelt policy sync
+smelt style sync
 ```
 
+This copies the bundled settings to `.smelt/style.yml`. Review the copy and
+add it to `extends` in `smelt.yml` to activate it. Keep any existing bases.
+
 ```yaml
-# smelt.yml
 version: 6
-extends: [.smelt/base.yml]
+extends: [.smelt/style.yml]
+project: {root_packages: [app]}
 ```
 
-`sync` writes `.smelt/base.yml` but does not extend it for you. In a uv workspace,
-run the commands at the root.
+Put [project choices](policy-settings.md) in `smelt.yml`. If you maintain your
+own conventions, skip the sync and choose your rules directly.
 
-## Review what the project adds
+## Separate import boundaries
 
 ```console
-uv run smelt policy show
+smelt architecture init
+smelt architecture show
 ```
 
-Lists the project's settings and marks
-[redundant ones](policy-settings.md#redundant-settings).
+The optional first command moves inline boundaries and individual architecture
+rules to `.smelt/architecture.yml` and adds it to `extends`. It keeps package
+overrides, exceptions and rules affected by broad selectors in place. It checks
+that the resolved settings stay the same before writing. Edit the new file
+directly. Sync only touches the style copy.
 
-## CI and hooks
-
-```yaml
-- run: uv sync --locked
-- run: uv run --frozen smelt policy check --active
-- if: ${{ !cancelled() }}
-  run: uv run --frozen smelt check --format github
-```
-
-`policy check` compares the base, the schema URLs and an
-[installed skill](cli.md#agent-skill) with the Smelt release. `--active` also fails
-if `smelt.yml` does not extend the base.
-
-It also fails on [redundant settings](policy-settings.md#redundant-settings) and
-lists them. A new base can make a project entry redundant, so delete such entries
-together with the upgrade.
-
-## Isolated tools
+## Check code and settings
 
 ```console
-uvx --from "smelt-cli==$SMELT_VERSION" smelt policy check --active
-uvx --from "smelt-cli==$SMELT_VERSION" smelt check
+smelt style show
+smelt style check
+smelt architecture check
+smelt check
 ```
 
-Keeps Smelt out of the project's lockfile. Use the same version for `sync` and the
-[commit hook](integrations.md#prek-hooks).
+The last command checks both domains. To verify the committed copy in CI, run
+`smelt style sync --check --active`. This fails if the copy differs from the
+installed version or the project does not load it. Omit `--active` to check
+only the file.
 
 ## Upgrade
 
 ```console
 uv lock --upgrade-package smelt-cli
-uv run smelt policy sync
-uv run smelt policy check --active
+uv run smelt style sync
+uv run smelt style sync --check --active
 uv run smelt check
 ```
 
-Upgrading the package alone leaves the committed copy unchanged. Commit the new
-base together with the lockfile.
-
-## Moving existing copies
-
-```console
-mkdir .smelt
-git mv smelt.base.yml .smelt/base.yml
-```
-
-Change `extends` to the new path afterwards. A `smelt.base.yml` at the root also
-keeps working, and `sync` updates it in place.
+Sync replaces local edits to a managed copy. Review the diff and commit it with
+the lockfile. For older shared bases, [migrate first](upgrading.md).

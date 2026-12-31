@@ -88,7 +88,7 @@ See [library integrations](../integrations/README.md) and [project rules](../pro
 | [meta/missing-tool-suppression-reason](meta/missing-tool-suppression-reason.md) | meta | explicit |
 | [meta/prefer-inline-suppression](meta/prefer-inline-suppression.md) | meta | explicit |
 | [meta/redundant-exclusion](meta/redundant-exclusion.md) | meta | default |
-| [meta/uncovered-package-facade](meta/uncovered-package-facade.md) | meta | default |
+| [meta/uncovered-package-facade](meta/uncovered-package-facade.md) | meta | explicit |
 | [meta/unknown-project-rule-package](meta/unknown-project-rule-package.md) | meta | policy |
 | [meta/unused-allowance](meta/unused-allowance.md) | meta | explicit |
 | [meta/unused-project-rule-exclusion](meta/unused-project-rule-exclusion.md) | meta | policy |

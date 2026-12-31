@@ -7,6 +7,14 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- `smelt style sync` now copies the optional House Style to `.smelt/style.yml`.
+  Activate it with `extends`. `smelt architecture init` moves project boundaries
+  into `.smelt/architecture.yml`. Inspect each domain with `style show` and
+  `architecture show`. Migration keeps prior shared bases as project files.
+- The House Style prefers available facade imports. Version 6 projects opt in
+  to `meta/uncovered-package-facade` to request new exports. Migration retains
+  this check for projects already using it.
+
 - New projects use YAML version 6. Put options next to the rule name.
   For example, `layout/forbidden-docstring: {except: [interfaces]}` turns
   on the check and configures it. Version 5 still loads. Preview the changes

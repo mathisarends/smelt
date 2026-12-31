@@ -241,12 +241,12 @@ def test_shared_policy_limits_readmes_and_agent_files_at_every_depth(
     write_project(
         tmp_path,
         {
-            ".smelt/base.yml": files("smelt")
-            .joinpath("policy/base.yml")
+            ".smelt/style.yml": files("smelt")
+            .joinpath("policy/style.yml")
             .read_text(encoding="utf-8"),
             "smelt.yml": """\
-version: 5
-extends: [.smelt/base.yml]
+version: 6
+extends: [.smelt/style.yml]
 project: {workspace: uv}
 docs: {allow: {extend: [frontend/README.md]}}
 """,

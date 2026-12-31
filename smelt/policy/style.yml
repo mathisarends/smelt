@@ -1,32 +1,6 @@
-# Shared conventions and rule settings for the maintainer's Python projects.
-# A project extends this file and adds its own roots, test layout, layers,
-# packages and error base; its own entries win.
-# Defaults and declared conventions already enable their checks.
-# Give a limit or option once, next to its rule.
-# Rules that read a policy only a project knows, such as its error base, stay
-# dormant until the project declares it.
-
-version: 5
-style:
-  # Code explains itself. Only license headers, tool directives and the contracts
-  # of Protocols and abstract classes are written as prose.
-  comments: forbid
-  docstrings: interfaces
-  module_docstrings: forbid
-  attribute_docstring_readers: []
-  dataclass_options: [frozen, slots]
-  file_naming: {yaml_extension: yml}
-  forbidden_class_affixes: [Base, Abstract, Impl]
-  forbidden_names: [utils, util, helpers, helper, common, misc, shared, stuff]
-  future_annotations: when-needed
-  imports: {style: relative, max_relative_level: 1}
-  module_import_exemptions: [facades, composition_root, wiring]
-  module_logger_name: logger
-  ordering: {constants_first: true}
-  private_modules: forbid
-  reexports: all
-  str_enum_values: explicit
-  type_dispatch: {style: match, min_branches: 2}
+# Smelt House Style
+# Opt in through extends. Keep project-specific choices in smelt.yml.
+version: 6
 
 docs:
   # Any other Markdown file is an error, so working notes cannot stay behind.
@@ -45,21 +19,10 @@ docs:
     "**/AGENTS.md": 150
     "**/CLAUDE.md": 150
 
-architecture:
-  # Each layer may import only the libraries a project lists for it.
-  third_party: {}
-  import_graph:
-    cycles: [modules]
-
 rules:
-  api/excess-package-import-paths: on
-  api/foreign-reexport: on
-  api/missing-facade-export: on
   api/prefer-facade-import: on
-  api/reexport-only-module: on
-  architecture/import-cycle: on
-  architecture/unclassified-module: on
-  architecture/uncovered-source: on
+  api/reexport-convention: {mode: all}
+
   complexity/duplicate-function: on
   complexity/excess-attribute-depth: on
   complexity/excess-boolean-nesting: on
@@ -68,7 +31,6 @@ rules:
   complexity/excess-comprehension-steps: {max: 1}
   complexity/excess-constructor-decisions: {max: 2}
   complexity/excess-constructor-parameters: on
-  complexity/excess-module-imports: {max: 10}
   complexity/excess-positional-parameters: {max: 3}
   complexity/forbidden-generator-unpacking: on
   complexity/forbidden-nested-conditional: on
@@ -77,7 +39,9 @@ rules:
   complexity/inline-comprehension-argument: on
   complexity/inline-conditional-argument: on
   complexity/unused-definition: on
+
   docs/excess-instruction-words: {max: 250}
+
   idioms/bundled-instance-assignment: on
   idioms/conditional-dict-unpacking: on
   idioms/duplicate-narrowing-assert: on
@@ -86,34 +50,46 @@ rules:
   idioms/inline-dict-lookup: on
   idioms/loop-invariant-collection: on
   idioms/prefer-explicit-else: on
+  idioms/prefer-match-type-dispatch: {style: match, min_branches: 2}
   idioms/redundant-getattr: on
   idioms/redundant-name-alias: on
+
   layout/callee-before-caller: on
-  layout/definition-order: on
+  layout/definition-order: {constants_first: true}
   layout/duplicate-module-prefix: on
   layout/excess-module-name-parts: {max: 3}
+  layout/file-name-convention: {yaml_extension: yml}
+  layout/forbidden-comment: on
+  layout/forbidden-docstring: {except: [interfaces], attribute_readers: []}
   layout/forbidden-nested-class: on
+  layout/import-style-convention: {style: relative, max_relative_level: 1}
   layout/misplaced-local-helper: on
   layout/misplaced-module-logger: on
   layout/misplaced-private-constant: on
   layout/misplaced-static-helper: on
+  layout/module-docstring-convention: {mode: forbid}
+  layout/module-logger-name-convention: {name: logger}
+  layout/module-name-convention:
+    private_modules: forbid
+    forbidden_names: [utils, util, helpers, helper, common, misc, shared, stuff]
   layout/redundant-comment: on
   layout/redundant-module-name: on
+
   meta/empty-project-rule-scope: on
   meta/empty-project-rule-target: on
   meta/missing-tool-suppression-reason: on
   meta/prefer-inline-suppression: on
-  # Import existing public names without requiring new package APIs.
-  meta/uncovered-package-facade: off
   meta/unknown-project-rule-package: on
-  meta/unused-allowance: on
   meta/unused-project-rule-exclusion: on
+
   modeling/anonymous-dict-return: on
   modeling/anonymous-tuple-record: {min_items: 3}
   modeling/dataclass-field-mutation: on
   modeling/duplicate-class-name: on
   modeling/excess-literal-key-lookups: on
+  modeling/forbidden-class-affix: {affixes: [Base, Abstract, Impl]}
   modeling/implicit-duration-unit: on
+  modeling/missing-dataclass-option: {required: [frozen, slots]}
   modeling/mutable-field-in-frozen-dataclass: on
   modeling/mutually-exclusive-boolean-parameters: on
   modeling/parallel-mapping-fields: on
@@ -125,6 +101,14 @@ rules:
   modeling/prefer-str-enum-discriminator: on
   modeling/prefer-str-enum-dispatch: on
   modeling/redundant-str-enum-value: on
+  modeling/str-enum-value-convention: {mode: explicit}
+
+  pydantic/mutable-field-in-frozen-model: on
+  pydantic/prefer-copy-replace: on
+  pydantic/prefer-model: on
+  pydantic/prefer-secret-type: on
+  pydantic/type-adapter-naming-convention: on
+
   tests/bundled-exception-cases: on
   tests/duplicate-test-double: on
   tests/echoed-expectation: on
@@ -149,9 +133,11 @@ rules:
   tests/stubbed-subject: on
   tests/unbounded-wait: {polling_loops: true}
   tests/vacuous-assertion: on
+
   typing/deprecated-async-contextmanager-return: on
   typing/duplicate-annotated-type: on
   typing/duplicate-literal-type: on
+  typing/forbidden-future-annotations: {mode: when-needed}
   typing/implicit-keyword-contract: on
   typing/literal-duplicates-enum: on
   typing/prefer-inline-type-parameters: on
@@ -162,13 +148,6 @@ rules:
   typing/redundant-optional-collection: on
   typing/untyped-dict-field: on
   typing/untyped-dict-return: on
-  visibility/foreign-private-access: on
+
   visibility/prefer-private-symbol: on
   visibility/redundant-private-delegate: on
-
-  # Library checks apply only where the library is imported.
-  pydantic/mutable-field-in-frozen-model: on
-  pydantic/prefer-copy-replace: on
-  pydantic/prefer-model: on
-  pydantic/prefer-secret-type: on
-  pydantic/type-adapter-naming-convention: on

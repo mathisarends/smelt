@@ -7,6 +7,10 @@ from the project root, then run `smelt config migrate --write`. Review all chang
 bases and workspace members together. Keep shared files at the same version
 across projects.
 
+Migration preserves the old base and its import permissions. To adopt the [House Style](policy.md), run `smelt style sync`.
+Review the differences before changing `extends`. Retain local overrides and architecture checks. `smelt architecture init` extracts inline
+boundaries from `smelt.yml`. It leaves inherited files alone.
+
 Move each `style` setting under its rule. For example, `style: {comments: forbid}`
 becomes `rules: {layout/forbidden-comment: on}`. Parameters enable their rule.
 Migration keeps a disabled rule off when it has custom parameters.
@@ -16,7 +20,9 @@ and `complexity/repeated-numeric-factor`. Matching names alone cannot justify a
 new record. Equal factors can describe unrelated units. `complexity/duplicate-function`
 remains available.
 
-The shared style permits three words in filenames and enables
+Version 6 makes `meta/uncovered-package-facade` opt-in. Migration preserves
+it for existing facade import checks. The shared style permits three filename
+parts and enables
 `layout/forbidden-nested-class`. Projects can still opt into
 `modeling/duplicate-str-enum`, `complexity/inline-constructor-receiver`
 and `complexity/excess-private-definitions`. The tuple check starts at three
@@ -24,9 +30,8 @@ items, even when two types match.
 
 ## Upgrade from 0.41 to 0.42
 
-Pin `smelt-cli==0.42.0` and refresh your lockfile, [hooks and CI](integrations.md).
 Follow the [0.42 guide](https://github.com/mathisarends/smelt/blob/v0.42.0/docs/upgrading.md#upgrade-from-041-to-042)
-for policy sync, FastAPI pack removal, document budgets and test layout exceptions.
+for [hooks and CI](integrations.md), FastAPI pack removal and layout changes.
 
 ```console
 smelt config migrate
@@ -35,7 +40,7 @@ smelt check --select meta/unused-suppression --fix
 smelt check --strict-coverage
 ```
 
-Review the preview before writing changes. Replace `Moved from tests.mirror_exclude`
+Replace `Moved from tests.mirror_exclude`
 placeholders with reasons. Local lists replace inherited entries.
 
 ## Upgrade from 0.40 to 0.41

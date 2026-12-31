@@ -9,6 +9,8 @@ from smelt.config.base_versions import CURRENT_VERSION
 from smelt.config.models import TEST_PARAMETERS
 from smelt.config.policy_format import export_policy
 
+from .domain_config import domain_view
+
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping
 
@@ -18,6 +20,7 @@ if TYPE_CHECKING:
     from smelt.config.documents import JsonObject
     from smelt.config.extended_lists import ExtendedList
     from smelt.config.replaced_lists import DroppedEntries
+    from smelt.diagnostics.violation import RuleDomain
 
     from .rules.dormant import DormantRule
     from .rules.settings import RuleOrigin, RuleSettings
@@ -54,18 +57,32 @@ class EffectivePolicy:
             yield from (f"  {line}\n" for line in rest)
 
 
-def effective_policy(settings: RuleSettings) -> EffectivePolicy:
+def effective_policy(
+    settings: RuleSettings, *, domain: RuleDomain | None = None
+) -> EffectivePolicy:
     config = settings.config
     base = config.declared_workspace_base
+    compact = (
+        base is not None or config.version == CURRENT_VERSION or domain is not None
+    )
     data = (base or config).model_dump(
         mode="json",
         by_alias=True,
         exclude={"members": True, "tests": set(TEST_PARAMETERS)},
-        exclude_none=base is not None or config.version == CURRENT_VERSION,
-        exclude_unset=base is not None or config.version == CURRENT_VERSION,
+        exclude_none=compact,
+        exclude_unset=compact,
     )
     data["rules"], sources = _effective_rules(settings, data.get("rules", {}))
     ordered = {name: data[name] for name in type(config).model_fields if name in data}
+    if domain is not None:
+        ordered["version"] = CURRENT_VERSION
+        rules = settings.rules.in_domain(domain)
+        scoped = domain_view(export_policy(ordered), domain, rules=rules)
+        owners = {key: item for key, item in sources.items() if rules.lookup(key)}
+        waiting = tuple(
+            item for key, item in settings.dormant.items() if rules.lookup(key)
+        )
+        return EffectivePolicy(scoped, owners, (), dormant_rules=waiting)
     return EffectivePolicy(
         export_policy(ordered),
         sources,

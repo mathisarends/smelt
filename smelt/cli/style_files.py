@@ -9,7 +9,7 @@ from smelt import __version__
 from smelt.config import CONFIG_FILENAME, discover_config
 from smelt.config.locations import declares_workspace, raw_config, workspace_of
 from smelt.config.schema import schema_version
-from smelt.config.source import SourceStore, policy_version
+from smelt.config.source import SourceStore, style_version
 from smelt.config.workspace import member_config_files
 from smelt.engine.migrated_files import MigratedFile, shown_path
 
@@ -18,7 +18,7 @@ from .support import CliError
 
 
 @dataclass(frozen=True, slots=True)
-class PolicyCopy:
+class StyleCopy:
     root: Path
     name: str
     expected: str
@@ -30,14 +30,7 @@ class PolicyCopy:
 
     @property
     def version(self) -> str | None:
-        return policy_version(self.installed or "")
-
-    @property
-    def managed(self) -> bool:
-        if self.installed is None:
-            return False
-        marker = self.expected.splitlines()[1]
-        return self.version is not None or marker in self.installed.splitlines()[:2]
+        return style_version(self.installed or "")
 
     @property
     def current(self) -> bool:
@@ -82,31 +75,39 @@ class SkillDrift:
     status: str
 
 
-def policy_drift(
-    config: Path, copy: PolicyCopy
-) -> tuple[PolicyCopy | SchemaLine | SkillDrift, ...]:
+def style_drift(
+    config: Path, copy: StyleCopy
+) -> tuple[StyleCopy | SchemaLine | SkillDrift, ...]:
     outdated = () if copy.current else (copy,)
     return (*outdated, *outdated_schemas(config), *_outdated_skill(config.parent))
 
 
-def policy_copy(root: Path) -> PolicyCopy:
+def style_copy(root: Path) -> StyleCopy:
+    path = settings_directory(root) / "style.yml"
+    if (
+        path.is_symlink()
+        or path.is_junction()
+        or (path.exists() and not path.is_file())
+    ):
+        raise CliError(f"expected a regular style file at {path}")
+    resource = files("smelt").joinpath("policy", "style.yml")
+    content = resource.read_text(encoding="utf-8")
+    expected = (
+        f"# Smelt House Style {__version__}. `smelt style sync` writes this file.\n"
+        "# Keep your changes in smelt.yml.\n\n"
+        f"{content}"
+    )
+    existing = path.read_text(encoding="utf-8") if path.is_file() else None
+    return StyleCopy(root, ".smelt/style.yml", expected, existing)
+
+
+def settings_directory(root: Path) -> Path:
     directory = root / ".smelt"
     if directory.is_symlink() or directory.is_junction():
-        raise CliError(f"expected a regular policy directory at {directory}")
+        raise CliError(f"expected a regular settings directory at {directory}")
     if directory.exists() and not directory.is_dir():
         raise CliError(f"expected a directory at {directory}")
-    copy = _copy(root, ".smelt/base.yml")
-    if not (root / "smelt.base.yml").exists():
-        return copy
-    legacy = _copy(root, "smelt.base.yml")
-    if not legacy.managed:
-        return copy
-    if copy.managed:
-        raise CliError(
-            "Managed policy copies exist both at the root and in .smelt/. "
-            "Keep one base and update the extends path."
-        )
-    return legacy
+    return directory
 
 
 def outdated_schemas(config: Path) -> tuple[SchemaLine, ...]:
@@ -155,19 +156,3 @@ def _outdated_skill(root: Path) -> tuple[SkillDrift, ...]:
     if skill.read_bytes().replace(b"\r\n", b"\n") != expected:
         return (SkillDrift(name, "modified"),)
     return ()
-
-
-def _copy(root: Path, name: str) -> PolicyCopy:
-    path = root / name
-    is_link = path.is_symlink() or path.is_junction()
-    if is_link or (path.exists() and not path.is_file()):
-        raise CliError(f"expected a regular policy file at {path}")
-    resource = files("smelt").joinpath("policy", "base.yml")
-    content = resource.read_text(encoding="utf-8")
-    expected = (
-        f"# Smelt Policy {__version__}. `smelt policy sync` writes this file.\n"
-        "# Deviations belong in smelt.yml.\n\n"
-        f"{content}"
-    )
-    existing = path.read_text(encoding="utf-8") if path.is_file() else None
-    return PolicyCopy(root, name, expected, existing)

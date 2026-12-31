@@ -112,15 +112,18 @@ smelt config migrate --write
 ## Manage shared settings and rule packs
 
 ```bash
-smelt policy sync
-smelt policy check --active
-smelt policy show
+smelt style sync
+smelt style sync --check --active
+smelt style show
+smelt architecture init
+smelt architecture show
 smelt extensions build
 smelt extensions sync
 smelt extensions check
 ```
 
-See [Smelt Policy](policy.md) and [project rules](project-rules.md).
+The [House Style](policy.md) is optional. Only `extends` activates the copy.
+The project owns `.smelt/architecture.yml`. See also [project rules](project-rules.md).
 
 ## Agent skill
 

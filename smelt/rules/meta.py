@@ -224,11 +224,13 @@ class MissingRulePolicy(_EngineRule):
 
 
 class UncoveredPackageFacade(_EngineRule):
+    enabled_by_default = False
     name = "meta/uncovered-package-facade"
     code = name
     doc = RuleDoc(
         summary="A package facade cannot supply names that api/prefer-facade-import is enabled to check.",
         rationale=(
+            "Opt in when a package should offer a facade. "
             "api/prefer-facade-import only reports an implementation import "
             "when an ancestor initializer already re-exports every imported name. "
             "Where the facade is empty or partial, an enabled api/prefer-facade-import passes without "

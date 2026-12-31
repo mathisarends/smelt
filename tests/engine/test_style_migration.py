@@ -75,7 +75,7 @@ overrides:
     assert path.read_text(encoding="utf-8") == config
     assert (root / "base.yml").read_text(encoding="utf-8") == base
     assert migrated.config.version == 6
-    assert _states(migrated) == _states(original)
+    assert _states(migrated) == _states(original) - {"meta/uncovered-package-facade"}
     assert "complexity/excess-positional-parameters" not in _states(migrated)
     assert migrated.config.style == original.config.style
     assert migrated.config.structure.max_module_imports == 10
@@ -160,6 +160,7 @@ rules:
     ("prior", "middle", "own", "enabled"),
     [
         ("on", "complexity: off", "", False),
+        ("on", "complexity/: off", "", False),
         ("on", "ALL: off", "", False),
         ("off", "complexity/excess-positional-parameters: on", "", True),
         ("", "", "complexity: off, ", True),
@@ -186,7 +187,7 @@ def test_preserve_parameter_only_decisions_across_layers(
     files = migrated_config(path)
     review_migration(path, files)
     migrated = load_config(path, store=preview(files))
-    assert _states(migrated) == previous
+    assert _states(migrated) == previous - {"meta/uncovered-package-facade"}
     assert migrated.config.structure.max_positional_parameters == 4
 
 
@@ -213,7 +214,9 @@ overrides:
     files = migrated_config(path)
     review_migration(path, files)
     loaded = load_config(path, store=preview(files))
-    assert _states(loaded) == _states(load_config(path))
+    assert _states(loaded) == _states(load_config(path)) - {
+        "meta/uncovered-package-facade"
+    }
     contract = loaded.config.structure.contracts["api"]
     assert contract.rules["modeling/prefer-domain-exception"] == "off"
 
@@ -239,3 +242,41 @@ def test_current_unversioned_bases_and_overrides_are_left_intact(
         "first.yml": False,
         "next.yml": False,
     }
+
+
+@pytest.mark.parametrize(
+    ("policy", "enabled"),
+    [
+        ("rules: {api/prefer-facade-import: on}", True),
+        (
+            "rules: {api/prefer-facade-import: on, meta/uncovered-package-facade: off}",
+            False,
+        ),
+        ("rules: {api/prefer-facade-import: on, meta: off}", False),
+        ("rules: {api/prefer-facade-import: on, meta/: off}", False),
+        (
+            "overrides: {package: {match: app.orders, rules: {api/prefer-facade-import: on}}}",
+            True,
+        ),
+        ("style: {third_party_reexports: [sqlalchemy]}", True),
+    ],
+)
+def test_migration_preserves_facade_checks_with_an_import_convention(
+    tmp_path: Path, policy: str, enabled: bool
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\nextends: common.yml\n",
+            "common.yml": policy + "\n",
+            "app/__init__.py": "",
+            "app/orders/__init__.py": "",
+        },
+    )
+    path = root / "smelt.yml"
+    previous = _states(load_config(path))
+    assert ("meta/uncovered-package-facade" in previous) is enabled
+    files = migrated_config(path)
+    review_migration(path, files)
+    migrated = load_config(path, store=preview(files))
+    assert _states(migrated) == previous
