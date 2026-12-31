@@ -1,64 +1,33 @@
 # Upgrading Smelt
 
+## Unreleased
+
+`smelt config migrate` previews removal of `complexity/duplicate-parameter-group`
+and `complexity/repeated-numeric-factor`. Matching names alone cannot justify a
+new record. Equal factors can describe unrelated units. `complexity/duplicate-function`
+remains available.
+
+The shared style permits three words in filenames and enables
+`layout/forbidden-nested-class`. Projects can still opt into
+`modeling/duplicate-str-enum`, `complexity/inline-constructor-receiver`
+and `complexity/excess-private-definitions`. The tuple check starts at three
+items, even when two types match.
+
 ## Upgrade from 0.41 to 0.42
 
-In a clean checkout, pin `smelt-cli==0.42.0` and update the lockfile,
-[hooks and CI](integrations.md). Migration renames `docs.budgets` to
-`docs.prose_budgets`. If a file sets both, combine them first.
-Review limits that counted fenced code.
-
-Migration removes `package:smelt-cli/fastapi` and `package:smelt-cli/fastapi-canon`,
-their rules and exceptions. Delete unused snapshots from `.smelt/extensions/`
-afterwards. Review new findings on handlers and injected parameters.
-
-Skip `smelt policy` commands unless you use [Smelt Policy](policy.md).
+Pin `smelt-cli==0.42.0` and refresh your lockfile, [hooks and CI](integrations.md).
+Follow the [0.42 guide](https://github.com/mathisarends/smelt/blob/v0.42.0/docs/upgrading.md#upgrade-from-041-to-042)
+for policy sync, FastAPI pack removal, document budgets and test layout exceptions.
 
 ```console
-smelt policy sync
 smelt config migrate
-```
-
-Review the diff, then remove the retired `docs/excess-paragraph-words`
-rule and convert `ignore-next` comments.
-
-```console
 smelt config migrate --write
 smelt check --select meta/unused-suppression --fix
+smelt check --strict-coverage
 ```
 
-## Move mirror exclusions to ignore entries
-
-The migration replaces `tests.mirror_exclude` with a reasoned exception.
-
-```yaml
-ignore:
-  - rule: tests/misplaced-test
-    paths: [tests/e2e/**]
-    reason: A browser run spans the whole application.
-```
-
-Review migrated comments. Replace `Moved from tests.mirror_exclude`
-placeholders with reasons. A local list replaces inherited entries, so review
-copied entries when the base changes.
-
-## Check the result
-
-Back up local skill edits before refreshing an installed skill with
-`smelt skill install --force`. Run `smelt policy check --active`. Delete
-settings it marks redundant, including a repeated `layout/misplaced-local-helper: on`.
-Rerun the command.
-
-Run `smelt check --strict-coverage`. Review unused exceptions, exclusions
-already covered by Git and suggestions to move exceptions into Python.
-Smelt Policy now checks local helpers and permits READMEs at the project
-root and uv member roots. List other required files explicitly. At any depth
-the prose limits are 400 words for READMEs and 150 for `AGENTS.md` and
-`CLAUDE.md`. A higher root-only budget cannot override a matching glob.
-
-```yaml
-docs:
-  allow: {extend: [docs/install.md]}
-```
+Review the preview before writing changes. Replace `Moved from tests.mirror_exclude`
+placeholders with reasons. Local lists replace inherited entries.
 
 ## Upgrade from 0.40 to 0.41
 

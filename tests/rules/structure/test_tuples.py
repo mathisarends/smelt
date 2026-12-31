@@ -43,6 +43,7 @@ def test_reports_dict_value_tuple_from_the_issue(tmp_path: Path) -> None:
         "tuple": "tuple[UUID, UUID, str]",
         "elements": ["UUID", "UUID", "str"],
         "repeated": ["UUID"],
+        "min_items": 3,
         "automatic_rewrite": False,
     }
     assert finding.hint == "Name the fields with a NamedTuple or frozen dataclass."
@@ -52,22 +53,28 @@ def test_reports_dict_value_tuple_from_the_issue(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     ("source", "spelled"),
     [
-        ("def _route(pair: tuple[UUID, UUID]) -> None: ...\n", "tuple[UUID, UUID]"),
+        (
+            "def _route(pair: tuple[UUID, UUID, str]) -> None: ...\n",
+            "tuple[UUID, UUID, str]",
+        ),
         ("def route() -> tuple[int, str, bytes]: ...\n", "tuple[int, str, bytes]"),
-        ("def _route(*pairs: tuple[int, int]) -> None: ...\n", "tuple[int, int]"),
-        ("ROUTES: list[tuple[str, str]] = []\n", "tuple[str, str]"),
-        ("type Route = tuple[UUID, UUID]\n", "tuple[UUID, UUID]"),
         (
-            "from typing import TypeAlias\n\nRoute: TypeAlias = tuple[UUID, UUID]\n",
-            "tuple[UUID, UUID]",
+            "def _route(*pairs: tuple[int, int, int]) -> None: ...\n",
+            "tuple[int, int, int]",
+        ),
+        ("ROUTES: list[tuple[str, str, str]] = []\n", "tuple[str, str, str]"),
+        ("type Route = tuple[UUID, UUID, str]\n", "tuple[UUID, UUID, str]"),
+        (
+            "from typing import TypeAlias\n\nRoute: TypeAlias = tuple[UUID, UUID, str]\n",
+            "tuple[UUID, UUID, str]",
         ),
         (
-            "from typing import Tuple\n\nROUTE: Tuple[int, int] = (1, 2)\n",
-            "Tuple[int, int]",
+            "from typing import Tuple\n\nROUTE: Tuple[int, int, int] = (1, 2, 3)\n",
+            "Tuple[int, int, int]",
         ),
         (
-            "def route() -> tuple[tuple[int, int], str]: ...\n",
-            "tuple[int, int]",
+            "def route() -> tuple[tuple[int, int, int], str]: ...\n",
+            "tuple[int, int, int]",
         ),
     ],
 )
@@ -82,13 +89,13 @@ def test_reports_annotation_positions(
 def test_public_inputs_keep_accepting_plain_tuples(tmp_path: Path) -> None:
     root = _project(
         tmp_path,
-        "def crop(size: tuple[int, int]) -> tuple[int, int]: return size\n"
+        "def crop(size: tuple[int, int, int]) -> tuple[int, int, int]: return size\n"
         "class Image:\n"
-        "    def __init__(self, size: tuple[int, int]): self.size = size\n"
-        "    def resize(self, size: tuple[int, int]): ...\n"
-        "    def _resize(self, size: tuple[int, int]): ...\n"
+        "    def __init__(self, size: tuple[int, int, int]): self.size = size\n"
+        "    def resize(self, size: tuple[int, int, int]): ...\n"
+        "    def _resize(self, size: tuple[int, int, int]): ...\n"
         "def outer():\n"
-        "    def local(size: tuple[int, int]): ...\n",
+        "    def local(size: tuple[int, int, int]): ...\n",
     )
 
     found = violations(root, SELECT)
@@ -101,21 +108,22 @@ def test_names_the_parameter_of_a_private_constructor(tmp_path: Path) -> None:
     source = HEADER + (
         "class _Client:\n"
         "    def __init__(\n"
-        "        self, *, reconnect_backoff: tuple[float, float] = (1.0, 30.0)\n"
+        "        self, *, reconnect_backoff: tuple[float, float, float] = (1.0, 10.0, 30.0)\n"
         "    ) -> None:\n"
         "        self._backoff = reconnect_backoff\n"
     )
     [finding] = violations(_project(tmp_path, source), SELECT)
     assert (finding.line, finding.column) == (6, 37)
     assert finding.message == (
-        "tuple[float, float] in parameter reconnect_backoff leaves its fields"
+        "tuple[float, float, float] in parameter reconnect_backoff leaves its fields"
         " unnamed (repeated element type)"
     )
     assert finding.expected == {
-        "tuple": "tuple[float, float]",
+        "tuple": "tuple[float, float, float]",
         "parameter": "reconnect_backoff",
-        "elements": ["float", "float"],
+        "elements": ["float", "float", "float"],
         "repeated": ["float"],
+        "min_items": 3,
         "automatic_rewrite": False,
     }
 
@@ -126,8 +134,8 @@ def test_names_the_parameter_of_a_private_constructor(tmp_path: Path) -> None:
         "class Client:\n    def __init__(self, pair: tuple[str, int]) -> None: ...\n",
         "class Client:\n    def __init__(self, keys: tuple[str, ...]) -> None: ...\n",
         "from typing import overload\n\n\nclass Client:\n    @overload\n"
-        "    def __init__(self, pair: tuple[int, int]) -> None: ...\n",
-        "class Client:\n    def __new__(cls, pair: tuple[int, int]) -> 'Client': ...\n",
+        "    def __init__(self, pair: tuple[int, int, int]) -> None: ...\n",
+        "class Client:\n    def __new__(cls, pair: tuple[int, int, int]) -> 'Client': ...\n",
     ],
 )
 def test_accepts_constructor_shapes_the_rule_does_not_name(
@@ -164,3 +172,31 @@ def test_ignores_tests(tmp_path: Path) -> None:
         },
     )
     assert violations(root, SELECT) == []
+
+
+@pytest.mark.parametrize("pair", ["int, int", "UUID, UUID", "str, int"])
+def test_pairs_do_not_imply_a_record(tmp_path: Path, pair: str) -> None:
+    root = _project(tmp_path, HEADER + f"def dimensions() -> tuple[{pair}]: ...\n")
+    assert violations(root, SELECT) == []
+
+
+def test_min_items_is_inclusive_and_can_be_refined_for_a_package(
+    tmp_path: Path,
+) -> None:
+    source = "def pair() -> tuple[int, int]: ...\ndef triple() -> tuple[int, str, float]: ...\n"
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": CONFIG
+            + "rules: {modeling/anonymous-tuple-record: {min_items: 4}}\n"
+            "overrides:\n  - match: app.geometry\n    rules:\n      modeling/anonymous-tuple-record: {min_items: 2}\n",
+            "app/__init__.py": "",
+            "app/storage.py": source,
+            "app/geometry/__init__.py": source,
+        },
+    )
+    found = violations(root)
+    assert [(v.path, v.line) for v in found] == [
+        ("app/geometry/__init__.py", 1),
+        ("app/geometry/__init__.py", 2),
+    ]

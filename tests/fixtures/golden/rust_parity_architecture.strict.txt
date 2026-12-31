@@ -23,9 +23,7 @@ api/missing-required-module shop/features/catalog/__init__.py:None:None contract
 api/missing-required-module shop/features/orders/__init__.py:None:None contract "slices" on shop.features.orders is missing public entry point shop.features.orders.missing.*
 api/missing-required-module shop/features/orders/__init__.py:None:None contract "slices" on shop.features.orders is missing required module shop.features.orders.api
 api/missing-required-module shop/platform/__init__.py:None:None contract "platform_api" on shop.platform is missing required module shop.platform.absent
-api/prefer-facade-import shop/features/billing/application/charges.py:4:1 fix import these names from the existing shop.features.orders package API
 api/prefer-facade-import shop/main.py:2:1 fix import these names from the existing shop.features.orders package API
-api/prefer-facade-import shop/shared/wired.py:1:1 fix import these names from the existing shop.features.orders package API
 api/reexport-convention shop/tools/enums/__init__.py:1:20 fix use a plain import for Color under the __all__ convention
 architecture/composition-root-leak shop/features/billing/application/charges.py:2:54 shop.features.billing.application.charges must not import the composition root shop.main
 architecture/composition-root-leak shop/features/billing/application/charges.py:2:54 shop.features.billing.application.charges must not import the wiring module shop.features.billing.providers

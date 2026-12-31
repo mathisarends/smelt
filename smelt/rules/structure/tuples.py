@@ -13,15 +13,16 @@ class AnonymousTupleType(Rule):
         rationale=(
             "dict[UUID, tuple[UUID, UUID, BrowserConnection]] does not say which "
             "UUID is which; readers decode entry[0] and entry[1] from call sites, "
-            "and swapping them still type-checks. This opt-in review reports "
-            "fixed-length tuple types in annotations and type aliases with three "
-            "or more elements, or with an element type that repeats. Public "
+            "and swapping them still type-checks. The rule checks fixed-length "
+            "tuple types in annotations and type aliases starting at min_items "
+            "(default 3, minimum 2). A pair such as tuple[int, int] is a common "
+            "shape for dimensions and coordinates. Public "
             "functions, methods and constructors can accept plain tuples without "
             "narrowing their callers' types. The check still covers return types, "
             "aliases, fields, variables and parameters of private or nested functions. "
             "Public here means no leading underscore on the function or enclosing class. "
-            "Variadic tuple[X, ...], empty tuples, two different "
-            "element types, quoted annotations, other dunder methods, "
+            "Variadic tuple[X, ...], empty tuples, "
+            "quoted annotations, other dunder methods, "
             "@override/@overload signatures (dictated elsewhere) and tests are "
             "not reported."
         ),
@@ -52,5 +53,9 @@ class AnonymousTupleType(Rule):
             "Name the fields of fixed-length tuples with a NamedTuple or "
             "frozen dataclass"
         ),
-        config=("rules",),
+        config=(
+            "rules",
+            "rules.modeling/anonymous-tuple-record.min_items",
+            "overrides",
+        ),
     )

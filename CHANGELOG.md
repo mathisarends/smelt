@@ -10,6 +10,14 @@ current configuration and complete rule contracts, see the [README](README.md),
 - Run `smelt style check` or `smelt architecture check` to check one domain.
   `smelt check` still runs both. Use `rules` and `explain` in either domain
   to find the checks it owns, including project rules.
+- `modeling/anonymous-tuple-record` starts at three items, including repeated
+  types. Change `min_items` to match the size of records in your project.
+- A StrEnum discriminator now needs a resolved union. Enum and facade
+  suggestions respect import permissions. When two rules cover the same
+  comment or literal, Smelt keeps the more specific repair.
+- Retire `complexity/duplicate-parameter-group` and
+  `complexity/repeated-numeric-factor`. Run `smelt config migrate` to review
+  their removal. See [upgrading](docs/upgrading.md) for shared style changes.
 
 ## [0.42.0] - 2026-12-31
 

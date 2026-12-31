@@ -39,7 +39,20 @@ pub const POLICY_FIELDS: [&str; 24] = [
     "third_party_reexports",
     "errors",
 ];
-pub const RULE_LIMITS: [&str; 11] = [
+pub const RECORD_PARAMETERS: [(&str, &str, &str); 2] = [
+    (
+        "anonymous_tuple_min_items",
+        "modeling/anonymous-tuple-record",
+        "min_items",
+    ),
+    (
+        "anonymous_dict_min_keys",
+        "modeling/anonymous-dict-return",
+        "min_keys",
+    ),
+];
+pub const RULE_LIMITS: [&str; 12] = [
+    "anonymous_tuple_min_items",
     "anonymous_dict_min_keys",
     "max_module_imports",
     "max_module_name_parts",
@@ -324,7 +337,11 @@ fn override_reason(value: &mut Value) -> Result<(), String> {
 
 fn rule_override_after(out: &mut Out) -> Result<(), String> {
     let missing = |key: &str| out.get(key).is_none_or(Value::is_null);
-    if !missing("min_keys") || TEST_PARAMETERS.iter().any(|&(_, _, key)| !missing(key)) {
+    if RECORD_PARAMETERS
+        .iter()
+        .chain(TEST_PARAMETERS.iter())
+        .any(|&(_, _, key)| !missing(key))
+    {
         return Ok(());
     }
     if missing("max") && missing("state") {
@@ -345,6 +362,7 @@ pub static RULE_OVERRIDE: LazyLock<ModelDef> = LazyLock::new(|| {
         vec![
             optional("state", Ty::Lit(&["on", "off"])),
             optional("min_keys", Ty::Int(Some(2))),
+            optional("min_items", Ty::Int(Some(2))),
             optional("reason_pattern", checked(Ty::Str, reason_pattern)),
             optional("min_modules", Ty::Int(Some(2))),
             optional("repeated_cleanup", Ty::Model(&REPEATED_CLEANUP)),
@@ -1846,17 +1864,16 @@ pub fn default_contract() -> Out {
 
 /// Copy the limits `rules` set into `policy`, with the reasons given for them.
 pub fn with_limits(policy: &mut Out, rules: &Out) {
-    if let Some(setting) = rules.get("modeling/anonymous-dict-return")
-        && !setting["min_keys"].is_null()
-    {
-        policy.insert(
-            "anonymous_dict_min_keys".to_owned(),
-            setting["min_keys"].clone(),
-        );
-        if let Some(reason) = setting["reason"].as_str() {
-            policy
-                .entry("reasons".to_owned())
-                .or_insert_with(|| json!({}))["anonymous_dict_min_keys"] = json!(reason);
+    for (option, rule, parameter) in RECORD_PARAMETERS {
+        if let Some(setting) = rules.get(rule)
+            && !setting[parameter].is_null()
+        {
+            policy.insert(option.to_owned(), setting[parameter].clone());
+            if let Some(reason) = setting["reason"].as_str() {
+                policy
+                    .entry("reasons".to_owned())
+                    .or_insert_with(|| json!({}))[option] = json!(reason);
+            }
         }
     }
     for (option, key) in LIMIT_RULES {

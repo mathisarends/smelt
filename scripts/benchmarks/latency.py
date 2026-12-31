@@ -4,12 +4,12 @@ import sys
 from pathlib import Path
 
 CONTEXT = "synthetic: context of a planned module"
-PARAMETER_GROUPS = "synthetic: overlapping parameter groups"
+DUPLICATE_FUNCTIONS = "synthetic: duplicate functions"
 CHECK_BUDGETS = {
     "self: strict full check": 0.50,
     "synthetic: full check": 0.35,
     CONTEXT: 0.10,
-    PARAMETER_GROUPS: 0.25,
+    DUPLICATE_FUNCTIONS: 0.25,
     "synthetic: staged edit": 0.60,
     "synthetic: changed edit": 0.60,
 }

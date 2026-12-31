@@ -42,7 +42,10 @@ def test_repository_policy_reviews_every_opt_in_rule(
         "architecture/eager-optional-import",
         "architecture/member-boundary",
         "architecture/undeclared-member-dependency",
+        "complexity/excess-private-definitions",
+        "complexity/inline-constructor-receiver",
         "layout/workspace-layout-convention",
+        "modeling/duplicate-str-enum",
         "modeling/misplaced-discriminator",
         "pydantic/prefer-settings",
     }

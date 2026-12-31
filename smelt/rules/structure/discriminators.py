@@ -7,22 +7,30 @@ class PreferStrEnumDiscriminator(Rule):
     name = "modeling/prefer-str-enum-discriminator"
     code = name
     category = Category.MODELING
-    requires = frozenset({Index.SYNTAX})
+    requires = frozenset({Index.FILES, Index.SYNTAX})
     doc = RuleDoc(
-        summary="Prefer StrEnum members for single-string class discriminator fields.",
+        summary="Prefer StrEnum members for string tags in discriminated unions.",
         rationale=(
             "Discriminated union variants often repeat protocol strings in "
             "Literal annotations, field defaults and dispatch code. A shared "
             "StrEnum gives those values one named definition while "
             "Literal[EventType.MEMBER] preserves each variant's narrow type. The "
-            "rule reports class fields named type, kind or tag whose Literal "
-            "contains exactly one raw string, in dataclasses, models and "
-            "TypedDicts. The field shape is a review candidate, not proof of "
-            "union membership. The rule is quiet when the declared Python minimum "
-            "is below 3.11."
+            "rule requires a resolved union of at least two project classes. "
+            "An explicit Field(discriminator=...) names the tag. A top-level "
+            "union alias can also establish it through one shared field with "
+            "distinct single-value Literal annotations. A field named type, "
+            "kind or tag alone is insufficient. Requires Python 3.11 or later."
         ),
-        bad='from dataclasses import dataclass, field\nfrom typing import Literal\n\n@dataclass\nclass CheckpointExtension:\n    tag: str\n    data: dict[str, object]\n    type: Literal["checkpoint.extension"] = field(default="checkpoint.extension", kw_only=True)',
-        good='from dataclasses import dataclass, field\nfrom enum import StrEnum\nfrom typing import Literal\n\nclass EventType(StrEnum):\n    CHECKPOINT_EXTENSION = "checkpoint.extension"\n\n@dataclass\nclass CheckpointExtension:\n    tag: str\n    data: dict[str, object]\n    type: Literal[EventType.CHECKPOINT_EXTENSION] = field(default=EventType.CHECKPOINT_EXTENSION, kw_only=True)',
+        bad=(
+            'from typing import Literal\n\nclass Started:\n    kind: Literal["started"]\n\n'
+            'class Finished:\n    kind: Literal["finished"]\n\nEvent = Started | Finished'
+        ),
+        good=(
+            "from enum import StrEnum\nfrom typing import Literal\n\n"
+            'class EventKind(StrEnum):\n    STARTED = "started"\n    FINISHED = "finished"\n\n'
+            "class Started:\n    kind: Literal[EventKind.STARTED]\n\n"
+            "class Finished:\n    kind: Literal[EventKind.FINISHED]\n\nEvent = Started | Finished"
+        ),
         fix=(
             "For variants in one protocol, define or reuse a shared StrEnum and "
             "use the same member in the annotation and the default. Keep explicit "
@@ -31,6 +39,6 @@ class PreferStrEnumDiscriminator(Rule):
             "the literal with a reasoned suppression: a shared enum would force "
             "the core to list every feature."
         ),
-        canonical="Use StrEnum members for string discriminator fields",
+        canonical="Use StrEnum members for the string tags of discriminated unions",
         config=("rules", "overrides", "project.python_version"),
     )

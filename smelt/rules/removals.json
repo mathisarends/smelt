@@ -1,4 +1,5 @@
 {
+  "CPX009": "matching parameter names do not establish a shared record",
   "FWK003": "Smelt no longer ships the FastAPI and FastAPI Canon packs",
   "FWK004": "Smelt no longer ships the FastAPI and FastAPI Canon packs",
   "FWK005": "defaults in settings classes are fine",
@@ -11,6 +12,8 @@
   "SMT350": "a comment does not make a swallowed error visible",
   "SMT903": "persistent debt baselines were removed",
   "TST012": "a test file at the mirrored path does not show that the module is tested",
+  "complexity/duplicate-parameter-group": "matching parameter names do not establish a shared record",
+  "complexity/repeated-numeric-factor": "equal factors can represent unrelated units or calculations",
   "docs/excess-paragraph-words": "splitting a paragraph does not shorten the text",
   "fastapi-canon/contract-in-router": "Smelt no longer ships the FastAPI and FastAPI Canon packs",
   "fastapi-canon/prefer-empty-response": "Smelt no longer ships the FastAPI and FastAPI Canon packs",

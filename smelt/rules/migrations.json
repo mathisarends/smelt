@@ -29,7 +29,6 @@
   "CPX006": "complexity/excess-comprehension-steps",
   "CPX007": "complexity/excess-constructor-decisions",
   "CPX008": "complexity/inline-constructor-receiver",
-  "CPX009": "complexity/duplicate-parameter-group",
   "CPX010": "complexity/excess-constructor-parameters",
   "FWK001": "pydantic/prefer-secret-type",
   "FWK002": "dishka/redundant-provider",

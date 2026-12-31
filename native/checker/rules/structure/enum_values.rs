@@ -1,6 +1,7 @@
 //! modeling/redundant-str-enum-value: `.value` read directly on a known `StrEnum` member, and the
 //! project's `StrEnum` classes with their values for typing/literal-duplicates-enum.
 use super::{StructureContext, StructureFinding};
+use crate::checker::analysis::access::permits_reference;
 use crate::checker::analysis::bindings::{BindingCounts, Coverage};
 use crate::checker::analysis::namespace::{
     Namespace, resolve_dotted, resolve_export, resolve_relative,
@@ -85,6 +86,15 @@ pub(super) struct StringEnum<'a> {
     pub path: &'a str,
     pub line: usize,
     pub values: BTreeSet<String>,
+}
+
+impl StringEnum<'_> {
+    pub(super) fn available_from(&self, context: &StructureContext<'_>, module: &str) -> bool {
+        self.name
+            .rsplit_once('.')
+            .is_some_and(|(owner, _)| owner == module)
+            || permits_reference(context.model, context.contracts, module, &self.name)
+    }
 }
 
 /// The recognized `StrEnum` classes of the project whose members are all known.

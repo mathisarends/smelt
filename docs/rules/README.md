@@ -28,7 +28,6 @@ See [library integrations](../integrations/README.md) and [project rules](../pro
 | [architecture/undeclared-member-dependency](architecture/undeclared-member-dependency.md) | architecture | policy |
 | [architecture/unknown-layer](architecture/unknown-layer.md) | architecture | default |
 | [complexity/duplicate-function](complexity/duplicate-function.md) | complexity | explicit |
-| [complexity/duplicate-parameter-group](complexity/duplicate-parameter-group.md) | complexity | explicit |
 | [complexity/excess-attribute-depth](complexity/excess-attribute-depth.md) | complexity | policy |
 | [complexity/excess-boolean-nesting](complexity/excess-boolean-nesting.md) | complexity | explicit |
 | [complexity/excess-boolean-terms](complexity/excess-boolean-terms.md) | complexity | explicit |
@@ -46,7 +45,6 @@ See [library integrations](../integrations/README.md) and [project rules](../pro
 | [complexity/inline-comprehension-argument](complexity/inline-comprehension-argument.md) | complexity | explicit |
 | [complexity/inline-conditional-argument](complexity/inline-conditional-argument.md) | complexity | explicit |
 | [complexity/inline-constructor-receiver](complexity/inline-constructor-receiver.md) | complexity | explicit |
-| [complexity/repeated-numeric-factor](complexity/repeated-numeric-factor.md) | complexity | explicit |
 | [complexity/unused-definition](complexity/unused-definition.md) | complexity | explicit |
 | [docs/excess-document-words](docs/excess-document-words.md) | docs | policy |
 | [docs/excess-instruction-words](docs/excess-instruction-words.md) | docs | policy |

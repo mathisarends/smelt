@@ -12,7 +12,7 @@ from typing import NamedTuple
 from .installs import git, install, isolated_env
 from .latency import (
     CONTEXT,
-    PARAMETER_GROUPS,
+    DUPLICATE_FUNCTIONS,
     publish,
     revisions,
     sample_order,
@@ -208,7 +208,7 @@ def main() -> None:
                 roots, smelts, parent=args.installations or parent
             )
         corpora = {}
-        parameter_groups = {}
+        duplicate_functions = {}
         project_by_policy: dict[tuple[int, str], Path] = {}
         for name, smelt in smelts.items():
             version, policy = _policy(smelt)
@@ -216,18 +216,18 @@ def main() -> None:
                 (version, policy), parent / f"project-{len(project_by_policy)}"
             )
             corpus = project / "corpus"
-            groups = project / "parameter-groups"
+            groups = project / "duplicate-functions"
             if not project.exists():
                 corpus.mkdir(parents=True)
                 write_corpus(corpus, args.modules, version=version, policy=policy)
-                write_parameter_groups(groups, version=version)
+                write_duplicate_functions(groups, version=version)
             corpora[name] = corpus
-            parameter_groups[name] = groups
+            duplicate_functions[name] = groups
         times, profiles = benchmark(
             smelts,
             self_roots,
             corpora,
-            parameter_groups=parameter_groups,
+            duplicate_functions=duplicate_functions,
             repeats=args.repeats,
         )
     args.output.write_text(
@@ -293,19 +293,22 @@ def write_corpus(root: Path, modules: int, *, version: int, policy: str) -> None
     git(root, "commit", "--quiet", "-m", "corpus")
 
 
-def write_parameter_groups(root: Path, *, version: int) -> None:
+def write_duplicate_functions(root: Path, *, version: int) -> None:
     package = root / "handlers"
     package.mkdir(parents=True)
     (root / "smelt.yml").write_text(
         f"version: {version}\n"
         "project: {root_packages: [handlers]}\n"
-        "rules: {complexity/duplicate-parameter-group: on}\n",
+        "rules: {complexity/duplicate-function: on}\n",
         encoding="utf-8",
     )
     (package / "__init__.py").touch()
     for module in range(30):
         functions = [
-            f"def handle_{group}(event, queue, timeout, retries, priority, option_{group}): ..."
+            f"def handle_{group}(event, queue):\n"
+            f"    priority = event.priority + {group}\n"
+            "    queue.put(event, priority)\n"
+            "    return priority"
             for group in range(8)
         ]
         (package / f"module_{module}.py").write_text(
@@ -318,7 +321,7 @@ def benchmark(
     self_roots: dict[str, Path],
     corpora: dict[str, Path],
     *,
-    parameter_groups: dict[str, Path],
+    duplicate_functions: dict[str, Path],
     repeats: int,
 ) -> tuple[dict[str, dict[str, list[float]]], dict[str, dict[str, str]]]:
     env = {**os.environ}
@@ -327,9 +330,9 @@ def benchmark(
     times: dict[str, dict[str, list[float]]] = {}
     profiles: dict[str, dict[str, str]] = {}
     for name, smelt in smelts.items():
-        verify_parameter_groups(smelt, parameter_groups[name])
+        verify_duplicate_functions(smelt, duplicate_functions[name])
     for workload, (roots, args, edits) in workloads(
-        self_roots, corpora, parameter_groups
+        self_roots, corpora, duplicate_functions
     ).items():
         samples: dict[str, list[float]] = {name: [] for name in smelts}
         times[workload] = samples
@@ -353,13 +356,13 @@ def benchmark(
     return times, profiles
 
 
-def verify_parameter_groups(smelt: Path, root: Path) -> None:
+def verify_duplicate_functions(smelt: Path, root: Path) -> None:
     result = subprocess.run(
         [
             str(smelt),
             "check",
             "--select",
-            "complexity/duplicate-parameter-group",
+            "complexity/duplicate-function",
             "--format",
             "json",
         ],
@@ -369,16 +372,16 @@ def verify_parameter_groups(smelt: Path, root: Path) -> None:
     )
     if result.returncode not in CHECK_EXIT_CODES:
         raise RuntimeError(
-            f"{smelt} could not check parameter groups: {result.stderr!r}"
+            f"{smelt} could not check duplicate functions: {result.stderr!r}"
         )
     groups = sorted(
-        item["expected"]["functions"]
+        item["expected"]["count"]
         for item in json.loads(result.stdout)["violations"]
-        if item["rule"] == "complexity/duplicate-parameter-group"
+        if item["rule"] == "complexity/duplicate-function"
     )
-    if groups != [30] * 8 + [240]:
+    if groups != [30] * 240:
         raise RuntimeError(
-            f"{smelt} reported unexpected parameter group sizes: {groups}"
+            f"{smelt} reported unexpected duplicate function counts: {groups}"
         )
 
 
@@ -442,18 +445,18 @@ class _Workload(NamedTuple):
 def workloads(
     self_roots: dict[str, Path],
     corpora: dict[str, Path],
-    parameter_groups: dict[str, Path],
+    duplicate_functions: dict[str, Path],
 ) -> dict[str, _Workload]:
     return {
         "self: strict full check": _Workload(self_roots, [*SELF_CHECK]),
         "synthetic: full check": _Workload(corpora, ["check"]),
         CONTEXT: _Workload(corpora, ["context", "corpus/engine/module_planned.py"]),
-        PARAMETER_GROUPS: _Workload(
-            parameter_groups,
+        DUPLICATE_FUNCTIONS: _Workload(
+            duplicate_functions,
             [
                 "check",
                 "--select",
-                "complexity/duplicate-parameter-group",
+                "complexity/duplicate-function",
                 "--format",
                 "concise",
             ],

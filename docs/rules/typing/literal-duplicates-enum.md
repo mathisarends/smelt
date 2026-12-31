@@ -7,12 +7,12 @@ A multi-value Literal type repeats the values of a project StrEnum.
 - **Automatic fix:** none; repair by hand
 - **Guide:** Annotate with the StrEnum instead of repeating its values in a Literal
 - **Smell:** One value set has two definitions that can drift apart.
-- **No smell:** Keep a Literal that only shares its spelling with the enum or must not import it; suppress it with that reason.
+- **No smell:** A Literal can share the spelling of an unrelated enum. Suppress it with that reason.
 - **Fix:** Annotate with the listed enum, or with Literal[Enum.MEMBER] for one variant.
 
 ## Why
 
-An enum and a Literal that list the same strings are two definitions of one value set. A value added to the enum is missing from the Literal until someone notices, and callers convert between the two with .value or raw strings. The rule reports a Literal of two or more strings that exactly matches the values of a StrEnum in the same root package, once per file and value set. Subsets, single-value Literals, other enum types and test files are excluded. Equal values can still name unrelated concepts, so every matching enum is listed for review.
+An enum and a Literal that list the same strings are two definitions of one value set. A value added to the enum is missing from the Literal until someone notices, and callers convert between the two with .value or raw strings. The rule reports a Literal of two or more strings that exactly matches the values of a StrEnum in the same root package, once per file and value set. The declared layers, features and package contracts must permit that reference. Subsets, single-value Literals, other enum types and test files are excluded. Equal values can still name unrelated concepts.
 
 ## Bad
 

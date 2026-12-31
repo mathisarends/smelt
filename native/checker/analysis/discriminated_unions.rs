@@ -414,7 +414,7 @@ impl<'a> Resolver<'_, 'a> {
             let Some(target) = node.target.as_name_expr() else {
                 continue;
             };
-            let tag = self.tag(member.module, &node.annotation, 0);
+            let tag = tag(self.definitions, member.module, &node.annotation, 0, None);
             found
                 .entry(target.id.as_str())
                 .and_modify(|known| *known = None)
@@ -425,36 +425,54 @@ impl<'a> Resolver<'_, 'a> {
             .filter_map(|(name, tag)| Some((name, tag?)))
             .collect()
     }
+}
 
-    fn tag(&self, module: usize, annotation: &Expr, depth: usize) -> Option<Tag> {
-        if depth > MAX_HOPS {
-            return None;
+pub fn string_tag(
+    definitions: &Definitions<'_>,
+    module: usize,
+    annotation: &Expr,
+    bindings: &Names<'_>,
+) -> Option<String> {
+    match tag(definitions, module, annotation, 0, Some(bindings))? {
+        Tag::Text(value) => Some(value),
+        Tag::EnumMember(_) => None,
+    }
+}
+
+fn tag(
+    definitions: &Definitions<'_>,
+    module: usize,
+    annotation: &Expr,
+    depth: usize,
+    bindings: Option<&Names<'_>>,
+) -> Option<Tag> {
+    if depth > MAX_HOPS {
+        return None;
+    }
+    match annotation {
+        Expr::StringLiteral(text) => {
+            let parsed = parse_eval(text.value.to_str())?;
+            tag(definitions, module, parsed.expr(), depth + 1, bindings)
         }
-        match annotation {
-            Expr::StringLiteral(text) => {
-                let parsed = parse_eval(text.value.to_str())?;
-                self.tag(module, parsed.expr(), depth + 1)
+        Expr::Subscript(item) => {
+            if let Some(names) = bindings {
+                typing_name(&item.value, names)?;
             }
-            Expr::Subscript(item) => {
-                let parts = subscript_parts(&item.slice);
-                if self.definitions.is_one_of(module, &item.value, &QUALIFIERS) {
-                    return self.tag(module, parts.first()?, depth + 1);
-                }
-                if !self.definitions.is_one_of(module, &item.value, &LITERALS) {
-                    return None;
-                }
-                match parts {
-                    [Expr::StringLiteral(value)] => {
-                        Some(Tag::Text(value.value.to_str().to_owned()))
-                    }
-                    [value @ Expr::Attribute(_)] => self
-                        .definitions
-                        .attribute_path(module, value)
-                        .map(Tag::EnumMember),
-                    _ => None,
-                }
+            let parts = subscript_parts(&item.slice);
+            if definitions.is_one_of(module, &item.value, &QUALIFIERS) {
+                return tag(definitions, module, parts.first()?, depth + 1, bindings);
             }
-            _ => None,
+            if !definitions.is_one_of(module, &item.value, &LITERALS) {
+                return None;
+            }
+            match parts {
+                [Expr::StringLiteral(value)] => Some(Tag::Text(value.value.to_str().to_owned())),
+                [value @ Expr::Attribute(_)] => definitions
+                    .attribute_path(module, value)
+                    .map(Tag::EnumMember),
+                _ => None,
+            }
         }
+        _ => None,
     }
 }

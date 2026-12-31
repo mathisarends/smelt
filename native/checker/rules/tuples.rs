@@ -9,11 +9,16 @@ use ruff_text_size::Ranged;
 use serde_json::json;
 use std::collections::BTreeSet;
 
-const MIN_ELEMENTS: usize = 3;
+pub const DEFAULT_MIN_ITEMS: usize = 3;
 const TUPLES: [&str; 4] = ["tuple", "Tuple", "typing.Tuple", "typing_extensions.Tuple"];
 const EXEMPT_DECORATORS: [&str; 2] = ["override", "overload"];
 
 pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
+    let minimum = input.contracts.threshold(
+        &input.source.module,
+        "anonymous_tuple_min_items",
+        DEFAULT_MIN_ITEMS,
+    );
     let module = input.parsed.module();
     let source = input.parsed.text.text.as_str();
     let mut annotations = Annotations {
@@ -26,6 +31,9 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
         let mut tuples = TupleTypes { found: Vec::new() };
         tuples.visit_expr(annotation);
         for (node, elements) in tuples.found {
+            if elements.len() < minimum {
+                continue;
+            }
             let spelled: Vec<String> = elements
                 .iter()
                 .map(|element| unparse(source, element))
@@ -34,14 +42,11 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
                 .iter()
                 .filter(|element| spelled.iter().filter(|other| other == element).count() > 1)
                 .collect();
-            if repeated.is_empty() && spelled.len() < MIN_ELEMENTS {
-                continue;
-            }
             let tuple = unparse(source, node);
             let reason = if repeated.is_empty() {
-                "three or more elements"
+                format!("{minimum} or more elements")
             } else {
-                "repeated element type"
+                "repeated element type".to_owned()
             };
             let (message, mut expected) = match parameter {
                 Some(name) => (
@@ -53,6 +58,7 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
                     json!({"tuple": tuple}),
                 ),
             };
+            expected["min_items"] = json!(minimum);
             expected["elements"] = json!(spelled);
             expected["repeated"] = json!(repeated);
             expected["automatic_rewrite"] = json!(false);

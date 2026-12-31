@@ -7,7 +7,10 @@ use super::validate::Inventory;
 pub(crate) use crate::checker::CatalogRule as Rule;
 use crate::checker::RuleDomain;
 use crate::checker::activation::{Activation, Declared, Named, Scope, declared, lacks_policy};
-use crate::checker::config::{models::TEST_PARAMETERS, override_priority};
+use crate::checker::config::{
+    models::{RECORD_PARAMETERS, TEST_PARAMETERS},
+    override_priority,
+};
 use crate::checker::patterns::ModulePattern;
 use serde_json::Value;
 use std::collections::{BTreeSet, HashMap, HashSet};
@@ -745,11 +748,7 @@ fn entries(
         return result;
     };
     for (key, value) in raw {
-        for (field, rule) in TEST_PARAMETERS
-            .iter()
-            .map(|&(_, rule, field)| (field, rule))
-            .chain([("min_keys", "modeling/anonymous-dict-return")])
-        {
+        for &(_, rule, field) in TEST_PARAMETERS.iter().chain(RECORD_PARAMETERS.iter()) {
             if !value[field].is_null() && key != rule {
                 *issues += 1;
             }

@@ -8,6 +8,7 @@ mod delegates;
 mod directories;
 mod discriminator_names;
 mod discriminator_positions;
+mod discriminators;
 mod docstrings;
 mod documents;
 mod duplicate_enums;
@@ -32,7 +33,6 @@ mod navigation;
 mod open_mappings;
 pub mod package_imports;
 mod parallel_mappings;
-mod parameter_groups;
 mod private_access;
 mod protocols;
 mod required_modules;
@@ -88,8 +88,8 @@ pub const STRUCTURE_RULES: [&str; 55] = [
     "modeling/missing-dataclass-option",
     "modeling/discriminator-name-convention",
     "modeling/misplaced-discriminator",
+    "modeling/prefer-str-enum-discriminator",
     "complexity/duplicate-function",
-    "complexity/duplicate-parameter-group",
     "complexity/unused-definition",
     "pydantic/mutable-field-in-frozen-model",
     "pydantic/prefer-model",
@@ -198,7 +198,7 @@ const MEMBER_USAGE_RULES: [&str; 3] = [
     "visibility/prefer-private-symbol",
 ];
 const TEST_MODULE_RULES: [&str; 1] = ["visibility/prefer-private-symbol"];
-const DEFINITION_RULES: [&str; 17] = [
+const DEFINITION_RULES: [&str; 18] = [
     "modeling/anonymous-dict-return",
     "complexity/excess-constructor-parameters",
     "complexity/excess-positional-parameters",
@@ -207,6 +207,7 @@ const DEFINITION_RULES: [&str; 17] = [
     "visibility/redundant-private-delegate",
     "modeling/discriminator-name-convention",
     "modeling/misplaced-discriminator",
+    "modeling/prefer-str-enum-discriminator",
     "modeling/duplicate-str-enum",
     "modeling/excess-literal-key-lookups",
     "modeling/parallel-mapping-fields",
@@ -218,9 +219,10 @@ const DEFINITION_RULES: [&str; 17] = [
     "typing/untyped-dict-return",
 ];
 
-const UNION_RULES: [&str; 2] = [
+const UNION_RULES: [&str; 3] = [
     "modeling/discriminator-name-convention",
     "modeling/misplaced-discriminator",
+    "modeling/prefer-str-enum-discriminator",
 ];
 
 impl<'a> StructureContext<'a> {
@@ -346,8 +348,8 @@ fn rule_findings<'r>(
             "modeling/missing-dataclass-option" => dataclass_options::check(context),
             "modeling/discriminator-name-convention" => discriminator_names::check(context),
             "modeling/misplaced-discriminator" => discriminator_positions::check(context),
+            "modeling/prefer-str-enum-discriminator" => discriminators::check(context),
             "complexity/duplicate-function" => duplicate_functions::check(context),
-            "complexity/duplicate-parameter-group" => parameter_groups::check(context),
             "docs/excess-document-words" => documents::check(context),
             "docs/forbidden-document" => documents::forbidden(context),
             "docs/missing-document-budget" => documents::missing(context),

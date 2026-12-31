@@ -108,7 +108,6 @@ rules:
   # Smelt keeps its package boundaries and type alias conventions explicit.
   api/deep-reexport: on
   api/misplaced-dunder-all: on
-  layout/forbidden-nested-class: on
   meta/uncovered-package-facade: on
   typing/prefer-type-statement: on
 

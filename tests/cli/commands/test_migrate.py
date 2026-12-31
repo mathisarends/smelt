@@ -341,6 +341,34 @@ ignore:
     assert migrated["ignore"] == []
 
 
+def test_migration_removes_only_the_two_retired_duplication_checks(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """\
+version: 5
+project: {root_packages: [app]}
+rules:
+  complexity/duplicate-function: on
+  complexity/duplicate-parameter-group: on
+  complexity/repeated-numeric-factor: off
+ignore:
+  - {rule: complexity/repeated-numeric-factor, paths: [app/api.py], reason: Units.}
+"""
+    write_project(tmp_path, {"smelt.yml": source, "app/__init__.py": ""})
+    path = tmp_path / "smelt.yml"
+    args = ["config", "migrate", "--config", str(path)]
+    assert main(args) == 0
+    preview = capsys.readouterr().out
+    assert "matching parameter names" in preview
+    assert "unrelated units" in preview
+    assert path.read_text(encoding="utf-8") == source
+    assert main([*args, "--write"]) == 0
+    migrated = _document(path.read_text(encoding="utf-8"))
+    assert migrated["rules"] == {"complexity/duplicate-function": "on"}
+    assert migrated["ignore"] == []
+
+
 def test_migrate_drops_a_removed_rule_that_set_a_limit(tmp_path: Path) -> None:
     kept = "version: 5\nproject: {root_packages: [app]}\nrules:\n  docs/missing-document-budget: on\n"
     removed = "  docs/excess-paragraph-words: {max: 75}\n"

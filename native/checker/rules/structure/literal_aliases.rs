@@ -77,6 +77,7 @@ pub(super) fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
         let values: BTreeSet<&str> = alias.values.iter().map(String::as_str).collect();
         !enums.iter().any(|item| {
             root_package(&item.name) == package
+                && item.available_from(context, &context.sources[alias.module].0.module)
                 && item
                     .values
                     .iter()

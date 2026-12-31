@@ -3,7 +3,7 @@
 use super::structure::naming;
 use super::{
     boolean_conditions, branch_statements, comprehensions, constructors, dependencies::fanout,
-    dict_returns, enum_styles, headers, private_definitions, reexport_convention,
+    dict_returns, enum_styles, headers, private_definitions, reexport_convention, tuples,
 };
 use crate::checker::analysis::architecture::{ArchitectureModel, ModuleInfo, ModuleKind};
 use crate::checker::analysis::ordering::OrderingConfig;
@@ -67,7 +67,7 @@ impl<'a> Site<'a> {
 type Guidance = fn(&CatalogRule, &Site<'_>) -> Option<String>;
 
 /// The rules whose instruction depends on the target.
-const VARYING: [(&str, Guidance); 42] = [
+const VARYING: [(&str, Guidance); 43] = [
     ("api/forbidden-module-import", entry_points),
     ("api/reexport-convention", reexports),
     ("architecture/cross-feature-import", foreign_features),
@@ -104,6 +104,7 @@ const VARYING: [(&str, Guidance); 42] = [
     ("layout/module-name-convention", module_names),
     ("layout/workspace-layout-convention", workspace_layout),
     ("modeling/anonymous-dict-return", dict_returns),
+    ("modeling/anonymous-tuple-record", tuple_records),
     ("modeling/discriminator-name-convention", discriminator_name),
     ("modeling/forbidden-class-affix", class_affixes),
     ("modeling/misplaced-discriminator", discriminator_position),
@@ -505,6 +506,13 @@ fn workspace_layout(_: &CatalogRule, site: &Site<'_>) -> Option<String> {
         _ => return None,
     };
     Some(format!("Put each member's top-level package in {place}"))
+}
+
+fn tuple_records(_: &CatalogRule, site: &Site<'_>) -> Option<String> {
+    let minimum = site.limit("anonymous_tuple_min_items", tuples::DEFAULT_MIN_ITEMS);
+    Some(format!(
+        "Name the fields of fixed-length tuples with {minimum} or more items using a NamedTuple or frozen dataclass"
+    ))
 }
 
 fn dict_returns(_: &CatalogRule, site: &Site<'_>) -> Option<String> {

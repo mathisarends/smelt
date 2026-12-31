@@ -18,7 +18,6 @@ mod dataclass_options;
 pub mod definition_order;
 pub mod dependencies;
 mod dict_returns;
-mod discriminators;
 mod domain_exceptions;
 mod durations;
 mod enum_styles;
@@ -39,8 +38,8 @@ mod loop_collections;
 mod narrowing_asserts;
 mod nested_classes;
 mod none_defaults;
-mod numeric_factors;
 mod optional_collections;
+pub(super) mod overlap;
 mod parallel_fields;
 mod parameters;
 mod private_definitions;
@@ -70,7 +69,7 @@ use integrations::pydantic::{adapter_names, settings};
 use ruff_text_size::TextSize;
 use serde_json::Value;
 
-pub const PORTED: [&str; 165] = [
+pub const PORTED: [&str; 163] = [
     "docs/excess-document-words",
     "docs/excess-instruction-words",
     "docs/forbidden-document",
@@ -100,14 +99,12 @@ pub const PORTED: [&str; 165] = [
     "complexity/excess-positional-parameters",
     "complexity/duplicate-function",
     "complexity/forbidden-nested-conditional",
-    "complexity/repeated-numeric-factor",
     "complexity/excess-boolean-terms",
     "complexity/excess-boolean-nesting",
     "complexity/excess-branch-statements",
     "complexity/excess-comprehension-steps",
     "complexity/excess-constructor-decisions",
     "complexity/inline-constructor-receiver",
-    "complexity/duplicate-parameter-group",
     "complexity/excess-constructor-parameters",
     "pydantic/prefer-copy-replace",
     "pydantic/prefer-secret-type",
@@ -398,7 +395,6 @@ pub fn check<'a>(
         "complexity/inline-conditional-argument" => {
             call_arguments::check(&input, call_arguments::Kind::Conditional)
         }
-        "complexity/repeated-numeric-factor" => numeric_factors::check(&input),
         "complexity/forbidden-nested-conditional" => conditional_expressions::check(&input),
         "complexity/excess-boolean-terms" => {
             boolean_conditions::check(&input, boolean_conditions::Metric::Terms)
@@ -434,7 +430,6 @@ pub fn check<'a>(
         "layout/forbidden-comment" => forbidden_comments::check(&input),
         "layout/forbidden-nested-class" => nested_classes::check(&input, kind),
         "meta/missing-tool-suppression-reason" => tool_suppressions::check(&input),
-        "modeling/prefer-str-enum-discriminator" => discriminators::check(&input),
         "modeling/str-enum-value-convention" => enum_styles::check(&input),
         "modeling/dataclass-field-mutation" => stateful_dataclasses::check(&input),
         "modeling/prefer-project-base-class" => project_bases::check(&input),

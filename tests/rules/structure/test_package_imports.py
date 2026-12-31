@@ -513,3 +513,26 @@ def test_project_packages_shadow_a_listed_name(
     )
 
     assert violations(root, OPTIONS) == []
+
+
+def test_only_suggest_an_ancestor_the_caller_may_import(tmp_path: Path) -> None:
+    config = CONFIG + (
+        "architecture:\n  packages:\n"
+        "    - match: app.observation\n      public: [models, observe]\n"
+    )
+    root = _project(
+        tmp_path, config=config, client="from app.observation.models import Snapshot"
+    )
+    assert violations(root, OPTIONS) == []
+
+
+def test_skip_reexports_that_withhold_one_imported_name(tmp_path: Path) -> None:
+    config = CONFIG + (
+        "architecture:\n  packages:\n"
+        "    - match: app.observation\n      public: ['.', models]\n"
+        "      symbols:\n        '.':\n          app.client: [Observe]\n"
+    )
+    root = _project(
+        tmp_path, config=config, client="from app.observation.models import Snapshot"
+    )
+    assert violations(root, OPTIONS) == []

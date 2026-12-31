@@ -110,7 +110,14 @@ pub fn check_enum_duplicates(context: &StructureContext<'_>) -> Vec<StructureFin
             let Some(matching) = by_values.get(&key) else {
                 continue;
             };
-            found.push(enum_duplicate(source, &key.1, &sites, matching));
+            let available: Vec<_> = matching
+                .iter()
+                .copied()
+                .filter(|item| item.available_from(context, &source.module))
+                .collect();
+            if !available.is_empty() {
+                found.push(enum_duplicate(source, &key.1, &sites, &available));
+            }
         }
     }
     found

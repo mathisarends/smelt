@@ -4,7 +4,7 @@ import re
 from typing import TYPE_CHECKING, Any
 
 from .extended_lists import EXTENDABLE_LISTS
-from .models import TEST_PARAMETERS, PackagePolicy, SmeltConfig
+from .models import RECORD_PARAMETERS, TEST_PARAMETERS, PackagePolicy, SmeltConfig
 
 if TYPE_CHECKING:
     from .documents import JsonObject
@@ -64,7 +64,7 @@ def config_json_schema() -> JsonObject:
             {"required": [name]}
             for name in (
                 "max",
-                "min_keys",
+                *(parameter.field for parameter in RECORD_PARAMETERS.values()),
                 *(parameter for _, parameter in TEST_PARAMETERS.values()),
             )
         ),

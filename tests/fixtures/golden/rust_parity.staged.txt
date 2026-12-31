@@ -522,7 +522,6 @@ complexity/duplicate-function parity/receivers.py:71:1 Function coroutine repeat
 complexity/duplicate-function parity/receivers_copy.py:62:1 Function function repeats function in parity/receivers.py
 complexity/duplicate-function parity/receivers_copy.py:71:1 Function coroutine repeats coroutine in parity/receivers.py
 complexity/duplicate-function parity/versioned/__init___copy.py:10:1 Function chain repeats chain in parity/legacy/__init__.py and 3 more
-complexity/duplicate-parameter-group parity/loop_collections.py:231:1 `a, b, c, d, f, g` travel together through 5 functions in 3 modules; consider a value object such as a dataclass
 complexity/excess-comprehension-steps parity/conditionals_copy.py:15:20 Complex comprehension: nontrivial conditional element
 complexity/excess-comprehension-steps parity/loop_collections_copy.py:394:20 Complex comprehension: too many for clauses
 complexity/excess-comprehension-steps parity/relaxed/thresholds_copy.py:5:14 Complex comprehension: too many for clauses
@@ -1219,19 +1218,6 @@ modeling/prefer-domain-exception parity/loop_collections_copy.py:669:13 Raise of
 modeling/prefer-project-base-class parity/modeling/base_copy.py:11:1 Class AlsoHere inherits pydantic.BaseModel directly; style expects parity.modeling.base.Options
 modeling/prefer-project-base-class parity/modeling/base_copy.py:15:1 Class StillReported inherits external.Base directly; style expects parity.modeling.base.Options
 modeling/prefer-project-base-class parity/modeling/base_copy.py:7:1 Class Options inherits pydantic.BaseModel directly; style expects parity.modeling.base.Options
-modeling/prefer-str-enum-discriminator parity/discriminators_copy.py:10:5 consider a StrEnum member for Event.kind's discriminator "it's"
-modeling/prefer-str-enum-discriminator parity/discriminators_copy.py:11:5 consider a StrEnum member for Event.tag's discriminator 'say "hi"'
-modeling/prefer-str-enum-discriminator parity/discriminators_copy.py:16:5 consider a StrEnum member for Wrapped.type's discriminator 'annotated'
-modeling/prefer-str-enum-discriminator parity/discriminators_copy.py:17:5 consider a StrEnum member for Wrapped.kind's discriminator 'required'
-modeling/prefer-str-enum-discriminator parity/discriminators_copy.py:18:5 consider a StrEnum member for Wrapped.tag's discriminator 'nested'
-modeling/prefer-str-enum-discriminator parity/discriminators_copy.py:22:5 consider a StrEnum member for Quoted.type's discriminator 'quoted'
-modeling/prefer-str-enum-discriminator parity/discriminators_copy.py:23:5 consider a StrEnum member for Quoted.kind's discriminator 'é\n'
-modeling/prefer-str-enum-discriminator parity/discriminators_copy.py:34:5 consider a StrEnum member for Spelled.type's discriminator 'parenthesized'
-modeling/prefer-str-enum-discriminator parity/discriminators_copy.py:35:5 consider a StrEnum member for Spelled.kind's discriminator 'wrapped'
-modeling/prefer-str-enum-discriminator parity/discriminators_copy.py:36:5 consider a StrEnum member for Spelled.tag's discriminator 'implicit concatenation'
-modeling/prefer-str-enum-discriminator parity/discriminators_copy.py:43:9 consider a StrEnum member for Local.type's discriminator '\t\x7f\xad😀'
-modeling/prefer-str-enum-discriminator parity/discriminators_copy.py:54:17 consider a StrEnum member for Inner.kind's discriminator 'deep'
-modeling/prefer-str-enum-discriminator parity/discriminators_copy.py:9:5 consider a StrEnum member for Event.type's discriminator 'checkpoint.extension'
 modeling/str-enum-value-convention parity/enum_styles/__init___copy.py:10:1 fix StrEnum Plain derives values with auto()
 modeling/str-enum-value-convention parity/enum_styles/__init___copy.py:16:1 fix StrEnum Qualified derives values with auto()
 modeling/str-enum-value-convention parity/enum_styles/__init___copy.py:20:1 fix StrEnum Aliased derives values with auto()
@@ -1359,8 +1345,6 @@ typing/deprecated-async-contextmanager-return parity/async_contexts/name_in_fstr
 typing/deprecated-async-contextmanager-return parity/async_contexts/quoted_only_copy.py:6:21 fix use AsyncGenerator[None, None] for @asynccontextmanager function only
 typing/deprecated-async-contextmanager-return parity/async_contexts/reused_alias_copy.py:7:24 fix use AsyncGenerator[int, None] for @asynccontextmanager function manager
 typing/deprecated-async-contextmanager-return parity/async_contexts/word_boundary_copy.py:8:24 fix use AsyncGenerator[int, None] for @asynccontextmanager function manager
-typing/duplicate-literal-type parity/discriminators_copy.py:28:11 consider a shared alias for Literal['a', 'b']; 4 occurrences in parity
-typing/duplicate-literal-type parity/quoted_annotations/needs_future_copy.py:14:14 consider a shared alias for Literal['a', 'b']; 4 occurrences in parity
 typing/forbidden-future-annotations parity/future_policy/forbidden/several_copy.py:1:1 contract "future_forbidden" forbids the annotations future import
 typing/forbidden-future-annotations parity/future_policy/forbidden/several_copy.py:2:1 contract "future_forbidden" forbids the annotations future import
 typing/forbidden-future-annotations parity/quoted_annotations/deferred/forbidden/__init___copy.py:1:1 contract "quotes_deferred_forbidden" forbids the annotations future import

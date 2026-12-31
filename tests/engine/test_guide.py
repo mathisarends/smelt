@@ -525,14 +525,6 @@ def test_final_action_guide(project: Path) -> None:
     )
 
 
-def test_repeated_factor_guide(project: Path) -> None:
-    add_rules(project, {"complexity/repeated-numeric-factor": "on"})
-    instructions = _instructions(guide(project, "app/application/units.py"))
-    assert instructions["complexity/repeated-numeric-factor"] == (
-        "Review numeric factors repeated in three calculations across multiple functions"
-    )
-
-
 def test_the_core_refuses_an_unknown_target(project: Path) -> None:
     with pytest.raises(AnalysisError, match="unknown"):
         write_guide(load_config(project / "smelt.yml"), project, ["unknown"])
