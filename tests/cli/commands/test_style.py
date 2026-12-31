@@ -348,7 +348,7 @@ def test_show_marks_settings_that_only_repeat_the_base(
                 project: {root_packages: [app]}
                 rules:
                   idioms/forbidden-broad-suppress: on
-                  docs/excess-instruction-words: {state: on, max: 350}
+                  complexity/excess-boolean-terms: {state: on, max: 5}
                 """
         },
     )
@@ -358,11 +358,11 @@ def test_show_marks_settings_that_only_repeat_the_base(
     code, out, err = run_cli(capsys, "policy", "show")
 
     assert code == 0, err
-    limit = "rules.docs/excess-instruction-words"
+    limit = "rules.complexity/excess-boolean-terms"
     lines = [line.strip() for line in out.splitlines()]
     assert 'rules.idioms/forbidden-broad-suppress = "on"  (redundant)' in lines, out
     assert f'{limit}.state = "on"  (redundant)' in lines
-    assert f"{limit}.max = 350" in lines
+    assert f"{limit}.max = 5" in lines
     assert 'project.root_packages = ["app"]' in lines
     assert "Redundant settings: 2." in out
 
@@ -375,7 +375,7 @@ def test_check_fails_until_redundant_settings_are_deleted(
     config.write_text(
         f"{original}"
         "  idioms/forbidden-broad-suppress: on\n"
-        "  docs/excess-instruction-words: {max: 350}\n",
+        "  complexity/excess-boolean-terms: {max: 5}\n",
         encoding="utf-8",
     )
     assert main(["style", "sync"]) == 0
@@ -385,12 +385,12 @@ def test_check_fails_until_redundant_settings_are_deleted(
 
     assert code == 1, (out, err)
     assert 'rules.idioms/forbidden-broad-suppress = "on"  (redundant)' in out
-    assert "excess-instruction-words" not in out
+    assert "excess-boolean-terms" not in out
     assert "Redundant settings: 1." in out
     assert "up to date" not in out
 
     config.write_text(
-        f"{original}  docs/excess-instruction-words: {{max: 350}}\n",
+        f"{original}  complexity/excess-boolean-terms: {{max: 5}}\n",
         encoding="utf-8",
     )
     assert main(["policy", "check"]) == 0

@@ -11,6 +11,9 @@ current configuration and complete rule contracts, see the [README](README.md),
   Activate it with `extends`. `smelt architecture init` moves project boundaries
   into `.smelt/architecture.yml`. Inspect each domain with `style show` and
   `architecture show`. Migration keeps prior shared bases as project files.
+- The House Style leaves Markdown paths and word limits to each project.
+  To keep them when switching from an older base, retain its `docs` settings
+  and `docs/excess-instruction-words` rule in your project.
 - The House Style prefers available facade imports. Version 6 projects opt in
   to `meta/uncovered-package-facade` to request new exports. Migration retains
   this check for projects already using it.

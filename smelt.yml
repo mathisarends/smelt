@@ -1,55 +1,15 @@
 # yaml-language-server: $schema=docs/schema/smelt.schema.json
-# Run `uv run smelt check` from the repository root.
 version: 6
 extends:
   - smelt/policy/style.yml
   - .smelt/architecture.yml
+  - .smelt/docs.yml
 
 project:
   root_packages: [smelt, scripts]
-  source_roots: ["."]
-  test_roots: [tests]
   exclude:
     "tests/fixtures/**": Deliberately violating example projects, checked by the test suite.
   forbidden_directories: [examples]
-
-overrides:
-  - match: smelt.analysis
-    rules:
-      modeling/prefer-domain-exception: {base: smelt.analysis.errors.AnalysisError}
-
-docs:
-  # A new kind of page needs an entry here, so working notes cannot stay behind.
-  allow:
-    extend:
-      - .github/pull_request_template.md
-      - docs/README.md
-      - docs/adoption.md
-      - docs/cli.md
-      - docs/configuration.md
-      - docs/integrations.md
-      - docs/policy-settings.md
-      - docs/policy.md
-      - docs/project-rules.md
-      - docs/reports.md
-      - docs/rule-selection.md
-      - docs/upgrading.md
-      - docs/vision.md
-      - docs/benchmarks/README.md
-      - docs/benchmarks/record-boundaries.md
-      - docs/generated/README.pypi.md
-      - docs/integrations/**/*.md
-      - docs/rules/**/*.md
-  markdown: [README.md, CONTRIBUTING.md, "docs/**/*.md"]
-  prose_budgets:
-    "docs/*.md": 300
-    docs/benchmarks/record-boundaries.md: 2600
-    docs/generated/README.pypi.md: 400
-    "docs/rules/**/*.md": 300
-    "docs/integrations/**/*.md": 300
-    CLAUDE.md: 100
-    "**/SKILL.md": 500
-    CONTRIBUTING.md: 800
 
 tests:
   layout: mirror
@@ -58,14 +18,15 @@ tests:
 
 rules:
   api/misplaced-dunder-all: on
-  docs/missing-document-budget: on
-  typing/prefer-type-statement: on
   modeling/discriminator-name-convention: {name: type}
-
-  # All Pydantic input models reject unknown fields through this project base.
   modeling/prefer-project-base-class:
-    bases:
-      pydantic.BaseModel: smelt.config.input_model.InputModel
+    bases: {pydantic.BaseModel: smelt.config.input_model.InputModel}
+  typing/prefer-type-statement: on
+
+overrides:
+  - match: smelt.analysis
+    rules:
+      modeling/prefer-domain-exception: {base: smelt.analysis.errors.AnalysisError}
 
 ignore:
   - rule: meta/uncovered-package-facade

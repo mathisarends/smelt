@@ -7,9 +7,11 @@ from the project root, then run `smelt config migrate --write`. Review all chang
 bases and workspace members together. Keep shared files at the same version
 across projects.
 
-Migration preserves the old base and its import permissions. To adopt the [House Style](policy.md), run `smelt style sync`.
-Review the differences before changing `extends`. Retain local overrides and architecture checks. `smelt architecture init` extracts inline
-boundaries from `smelt.yml`. It leaves inherited files alone.
+Migration preserves your old base. To adopt the [House Style](policy.md),
+run `smelt style sync`. Before changing `extends`, keep any import boundaries,
+overrides, `docs` settings and `docs/excess-instruction-words` limit you need.
+`smelt architecture init` extracts inline boundaries from `smelt.yml` and
+leaves inherited files alone.
 
 Move each `style` setting under its rule. For example, `style: {comments: forbid}`
 becomes `rules: {layout/forbidden-comment: on}`. Parameters enable their rule.

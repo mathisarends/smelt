@@ -23,9 +23,10 @@ def test_only_style_rules_are_shared_across_projects() -> None:
     root = Path(__file__).resolve().parents[2]
     content = load_yaml((root / "smelt/policy/style.yml").read_text(encoding="utf-8"))
     assert isinstance(content, dict)
-    assert set(content) == {"version", "rules", "docs"}
+    assert set(content) == {"version", "rules"}
     by_name = {rule.name: rule.domain for rule in build_rule_set().rules}
     assert {by_name[name] for name in content["rules"]} == {RuleDomain.STYLE}
+    assert not any(name.startswith("docs/") for name in content["rules"])
 
     project = load_yaml((root / ".smelt/architecture.yml").read_text(encoding="utf-8"))
     assert isinstance(project, dict)

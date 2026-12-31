@@ -1,8 +1,8 @@
 # House Style
 
 The [House Style](../smelt/policy/style.yml) is an optional set of conventions
-for Python code, tests and documentation. Your project owns its import
-permissions, package APIs and dependency checks.
+for Python code and tests. Your project chooses its import boundaries, package
+APIs and [Markdown files and word limits](configuration.md#documentation).
 
 ## Adopt the style
 

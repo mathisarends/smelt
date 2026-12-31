@@ -76,9 +76,9 @@ Rules are off until `smelt.yml` names them or declares the policy they check
 
 Register each rule in `smelt/rules/style.py` or `smelt/rules/architecture.py`.
 The [House Style](docs/policy.md) shares conventions through `smelt/policy/style.yml`.
-Keep this project's import boundaries and package checks in `.smelt/architecture.yml`.
-Smelt extends both files. Fix resulting findings in the same PR and explain
-any project overrides.
+Keep this project's import boundaries in `.smelt/architecture.yml` and its
+Markdown permissions and word limits in `.smelt/docs.yml`. Smelt extends all
+three files. Fix findings in the same PR and explain project overrides.
 This repository configures Ruff separately in `pyproject.toml`.
 Keep the CLI defaults independent of these decisions.
 

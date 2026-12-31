@@ -2,23 +2,6 @@
 # Opt in through extends. Keep project-specific choices in smelt.yml.
 version: 6
 
-docs:
-  # Any other Markdown file is an error, so working notes cannot stay behind.
-  allow:
-    - README.md
-    - "{member}/README.md"
-    - "**/AGENTS.md"
-    - "**/CLAUDE.md"
-    - CHANGELOG.md
-    - CONTRIBUTING.md
-    - "**/SKILL.md"
-    - "**/skills/**/*.md"
-  # Count prose at every depth. The lowest matching limit applies.
-  prose_budgets:
-    "**/README.md": 400
-    "**/AGENTS.md": 150
-    "**/CLAUDE.md": 150
-
 rules:
   api/prefer-facade-import: on
   api/reexport-convention: {mode: all}
@@ -39,8 +22,6 @@ rules:
   complexity/inline-comprehension-argument: on
   complexity/inline-conditional-argument: on
   complexity/unused-definition: on
-
-  docs/excess-instruction-words: {max: 250}
 
   idioms/bundled-instance-assignment: on
   idioms/conditional-dict-unpacking: on
