@@ -2,8 +2,9 @@
 
 ## Upgrade from 0.41 to 0.42
 
-Start with a clean checkout. Update the project pin, lockfile, [hooks and CI](integrations.md)
-together. The migration renames `docs.budgets` to `docs.prose_budgets`.
+Start with a clean checkout. Pin `smelt-cli==0.42.0` in the project,
+[hooks and CI](integrations.md) and update the lockfile.
+The migration renames `docs.budgets` to `docs.prose_budgets`.
 If a file contains both keys, combine the limits under `docs.prose_budgets`
 first. Fenced code no longer counts. Review limits that included examples.
 

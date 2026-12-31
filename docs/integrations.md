@@ -36,7 +36,7 @@ repos:
         name: smelt (new staged findings)
         entry: smelt check --staged
         language: python
-        additional_dependencies: [smelt-cli==0.41.0]
+        additional_dependencies: [smelt-cli==0.42.0]
         pass_filenames: false
         always_run: true
         require_serial: true
@@ -64,7 +64,7 @@ also needs it, because Smelt inspects only packages in its own environment.
 
 ```yaml
 - repo: https://github.com/mathisarends/smelt
-  rev: v0.41.0
+  rev: v0.42.0
   hooks:
     - id: smelt-staged
 ```
@@ -89,7 +89,7 @@ Keep the `policy check` step only if the project extends [Smelt Policy](policy.m
 ```yaml
 - uses: astral-sh/setup-uv@v7
 - run: uvx prek run --all-files --show-diff-on-failure
-- run: uvx --from smelt-cli==0.41.0 smelt check --format github
+- run: uvx --from smelt-cli==0.42.0 smelt check --format github
 ```
 
 Pin the same version as in the hook.
@@ -97,7 +97,7 @@ Pin the same version as in the hook.
 ## Code scanning
 
 ```yaml
-- run: uvx --from smelt-cli==0.41.0 smelt check --format sarif > smelt.sarif || true
+- run: uvx --from smelt-cli==0.42.0 smelt check --format sarif > smelt.sarif || true
 - uses: github/codeql-action/upload-sarif@v3
   with:
     sarif_file: smelt.sarif
