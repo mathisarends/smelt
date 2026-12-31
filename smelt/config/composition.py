@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any
 
 import yaml
 
+from .base_versions import CURRENT_VERSION
 from .errors import ConfigError, ConfigIssue, format_loc
 from .extended_lists import extended_lists, misplaced_extensions, resolve_extensions
 from .models import PackagePolicy
@@ -14,6 +15,7 @@ from .replaced_lists import (
     replaces_option,
     track_dropped,
 )
+from .rule_options import compile_rules, rule_error
 from .workspace import member_raw_issues
 
 if TYPE_CHECKING:
@@ -92,6 +94,12 @@ def add_member(
     if issues:
         raise ConfigError(issues, source)
     _check_tree(raw, (), frozenset(), source=source)
+    if (
+        isinstance(raw, dict)
+        and raw.get("version", composed.raw.get("version")) == CURRENT_VERSION
+    ):
+        raw = compile_rules(raw, source=source)
+        raw.setdefault("version", CURRENT_VERSION)
     if issues := misplaced_extensions(raw):
         raise ConfigError(issues, source)
     _merge(
@@ -110,6 +118,7 @@ def _visit(
     *,
     parents: tuple[Path, ...],
     composed: ConfigComposition,
+    version_six: bool = False,
 ) -> None:
     _check_chain(path, parents)
     source = path.as_posix()
@@ -117,20 +126,29 @@ def _visit(
     _check_tree(raw, (), frozenset(), source=source)
     if "version" in raw:
         composed.versions[path] = raw["version"]
+        version_six = raw["version"] == CURRENT_VERSION
+    if version_six:
+        raw = compile_rules(raw, source=source)
     for entry in _bases(raw, source):
         _visit(
             store.resolve(path.parent / entry),
             store,
             parents=(*parents, path),
             composed=composed,
+            version_six=version_six,
         )
     declared = {k: v for k, v in raw.items() if k != "extends"}
-    own_options, inherited_origins = resolve_extensions(
-        declared,
-        composed.raw,
-        source=source,
-        origin=composed.source_for,
-    )
+    try:
+        own_options, inherited_origins = resolve_extensions(
+            declared,
+            composed.raw,
+            source=source,
+            origin=composed.source_for,
+        )
+    except ConfigError as exc:
+        if version_six:
+            raise rule_error(exc) from exc
+        raise
     composed.dropped = track_dropped(
         composed.dropped,
         composed.raw,

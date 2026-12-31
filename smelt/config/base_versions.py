@@ -6,7 +6,8 @@ from smelt import __version__
 
 from .errors import UPGRADE_GUIDE_URL, ConfigIssue
 
-_READ_VERSION = 5
+MIN_VERSION = 5
+CURRENT_VERSION = 6
 
 
 def version_issues(versions: Mapping[Path, object], project: Path) -> list[ConfigIssue]:
@@ -15,14 +16,14 @@ def version_issues(versions: Mapping[Path, object], project: Path) -> list[Confi
         if file == project or not isinstance(version, int) or isinstance(version, bool):
             continue
         base = Path(os.path.relpath(file, project.parent))
-        if version < _READ_VERSION:
+        if version < MIN_VERSION:
             issues.append(
                 ConfigIssue(
                     "extends",
                     f"{base.as_posix()} uses version {version}. Use Smelt 0.40.0 and run smelt config migrate --write to upgrade the base and project together.",
                 )
             )
-        elif version > _READ_VERSION:
+        elif version > CURRENT_VERSION:
             issues.append(
                 ConfigIssue(
                     "extends",

@@ -3,7 +3,7 @@
 Production code uses a private symbol or private attribute owned by another project module.
 
 - **Category:** visibility
-- **Activation:** policy — Enabled when style or a package override sets private_attribute_boundary. Enable by rule setting or --select to check the built-in default.
+- **Activation:** explicit — Enable with rules: {visibility/foreign-private-access: on}.
 - **Automatic fix:** none; repair by hand
 - **Guide:** Use only your own module's private names; expose a public operation instead
 
@@ -33,12 +33,12 @@ def persist(log: SessionLog):
 
 ## How to fix
 
-Give a shared helper a module-public name, or move it into the module that uses it. For attributes, expose a meaningful operation on the owning class; do not merely rename or wrap internal state to silence the report. Set private_attribute_boundary under style to package to allow attribute access between modules of the same package.
+Give a shared helper a module-public name, or move it into the module that uses it. For attributes, expose a meaningful operation on the owning class; do not merely rename or wrap internal state to silence the report. Set boundary on the rule to package to allow attribute access between modules of the same package.
 
 ## Config
 
 - `rules`
-- `style.private_attribute_boundary`
+- `rules.visibility/foreign-private-access.boundary`
 - `overrides`
 - `architecture.import_graph.type_checking`
 

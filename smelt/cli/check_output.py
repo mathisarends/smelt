@@ -7,7 +7,8 @@ from smelt.diagnostics.render.coverage import render_ignore_usage
 from smelt.diagnostics.render.machine import render_github, render_json, render_sarif
 from smelt.diagnostics.render.rule_view import RuleBrief, render_rule_view
 from smelt.diagnostics.render.text import render_concise, render_text
-from smelt.engine.rules.settings import RuleSettings, rule_usage
+from smelt.engine.rules.settings import RuleSettings
+from smelt.engine.rules.usage import rule_usage
 from smelt.engine.snippets import line_reader
 
 from .support import use_color
@@ -98,7 +99,7 @@ def _rule_brief(
     if rule is None:
         return None
     doc = rule.explain()
-    usage = rule_usage(rule)
+    usage = rule_usage(rule, legacy=not loaded.uses_rule_options)
     settings = RuleSettings(outcome.rules, loaded)
     status = settings.status(rule)
     skipped = ""
@@ -107,7 +108,11 @@ def _rule_brief(
             case "disabled":
                 skipped = f"Disabled explicitly {settings.status_origin(rule)}".rstrip()
             case "missing_policy":
-                skipped = f"Missing policy. Requires: {usage.requires}"
+                skipped = (
+                    f"Missing policy. Requires: {usage.requires}"
+                    if usage.requires
+                    else f"Set {usage.enable} to use the default."
+                )
     return RuleBrief(
         code=rule.code,
         name=rule.name,

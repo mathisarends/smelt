@@ -2,13 +2,15 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from smelt.config.models import ALL_RULES, LIMIT_RULES, RULE_PARAMETERS
-from smelt.config.schema import config_json_schema as model_json_schema
+from smelt.config.models import ALL_RULES
+from smelt.config.schema import config_json_schema as model_json_schema, rule_parameters
 from smelt.diagnostics.violation import Category
 from smelt.rules.registry import build_rule_set
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+
+    from pydantic import JsonValue
 
     from smelt.config.documents import JsonObject
     from smelt.rules.base import RuleContract
@@ -23,9 +25,7 @@ def config_json_schema() -> JsonObject:
     schema["$comment"] = SCHEMA_COMMENT
     properties: dict[str, Any] = {}
     source_properties: dict[str, Any] = {}
-    parameters = dict.fromkeys(LIMIT_RULES.values(), "max")
-    for field, name in RULE_PARAMETERS.items():
-        parameters[name] = field
+    parameters = rule_parameters(schema["$defs"])
     rules = build_rule_set().rules
     for rule in rules:
         doc = rule.explain()
@@ -35,8 +35,7 @@ def config_json_schema() -> JsonObject:
         )
         key = _definition_key(rule.name)
         schema["$defs"][key] = {
-            "$ref": "#/$defs/RuleSetting",
-            "properties": _exclude_parameters(parameters.get(rule.name)),
+            **_rule_setting(parameters.get(rule.name), schema["$defs"]),
             "title": rule.code,
             "description": f"{doc.summary} {details}",
             "markdownDescription": (
@@ -80,7 +79,7 @@ def config_json_schema() -> JsonObject:
             disabled,
             {
                 "$ref": "#/$defs/RuleOverride",
-                "properties": {"state": disabled, **_exclude_parameters()},
+                "properties": {"state": disabled},
             },
         ],
     }
@@ -94,7 +93,6 @@ def config_json_schema() -> JsonObject:
             rf"^{pack}$": {"$ref": "#/$defs/BroadRuleSetting"},
             rf"^(?:project|{pack})/[a-z][a-z0-9]*(?:-[a-z0-9]+)*$": {
                 "$ref": "#/$defs/RuleSetting",
-                "properties": _exclude_parameters(),
             },
         },
         "additionalProperties": False,
@@ -117,8 +115,25 @@ def _definition_key(rule: str) -> str:
     return "Rule." + rule.replace("/", ".")
 
 
-def _exclude_parameters(allowed: str | None = None) -> dict[str, bool]:
-    return {field: False for field in ("max", *RULE_PARAMETERS) if field != allowed}
+def _rule_setting(
+    parameters: JsonObject | None, definitions: dict[str, Any]
+) -> JsonObject:
+    if not parameters:
+        return {"$ref": "#/$defs/RuleSetting"}
+    controls = definitions["RuleOverride"]["properties"]
+    alternatives: list[JsonValue] = [{"required": [name]} for name in parameters]
+    alternatives.append({"required": ["state", "reason"]})
+    return {
+        "anyOf": [
+            {"$ref": "#/$defs/RuleSwitch"},
+            {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {**controls, **parameters},
+                "anyOf": alternatives,
+            },
+        ]
+    }
 
 
 def _selection(title: str, members: Sequence[RuleContract]) -> JsonObject:

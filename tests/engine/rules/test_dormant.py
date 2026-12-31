@@ -7,7 +7,8 @@ import pytest
 
 from smelt.config import ConfigError, load_config
 from smelt.engine.rules.dormant import DormantRule
-from smelt.engine.rules.settings import RuleSettings, RuleStatus
+from smelt.engine.rules.settings import RuleSettings
+from smelt.engine.rules.usage import RuleStatus
 from smelt.rules.registry import build_rule_set
 from tests.helpers import instructions, violations, write_project
 
@@ -56,7 +57,7 @@ def test_an_inherited_rule_waits_for_the_policy_of_the_project(tmp_path: Path) -
         EXCEPTION: DormantRule(
             EXCEPTION,
             "base.yml",
-            "style or a package override sets errors, including {}.",
+            "the rule sets base to the project exception.",
         )
     }
     assert _status(settings) == RuleStatus("needs policy")

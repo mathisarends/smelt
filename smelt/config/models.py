@@ -29,7 +29,7 @@ from .architecture import (
 from .input_model import FrozenInputModel
 from .patterns import DOTTED_NAME, check_dotted, document_glob, escapes_root
 
-type ConfigVersion = Literal[5]
+type ConfigVersion = Literal[5, 6]
 type RuleSwitch = Literal["on", "off"]
 type ModuleImportExemption = Literal["facades", "composition_root", "wiring"]
 type PublicAttributeBoundary = Literal["class", "module"]

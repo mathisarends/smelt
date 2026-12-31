@@ -37,6 +37,7 @@ include = [
     { path = ".smelt/packs/*.py", format = ["sdist"] },
     { path = "smelt/packs/*.json", format = ["sdist", "wheel"] },
     { path = "smelt/policy/*.yml", format = ["sdist", "wheel"] },
+    { path = "smelt/config/rule_options.json", format = ["sdist", "wheel"] },
     { path = "smelt/rules/catalog.json", format = ["sdist", "wheel"] },
     { path = "smelt/skills/smelt/SKILL.md", format = ["sdist", "wheel"] },
 ]
@@ -47,6 +48,7 @@ cache-keys = [
     { file = "Cargo.toml" },
     { file = "Cargo.lock" },
     { file = "native/**/*.rs" },
+    { file = "smelt/config/rule_options.json" },
     { file = "smelt/rules/catalog.json" },
     { file = "smelt/skills/smelt/SKILL.md" },
     { file = "smelt/policy/*" },

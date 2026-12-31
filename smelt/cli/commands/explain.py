@@ -9,8 +9,7 @@ from smelt.cli.project_settings import project_settings
 from smelt.cli.support import EXIT_OK, CliError, Console
 from smelt.config.errors import did_you_mean
 from smelt.engine.rules.requirements import version_notes
-from smelt.engine.rules.selection import rule_meta
-from smelt.engine.rules.settings import rule_usage
+from smelt.engine.rules.usage import rule_meta, rule_usage
 from smelt.rules.base import Integration
 from smelt.rules.registry import build_rule_set
 from smelt.rules.renames import retired_hint
@@ -20,7 +19,8 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from smelt.diagnostics.report import RuleMeta
-    from smelt.engine.rules.settings import RuleSettings, RuleStatus
+    from smelt.engine.rules.settings import RuleSettings
+    from smelt.engine.rules.usage import RuleStatus
     from smelt.rules.base import RuleContract, RuleSet
 
 
@@ -86,7 +86,9 @@ def _rule_group(name: str, rules: RuleSet, command: str) -> _RuleGroup | None:
 
 def _rule_document(rule: RuleContract, settings: RuleSettings | None) -> str:
     doc = rule.explain()
-    usage = rule_usage(rule)
+    usage = rule_usage(
+        rule, legacy=settings is not None and not settings.loaded.uses_rule_options
+    )
     status = settings.status(rule) if settings else None
     project = settings.project_option(rule) if settings else None
     document = {
@@ -132,7 +134,9 @@ def _detail_lines(rule: RuleContract) -> list[str]:
 
 def _rule_lines(rule: RuleContract, settings: RuleSettings | None) -> list[str]:
     doc = rule.explain()
-    usage = rule_usage(rule)
+    usage = rule_usage(
+        rule, legacy=settings is not None and not settings.loaded.uses_rule_options
+    )
     status = settings.status(rule) if settings else None
     lines = [rule.name]
     if settings is not None and status is not None:

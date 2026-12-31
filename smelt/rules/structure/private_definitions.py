@@ -20,7 +20,7 @@ class ExcessPrivateDefinitions(Rule):
             "measure cohesion."
         ),
         bad=(
-            "# With rules: {complexity/excess-private-definitions: {state: on, max: 2}}\n"
+            "# With rules: {complexity/excess-private-definitions: {max: 2}}\n"
             "class _Cookie: pass\n"
             "class _StorageItem: pass\n"
             "def _merge(existing, incoming): ...\n"

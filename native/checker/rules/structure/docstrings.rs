@@ -12,7 +12,7 @@ use std::collections::{HashMap, HashSet};
 
 const DOCSTRING_HINT: &str = "Say it in the name, the types and a test named after the \
     behavior, then delete the docstring. A docstring a library reads at runtime, such as a \
-    tool description, stays when style.docstring_readers lists its decorator or base class.";
+    tool description, stays when rules.layout/forbidden-docstring.readers lists its decorator or base class.";
 const INTERFACES_HINT: &str = "Only interfaces keep docstrings: a Protocol with its members \
     and an abstract class with its abstract methods. An implementation does not repeat the \
     contract.";
@@ -31,9 +31,9 @@ const ATTRIBUTE_HINT: &str = "Python does not store an attribute docstring; it i
     Name and type the field so it explains itself, and move a constraint into validation and \
     a test.";
 const UNREAD_ATTRIBUTE_HINT: &str = "A docstring reader keeps this class's docstring, but no \
-    base of the class is listed in style.attribute_docstring_readers, so this string counts as \
+    base of the class is listed in rules.layout/forbidden-docstring.attribute_readers, so this string counts as \
     unread. Put the description where the reader takes it, such as a field description, or \
-    delete it. List the base in style.attribute_docstring_readers if it reads attribute \
+    delete it. List the base in rules.layout/forbidden-docstring.attribute_readers if it reads attribute \
     docstrings.";
 const STRING_HINT: &str =
     "A string statement outside a docstring position does nothing at runtime; delete it.";

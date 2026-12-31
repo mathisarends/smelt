@@ -23,7 +23,7 @@ class StrEnumValueConvention(Rule):
         summary="A StrEnum spells its values against the configured auto/explicit convention.",
         rationale=(
             "StrEnum values follow one project convention, chosen with "
-            "str_enum_values. explicit (the default) keeps every value "
+            "mode. explicit (the default) keeps every value "
             "visible where it is declared, so renaming a member cannot silently "
             "change a serialized value; a member using auto() is reported. auto "
             "treats auto() as the convention because it derives the lowercased "
@@ -33,7 +33,7 @@ class StrEnumValueConvention(Rule):
             "every member and its auto() members are reported instead. " + _SCOPE
         ),
         bad=(
-            "# style: {str_enum_values: explicit}\n"
+            "# modeling/str-enum-value-convention: {mode: explicit}\n"
             "class SignalingMessageType(StrEnum):\n"
             "    DESCRIPTION = auto()\n"
             "    READY = auto()"
@@ -52,11 +52,11 @@ class StrEnumValueConvention(Rule):
             "a class that overrides _generate_next_value_ is left for a manual "
             "edit. Enable rules: "
             "{modeling/str-enum-value-convention: on}, select modeling/str-enum-value-convention, or set "
-            "str_enum_values under style or in a style override. Reasoned "
+            "mode on the rule in the project or a package override. Reasoned "
             "inline suppressions are supported."
         ),
         canonical=(
             "Follow the package's StrEnum value convention (explicit strings or auto())"
         ),
-        config=("rules", "style.str_enum_values", "overrides"),
+        config=("rules", "rules.modeling/str-enum-value-convention.mode", "overrides"),
     )

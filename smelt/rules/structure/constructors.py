@@ -42,7 +42,7 @@ class ConstructorLogic(Rule):
             "and initialization side effects. Do not extract arbitrary fragments merely "
             "to lower a count. No automatic rewrite is performed. Enable rules: "
             "{complexity/excess-constructor-decisions: on} or select complexity/excess-constructor-decisions; "
-            "set max on the entry, in the root or a style override's rules. "
+            "set max on the entry, in the root or a package override's rules. "
             "The limit defaults to 2; 0 forbids any counted decision. Reasoned "
             "suppressions and package off overrides are supported."
         ),

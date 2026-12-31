@@ -3,13 +3,13 @@
 Prefer an existing package re-export over an implementation import.
 
 - **Category:** api
-- **Activation:** policy — Enabled when style or a package override lists third_party_reexports. Enable by rule setting or --select to check the built-in default.
+- **Activation:** explicit — Enable with rules: {api/prefer-facade-import: on}.
 - **Automatic fix:** some findings carry a fix
 - **Guide:** Import names through the package that re-exports them, not their implementation module
 
 ## Why
 
-Importing names from a common package keeps callers independent of implementation paths and allows related imports to be combined. The rule reports a from-import when an ancestor __init__.py re-exports every imported name publicly, directly and under the same name, and suggests the nearest such package allowed by the caller's import rules. Production imports inside that package are excluded, while tests are checked. Conditional, star and dynamic exports are outside this check. Installed packages are checked only when style.third_party_reexports lists them.
+Importing names from a common package keeps callers independent of implementation paths and allows related imports to be combined. The rule reports a from-import when an ancestor __init__.py re-exports every imported name publicly, directly and under the same name, and suggests the nearest such package allowed by the caller's import rules. Production imports inside that package are excluded, while tests are checked. Conditional, star and dynamic exports are outside this check. Installed packages are checked only when rules.api/prefer-facade-import.third_party lists them.
 
 ## Bad
 
@@ -25,7 +25,7 @@ from app.observation.models import Snapshot
 ```python
 # app/client.py
 from app.observation import Observe, Snapshot
-# style: {third_party_reexports: [fastapi]}
+# api/prefer-facade-import: {third_party: [fastapi]}
 from fastapi import APIRouter
 ```
 
@@ -38,6 +38,6 @@ Use the suggested package import and combine it with an existing import from the
 - `rules`
 - `architecture.import_graph.type_checking`
 - `project.test_roots`
-- `style.third_party_reexports`
+- `rules.api/prefer-facade-import.third_party`
 
 Explain it in the terminal with `smelt explain api/prefer-facade-import`.

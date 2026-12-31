@@ -4,7 +4,7 @@ Run `smelt init` beside `pyproject.toml`. The generated `smelt.yml` links to
 the [schema](schema/smelt.schema.json) for editor completion.
 
 ```yaml
-version: 5
+version: 6
 project:
   source_roots: [src]
   root_packages: [billing]
@@ -24,6 +24,8 @@ tests:
 
 rules:
   architecture/import-cycle: on
+  layout/forbidden-comment: on
+  complexity/excess-positional-parameters: {max: 3}
 ```
 
 ## Layer placement and permissions

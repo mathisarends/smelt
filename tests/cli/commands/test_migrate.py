@@ -186,7 +186,10 @@ def test_removing_a_rule_preserves_whitespace_in_unrelated_ignores(
 
     assert main(["--config", str(path), "config", "migrate", "--write"]) == 0
 
-    assert path.read_text(encoding="utf-8") == policy + "rules: {}\n"
+    assert (
+        path.read_text(encoding="utf-8")
+        == policy.replace("version: 5", "version: 6") + "rules: {}\n"
+    )
 
 
 def test_migrate_keeps_blank_lines_of_a_crlf_file(tmp_path: Path) -> None:
@@ -197,7 +200,7 @@ def test_migrate_keeps_blank_lines_of_a_crlf_file(tmp_path: Path) -> None:
 
     assert main(["--config", str(path), "config", "migrate", "--write"]) == 0
 
-    expected = source.replace(
+    expected = source.replace("version: 5", "version: 6").replace(
         "frameworks/prefer-pydantic-model", "pydantic/prefer-model"
     )
     assert path.read_bytes() == expected.replace("\n", "\r\n").encode()
@@ -261,11 +264,11 @@ docs:
     }
     assert main([*args, "--write"]) == 0
     assert path.read_text(encoding="utf-8") == source.replace(
-        "budgets:", "prose_budgets:"
-    )
+        "version: 5", "version: 6"
+    ).replace("budgets:", "prose_budgets:")
     assert inherited.read_text(encoding="utf-8") == base.replace(
-        "budgets:", "prose_budgets:"
-    )
+        "version: 5", "version: 6"
+    ).replace("budgets:", "prose_budgets:")
 
 
 def test_migrate_refuses_to_overwrite_prose_budgets(
@@ -377,7 +380,7 @@ def test_migrate_drops_a_removed_rule_that_set_a_limit(tmp_path: Path) -> None:
 
     assert main(["--config", str(path), "config", "migrate", "--write"]) == 0
 
-    assert path.read_text(encoding="utf-8") == kept
+    assert path.read_text(encoding="utf-8") == kept.replace("version: 5", "version: 6")
 
 
 def test_refused_v5_migration_never_reports_success_or_a_diff(
@@ -413,7 +416,7 @@ rules: {layout/typo: error}
             ],
             [
                 {"match": "app.api", "rules": {"ALL": "off"}},
-                {"match": "app.core", "style": {"reexports": "allow"}, "rules": {}},
+                {"match": "app.core", "rules": {"api/reexport-convention": "off"}},
             ],
         ),
         ({"app": {"match": "app", "rules": {"FWK005": "off"}}}, {}),
@@ -470,7 +473,7 @@ tests: {layout: mirror}
     assert main(["--config", str(path), "config", "migrate", "--write"]) == 0
 
     assert path.read_text(encoding="utf-8") == (
-        "version: 5\nproject: {root_packages: [app]}\n"
+        "version: 6\nproject: {root_packages: [app]}\n"
         "rules: {}\noverrides: []\nignore: []\ntests: {layout: mirror}\n"
     )
 
@@ -518,7 +521,7 @@ def test_migrate_renames_rules_of_a_current_policy_in_place(
         schema=schema_url(__version__),
         masked="pydantic/prefer-secret-type",
         model="pydantic/prefer-model",
-    )
+    ).replace("version: 5", "version: 6")
     capsys.readouterr()
     assert main(args) == 0
     assert "already uses the current keys" in capsys.readouterr().out
@@ -546,9 +549,19 @@ def test_migrate_renames_the_discriminator_rule_and_keeps_its_option(
 
     assert main(["--config", str(path), "config", "migrate", "--write"]) == 0
 
-    assert path.read_text(encoding="utf-8") == policy.format(
-        rule="modeling/discriminator-name-convention"
-    )
+    result = _document(path.read_text(encoding="utf-8"))
+    assert result["version"] == 6
+    assert "style" not in result
+    assert result["rules"] == {
+        "modeling/discriminator-name-convention": {"name": "type"}
+    }
+    assert result["ignore"] == [
+        {
+            "rule": "modeling/discriminator-name-convention",
+            "paths": ["app/legacy.py"],
+            "reason": "The partner schema names the field.",
+        }
+    ]
 
 
 def test_migrate_renames_rules_in_bases_members_and_aliases(tmp_path: Path) -> None:
@@ -573,12 +586,12 @@ def test_migrate_renames_rules_in_bases_members_and_aliases(tmp_path: Path) -> N
 
     after = {name: (tmp_path / name).read_text(encoding="utf-8") for name in files}
     assert after == {
-        "base.yml": before["base.yml"].replace(
-            "frameworks/redundant-dishka-provider", "dishka/redundant-provider"
-        ),
-        "smelt.yml": before["smelt.yml"].replace(
-            "frameworks/prefer-secret-type", "pydantic/prefer-secret-type"
-        ),
+        "base.yml": before["base.yml"]
+        .replace("version: 5", "version: 6")
+        .replace("frameworks/redundant-dishka-provider", "dishka/redundant-provider"),
+        "smelt.yml": before["smelt.yml"]
+        .replace("version: 5", "version: 6")
+        .replace("frameworks/prefer-secret-type", "pydantic/prefer-secret-type"),
         "packages/core/smelt.yml": before["packages/core/smelt.yml"].replace(
             "frameworks/prefer-pydantic-model", "pydantic/prefer-model"
         ),

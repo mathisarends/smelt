@@ -7,8 +7,7 @@ from smelt.cli.project_settings import project_settings
 from smelt.cli.rule_listing import print_families, print_listing, print_queue
 from smelt.cli.support import EXIT_OK, CliError, Console
 from smelt.engine.adoption import finding_counts, unused_integrations
-from smelt.engine.rules.selection import rule_meta
-from smelt.engine.rules.settings import catalog_status
+from smelt.engine.rules.usage import catalog_status, rule_meta
 from smelt.rules.registry import build_rule_set
 
 if TYPE_CHECKING:
@@ -18,7 +17,8 @@ if TYPE_CHECKING:
 
     from smelt.config.documents import JsonObject
     from smelt.diagnostics.report import RuleMeta
-    from smelt.engine.rules.settings import RuleSettings, RuleStatus
+    from smelt.engine.rules.settings import RuleSettings
+    from smelt.engine.rules.usage import RuleStatus
     from smelt.rules.base import RuleContract, RuleSet
 
 

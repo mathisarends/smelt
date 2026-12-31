@@ -22,7 +22,7 @@ class PreferPackageImport(Rule):
             "suggests the nearest such package allowed by the caller's import rules. Production imports inside that "
             "package are excluded, while tests are checked. Conditional, star and "
             "dynamic exports are outside this check. Installed packages are "
-            "checked only when style.third_party_reexports lists them."
+            "checked only when rules.api/prefer-facade-import.third_party lists them."
         ),
         bad=(
             "# app/observation/__init__.py exports Observe and Snapshot\n"
@@ -31,7 +31,7 @@ class PreferPackageImport(Rule):
         ),
         good=(
             "# app/client.py\nfrom app.observation import Observe, Snapshot\n"
-            "# style: {third_party_reexports: [fastapi]}\nfrom fastapi import APIRouter"
+            "# api/prefer-facade-import: {third_party: [fastapi]}\nfrom fastapi import APIRouter"
         ),
         fix=(
             "Use the suggested package import and combine it with an existing "
@@ -46,6 +46,6 @@ class PreferPackageImport(Rule):
             "rules",
             "architecture.import_graph.type_checking",
             "project.test_roots",
-            "style.third_party_reexports",
+            "rules.api/prefer-facade-import.third_party",
         ),
     )

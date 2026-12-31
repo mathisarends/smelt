@@ -13,7 +13,7 @@ uv run smelt policy sync
 
 ```yaml
 # smelt.yml
-version: 5
+version: 6
 extends: [.smelt/base.yml]
 ```
 

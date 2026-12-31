@@ -3,7 +3,7 @@
 Review an annotations future import with no detected postponement need.
 
 - **Category:** typing
-- **Activation:** policy — Enabled when style or a package override sets future_annotations to when-needed.
+- **Activation:** explicit — Enable with rules: {typing/redundant-future-annotations: on}.
 - **Automatic fix:** none; repair by hand
 - **Guide:** Drop from __future__ import annotations when no annotation needs postponing
 
@@ -33,7 +33,7 @@ Review whether postponement is part of the module's runtime contract, then remov
 
 ## Config
 
-- `style.future_annotations`
+- `rules.typing/redundant-future-annotations`
 - `overrides`
 
 Explain it in the terminal with `smelt explain typing/redundant-future-annotations`.

@@ -6,7 +6,7 @@ follow. [Smelt Policy](policy.md) explains how to adopt the base.
 ## Describe the project
 
 ```yaml
-version: 5
+version: 6
 extends: [.smelt/base.yml]
 
 project:
@@ -25,33 +25,20 @@ architecture:
 tests:
   layout: mirror
 
-style:
-  errors: {base: app.errors.AppError}
+rules:
+  modeling/prefer-domain-exception: {base: app.errors.AppError}
 ```
 
 The base allows no third-party imports in a layer until `third_party` lists them.
 
-## Find rules that wait for a setting
-
-```console
-smelt config show
-```
-
-```text
-# modeling/prefer-domain-exception (enabled in .smelt/base.yml) is dormant until style or a package override sets errors, including {}
-```
-
-A dormant rule reports nothing until the project declares the setting.
-
 ## Deviations
 
 ```yaml
-style:
-  imports: {style: absolute}
-  forbidden_names: {extend: [manager, managers]}
-  future_annotations: forbid
-  type_dispatch: {style: allow}
 rules:
+  layout/import-style-convention: {style: absolute}
+  layout/module-name-convention: {forbidden_names: {extend: [manager, managers]}}
+  typing/forbidden-future-annotations: {mode: forbid}
+  idioms/prefer-match-type-dispatch: off
   complexity/excess-boolean-terms: {max: 5}
   complexity/excess-branch-statements: {max: 15}
   docs/excess-instruction-words: {max: 350}
@@ -65,12 +52,11 @@ rules:
 rules:
   api/deep-reexport: on
   api/misplaced-dunder-all: on
-  meta/uncovered-package-facade: {state: on, max: 3}
+  meta/uncovered-package-facade: {max: 3}
   typing/prefer-type-statement: on
 ```
 
-The base leaves these four conventions to the project. It sets
-`meta/uncovered-package-facade` to `off`, so `max` alone does not enable that rule.
+In version 6, `max` also enables the rule.
 
 ## Redundant settings
 

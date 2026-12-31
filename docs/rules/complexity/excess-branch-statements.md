@@ -17,7 +17,7 @@ A branch that carries a whole phase of the work hides the shape of its function:
 ## Bad
 
 ```python
-# With rules: {complexity/excess-branch-statements: {state: on, max: 3}}
+# With rules: {complexity/excess-branch-statements: {max: 3}}
 def close_order(order: Order, ledger: Ledger) -> Receipt:
     if order.paid:
         ledger.record(order.total)

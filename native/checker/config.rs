@@ -9,6 +9,7 @@ pub mod load;
 pub mod models;
 pub(crate) mod paths;
 mod policy_format;
+mod rule_options;
 pub mod schema;
 mod semantics;
 pub(crate) mod workspace;

@@ -3,13 +3,13 @@
 An import does not follow the package's declared relative/absolute style.
 
 - **Category:** layout
-- **Activation:** policy — Enabled when style or a package override sets imports.
+- **Activation:** explicit — Enable with rules: {layout/import-style-convention: on}.
 - **Automatic fix:** some findings carry a fix
 - **Guide:** Follow the package's relative/absolute import style
 
 ## Why
 
-A predictable import style makes ownership easier to read. With relative style and max_relative_level: 1, local imports use one dot; parent and cross-root imports stay absolute. Deeper relative imports can be explicitly allowed. The closest style override supplies the style, else style.imports. No style is enforced without one, and this rule never changes bindings. Tests and support files in project.test_roots follow the same dot limit, including zero dots for absolute style. Test roots need not be importable packages, so absolute test imports are always accepted and test imports are never rewritten.
+A predictable import style makes ownership easier to read. With relative style and max_relative_level: 1, local imports use one dot; parent and cross-root imports stay absolute. Deeper relative imports can be explicitly allowed. The closest package override supplies the style, else rules.layout/import-style-convention. No style is enforced without one, and this rule never changes bindings. Tests and support files in project.test_roots follow the same dot limit, including zero dots for absolute style. Test roots need not be importable packages, so absolute test imports are always accepted and test imports are never rewritten.
 
 ## Bad
 
@@ -33,7 +33,7 @@ Use a relative import within the configured dot limit, otherwise use an absolute
 
 ## Config
 
-- `style.imports`
+- `rules.layout/import-style-convention`
 - `overrides`
 - `architecture.import_graph.type_checking`
 - `project.test_roots`

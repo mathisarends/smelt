@@ -21,7 +21,7 @@ class DeepObjectNavigation(Rule):
             "modules, namespaces, settings or record types are excluded. Smelt "
             "takes the types from annotations, constructor assignments and "
             "project base classes; declare SDK types it cannot know under "
-            "style.navigation. An intentional namespace can be a valid "
+            "rules.complexity/excess-attribute-depth. An intentional namespace can be a valid "
             "conclusion."
         ),
         bad="class Controller:\n    def aim(self, width, height):\n        return self.browser.input.motor().aim(width, height)",
@@ -36,9 +36,9 @@ class DeepObjectNavigation(Rule):
             "Call methods on direct collaborators, not through chains of "
             "instance attributes"
         ),
-        config=("rules", "style.navigation", "overrides"),
+        config=("rules", "rules.complexity/excess-attribute-depth", "overrides"),
         smell="A method reaches through one stored collaborator into another, so it depends on how they are wired.",
-        no_smell="Navigating the namespaces of an SDK client, or reading values from a settings or record object. Declare such types once under style.navigation (namespace_types, instance_factories) instead of suppressing each call.",
+        no_smell="Navigating the namespaces of an SDK client, or reading values from a settings or record object. Declare such types once under rules.complexity/excess-attribute-depth (namespace_types, instance_factories) instead of suppressing each call.",
         repair="Inject the collaborator the method needs, or ask the direct collaborator to perform the operation; a local variable alone changes nothing.",
         group_by=(
             "namespace_evidence.unresolved_type",

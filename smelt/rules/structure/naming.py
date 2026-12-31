@@ -21,8 +21,8 @@ class ModuleNameConvention(Rule):
         config=(
             "architecture.shared",
             "architecture.layers",
-            "style.forbidden_names",
-            "style.private_modules",
+            "rules.layout/module-name-convention.forbidden_names",
+            "rules.layout/module-name-convention.private_modules",
             "overrides",
         ),
         example_language="text",
@@ -41,7 +41,7 @@ class ForbiddenClassAffix(Rule):
             "BaseService and MessageBase name a position in an inheritance "
             "hierarchy rather than the abstraction's responsibility. The rule "
             "checks all class definitions in production modules. The default "
-            "forbids Base; style.forbidden_class_affixes sets other affixes for "
+            "forbids Base; rules.modeling/forbidden-class-affix.affixes sets other affixes for "
             "the project or a package, and an empty list lifts the restriction. "
             "Matching is case-sensitive and respects word starts, so Database "
             "remains valid with Data configured. This is a naming convention, not "
@@ -65,7 +65,7 @@ class ForbiddenClassAffix(Rule):
             "published name."
         ),
         canonical="Name classes after their responsibility without a forbidden prefix or suffix",
-        config=("rules", "style.forbidden_class_affixes", "overrides"),
+        config=("rules", "rules.modeling/forbidden-class-affix.affixes", "overrides"),
     )
 
 
@@ -163,7 +163,7 @@ class RedundantModuleName(Rule):
             "Review the shorter filename and update imports and facade exports "
             "when renaming. An occupied module/package name is not suggested. "
             "No files are renamed automatically. Enable with rules: "
-            "{layout/redundant-module-name: on}, globally or in a style override, "
+            "{layout/redundant-module-name: on}, globally or in a package override, "
             "or --select layout/redundant-module-name. Use a package off override or a reasoned "
             "file suppression for intentional public names."
         ),

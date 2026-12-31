@@ -198,22 +198,27 @@ class MissingRulePolicy(_EngineRule):
             "checks skip this rule. CLI selection alone does not count as a setting."
         ),
         bad=(
-            "style:\n  overrides:\n"
-            "    api: {match: app.api, imports: {style: absolute}}\n"
-            "    jobs: {match: app.jobs, rules: {layout/import-style-convention: on}}"
+            "architecture:\n  packages:\n"
+            "    - {match: app.api, public: ['.']}\n"
+            "overrides:\n  - match: app.jobs\n"
+            "    rules: {api/forbidden-module-import: on}"
         ),
         good=(
-            "style:\n  overrides:\n"
-            "    api: {match: app.api, imports: {style: absolute}}\n"
-            "    jobs:\n      match: app.jobs\n      imports: {style: relative}\n"
-            "      rules: {layout/import-style-convention: on}"
+            "architecture:\n  packages:\n"
+            "    - {match: app.api, public: ['.']}\n"
+            "rules:\n  api/forbidden-module-import: on"
         ),
         fix=(
             "Configure the named policy for the intended scope. Remove the explicit "
             "rule setting or set it to off where the convention should not apply."
         ),
         canonical="Configure the policy that an explicitly enabled rule needs",
-        config=("rules", "style.imports", "overrides", "architecture.packages"),
+        config=(
+            "rules",
+            "rules.layout/import-style-convention",
+            "overrides",
+            "architecture.packages",
+        ),
         example_language="yaml",
     )
 

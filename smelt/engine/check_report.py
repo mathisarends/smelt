@@ -6,7 +6,8 @@ from smelt.diagnostics.report import ConfigurationDiagnostic, Report
 from smelt.diagnostics.violation import Category, Violation
 
 from .paths import project_paths
-from .rules.selection import rule_meta, skipped_rule
+from .rules.selection import skipped_rule
+from .rules.usage import rule_meta
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping

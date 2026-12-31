@@ -29,14 +29,14 @@ def _project(root: Path, base: str) -> Path:
 
 
 def test_a_base_newer_than_this_release_asks_for_a_newer_smelt(tmp_path: Path) -> None:
-    config = _project(tmp_path, "version: 6\n")
+    config = _project(tmp_path, "version: 7\n")
 
     with pytest.raises(ConfigError) as caught:
         load_config(config)
 
     [issue] = [str(issue) for issue in caught.value.issues]
     assert issue.startswith(
-        f"extends: policy/base.yml uses version 6, which smelt {__version__} "
+        f"extends: policy/base.yml uses version 7, which smelt {__version__} "
         "cannot read; upgrade smelt-cli;"
     )
 

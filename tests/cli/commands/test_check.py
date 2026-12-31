@@ -198,6 +198,20 @@ def test_unchecked_rule_never_looks_clean(
     assert "Enable it" not in out
 
 
+def test_unconfigured_v6_convention_explains_how_to_select_the_default(
+    exceptions_project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    config = exceptions_project / "smelt.yml"
+    config.write_text("version: 6\nproject: {root_packages: [app]}\n", encoding="utf-8")
+    rule = "layout/module-logger-name-convention"
+    assert main(["--config", str(config), "style", "check", "--select", rule]) == 0
+    out = capsys.readouterr().out
+    assert "Not evaluated" in out
+    assert f"rules: {{{rule}: on}}" in out
+    assert "0 findings" not in out
+    assert "None" not in out
+
+
 def test_an_enabled_rule_without_findings_names_no_entry_to_add(
     exceptions_project: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -1264,7 +1278,7 @@ def test_native_check_names_unjudged_ignore_entries_like_python(
     ("base", "expected"),
     [
         pytest.param(
-            "local.yml", b"local.yml uses version 6, which smelt", id="newer-release"
+            "local.yml", b"local.yml uses version 7, which smelt", id="newer-release"
         ),
         pytest.param(
             "pkg:house_policy/base.yml", b"run `smelt policy sync`", id="package"
@@ -1279,7 +1293,7 @@ def test_native_check_leaves_an_unreadable_base_to_python(
     write_project(
         tmp_path,
         {
-            "local.yml": "version: 6\n",
+            "local.yml": "version: 7\n",
             "smelt.yml": (
                 f"version: 5\nextends: [{base}]\nproject: {{root_packages: [app]}}\n"
             ),

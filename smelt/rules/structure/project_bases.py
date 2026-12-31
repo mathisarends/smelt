@@ -18,7 +18,7 @@ class PreferProjectBaseClass(Rule):
             "share configuration, for example a pydantic BaseModel subclass "
             "that sets extra='forbid' and frozen=True. A class that inherits "
             "the framework base directly silently misses that configuration, "
-            "and nothing in the class tells a reviewer. A style override "
+            "and nothing in the class tells a reviewer. A package override "
             "maps each outside base to the project base, e.g. bases: "
             "{pydantic.BaseModel: app.core.Options}, and production classes in "
             "the package that list the outside base among their direct bases "
@@ -43,12 +43,12 @@ class PreferProjectBaseClass(Rule):
             "configuration that only repeated it. When a class deliberately "
             "needs the outside base, keep a reasoned suppression or move it "
             "into a package whose contract sets bases: {}. No automatic "
-            "rewrite is performed. Enable it for the project with style: "
+            "rewrite is performed. Set modeling/prefer-project-base-class: "
             "{bases: {pydantic.BaseModel: app.core.Options}}, or for one package "
-            "with the same option in a style override."
+            "with the same option in a package override."
         ),
         canonical=(
             "Inherit the project base class instead of the configured outside base"
         ),
-        config=("style.bases", "overrides"),
+        config=("rules.modeling/prefer-project-base-class.bases", "overrides"),
     )

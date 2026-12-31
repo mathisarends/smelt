@@ -57,8 +57,9 @@ keep a full `smelt check` in CI.
   require_serial: true
 ```
 
-Use this if Smelt is already a dependency of the project. `style.third_party_reexports`
-also needs it, because Smelt inspects only packages in its own environment.
+Use this if Smelt is already a dependency of the project. For
+`api/prefer-facade-import` with `third_party`, install the packages in
+Smelt's environment so it can inspect their exports.
 
 ## Hook from source
 

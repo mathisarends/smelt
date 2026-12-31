@@ -11,7 +11,8 @@ if TYPE_CHECKING:
     from smelt.analysis.python_version import PythonTarget
     from smelt.rules.base import RuleContract
 
-    from .settings import RuleSettings, RuleStatus
+    from .settings import RuleSettings
+    from .usage import RuleStatus
 
 _COPY = "pydantic/prefer-copy-replace"
 _FORBIDDEN = "typing/forbidden-future-annotations"

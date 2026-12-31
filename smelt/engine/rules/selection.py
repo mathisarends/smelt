@@ -5,9 +5,7 @@ from typing import TYPE_CHECKING
 
 from smelt.analysis.errors import InvalidOptionError
 from smelt.config import ConfigError, ConfigIssue
-from smelt.diagnostics.fixes import FixAvailability
-from smelt.diagnostics.report import RuleActivation, RuleMeta, SkippedRule
-from smelt.diagnostics.violation import docs_url
+from smelt.diagnostics.report import SkippedRule
 from smelt.rules.renames import selector_hint
 
 from .settings import RuleSettings
@@ -15,7 +13,6 @@ from .settings import RuleSettings
 if TYPE_CHECKING:
     from smelt.config import LoadedConfig
     from smelt.diagnostics.violation import RuleDomain
-    from smelt.rules.activation import PolicyActivation
     from smelt.rules.base import RuleContract, RuleSet
 
 
@@ -63,44 +60,13 @@ def skipped_rule(
         return None
     if not any(item.code == code for item in active):
         return SkippedRule(code, "disabled")
-    if settings.status(rule).state == "needs policy":
+    if settings.missing_policy(rule):
         return SkippedRule(code, "missing_policy")
     return None
 
 
 def selected_codes(rules: RuleSet, prefixes: tuple[str, ...]) -> tuple[str, ...]:
     return tuple(chain.from_iterable(map(rules.matching_codes, prefixes)))
-
-
-def rule_meta(rule: RuleContract) -> RuleMeta:
-    default = rule.enabled_by_default
-    activation = getattr(rule, "activation", None)
-    if default:
-        mode = "default"
-        description = "Enabled by default."
-    elif activation:
-        mode = "policy"
-        description = _policy_description(activation)
-    else:
-        mode = "explicit"
-        description = "Enable by rule setting or --select."
-    requires = sorted(index.value for index in rule.requires)
-    return RuleMeta(
-        code=rule.code,
-        name=rule.name,
-        category=rule.category,
-        domain=rule.domain,
-        integration=rule.integration,
-        import_roots=tuple(sorted(rule.import_roots)),
-        enabled_by_default=default,
-        summary=rule.summary,
-        docs_url=docs_url(rule.code),
-        requires=tuple(requires),
-        config=rule.config,
-        activation=RuleActivation(mode, description),
-        scope=getattr(rule, "scope", "source"),
-        fix=getattr(rule, "fix_availability", FixAvailability.NONE),
-    )
 
 
 def _matching_codes(rules: RuleSet, selectors: tuple[str, ...]) -> tuple[str, ...]:
@@ -129,13 +95,3 @@ def _validate_strict_coverage(loaded: LoadedConfig, setting: str | None) -> None
             ],
             loaded.path.name,
         )
-
-
-def _policy_description(activation: PolicyActivation) -> str:
-    policy = activation.description[0].lower() + activation.description[1:]
-    if activation.required:
-        return f"Enabled when {policy}"
-    return (
-        f"Enabled when {policy} "
-        "Enable by rule setting or --select to check the built-in default."
-    )

@@ -14,7 +14,7 @@ A growing collection of private models and helpers can make a module's responsib
 ## Bad
 
 ```python
-# With rules: {complexity/excess-private-definitions: {state: on, max: 2}}
+# With rules: {complexity/excess-private-definitions: {max: 2}}
 class _Cookie: pass
 class _StorageItem: pass
 def _merge(existing, incoming): ...

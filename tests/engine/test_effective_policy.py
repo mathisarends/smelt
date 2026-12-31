@@ -483,8 +483,7 @@ def test_dormant_rules_are_comments_and_not_part_of_the_policy(tmp_path: Path) -
     text = policy.to_yaml()
 
     assert text.splitlines()[:2] == [
-        f"# {rule} (enabled in base.yml) is dormant until style or a package override "
-        "sets errors, including {}",
+        f"# {rule} (enabled in base.yml) is dormant until the rule sets base to the project exception",
         "version: 5",
     ]
     assert yaml.safe_load(text) == policy.config

@@ -39,6 +39,7 @@ architecture:
     smelt.engine.policy_document: [ruamel.yaml]
     smelt.engine.policy_edits: [ruamel.yaml]
     smelt.engine.rules.renaming: [ruamel.yaml]
+    smelt.engine.style_migration: [ruamel.yaml]
     scripts.config_parity.cases: [yaml]
 
   import_graph:

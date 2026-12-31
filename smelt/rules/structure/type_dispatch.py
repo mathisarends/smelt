@@ -36,7 +36,7 @@ class PreferMatchTypeDispatch(Rule):
             "an isinstance chain"
         ),
         config=(
-            "style.type_dispatch",
+            "rules.idioms/prefer-match-type-dispatch",
             "overrides",
             "project.python_version",
         ),

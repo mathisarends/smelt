@@ -13,7 +13,7 @@ class DiscriminatorNameConvention(Rule):
     doc = RuleDoc(
         summary="A union tells its members apart by a field other than the configured name.",
         rationale=(
-            "Set style.discriminator_name to the field name every union should "
+            "Set rules.modeling/discriminator-name-convention.name to the field name every union should "
             "use, such as type or kind. The rule reads two kinds of unions: a "
             'Pydantic Field(discriminator="...") on a union written in place, and '
             "a module-level alias whose members are project classes that each "
@@ -23,7 +23,7 @@ class DiscriminatorNameConvention(Rule):
             "written only in an annotation without a Field."
         ),
         bad=(
-            "# style: {discriminator_name: type}\n"
+            "# modeling/discriminator-name-convention: {name: type}\n"
             "@dataclass(frozen=True, slots=True)\n"
             "class Started:\n"
             '    kind: Literal["started"] = "started"\n\n'
@@ -34,7 +34,7 @@ class DiscriminatorNameConvention(Rule):
             'Message = Annotated[Ping | Pong, Field(discriminator="kind")]'
         ),
         good=(
-            "# style: {discriminator_name: type}\n"
+            "# modeling/discriminator-name-convention: {name: type}\n"
             "@dataclass(frozen=True, slots=True)\n"
             "class Started:\n"
             '    type: Literal["started"] = "started"\n\n'
@@ -52,5 +52,5 @@ class DiscriminatorNameConvention(Rule):
             "migrate it or exclude the protocol with a package override."
         ),
         canonical="Use the configured field name for the discriminator of a union",
-        config=("style.discriminator_name", "overrides"),
+        config=("rules.modeling/discriminator-name-convention.name", "overrides"),
     )

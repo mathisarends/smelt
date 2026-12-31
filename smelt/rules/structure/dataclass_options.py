@@ -17,7 +17,7 @@ class MissingDataclassOption(Rule):
             "Whether a dataclass is frozen, uses slots or takes keyword-only "
             "arguments changes how callers may use it, yet codebases drift "
             "between the forms without anyone being able to tell which deviations "
-            "are deliberate. style.dataclass_options lists the options, any of "
+            "are deliberate. rules.modeling/missing-dataclass-option.required lists the options, any of "
             "frozen, slots and kw_only, that every production @dataclass in the "
             "package must set to True. An explicit frozen=False together with a "
             "visible write to the instance documents an intentionally mutable "
@@ -42,5 +42,5 @@ class MissingDataclassOption(Rule):
             "write; otherwise document why the record must stay mutable."
         ),
         canonical="Set the dataclass options the package requires",
-        config=("style.dataclass_options", "overrides"),
+        config=("rules.modeling/missing-dataclass-option.required", "overrides"),
     )

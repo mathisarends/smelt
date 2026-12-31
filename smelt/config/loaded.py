@@ -5,8 +5,10 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from .base_versions import CURRENT_VERSION
 from .composition import ConfigComposition
 from .errors import ConfigError
+from .rule_options import rule_error, rule_path
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -39,15 +41,24 @@ class LoadedConfig:
     def root(self) -> Path:
         return self.path.parent
 
+    @property
+    def uses_rule_options(self) -> bool:
+        return self.config.version == CURRENT_VERSION
+
+    def option_path(self, location: str) -> str:
+        return rule_path(location) if self.uses_rule_options else location
+
     def explain_error(self, error: ConfigError) -> ConfigError:
-        if len(self.inputs) <= 1:
-            return error.relative_to(self.root)
-        return with_origins(
-            error,
-            ConfigComposition(
-                raw={"members": self.config.members}, origins=self.origins
-            ),
-        ).relative_to(self.root)
+        if len(self.inputs) > 1:
+            error = with_origins(
+                error,
+                ConfigComposition(
+                    raw={"members": self.config.members}, origins=self.origins
+                ),
+            )
+        if self.uses_rule_options:
+            error = rule_error(error)
+        return error.relative_to(self.root)
 
     def display_source(self, source: str | None) -> str:
         if source is None:
@@ -65,6 +76,7 @@ class LoadedConfig:
         return tuple(
             replace(
                 item,
+                key=self.option_path(item.key),
                 file=self.display_source(item.file),
                 base=self.display_source(item.base),
             )
@@ -72,7 +84,10 @@ class LoadedConfig:
         )
 
     def extended_lists(self) -> tuple[ExtendedList, ...]:
-        return tuple(item.displayed(self.display_source) for item in self.extended)
+        return tuple(
+            replace(item.displayed(self.display_source), key=self.option_path(item.key))
+            for item in self.extended
+        )
 
     def source_for(self, location: str) -> str | None:
         composition = ConfigComposition(origins=self.origins)

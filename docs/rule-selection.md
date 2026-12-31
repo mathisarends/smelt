@@ -1,7 +1,5 @@
 # Rule activation
 
-Decide which rules run in a project, a package or a single check.
-
 ## Turn a rule on
 
 ```yaml
@@ -11,7 +9,20 @@ rules:
   complexity/excess-positional-parameters: {max: 3}
 ```
 
-Name each rule in full. Every finding of an enabled rule fails `smelt check`.
+In version 6, use `on` for defaults, `off` to disable a check, or a mapping to
+enable it with parameters. A mapping also reactivates a rule disabled in a
+base. Project-specific rules may need a setting, such as a base exception.
+
+```yaml
+rules:
+  layout/forbidden-comment: on
+  layout/forbidden-docstring: {except: [interfaces]}
+  layout/import-style-convention: {style: relative, max_relative_level: 1}
+  modeling/prefer-domain-exception: {base: app.errors.AppError}
+  complexity/duplicate-function: off
+```
+
+Every finding of an enabled rule fails `smelt check`.
 
 ## Try a rule first
 

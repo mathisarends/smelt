@@ -79,7 +79,7 @@ def test_finding_explains_where_the_content_belongs(tmp_path: Path) -> None:
     )
     assert finding.hint is not None
     assert finding.hint.startswith("Say it in the name, the types and a test")
-    assert "style.docstring_readers" in finding.hint
+    assert "rules.layout/forbidden-docstring.readers" in finding.hint
 
 
 def test_test_modules_are_checked_too(tmp_path: Path) -> None:
@@ -331,7 +331,7 @@ def test_an_empty_attribute_reader_list_keeps_only_the_class_description(
     [finding] = violations(tmp_path)
     assert _found(tmp_path) == [("app/imports.py", 7, "attribute", None)]
     assert finding.hint is not None
-    assert "style.attribute_docstring_readers" in finding.hint
+    assert "rules.layout/forbidden-docstring.attribute_readers" in finding.hint
 
     repaired = IMPORT_OPTIONS.replace(
         'Field(default=100, ge=1)\n    """Maximum number of rows per request."""\n',

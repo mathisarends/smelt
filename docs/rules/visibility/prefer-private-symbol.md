@@ -3,7 +3,7 @@
 A public symbol has no observed production use beyond its visibility boundary.
 
 - **Category:** visibility
-- **Activation:** policy — Enabled when style or a package override sets public_attribute_boundary. Enable by rule setting or --select to check the built-in default.
+- **Activation:** explicit — Enable with rules: {visibility/prefer-private-symbol: on}.
 - **Automatic fix:** none; repair by hand
 - **Guide:** Keep implementation details private even when tests use them
 
@@ -38,7 +38,7 @@ Check external consumers and collisions, then add a leading underscore and updat
 ## Config
 
 - `rules`
-- `style.public_attribute_boundary`
+- `rules.visibility/prefer-private-symbol.boundary`
 - `overrides`
 - `architecture.packages.<name>.public_symbols`
 - `project.test_roots`

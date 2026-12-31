@@ -19,6 +19,7 @@ from .placement_changes import (
 from .policy_edits import PolicyEdits
 from .rules.renaming import rename_rules
 from .rules.settings import RuleSettings
+from .style_migration import migrate_styles
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -49,6 +50,7 @@ def migrated_config(path: Path) -> dict[Path, MigratedFile]:
     migrate_exclusions(project)
     if any(map(has_inline_layers, files)):
         _keep_layers_outside_features(path, files)
+    migrate_styles(project, members)
     for file in files.values():
         file.update_schema()
     return files

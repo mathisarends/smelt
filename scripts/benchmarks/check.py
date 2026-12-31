@@ -23,6 +23,14 @@ from .sources import CHECK_EXIT_CODES, SELF_CHECK, executable, shared_sources
 _LAYERS = ("config", "model", "analysis", "rules", "engine", "cli")
 _WARM_UPS = 1
 _NAMED_PLACEMENTS = 4
+_LEGACY_STYLE = """\
+style:
+  forbidden_names: [utils, helpers]
+  private_modules: forbid
+  dataclass_options: [slots]
+  file_naming: {{yaml_extension: yml}}
+
+"""
 _CONFIG = """\
 version: {version}
 
@@ -42,13 +50,7 @@ architecture:
       min_imports_to_bundle: 8
       test_access: mirrored
 
-style:
-  forbidden_names: [utils, helpers]
-  private_modules: forbid
-  dataclass_options: [slots]
-  file_naming: {{yaml_extension: yml}}
-
-tests:
+{legacy_style}tests:
   layout: mirror
 
 rules:
@@ -125,6 +127,24 @@ def _policy(smelt: Path) -> tuple[int, str]:
     rules = schema["$defs"]["RuleSettings"]["properties"]
     split = "layer_modules" in schema["$defs"]["ArchitectureConfig"]["properties"]
     policy = _CONFIG.replace("{layers}", _layer_rows(version, split=split))
+    if "style" in schema["properties"]:
+        policy = policy.replace("{legacy_style}", _LEGACY_STYLE)
+    else:
+        policy = (
+            policy.replace("{legacy_style}", "")
+            .replace(
+                "layout/file-name-convention: on",
+                "layout/file-name-convention: {{yaml_extension: yml}}",
+            )
+            .replace(
+                "layout/module-name-convention: on",
+                "layout/module-name-convention: {{forbidden_names: [utils, helpers], private_modules: forbid}}",
+            )
+            .replace(
+                "modeling/missing-dataclass-option: on",
+                "modeling/missing-dataclass-option: {{required: [slots]}}",
+            )
+        )
     if "layout/module-name-convention" not in rules:
         policy = (
             policy.replace(

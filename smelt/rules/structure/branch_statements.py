@@ -22,7 +22,7 @@ class ExcessBranchStatements(Rule):
             "cohesive step."
         ),
         bad=(
-            "# With rules: {complexity/excess-branch-statements: {state: on, max: 3}}\n"
+            "# With rules: {complexity/excess-branch-statements: {max: 3}}\n"
             "def close_order(order: Order, ledger: Ledger) -> Receipt:\n"
             "    if order.paid:\n"
             "        ledger.record(order.total)\n"

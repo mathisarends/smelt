@@ -3,7 +3,7 @@
 A comment where the package's comments convention forbids it.
 
 - **Category:** layout
-- **Activation:** policy — Enabled when style or a package override sets comments to forbid.
+- **Activation:** explicit — Enable with rules: {layout/forbidden-comment: on}.
 - **Automatic fix:** none; repair by hand
 - **Guide:** Write no comments; say it in names, types and tests
 - **Smell:** Prose in a comment explains or excuses code that could say it itself, and the excuse is copied to the next workaround.
@@ -12,7 +12,7 @@ A comment where the package's comments convention forbids it.
 
 ## Why
 
-A comment that justifies a workaround is copied next to the next workaround, and prose drifts from the code it describes. Smelt cannot judge whether a comment is relevant, so under comments: forbid every comment in production modules, tests and test support files is a finding. Tool directives in their own syntax with the reason of a suppression, a shebang, an encoding line and a license header stay. Links and issue references get no exception. An inline suppression does not hide the finding; use an ignore entry in smelt.yml.
+A comment that justifies a workaround is copied next to the next workaround, and prose drifts from the code it describes. Smelt cannot judge whether a comment is relevant, so with the rule enabled every comment in production modules, tests and test support files is a finding. Tool directives in their own syntax with the reason of a suppression, a shebang, an encoding line and a license header stay. Links and issue references get no exception. An inline suppression does not hide the finding; use an ignore entry in smelt.yml.
 
 ## Bad
 
@@ -39,7 +39,7 @@ Rename or extract so a name states what the code does, and pin the reason for a 
 
 ## Config
 
-- `style.comments`
+- `rules.layout/forbidden-comment`
 - `overrides`
 
 Explain it in the terminal with `smelt explain layout/forbidden-comment`.

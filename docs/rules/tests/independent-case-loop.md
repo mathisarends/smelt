@@ -3,7 +3,7 @@
 A small literal loop repeats a candidate independent arrange/action/assert case.
 
 - **Category:** tests
-- **Activation:** policy — Enabled when rules.tests/independent-case-loop.exception_loops is true. Enable by rule setting or --select to check the built-in default.
+- **Activation:** explicit — Enable with rules: {tests/independent-case-loop: on}.
 - **Automatic fix:** none; repair by hand
 - **Guide:** Use pytest.mark.parametrize instead of looping over independent cases
 
