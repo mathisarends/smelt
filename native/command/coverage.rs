@@ -15,12 +15,13 @@ const SUMMARY: [&str; 5] = [
     "unexplained_exclusions",
     "discovery_errors",
 ];
-const NON_LAYOUT: [&str; 8] = [
+const NON_LAYOUT: [&str; 9] = [
     "packages",
     "canonical_exports",
     "optional_import_entries",
     "optional_imports",
     "import_graph",
+    "layer_access",
     "layer_root",
     "members",
     "third_party",
@@ -281,7 +282,7 @@ fn policy_hash(dumped: &Value, layers: &[Value]) -> String {
     {
         if let Some(architecture) = member.get_mut("architecture") {
             without_empty_modules(architecture);
-            without_empty_feature_lists(architecture);
+            without_unset_access(architecture);
         }
     }
     let architecture = policy["architecture"].as_object_mut();
@@ -301,7 +302,7 @@ fn policy_hash(dumped: &Value, layers: &[Value]) -> String {
         }
     }
     without_empty_modules(&mut policy["architecture"]);
-    without_empty_feature_lists(&mut policy["architecture"]);
+    without_unset_access(&mut policy["architecture"]);
     if let Some(project) = policy["project"].as_object_mut()
         && project.get("workspace").is_none_or(Value::is_null)
     {
@@ -318,8 +319,13 @@ fn policy_hash(dumped: &Value, layers: &[Value]) -> String {
     hash
 }
 
-/// Drop the empty `dependencies` and `exposes` of an architecture.
-fn without_empty_feature_lists(architecture: &mut Value) {
+/// Drop the default `layer_access` and the empty `dependencies` and `exposes`.
+fn without_unset_access(architecture: &mut Value) {
+    if architecture["layer_access"] == "exact"
+        && let Some(options) = architecture.as_object_mut()
+    {
+        options.shift_remove("layer_access");
+    }
     if let Some(cross) = architecture
         .get_mut("cross_feature")
         .and_then(Value::as_object_mut)

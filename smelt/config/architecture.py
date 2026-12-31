@@ -17,6 +17,7 @@ from .patterns import DOTTED_NAME, check_dotted, escapes_root
 
 type Policy = Literal["allow", "deny"]
 type TypeCheckingEdges = Literal["include", "ignore"]
+type LayerAccess = Literal["exact", "inherited"]
 type Libraries = Literal["any"] | tuple[str, ...]
 
 EVERYWHERE = "everywhere"
@@ -455,6 +456,10 @@ class ArchitectureConfig(FrozenInputModel):
     layers: Mapping[LayerName, LayerConfig] = Field(
         default_factory=dict, description="The layers and what each may import."
     )
+    layer_access: LayerAccess = Field(
+        default="exact",
+        description="What an entry in `layers` permits. exact: only the listed layer. inherited: also every layer that one may import, which needs lists without a cycle. Third-party permissions are never inherited.",
+    )
     cross_feature: CrossFeatureConfig = Field(
         default_factory=CrossFeatureConfig, description="Imports between features."
     )
@@ -502,6 +507,7 @@ class ArchitectureConfig(FrozenInputModel):
                 "optional_import_entries",
                 "optional_imports",
                 "import_graph",
+                "layer_access",
                 "layer_root",
                 "members",
                 "third_party",
@@ -544,6 +550,20 @@ class ArchitectureConfig(FrozenInputModel):
             binding for binding in self.default_bindings() if binding.layer in unplaced
         ]
         return [*self.module_bindings(), *defaults]
+
+    def inherited_layers(self, layer: LayerName) -> dict[LayerName, LayerName]:
+        if self.layer_access == "exact":
+            return {}
+        listed = self.layers[layer].may_depend_on
+        granted_by: dict[LayerName, LayerName] = {}
+        for entry in listed:
+            reached = [entry]
+            for current in reached:
+                for name in self.layers[current].may_depend_on:
+                    if name != layer and name not in listed and name not in granted_by:
+                        granted_by[name] = entry
+                        reached.append(name)
+        return granted_by
 
     def libraries_of(self, layer: LayerName) -> tuple[str, ...] | None:
         if self.third_party is None or self.third_party.get(layer) == "any":

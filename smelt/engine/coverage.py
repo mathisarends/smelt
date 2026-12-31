@@ -120,7 +120,7 @@ def policy_hash(
     elif not config.extensions:
         policy.pop("extensions", None)
     _drop_unset_options(policy, config)
-    _drop_empty_layout_lists(policy)
+    _drop_unset_layout(policy)
     if len(config.rule_layers) > 1:
         policy["rule_layers"] = [
             {key: _json_value(value) for key, value in layer.items()}
@@ -144,11 +144,13 @@ def _drop_unset_options(policy: dict[str, Any], config: SmeltConfig) -> None:
         policy["project"].pop("workspace", None)
 
 
-def _drop_empty_layout_lists(policy: dict[str, Any]) -> None:
+def _drop_unset_layout(policy: dict[str, Any]) -> None:
     members = policy.get("members", {}).values()
     for owner in (policy, *members):
         if owner["architecture"] is None:
             continue
+        if owner["architecture"]["layer_access"] == "exact":
+            owner["architecture"].pop("layer_access")
         for layer in owner["architecture"]["layers"].values():
             if not layer["modules"]:
                 layer.pop("modules")

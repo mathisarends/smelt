@@ -16,6 +16,12 @@ if TYPE_CHECKING:
     from .architecture import ArchitectureConfig, LayerBinding, LayerConfig, LayerName
 
 
+_CYCLE_SHARES_ACCESS = (
+    "; remove an entry, because layer_access: inherited would give all of them "
+    "the same permissions"
+)
+
+
 class _NamedModule(NamedTuple):
     location: str
     module: str
@@ -195,12 +201,12 @@ class _Validator:
             seen_paths.setdefault(layer.path, name)
         cycle = _find_layer_cycle(self.architecture.layers)
         if cycle:
-            self.diagnostics.append(
-                ConfigIssue(
-                    f"{self.location}.layers",
-                    "cyclic layer dependencies: " + " -> ".join(cycle),
-                )
-            )
+            location = f"{self.location}.layers"
+            message = "cyclic layer dependencies: " + " -> ".join(cycle)
+            if self.architecture.layer_access == "inherited":
+                self._error(location, message + _CYCLE_SHARES_ACCESS)
+            else:
+                self.diagnostics.append(ConfigIssue(location, message))
 
     def _cross_feature(self) -> None:
         for index, allowance in enumerate(self.architecture.cross_feature.allow):

@@ -55,12 +55,17 @@
             "title": "May Depend On",
             "type": "array"
           },
-          "description": "Each layer and the exact list of other layers it may import.",
+          "description": "Each layer and the list of other layers it may import. layer_access decides whether their permissions count too.",
           "propertyNames": {
             "$ref": "#/$defs/LayerName"
           },
           "title": "Layers",
           "type": "object"
+        },
+        "layer_access": {
+          "$ref": "#/$defs/LayerAccess",
+          "default": "exact",
+          "description": "What an entry in `layers` permits. exact: only the listed layer. inherited: also every layer that one may import, which needs lists without a cycle. Third-party permissions are never inherited."
         },
         "cross_feature": {
           "$ref": "#/$defs/CrossFeatureConfig"
@@ -572,6 +577,13 @@
       },
       "title": "ImportsConfig",
       "type": "object"
+    },
+    "LayerAccess": {
+      "enum": [
+        "exact",
+        "inherited"
+      ],
+      "type": "string"
     },
     "LayerName": {
       "type": "string"

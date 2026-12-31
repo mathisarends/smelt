@@ -31,6 +31,13 @@ current configuration and complete rule contracts, see the [README](README.md),
   `project.forbidden_directories: [examples]`.
   [layout/forbidden-directory](docs/rules/layout/forbidden-directory.md) reports them
   at any depth and with files of any type.
+- [Let layers inherit permissions](docs/configuration.md#inherit-permissions) with
+  `architecture.layer_access: inherited`. A layer may then import the layers it lists
+  and everything those may import, so a stacked architecture needs one or two entries
+  per layer. A cycle in the lists is a configuration error in this mode. The default
+  `exact` keeps today's findings, and libraries are never inherited.
+  `smelt context --verbose` shows which entry grants an inherited layer
+  ([#926](https://github.com/mathisarends/smelt/issues/926)).
 - **Compatibility.** `smelt policy check` now fails on settings that only repeat a
   base or a default, and [lists them](docs/policy-settings.md#redundant-settings).
   Delete the listed entries, also after `smelt policy sync` brings a rule that

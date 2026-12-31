@@ -799,6 +799,11 @@ pub static ARCHITECTURE: LazyLock<ModelDef> = LazyLock::new(|| {
             ),
             with_default("wiring", checked(list(Ty::Str), wiring_patterns), json!([])),
             with_default("layers", dict(Ty::Model(&LAYER)), json!({})),
+            with_default(
+                "layer_access",
+                Ty::Lit(&["exact", "inherited"]),
+                json!("exact"),
+            ),
             nested("cross_feature", &CROSS_FEATURE),
             optional("layer_root", Ty::Str),
             optional("third_party", dict(Ty::ListOr("any", Box::new(Ty::Str)))),

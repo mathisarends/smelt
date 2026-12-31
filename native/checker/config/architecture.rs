@@ -2,6 +2,7 @@
 use super::schema::string_list;
 use crate::checker::patterns::{ModulePattern, is_within};
 use serde_json::Value;
+use std::collections::{HashMap, VecDeque};
 
 const DEFAULT_CYCLE_SCOPES: [&str; 3] = ["features", "layers", "siblings"];
 
@@ -76,12 +77,15 @@ impl Architecture {
             .iter()
             .map(|pattern| ModulePattern::new(pattern))
             .collect::<Result<_, _>>()?;
-        let layers = section["layers"]
+        let mut layers = section["layers"]
             .as_object()
             .into_iter()
             .flatten()
             .map(|(name, layer)| Layer::from_config(name, layer, &section["third_party"]))
             .collect::<Vec<_>>();
+        if section["layer_access"] == "inherited" {
+            inherit_access(&mut layers);
+        }
         let shared = string_list(section.get("optional_import_entries"));
         Ok(Self {
             optional_imports: section["optional_imports"]
@@ -224,6 +228,28 @@ impl Architecture {
                 .iter()
                 .map(|prefix| (prefix.as_str(), layer.name.as_str()))
         })
+    }
+}
+
+/// Adds to each layer what the layers it lists may import. Keep the order in sync
+/// with `ArchitectureConfig.inherited_layers`.
+fn inherit_access(layers: &mut [Layer]) {
+    let listed: HashMap<String, Vec<String>> = layers
+        .iter()
+        .map(|layer| (layer.name.clone(), layer.may_depend_on.clone()))
+        .collect();
+    for layer in layers {
+        for entry in layer.may_depend_on.clone() {
+            let mut reached = VecDeque::from([entry]);
+            while let Some(current) = reached.pop_front() {
+                for name in listed.get(&current).into_iter().flatten() {
+                    if *name != layer.name && !layer.may_depend_on.contains(name) {
+                        layer.may_depend_on.push(name.clone());
+                        reached.push_back(name.clone());
+                    }
+                }
+            }
+        }
     }
 }
 
