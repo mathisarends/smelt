@@ -296,7 +296,7 @@
       "additionalProperties": false,
       "properties": {
         "allow": {
-          "description": "Project-relative globs of the only Markdown files the project may contain. Every other .md file is a finding. A project adds its pages to an inherited list with {extend: [...]}.",
+          "description": "Only Markdown files matching these project-relative globs are permitted. A leading {member}/ matches each uv workspace member directory. Use {extend: [...]} to add pages to an inherited list.",
           "items": {
             "type": "string"
           },
@@ -321,7 +321,7 @@
           }
         },
         "markdown": {
-          "description": "Markdown file globs that docs/missing-document-budget covers. File budgets and instruction limits retain their own paths.",
+          "description": "Markdown file globs that docs/missing-document-budget covers. A leading {member}/ matches each uv workspace member directory. File budgets and instruction limits retain their own paths.",
           "items": {
             "type": "string"
           },
@@ -351,7 +351,7 @@
             "minimum": 0,
             "type": "integer"
           },
-          "description": "Project-relative file globs and word limits. Code blocks in Markdown do not count. The lowest matching limit applies to each file.",
+          "description": "Project-relative file globs and word limits. A leading {member}/ matches each uv workspace member directory. Code blocks in Markdown do not count. The lowest matching limit applies to each file.",
           "title": "Prose Budgets",
           "type": "object"
         }
@@ -5399,7 +5399,7 @@
       },
       "title": "docs/forbidden-document",
       "description": "A Markdown file is not on the project's list of permitted documents. Run `smelt explain docs/forbidden-document --verbose` for the rationale and analysis limits.",
-      "markdownDescription": "A Markdown file is not on the project's list of permitted documents.\n\n**Problem**\n```yaml\ndocs:\n  allow: [README.md, AGENTS.md, CHANGELOG.md, docs/guides/*.md]\n# IMPLEMENTATION_SUMMARY.md retells the last change.\n```\n\n**Preferred**\n```yaml\ndocs:\n  allow: [README.md, AGENTS.md, CHANGELOG.md, docs/guides/*.md]\n# docs/guides/streaming.md shows how to stream a response.\n```\n\nDelete the file. Move what readers still need into a permitted document, and history into the commit or pull request. Extend docs.allow only for a kind of document the project wants permanently.\n\nRun `smelt explain docs/forbidden-document --verbose` for the rationale and analysis limits.",
+      "markdownDescription": "A Markdown file is not on the project's list of permitted documents.\n\n**Problem**\n```yaml\ndocs:\n  allow: [README.md, AGENTS.md, CHANGELOG.md, docs/guides/*.md]\n# IMPLEMENTATION_SUMMARY.md retells the last change.\n```\n\n**Preferred**\n```yaml\ndocs:\n  allow: [README.md, AGENTS.md, CHANGELOG.md, docs/guides/*.md]\n# docs/guides/streaming.md shows how to stream a response.\n```\n\nCheck runtime use and links before removing a file. Move lasting guidance into a permitted page. For a required file such as a prompt the application loads, extend docs.allow with its exact path.\n\nRun `smelt explain docs/forbidden-document --verbose` for the rationale and analysis limits.",
       "examples": [
         "on"
       ]

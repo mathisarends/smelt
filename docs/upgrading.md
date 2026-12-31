@@ -46,8 +46,10 @@ Rerun the command.
 
 Run `smelt check --strict-coverage`. Review unused exceptions, exclusions
 already covered by Git and suggestions to move exceptions into Python.
-Smelt Policy now checks local helpers and limits Markdown files. List the
-pages the project keeps.
+Smelt Policy now checks local helpers and permits READMEs at the project
+root and uv member roots. List other required files explicitly. At any depth
+the prose limits are 400 words for READMEs and 150 for `AGENTS.md` and
+`CLAUDE.md`. A higher root-only budget cannot override a matching glob.
 
 ```yaml
 docs:

@@ -8,6 +8,7 @@ import pytest
 
 from smelt.analysis import AnalysisError
 from smelt.analysis.files import FileIndex
+from smelt.config import load_config
 from smelt.config.models import SmeltConfig
 from tests.helpers import write_project
 
@@ -44,6 +45,28 @@ def _package(module: str, path: str) -> dict[str, object]:
 
 
 class TestDiscover:
+    def test_member_budgets_select_only_member_documents(self, tmp_path: Path) -> None:
+        write_project(
+            tmp_path,
+            {
+                "smelt.yml": """
+version: 5
+project: {workspace: uv}
+docs: {prose_budgets: {"{member}/README.md": 400}}
+""",
+                "pyproject.toml": '[tool.uv.workspace]\nmembers = ["libs/core"]',
+                "libs/core/src/core/__init__.py": "",
+                "libs/core/README.md": "",
+                "libs/other/README.md": "",
+                "README.md": "",
+            },
+        )
+        config = load_config(tmp_path / "smelt.yml").config
+
+        assert FileIndex.discover(tmp_path, config).document_paths == (
+            "libs/core/README.md",
+        )
+
     def test_separates_sources_tests_and_shared_test_files(
         self, tmp_path: Path
     ) -> None:

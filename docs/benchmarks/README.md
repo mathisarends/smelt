@@ -1,30 +1,19 @@
 # Smelt latency
 
-The required `latency` job runs on Ubuntu for every pull request and push to
-`main`. Publishing to PyPI also waits for a fresh run on the tag. A PR uses
-its target commit as the base, a push uses the previous tip and a release
-uses the tagged commit's first parent. The second reference comes from
-GitHub's latest published full release. Missing references fail the job.
+The required Ubuntu `latency` job compares each candidate with GitHub's latest
+full release and a base commit. Pull requests use the target commit, pushes to
+`main` use the previous tip and PyPI releases use the tag's first parent.
+Both references are required.
 
-The job builds every revision with the same compiler and settings, and measures
-all of them on the same runner. A push to `main` keeps its wheel in the Actions
-cache, so a pull request usually compiles only the candidate. The job rotates
-their order and discards a warm-up run. The check suite takes seven samples per
-revision. The hook suite takes five fresh edits per scenario, including a
-separate strict check after each test edit.
-
-Both strict self-checks run on the candidate's source for every revision, each
-under its own `smelt.yml` and base, because a revision knows only its own
-rules. Growth of this repository then slows all of them alike, while a rule
-added to the policy still counts against the candidate. If a revision's policy
-rejects that source, for example because a layer has moved, the revision checks
-its own checkout. The hook chains always run in each revision's own checkout.
+All revisions share a runner and compiler settings. After warm-up, CI rotates
+their order for seven check samples and five fresh edits per hook scenario.
+Each revision checks the candidate's source under its own policy, falling back
+to its own checkout if incompatible. Hooks always use their own checkout.
 
 ## What fails
 
-Each candidate median must stay within its budget. It must also pass both
-relative comparisons. A comparison fails only when the increase exceeds
-**both** the percentage and the time margin in its column.
+A median fails above its budget or when the increase against either
+reference exceeds **both** margins in that column.
 
 | Suite | Against base | Against release |
 | --- | --- | --- |
@@ -40,19 +29,16 @@ relative comparisons. A comparison fails only when the increase exceeds
 | Overlapping parameter groups | 250 ms |
 | Complete hook chain after a test, rule or core edit | 1,400 ms |
 
-The new ceilings allow for runner variation across 20 successful main runs
-through `a613e3af`. The parameter-group case retains its original limit. The
-`context` ceiling rests on one run with a median of 17 ms. Starting Python
-exceeds it.
-Review changes to [the thresholds](../../scripts/benchmarks/latency.py) against
-recorded runs. Inspect the native profiles in the `latency` artifact to locate
-a regression.
+Inspect native profiles in the `latency` artifact. Check
+[threshold changes](../../scripts/benchmarks/latency.py) against recorded runs.
+Most ceilings account for variation across 20 successful runs through
+`a613e3af`. The parameter-group limit stayed fixed. The `context` limit
+rests on one run with a 17 ms median.
 
 ## Reproduce a run
 
-Use the base and release SHAs printed in the job summary to reproduce a
-specific comparison. For a local branch with an up-to-date `origin/main`
-and release tags, run these commands from the repository root.
+Run from the root with updated tags and `origin/main`. For an exact comparison,
+substitute the base and release SHAs from the job summary.
 
 ```bash
 release=$(gh release view --json tagName --jq .tagName)
@@ -62,37 +48,29 @@ uv run python -m scripts.benchmarks.check --base origin/main --release "$release
 uv run python -m scripts.benchmarks.edits --base origin/main --release "$release" --output hook-times.json
 ```
 
-The candidate defaults to committed `HEAD`. Both scripts accept the same
-empty directory via `--installations` to share builds. Use a fresh directory
-for a different set of revisions. A directory passed as `--wheels` holds one
-wheel per commit, so later comparisons skip builds. Clear it after changing the
+The candidate defaults to committed `HEAD`. Share a fresh `--installations`
+directory per revision set. Clear cached `--wheels` after changing the
 compiler or its settings.
 
 ## Project vocabulary
 
-Run `uv run python -m scripts.benchmarks.vocabulary` to measure the cost of
-scanning identifiers, strings and module paths on 1,000 generated modules.
-Use `--modules` and `--repeats` to change the sample size. Both selections
-load the same project rules and run a syntax check. The second selection
-adds the three vocabulary checks. A temporary example must produce exactly
-one finding from each selector before timing begins.
+The optional vocabulary benchmark measures the extra cost of checking
+identifiers, strings and module paths. It alternates paired CLI runs.
+Both selections load identical rules and check syntax. One also runs
+the three vocabulary checks. A temporary example must trigger each selector
+exactly once before timing.
+The `project_rules` median isolates the native phase with all three checks.
 
-The script removes the example, warms both selections, alternates their
-order for 15 pairs of full CLI runs and reports each median and the
-difference in milliseconds. Both selections run with `SMELT_PROFILE=1`.
-The `project_rules` median measures just the native project rules phase
-in the second selection. Use a quiet machine to compare small deltas.
-This optional benchmark runs separately from the required latency job.
+```bash
+uv run python -m scripts.benchmarks.vocabulary --modules 1000 --repeats 15
+```
 
 ## History
 
-Completed `main` measurements, including regressions, go to the
-[`latency-history` branch](https://github.com/mathisarends/smelt/tree/latency-history)
-in monthly JSON Lines files. Each line contains the UTC timestamp, commit,
-base, release tag and SHA, Actions run and attempt, and individual samples
-in seconds. Self-check samples recorded before 2026-12-25 come from each
-revision's own checkout. Only the separate history job on pushes to `main` can write them.
-For example, read the full-check medians without switching branches.
+The [`latency-history` branch](https://github.com/mathisarends/smelt/tree/latency-history)
+stores monthly `main` samples in seconds, including regressions. Before
+2026-12-25, self-checks used each revision's checkout. Read full-check medians
+without switching branches.
 
 ```bash
 git fetch origin latency-history

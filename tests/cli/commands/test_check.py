@@ -687,6 +687,45 @@ rules:
     assert b"matches no file" in report
 
 
+def test_document_globs_match_only_declared_member_paths(tmp_path: Path) -> None:
+    if not NATIVE.is_file():
+        pytest.skip("install the native client")
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": """
+version: 5
+project: {workspace: uv}
+docs:
+  allow: ["{member}/*.md"]
+  markdown: ["{member}/*.md"]
+  prose_budgets: {"{member}/README.md": 1}
+rules:
+  docs/missing-document-budget: on
+""",
+            "pyproject.toml": '[tool.uv.workspace]\nmembers = ["libs/v1.0", "tools"]',
+            "libs/v1.0/src/lib/__init__.py": "",
+            "libs/v1.0/README.md": "two words",
+            "libs/v1x0/README.md": "",
+            "tools/src/tool/__init__.py": "",
+            "tools/guide.md": "",
+            "README.md": "",
+        },
+    )
+    args = ("--format", "json")
+    code, report, fell_back = _check(tmp_path, args, native=True)
+    assert not fell_back
+    assert (code, report) == _check(tmp_path, args, native=False)[:2]
+    data = json.loads(report)
+    assert not data["configuration_diagnostics"]
+    assert {(v["rule"], v["path"]) for v in data["violations"]} == {
+        ("docs/forbidden-document", "README.md"),
+        ("docs/excess-document-words", "libs/v1.0/README.md"),
+        ("docs/forbidden-document", "libs/v1x0/README.md"),
+        ("docs/missing-document-budget", "tools/guide.md"),
+    }
+
+
 @pytest.mark.parametrize("name", ["", "log-ger", "app.logger", "class"])
 def test_native_check_rejects_the_logger_names_python_rejects(
     tmp_path: Path, name: str

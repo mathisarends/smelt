@@ -71,6 +71,7 @@ docs:
   allow:
     extend:
       - .github/pull_request_template.md
+      - docs/README.md
       - docs/adoption.md
       - docs/cli.md
       - docs/configuration.md
@@ -82,6 +83,7 @@ docs:
       - docs/rule-selection.md
       - docs/upgrading.md
       - docs/vision.md
+      - docs/benchmarks/README.md
       - docs/benchmarks/record-boundaries.md
       - docs/generated/README.pypi.md
       - docs/integrations/**/*.md
@@ -89,7 +91,6 @@ docs:
   markdown: [README.md, CONTRIBUTING.md, "docs/**/*.md"]
   prose_budgets:
     "docs/*.md": 300
-    docs/benchmarks/README.md: 800
     docs/benchmarks/record-boundaries.md: 2600
     docs/generated/README.pypi.md: 400
     "docs/rules/**/*.md": 300

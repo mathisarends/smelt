@@ -49,6 +49,10 @@ def test_document_budgets_reject_invalid_limits_and_paths(
     [
         pytest.param(["../README.md"], id="parent-traversal"),
         pytest.param(["docs/{one,two}.md"], id="unsupported-braces"),
+        pytest.param(["docs/{member}/README.md"], id="member-inside-path"),
+        pytest.param(["{member}/{member}/README.md"], id="member-twice"),
+        pytest.param(["{member}"], id="member-without-file"),
+        pytest.param(["{member}/../README.md"], id="member-traversal"),
         pytest.param(["./README.md", "README.md"], id="duplicate-normalized-path"),
         pytest.param("README.md", id="text-instead-of-list"),
     ],

@@ -164,6 +164,7 @@ class FileIndex:
                 "import_roots": include_imports,
                 "instructions": config.max_instruction_words is not None,
                 "document_budgets": config.docs.prose_budgets,
+                "workspace_members": list(config.workspace_packages),
                 "forbidden_directories": project.forbidden_directories,
             },
         )
