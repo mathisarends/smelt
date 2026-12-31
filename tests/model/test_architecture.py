@@ -200,3 +200,20 @@ def test_feature_root_layer_only_matches_feature_packages() -> None:
     planned = model.planned_info("gw.features.orders", is_package=True)
     assert planned is not None
     assert planned.layer == "contracts"
+
+
+def test_a_layer_without_a_feature_path_covers_only_its_central_package() -> None:
+    model = _model(
+        {
+            "features": "gw.features",
+            "layers": {"plugins": [], "events": []},
+            "feature_paths": {"events": None},
+            "layer_modules": {"plugins": ["gw.features"]},
+        },
+        ["gw", "gw.events.bus", "gw.features.chat", "gw.features.chat.events"],
+        ["gw", "gw.events", "gw.features", "gw.features.chat"],
+    )
+
+    layers = {name: info.layer for name, info in model.modules.items()}
+    assert layers["gw.events.bus"] == "events"
+    assert layers["gw.features.chat.events"] == "plugins"

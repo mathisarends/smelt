@@ -8,11 +8,12 @@ from smelt.config.workspace import ArchitectureScope, member_config_files
 from smelt.model import ArchitectureModel
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping
+    from collections.abc import Iterable, Iterator, Mapping
     from pathlib import Path
 
     from smelt.analysis.context import AnalysisContext
     from smelt.config.models import SmeltConfig
+    from smelt.model import ModuleInfo
 
 _SHOWN = 5
 
@@ -22,26 +23,55 @@ class LayerChange(NamedTuple):
     after: str | None
 
 
+class _Move(NamedTuple):
+    source: Path
+    layers: Mapping[str, LayerConfig]
+    before: ModuleInfo
+    after: ModuleInfo
+
+
 def placement_changes(path: Path, ctx: AnalysisContext) -> list[str]:
-    scopes = ctx.architecture_scopes or (
-        ArchitectureScope(None, ctx.config, ctx.config.project.root_packages),
-    )
-    members = member_config_files(path.parent)
     moved: dict[LayerChange, list[str]] = {}
-    for scope in scopes:
-        source = path if scope.member is None else members.get(scope.member)
-        layers = _inline_layers(source) if source is not None else None
-        if layers is None:
-            continue
-        before = _layer_of_modules(_placed_explicitly(scope.config, layers), scope, ctx)
-        after = _layer_of_modules(scope.config, scope, ctx)
-        for module, layer in before.items():
-            if layer != after[module]:
-                moved.setdefault(LayerChange(layer, after[module]), []).append(module)
+    for move in _moves(path, ctx):
+        change = LayerChange(move.before.layer, move.after.layer)
+        moved.setdefault(change, []).append(move.after.name)
     return [
         f"Layer changes from {change.before or 'none'} to {change.after or 'none'}: {_listed(modules)}."
         for change, modules in moved.items()
     ]
+
+
+def layers_new_to_features(path: Path, ctx: AnalysisContext) -> dict[Path, list[str]]:
+    found: dict[Path, list[str]] = {}
+    for move in _moves(path, ctx):
+        layer = move.after.layer
+        if layer is None or move.after.central or move.layers[layer].path is not None:
+            continue
+        names = found.setdefault(move.source, [])
+        if layer not in names:
+            names.append(layer)
+    return found
+
+
+def has_inline_layers(source: Path) -> bool:
+    return bool(_inline_layers(source))
+
+
+def _moves(path: Path, ctx: AnalysisContext) -> Iterator[_Move]:
+    scopes = ctx.architecture_scopes or (
+        ArchitectureScope(None, ctx.config, ctx.config.project.root_packages),
+    )
+    members = member_config_files(path.parent)
+    for scope in scopes:
+        source = path if scope.member is None else members.get(scope.member)
+        layers = _inline_layers(source) if source is not None else None
+        if source is None or layers is None:
+            continue
+        before = _placed_modules(_placed_explicitly(scope.config, layers), scope, ctx)
+        after = _placed_modules(scope.config, scope, ctx)
+        for module, info in before.items():
+            if info.layer != after[module].layer:
+                yield _Move(source, layers, info, after[module])
 
 
 def _inline_layers(source: Path) -> Mapping[str, LayerConfig] | None:
@@ -80,15 +110,13 @@ def _without_named_neighbors(features: FeaturesConfig) -> FeaturesConfig:
     )
 
 
-def _layer_of_modules(
+def _placed_modules(
     config: SmeltConfig, scope: ArchitectureScope, ctx: AnalysisContext
-) -> dict[str, str | None]:
+) -> dict[str, ModuleInfo]:
     model = ArchitectureModel.build(
         config, ctx.files.sources, ctx.files.packages, scope=scope.packages
     )
-    return {
-        name: info.layer for name, info in model.modules.items() if model.owns(name)
-    }
+    return {name: info for name, info in model.modules.items() if model.owns(name)}
 
 
 def _listed(modules: Iterable[str]) -> str:

@@ -263,6 +263,26 @@ def test_a_layer_needs_a_package_below_the_layer_root(tmp_path: Path) -> None:
     ]
 
 
+def test_a_layer_kept_out_of_features_needs_its_central_package(tmp_path: Path) -> None:
+    config = (
+        "version: 5\nproject: {root_packages: [app]}\n"
+        "architecture:\n  features: app.features\n"
+        "  layers: {domain: [], events: []}\n"
+        "  feature_paths: {events: null}\n"
+    )
+    write_project(tmp_path, {**SOURCES, "smelt.yml": config})
+
+    with pytest.raises(ConfigError) as caught:
+        check(tmp_path)
+
+    assert [str(issue) for issue in caught.value.issues] == [
+        'architecture.layers.events: module "app.events" does not exist '
+        '(did you mean "app.features"?)'
+    ]
+    write_project(tmp_path, {"app/events.py": ""})
+    assert check(tmp_path).report.violations == ()
+
+
 def test_a_missing_member_module_names_the_member_file(tmp_path: Path) -> None:
     write_project(
         tmp_path,

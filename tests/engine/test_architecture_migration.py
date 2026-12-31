@@ -398,3 +398,61 @@ def test_a_migrated_policy_stays_as_it_is(tmp_path: Path) -> None:
     after = _migrate(tmp_path, {"smelt.yml": current})
 
     assert after["smelt.yml"] == current
+
+
+_CENTRAL_LAYERS = """\
+architecture:
+  features: {root: app.features}
+  layers:
+    # Core of the app.
+    base: {modules: [app.base]}
+    events: {modules: [app.events], may_depend_on: [base]}
+    service: {feature_path: service, may_depend_on: [events]}
+"""
+
+
+def test_a_central_layer_stays_out_of_a_feature_with_an_equally_named_file(
+    tmp_path: Path,
+) -> None:
+    after = _migrate(
+        tmp_path,
+        {
+            "smelt.yml": _HEAD + _CENTRAL_LAYERS,
+            "app/base.py": "",
+            "app/events.py": "",
+            "app/features/chat/__init__.py": "",
+            "app/features/chat/events.py": "",
+            "app/features/chat/service.py": "",
+        },
+    )
+
+    assert after["smelt.yml"].removeprefix(_HEAD) == textwrap.dedent("""\
+        architecture:
+          features: app.features
+          layers:
+            # Core of the app.
+            base: []
+            events: [base]
+            service: [events]
+          feature_paths:
+            events: null
+        """)
+
+
+def test_a_central_layer_of_a_base_stays_out_of_the_features(tmp_path: Path) -> None:
+    after = _migrate(
+        tmp_path,
+        {
+            "base.yml": _CENTRAL_LAYERS,
+            "smelt.yml": _HEAD.replace("project", "extends: base.yml\nproject"),
+            "app/base.py": "",
+            "app/events.py": "",
+            "app/features/chat/__init__.py": "",
+            "app/features/chat/events.py": "",
+        },
+    )
+
+    assert "feature_paths" not in after["base.yml"]
+    assert after["smelt.yml"].endswith(
+        "architecture:\n  feature_paths:\n    events: null\n"
+    )

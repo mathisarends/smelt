@@ -549,10 +549,7 @@ def test_migrate_names_modules_that_change_their_layer(
         """,
     )
 
-    assert changes == [
-        "Layer changes from none to domain: app.domain.",
-        "Layer changes from features to events: app.features.chat.events.",
-    ]
+    assert changes == ["Layer changes from none to domain: app.domain."]
 
 
 @pytest.mark.parametrize(

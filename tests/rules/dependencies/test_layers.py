@@ -1078,3 +1078,60 @@ def test_an_indirect_import_beyond_the_top_level_package_names_its_module(
     assert [link.imported for link in found.import_chain] == ["app.db", "..other"]
     assert found.hint is not None
     assert "app.db" in found.hint
+
+
+CENTRAL_EVENTS = """
+version: 5
+project: {root_packages: [app]}
+architecture:
+  features: app.features
+  layers:
+    service: [events]
+    events: []
+"""
+
+
+def _events_project(tmp_path: Path, config: str) -> Path:
+    return write_project(
+        tmp_path,
+        {
+            "smelt.yml": config,
+            "app/__init__.py": "",
+            "app/events/__init__.py": "",
+            "app/events/bus.py": "from app.features.chat.service import NAME\n",
+            "app/features/__init__.py": "",
+            "app/features/chat/__init__.py": "",
+            "app/features/chat/service.py": "NAME = 1\n",
+            "app/features/chat/events.py": (
+                "from app.features.chat.service import NAME\n"
+            ),
+        },
+    )
+
+
+def test_a_layer_kept_out_of_features_still_covers_its_central_package(
+    tmp_path: Path,
+) -> None:
+    root = _events_project(tmp_path, CENTRAL_EVENTS)
+    by_name = [found.path for found in violations(root, ONLY_ARC001)]
+    config = CENTRAL_EVENTS + "  feature_paths: {events: null}\n"
+    (root / "smelt.yml").write_text(config, encoding="utf-8")
+
+    assert by_name == ["app/events/bus.py", "app/features/chat/events.py"]
+    assert [found.path for found in violations(root, ONLY_ARC001)] == [
+        "app/events/bus.py"
+    ]
+
+
+def test_a_file_no_layer_claims_names_only_the_layers_of_features(
+    tmp_path: Path,
+) -> None:
+    config = CENTRAL_EVENTS + "  feature_paths: {events: null}\n"
+    root = _events_project(tmp_path, config)
+
+    [found] = violations(root, CheckOptions(select=("architecture/unknown-layer",)))
+
+    assert found.path == "app/features/chat/events.py"
+    assert found.message == (
+        "chat contains module events.py, which is in no layer (service)"
+    )

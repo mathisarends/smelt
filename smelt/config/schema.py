@@ -136,20 +136,22 @@ def _describe_architecture(definitions: dict[str, Any]) -> None:
         "description": "Modules of a layer that its name does not place: a layer named env already covers env inside every feature and beside the features package.",
         "additionalProperties": fields["modules"],
     }
-    for name, description in (
+    for name, kind, description in (
         (
             "feature_paths",
-            "Dotted path inside each feature for a layer whose path differs from its name, or '.' for the feature's package initializer.",
+            ["string", "null"],
+            "Dotted path inside each feature for a layer whose path differs from its name, or '.' for the feature's package initializer. null keeps the layer out of the features, so it covers only its package beside them.",
         ),
         (
             "root_paths",
+            "string",
             "Dotted path per layer inside every root package without features.",
         ),
     ):
         arch[name] = {
             "type": "object",
             "description": description,
-            "additionalProperties": {"type": "string", "minLength": 1},
+            "additionalProperties": {"type": kind, "minLength": 1},
         }
     allow = definitions["CrossFeatureConfig"]["properties"]["allow"]
     allow.update(

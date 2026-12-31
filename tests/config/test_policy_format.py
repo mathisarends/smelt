@@ -163,6 +163,35 @@ architecture:
     ]
 
 
+def test_null_keeps_a_layer_out_of_the_features(tmp_path: Path) -> None:
+    write_project(
+        tmp_path,
+        {
+            "base.yml": "architecture:\n  feature_paths: {events: bus}\n",
+            "smelt.yml": """\
+version: 5
+extends: base.yml
+project: {root_packages: [app]}
+architecture:
+  features: app.features
+  layers: {events: [], sandbox: [], service: [events]}
+  feature_paths: {events: null, sandbox: null}
+  layer_modules: {sandbox: [app.tools.sandbox]}
+""",
+        },
+    )
+    architecture = load_config(tmp_path / "smelt.yml").config.architecture
+
+    assert {name: layer.path for name, layer in architecture.layers.items()} == {
+        "events": None,
+        "sandbox": None,
+        "service": "service",
+    }
+    assert [
+        (binding.prefix, binding.layer) for binding in architecture.required_bindings()
+    ] == [("app.tools.sandbox", "sandbox"), ("app.events", "events")]
+
+
 def test_extra_entries_extend_or_replace_after_composition(tmp_path: Path) -> None:
     write_project(
         tmp_path,
@@ -279,6 +308,23 @@ overrides:
             "features place layers by name",
         ),
         ({"layers": {"core": []}, "root_paths": {"core": "."}}, "dotted layer path"),
+        ({"layers": {"core": []}, "root_paths": {"core": None}}, "dotted layer path"),
+        (
+            {
+                "features": {"pattern": "app.{feature}"},
+                "layers": {"core": []},
+                "feature_paths": {"core": None},
+            },
+            "feature_paths.core: null leaves this layer without modules",
+        ),
+        (
+            {
+                "features": "app.core",
+                "layers": {"core": []},
+                "feature_paths": {"core": None},
+            },
+            "set layer_modules.core",
+        ),
         ({"layers": {"core": []}, "feature_paths": {"core": "core"}}, "use root_paths"),
         (
             {

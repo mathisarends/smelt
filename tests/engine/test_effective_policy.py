@@ -117,6 +117,22 @@ def test_layer_origins_distinguish_inferred_paths_and_explicit_settings(
     assert _settings(tmp_path).config.architecture == settings.config.architecture
 
 
+def test_a_layer_outside_the_features_stays_outside_when_exported(
+    tmp_path: Path,
+) -> None:
+    policy = _policy(
+        tmp_path,
+        "version: 5\nproject: {root_packages: [app]}\n"
+        "architecture:\n  features: app.features\n"
+        "  layers: {api: [], events: []}\n  feature_paths: {events: null}\n",
+    )
+    architecture = _settings(tmp_path).config.architecture
+
+    assert "  feature_paths:\n    events: null\n" in policy.to_yaml()
+    (tmp_path / "smelt.yml").write_text(policy.to_yaml(), encoding="utf-8")
+    assert _settings(tmp_path).config.architecture == architecture
+
+
 def _rules(policy: EffectivePolicy) -> dict[str, Any]:
     rules = policy.config["rules"]
     assert isinstance(rules, dict)
