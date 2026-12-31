@@ -19,6 +19,7 @@ REMOVED_CALLABLE_RULE = (
     "a single public method does not show that a class should be callable"
 )
 REMOVED_SETTINGS_RULE = "defaults in settings classes are fine"
+REMOVED_PACK = "Smelt no longer ships the FastAPI and FastAPI Canon packs"
 REMOVED_PARAGRAPH_RULE = "splitting a paragraph does not shorten the text"
 CODES = {
     "modeling/forbidden-class-affix": "modeling/forbidden-class-affix",
@@ -26,11 +27,11 @@ CODES = {
 
 
 def test_moved_rules_suggest_their_pack_only_for_known_selectors() -> None:
-    name = "fastapi/missing-route-contract"
-    for selector in (name, "fastapi"):
-        assert "package:smelt-cli/fastapi" in retired_hint(selector, {})
+    name = "dishka/redundant-provider"
+    for selector in (name, "dishka"):
+        assert "package:smelt-cli/dishka" in retired_hint(selector, {})
     assert not retired_hint(name, {name: name})
-    assert not retired_hint("fastapi/missing-route-contarct", {})
+    assert not retired_hint("dishka/redundant-providre", {})
 
 
 @pytest.mark.parametrize(
@@ -62,16 +63,7 @@ def test_moved_rules_suggest_their_pack_only_for_known_selectors() -> None:
             '; renamed to "modeling/discriminator-name-convention"; run '
             f"`smelt config migrate` (see {UPGRADE_GUIDE_URL})",
         ),
-        (
-            "FWK004",
-            '; renamed to "fastapi-canon/contract-in-router"; run `smelt config migrate` '
-            f"(see {UPGRADE_GUIDE_URL})",
-        ),
-        (
-            "frameworks",
-            "; the frameworks family was split by library into dishka, fastapi, "
-            "fastapi-canon and pydantic",
-        ),
+        ("frameworks", "; use dishka or pydantic for the remaining frameworks rules"),
         (
             "modeling/forbidden-base-class-affix",
             '; renamed to "modeling/forbidden-class-affix"; run `smelt config migrate` '
@@ -86,6 +78,15 @@ def test_retired_hint_points_to_the_replacement(key: str, hint: str) -> None:
 @pytest.mark.parametrize(
     ("key", "reason"),
     [
+        ("fastapi/missing-route-contract", REMOVED_PACK),
+        ("fastapi/redundant-router-name", REMOVED_PACK),
+        ("fastapi-canon/contract-in-router", REMOVED_PACK),
+        ("fastapi-canon/prefer-empty-response", REMOVED_PACK),
+        ("fastapi-canon/redundant-server-name", REMOVED_PACK),
+        ("fastapi-canon/redundant-channel-name", REMOVED_PACK),
+        ("frameworks/fastapi-canon-contract-in-router", REMOVED_PACK),
+        ("FWK003", REMOVED_PACK),
+        ("FWK004", REMOVED_PACK),
         ("tests/missing-mirror-test", REMOVED),
         ("TST012", REMOVED),
         ("tst012", REMOVED),
@@ -121,6 +122,10 @@ def test_a_removed_rule_has_no_replacement(key: str, reason: str) -> None:
 @pytest.mark.parametrize(
     ("setting", "message"),
     [
+        (
+            "rules: {fastapi/missing-route-contract: on}",
+            f'unknown rule "fastapi/missing-route-contract"; removed because {REMOVED_PACK}',
+        ),
         (
             "rules: {tests/missing-mirror-test: on}",
             f'unknown rule "tests/missing-mirror-test"; removed because {REMOVED}',

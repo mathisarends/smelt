@@ -139,6 +139,24 @@ def test_local_pack_defines_its_own_response_vocabulary(
     assert "keep" not in out
 
 
+@pytest.mark.parametrize("pack", ["fastapi", "fastapi-canon"])
+def test_removed_packs_cannot_be_synced(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    pack: str,
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    write_project(
+        tmp_path, {"smelt.yml": _POLICY + f"extensions: [package:smelt-cli/{pack}]\n"}
+    )
+    assert main(["extensions", "sync"]) == 2
+    error = capsys.readouterr().err
+    assert f"package:smelt-cli/{pack}" in error
+    assert "smelt config migrate" in error
+    assert not (tmp_path / ".smelt/extensions").exists()
+
+
 def test_bundled_pack_is_optional_and_supports_context(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -146,25 +164,33 @@ def test_bundled_pack_is_optional_and_supports_context(
         tmp_path,
         {
             "smelt.yml": _POLICY,
-            "app/__init__.py": "from fastapi import APIRouter\napi = APIRouter()\n@api.get('/')\ndef home(): ...\n",
+            "app/__init__.py": """
+                from dishka import Provider, provide
+                class Query:
+                    def __init__(self, db: Database): ...
+                class Queries(Provider):
+                    @provide
+                    def query(self, db: Database) -> Query:
+                        return Query(db)
+            """,
         },
     )
     monkeypatch.chdir(tmp_path)
-    code = "fastapi/missing-route-contract"
+    code = "dishka/redundant-provider"
     assert main(["check", "--select", code]) == 2
-    assert "package:smelt-cli/fastapi" in capsys.readouterr().err
+    assert "package:smelt-cli/dishka" in capsys.readouterr().err
     write_project(
         tmp_path,
         {
             "smelt.yml": _POLICY
-            + f"extensions: [package:smelt-cli/fastapi]\nrules: {{{code}: on}}\n"
+            + f"extensions: [package:smelt-cli/dishka]\nrules: {{{code}: on}}\n"
         },
     )
     assert main(["extensions", "sync"]) == 0
     assert main(["context", "app/__init__.py", "--guide"]) == 0
     assert code in capsys.readouterr().out
     assert main(["check"]) == 1
-    assert "operation_id" in capsys.readouterr().out
+    assert code in capsys.readouterr().out
 
 
 @pytest.mark.parametrize(
@@ -195,7 +221,7 @@ def test_bad_pack_cannot_partially_replace_snapshots(
         tmp_path,
         {
             "smelt.yml": _POLICY
-            + "extensions: [package:smelt-cli/fastapi, package:example-sdk]\n"
+            + "extensions: [package:smelt-cli/dishka, package:example-sdk]\n"
         },
     )
     assert main(["extensions", "sync"]) == 2
@@ -207,7 +233,7 @@ def test_bad_pack_cannot_partially_replace_snapshots(
     [
         "package:../bad",
         "package:example-sdk/../bad",
-        "package:smelt-cli/fastapi, package:smelt-cli/fastapi",
+        "package:smelt-cli/dishka, package:smelt-cli/dishka",
     ],
 )
 def test_invalid_or_duplicate_sources_are_rejected(

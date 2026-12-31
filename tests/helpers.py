@@ -14,6 +14,7 @@ from smelt.engine.check_run import run_check
 from smelt.engine.guide import write_guide
 from smelt.engine.policy_document import load_policy
 from smelt.engine.snippets import snippet_reader
+from smelt.rules.packs import build_pack
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -38,9 +39,6 @@ RULES_SINCE_V3 = frozenset(
         "docs/forbidden-document",
         "docs/missing-document-budget",
         "docs/excess-instruction-words",
-        "fastapi-canon/prefer-empty-response",
-        "fastapi/missing-route-contract",
-        "fastapi/redundant-router-name",
         "idioms/forbidden-broad-suppress",
         "idioms/inline-dict-lookup",
         "idioms/prefer-explicit-else",
@@ -65,8 +63,6 @@ RULES_SINCE_V3 = frozenset(
         "pydantic/mutable-field-in-frozen-model",
         "pydantic/prefer-copy-replace",
         "pydantic/prefer-settings",
-        "fastapi-canon/redundant-server-name",
-        "fastapi-canon/redundant-channel-name",
         "typing/duplicate-annotated-type",
         "modeling/duplicate-str-enum",
         "modeling/discriminator-name-convention",
@@ -110,6 +106,45 @@ def write_project(root: Path, files: dict[str, str]) -> Path:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(textwrap.dedent(content).lstrip("\n"), encoding="utf-8")
     return root
+
+
+def add_sample_pack(root: Path) -> None:
+    write_project(
+        root,
+        {
+            ".smelt/pack.py": """
+                from smelt.rules import Handlers, Keyword, RulePack, decorator_keywords, separate_declarations
+                pack = RulePack(
+                    "sample",
+                    handlers=Handlers(constructors=("sample.Router", "sample.App"), methods=("get", "post", "put")),
+                    annotation_wrappers=("sample.Inject",),
+                )
+                pack.require(
+                    "missing-label",
+                    decorator_keywords(
+                        constructors=("sample.Router",), methods=("get",), enabled_by="public",
+                        required=(Keyword(name="label", hint="with a descriptive label"),),
+                    ),
+                    imports=("sample",),
+                    hint="Add a label.",
+                )
+                pack.require(
+                    "local-declaration",
+                    separate_declarations(
+                        constructors=("sample.Router",), description="sample router",
+                        bases=("sample.Record",), class_kind="record", class_file="records.py",
+                        factories=("sample.Fault",), value_kind="fault", value_file="faults.py",
+                    ),
+                    imports=("sample",),
+                    hint="Move declarations to their own modules.",
+                )
+            """,
+        },
+    )
+    pack = build_pack(root / ".smelt/pack.py")
+    write_project(root, {".smelt/sample.json": pack.text})
+    with (root / "smelt.yml").open("a", encoding="utf-8") as file:
+        file.write("\nextensions: [.smelt/sample.json]\n")
 
 
 def add_packs(root: Path, *names: str) -> Path:

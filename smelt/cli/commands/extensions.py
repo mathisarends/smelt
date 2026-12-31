@@ -10,7 +10,7 @@ from smelt.cli.file_replacement import replace_file
 from smelt.cli.policy_files import project_config
 from smelt.cli.support import EXIT_OK, EXIT_VIOLATIONS, CliError, Console
 from smelt.config.composition import compose_config
-from smelt.config.extensions import PackSource, pack_source
+from smelt.config.extensions import REMOVED_PACK_SOURCES, PackSource, pack_source
 from smelt.config.source import SourceStore
 from smelt.rules.packs import build_pack
 
@@ -116,6 +116,10 @@ def _snapshots(config: Path) -> list[_Snapshot]:
     for pattern in patterns:
         if not pattern.startswith("package:"):
             continue
+        if pattern in REMOVED_PACK_SOURCES:
+            raise CliError(
+                f"Smelt no longer ships {pattern}. Run smelt config migrate to review its removal."
+            )
         source = pack_source(pattern)
         if source is None:
             raise CliError(f"Invalid package source {pattern}")

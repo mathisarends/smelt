@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from smelt.engine.check import CheckOptions
-from tests.helpers import add_packs, violations, write_project
+from tests.helpers import add_sample_pack, violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -211,16 +211,15 @@ def test_the_rule_is_opt_in(tmp_path: Path) -> None:
 
 def test_route_signatures_do_not_form_a_parameter_group(tmp_path: Path) -> None:
     source = f"""
-from fastapi import APIRouter
-from fastapi_canon import Router
+from sample import App, Router
 
-api = APIRouter()
-canon = Router()
+api = App()
+router = Router()
 
 @api.get("/events")
 def read({GROUP}): ...
 
-@canon.post("/events")
+@router.post("/events")
 async def create({GROUP}): ...
 
 def helper({GROUP}): ...
@@ -228,5 +227,5 @@ def helper({GROUP}): ...
     root = write_project(
         tmp_path, {"smelt.yml": CONFIG, "app/__init__.py": "", "app/routes.py": source}
     )
-    add_packs(root, "fastapi", "fastapi-canon")
+    add_sample_pack(root)
     assert violations(root, OPTIONS) == []

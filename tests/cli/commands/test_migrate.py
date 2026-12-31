@@ -286,6 +286,61 @@ docs:
     assert path.read_text(encoding="utf-8") == source
 
 
+def test_migrate_clears_the_last_pack_without_deleting_its_snapshot(
+    tmp_path: Path,
+) -> None:
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\nextensions: [package:smelt-cli/fastapi]\n",
+            "app/__init__.py": "",
+            ".smelt/extensions/fastapi.json": "{}",
+        },
+    )
+    path = tmp_path / "smelt.yml"
+    assert main(["config", "migrate", "--config", str(path), "--write"]) == 0
+    assert _document(path.read_text(encoding="utf-8"))["extensions"] == []
+    assert (tmp_path / ".smelt/extensions/fastapi.json").read_text(
+        encoding="utf-8"
+    ) == "{}"
+
+
+def test_migrate_removes_retired_packs_and_preserves_other_sources(
+    tmp_path: Path,
+) -> None:
+    source = """\
+version: 5
+project: {root_packages: [app]}
+extensions:
+  - package:smelt-cli/fastapi
+  - .smelt/rules.py
+  - package:smelt-cli/fastapi-canon
+rules:
+  fastapi/missing-route-contract: on
+  fastapi-canon/contract-in-router: off
+  project/helper: on
+ignore:
+  - {rule: FWK004, modules: [app], reason: Legacy.}
+"""
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": source,
+            "app/__init__.py": "",
+            ".smelt/rules.py": 'from smelt.rules import classes, forbid\nforbid("project/helper", classes.named("Helper"), hint="Name the task.")',
+        },
+    )
+    path = tmp_path / "smelt.yml"
+    args = ["config", "migrate", "--config", str(path)]
+    assert main(args) == 0
+    assert path.read_text(encoding="utf-8") == source
+    assert main([*args, "--write"]) == 0
+    migrated = _document(path.read_text(encoding="utf-8"))
+    assert migrated["extensions"] == [".smelt/rules.py"]
+    assert migrated["rules"] == {"project/helper": "on"}
+    assert migrated["ignore"] == []
+
+
 def test_migrate_drops_a_removed_rule_that_set_a_limit(tmp_path: Path) -> None:
     kept = "version: 5\nproject: {root_packages: [app]}\nrules:\n  docs/missing-document-budget: on\n"
     removed = "  docs/excess-paragraph-words: {max: 75}\n"

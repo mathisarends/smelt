@@ -7,6 +7,11 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- Remove the bundled `fastapi` and `fastapi-canon` packs and their six rules.
+  Run [`smelt config migrate`](docs/upgrading.md) to preview removal of the
+  pack sources, rule settings and exceptions. Review handler signatures and
+  injected parameters that relied on these packs.
+
 - Start with the [configuration example](docs/configuration.md). The [guides](docs/README.md) now link directly to rule examples and earlier migrations.
 
 - `# smelt: ignore[<rule>] -- <reason>` on its own line now covers the statement
