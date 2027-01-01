@@ -434,3 +434,101 @@ class TestFeatureCycles:
         )
 
         assert violations(root, ONLY_ARC004) == []
+
+
+class TestDeclaredScopes:
+    @pytest.mark.parametrize(
+        ("config", "expected"),
+        [
+            pytest.param(
+                "architecture: {import_graph: {cycles: [modules]}}\n",
+                ["architecture/import-cycle"],
+                id="scopes-alone",
+            ),
+            pytest.param(
+                "architecture: {import_graph: {cycles: [modules]}}\n"
+                "rules: {architecture/import-cycle: off}\n",
+                [],
+                id="rule-off",
+            ),
+            pytest.param(
+                "architecture: {import_graph: {cycles: []}}\n", [], id="no-scope"
+            ),
+            pytest.param(
+                "architecture: {import_graph: {type_checking: ignore}}\n",
+                [],
+                id="other-setting",
+            ),
+        ],
+    )
+    def test_scopes_enable_the_check_unless_the_rule_is_off(
+        self, tmp_path: Path, config: str, expected: list[str]
+    ) -> None:
+        root = self._project(tmp_path, config)
+
+        assert [finding.code for finding in violations(root)] == expected
+
+    @pytest.mark.parametrize(
+        ("own", "count"),
+        [
+            pytest.param("", 1, id="inherited"),
+            pytest.param(
+                "architecture: {import_graph: {cycles: []}}\n", 0, id="cleared"
+            ),
+            pytest.param("rules: {architecture/import-cycle: off}\n", 0, id="off"),
+        ],
+    )
+    def test_inherited_scopes_enable_the_check(
+        self, tmp_path: Path, own: str, count: int
+    ) -> None:
+        root = self._project(tmp_path, f"extends: [base.yml]\n{own}")
+        write_project(
+            root,
+            {"base.yml": "architecture: {import_graph: {cycles: [modules]}}\n"},
+        )
+
+        assert len(violations(root)) == count
+
+    def test_root_scopes_cover_members_except_one_that_opts_out(
+        self, tmp_path: Path
+    ) -> None:
+        sources = {
+            f"packages/{name}/src/{name}/{file}.py": content
+            for name in ("api", "core")
+            for file, content in (
+                ("__init__", ""),
+                ("a", f"from {name} import b\n"),
+                ("b", f"from {name} import a\n"),
+            )
+        }
+        root = write_project(
+            tmp_path,
+            {
+                "smelt.yml": "version: 6\nproject: {workspace: uv}\n"
+                "architecture: {import_graph: {cycles: [modules]}}\n",
+                "pyproject.toml": '[tool.uv.workspace]\nmembers = ["packages/*"]\n',
+                "packages/api/pyproject.toml": '[project]\nname = "api"\n',
+                "packages/core/pyproject.toml": '[project]\nname = "core"\n',
+                "packages/core/smelt.yml": "rules:\n"
+                "  architecture/import-cycle: {state: off, reason: Legacy plugins.}\n",
+                **sources,
+            },
+        )
+
+        [finding] = violations(root)
+        assert (finding.code, finding.member) == (
+            "architecture/import-cycle",
+            "packages/api",
+        )
+
+    @staticmethod
+    def _project(tmp_path: Path, config: str) -> Path:
+        return write_project(
+            tmp_path,
+            {
+                "smelt.yml": f"version: 6\nproject: {{root_packages: [app]}}\n{config}",
+                "app/__init__.py": "",
+                "app/a.py": "from app import b\n",
+                "app/b.py": "from app import a\n",
+            },
+        )

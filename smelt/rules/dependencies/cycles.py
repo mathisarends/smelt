@@ -1,11 +1,13 @@
 from smelt.analysis.context import Index
 from smelt.diagnostics.violation import Category
+from smelt.rules.activation import POLICIES
 from smelt.rules.base import Rule, RuleDoc
 
 
 class ImportCycle(Rule):
     name = "architecture/import-cycle"
     code = name
+    activation = POLICIES["architecture/import-cycle"]
     architecture_scoped = True
     category = Category.ARCHITECTURE
     requires = frozenset({Index.IMPORTS})

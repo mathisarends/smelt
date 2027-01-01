@@ -539,16 +539,45 @@ def test_an_override_option_is_enabled_in_that_override() -> None:
     assert settings.global_value(rule) is None
 
 
-def test_scope_settings_alone_do_not_enable_explicit_heuristics() -> None:
-    assert (
-        _active({"architecture": {"import_graph": {"cycles": ["siblings"]}}})
-        == BASELINE
-    )
-    assert _active(
-        {
-            "rules": {
-                "architecture/import-cycle": "on",
-                "architecture/unclassified-module": "on",
-            }
-        }
-    ) == BASELINE | {"architecture/import-cycle", "architecture/unclassified-module"}
+@pytest.mark.parametrize(
+    "scopes",
+    [
+        pytest.param(["siblings"], id="one-scope"),
+        pytest.param(["features", "layers", "siblings"], id="defaults"),
+    ],
+)
+def test_declared_cycle_scopes_enable_the_cycle_check(scopes: list[str]) -> None:
+    graph = {"import_graph": {"cycles": scopes}}
+    assert _checked({"architecture": graph}) == {"architecture/import-cycle"}
+
+
+@pytest.mark.parametrize(
+    "graph",
+    [
+        pytest.param({}, id="no-settings"),
+        pytest.param({"cycles": []}, id="no-scope"),
+        pytest.param(
+            {
+                "transitive": True,
+                "type_checking": "ignore",
+                "type_checking_cycles": "ignore",
+            },
+            id="other-settings",
+        ),
+    ],
+)
+def test_an_import_graph_without_cycle_scopes_enables_nothing(
+    graph: dict[str, object],
+) -> None:
+    assert _checked({"architecture": {"import_graph": graph}}) == set()
+
+
+@pytest.mark.parametrize("selector", ["architecture/import-cycle", "architecture"])
+def test_off_keeps_declared_cycle_scopes_unchecked(selector: str) -> None:
+    graph = {"import_graph": {"cycles": ["modules"]}}
+    assert _checked({"architecture": graph, "rules": {selector: "off"}}) == set()
+
+
+def test_cycle_and_placement_checks_need_no_policy() -> None:
+    checks = {"architecture/import-cycle", "architecture/unclassified-module"}
+    assert _checked({"rules": dict.fromkeys(checks, "on")}) == checks

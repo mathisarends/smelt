@@ -3,7 +3,7 @@
 Import cycles between architecture nodes or explicitly selected concrete modules.
 
 - **Category:** architecture
-- **Activation:** explicit — Enable by rule setting or --select.
+- **Activation:** explicit — Enable with rules: {architecture/import-cycle: on}.
 - **Automatic fix:** none; repair by hand
 - **Guide:** Keep imports acyclic: move shared code into a module both sides can import
 

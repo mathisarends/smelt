@@ -1,13 +1,14 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import yaml
 
 from smelt.config.base_versions import CURRENT_VERSION
 from smelt.config.models import TEST_PARAMETERS
 from smelt.config.policy_format import export_policy
+from smelt.diagnostics.violation import IMPORT_CYCLE
 
 from .domain_config import domain_view
 
@@ -19,6 +20,7 @@ if TYPE_CHECKING:
     from smelt.config import LoadedConfig
     from smelt.config.documents import JsonObject
     from smelt.config.extended_lists import ExtendedList
+    from smelt.config.models import SmeltConfig
     from smelt.config.replaced_lists import DroppedEntries
     from smelt.diagnostics.violation import RuleDomain
 
@@ -73,6 +75,8 @@ def effective_policy(
         exclude_unset=compact,
     )
     data["rules"], sources = _effective_rules(settings, data.get("rules", {}))
+    if not compact and IMPORT_CYCLE not in data["rules"]:
+        _drop_undeclared_scopes(config, data)
     ordered = {name: data[name] for name in type(config).model_fields if name in data}
     if domain is not None:
         ordered["version"] = CURRENT_VERSION
@@ -115,6 +119,12 @@ def declared_origins(
 
 def dump_yaml(data: object) -> str:
     return yaml.safe_dump(data, sort_keys=False, allow_unicode=True)
+
+
+def _drop_undeclared_scopes(config: SmeltConfig, data: dict[str, Any]) -> None:
+    graph = config.architecture.import_graph
+    if "cycles" not in graph.model_fields_set:
+        del data["architecture"]["import_graph"]["cycles"]
 
 
 def _effective_rules(

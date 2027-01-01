@@ -77,6 +77,17 @@ def test_workspace_export_preserves_member_relative_roots(
     assert _settings(root).config.project == settings.config.project
 
 
+def test_filled_in_cycle_scopes_do_not_enable_the_rule_when_read_back(
+    tmp_path: Path,
+) -> None:
+    policy = _policy(tmp_path, "version: 5\nproject: {root_packages: [app]}\n")
+    (tmp_path / "smelt.yml").write_text(policy.to_yaml(), encoding="utf-8")
+
+    assert "architecture/import-cycle" not in _rules(
+        effective_policy(_settings(tmp_path))
+    )
+
+
 def test_effective_layer_paths_and_optional_imports_are_loadable(
     tmp_path: Path,
 ) -> None:
@@ -343,6 +354,12 @@ def test_a_limit_without_a_state_shows_the_effective_state(tmp_path: Path) -> No
             "architecture/composition-root-leak",
             "architecture.wiring",
             id="second-key-of-a-policy",
+        ),
+        pytest.param(
+            "architecture: {import_graph: {cycles: [modules]}}",
+            "architecture/import-cycle",
+            "architecture.import_graph.cycles",
+            id="cycle-scopes",
         ),
         pytest.param(
             "style: {imports: absolute}",

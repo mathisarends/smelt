@@ -423,6 +423,12 @@ fn dump_style(config: &mut Value) {
 fn dump_architecture(architecture: &mut Value) {
     if let Some(entries) = architecture.as_object_mut() {
         entries.shift_remove("__set__");
+        if let Some(graph) = entries
+            .get_mut("import_graph")
+            .and_then(Value::as_object_mut)
+        {
+            graph.shift_remove("__set__");
+        }
     }
 }
 
