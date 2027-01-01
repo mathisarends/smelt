@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 
 from smelt.cli import main
 from smelt.diagnostics.violation import Category
-from tests.helpers import add_packs, write_project
+from tests.helpers import write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -82,6 +82,7 @@ def test_family_index_is_short_and_shows_core_by_default(
     rows = index.split("\n\n")[0].splitlines()
     hidden = {
         Category.PROJECT,
+        Category.DISHKA,
         Category.PYDANTIC,
     }
     assert [row.split()[0] for row in rows] == [
@@ -188,7 +189,6 @@ def test_counts_do_not_recommend_rules_for_libraries_the_project_does_not_import
             "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
         },
     )
-    add_packs(tmp_path, "dishka")
     monkeypatch.chdir(tmp_path)
 
     assert main(["rules", "--unconfigured", "--counts"]) == 0
@@ -205,7 +205,7 @@ def test_counts_do_not_recommend_rules_for_libraries_the_project_does_not_import
     assert "framework_imported" not in found["idioms/redundant-name-alias"]
 
 
-def test_similar_import_prefix_does_not_recommend_a_pack(
+def test_similar_import_prefix_does_not_recommend_a_library_rule(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     write_project(
@@ -215,7 +215,6 @@ def test_similar_import_prefix_does_not_recommend_a_pack(
             "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
         },
     )
-    add_packs(tmp_path, "dishka")
     monkeypatch.chdir(tmp_path)
 
     assert main(["rules", "--unconfigured", "--counts", "--format", "json"]) == 0
@@ -242,7 +241,6 @@ def test_integration_listing_preserves_rule_families(
             "app/__init__.py": "",
         },
     )
-    add_packs(tmp_path, "dishka")
     monkeypatch.chdir(tmp_path)
     assert main(["rules", "--all"]) == 0
     listing = capsys.readouterr().out
@@ -278,7 +276,6 @@ def test_discovery_uses_source_and_test_imports_without_enabling_rules(
             "smelt.yml": "version: 5\nproject: {root_packages: [app]}\nrules: {idioms/redundant-name-alias: on}\n",
         },
     )
-    add_packs(tmp_path, "dishka")
     monkeypatch.chdir(tmp_path)
     assert main(["rules"]) == 0
     default = capsys.readouterr().out

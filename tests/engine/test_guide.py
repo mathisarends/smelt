@@ -7,7 +7,7 @@ import pytest
 from smelt.analysis import AnalysisError
 from smelt.config import load_config
 from smelt.engine.guide import write_guide
-from tests.helpers import add_packs, add_rules, guide, write_project
+from tests.helpers import add_rules, add_sample_pack, guide, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -161,13 +161,10 @@ def test_guide_names_the_features_a_module_may_import(
 
 
 def test_guide_includes_enabled_pack_instructions(project: Path) -> None:
-    add_packs(project, "dishka")
-    add_rules(project, {"dishka/redundant-provider": "on"})
-    instructions = _instructions(guide(project, "app/application/providers.py"))
-    assert (
-        "Register a Dishka constructor directly"
-        in instructions["dishka/redundant-provider"]
-    )
+    add_sample_pack(project)
+    add_rules(project, {"sample/missing-label": "on"})
+    instructions = _instructions(guide(project, "app/application/routes.py"))
+    assert "Add a label." in instructions["sample/missing-label"]
 
 
 @pytest.mark.parametrize("full", [True, False])

@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-from importlib.resources import files
 from typing import TYPE_CHECKING, NamedTuple, NotRequired, TypedDict
 
 from smelt.analysis.context import Index
@@ -13,7 +12,6 @@ from smelt.diagnostics.violation import Category, RuleDomain
 from .base import RuleDoc
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
     from pathlib import Path
 
 
@@ -88,11 +86,3 @@ def build_pack(source: Path) -> BuiltPack:
     ):
         raise ConfigError([ConfigIssue("extensions", "invalid rule pack")], source.name)
     return BuiltPack(name, json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
-
-
-def legacy_pack_codes() -> Iterator[str]:
-    for file in files("smelt").joinpath("packs").iterdir():
-        if file.name.endswith(".json"):
-            data = json.loads(file.read_text(encoding="utf-8"))
-            for entry in data["rules"]:
-                yield f"{data['namespace']}/{entry['name']}"

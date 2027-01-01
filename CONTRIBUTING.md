@@ -58,9 +58,6 @@ Ship library conventions as [static rule packs](docs/project-rules.md#ship-rules
 Keep names, imports, options and examples in the library wheel. Add reusable
 selectors to Smelt as needed. The House Style must work without packs.
 
-Edit `.smelt/packs/*.py` and run `uv run python scripts/generate.py`
-to refresh `smelt/packs/*.json`.
-
 Keep built-in integrations under `integrations/<library>/` in `smelt/rules/`,
 `native/checker/rules/` and `tests/rules/`. Set `integration` and `import_roots`
 on the rule. Use `scope = "test"` for checks of tests. Shared analysis goes in

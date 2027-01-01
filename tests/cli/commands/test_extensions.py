@@ -36,14 +36,15 @@ _PACK = """{
 """
 
 
-def _install(root: Path, pack: str) -> None:
+def _install(root: Path, pack: str, *, name: str = "example-sdk") -> None:
+    metadata = f"{name.replace('-', '_')}-1.dist-info"
     write_project(
         root,
         {
-            "example_sdk-1.dist-info/METADATA": "Metadata-Version: 2.1\nName: example-sdk\nVersion: 1\n",
-            "example_sdk-1.dist-info/RECORD": "sample/smelt/example-sdk.json,,\n",
+            f"{metadata}/METADATA": f"Metadata-Version: 2.1\nName: {name}\nVersion: 1\n",
+            f"{metadata}/RECORD": f"sample/smelt/{name}.json,,\n",
             "sample/__init__.py": 'raise AssertionError("imported the package")',
-            "sample/smelt/example-sdk.json": pack,
+            f"sample/smelt/{name}.json": pack,
         },
     )
 
@@ -139,7 +140,7 @@ def test_local_pack_defines_its_own_response_vocabulary(
     assert "keep" not in out
 
 
-@pytest.mark.parametrize("pack", ["fastapi", "fastapi-canon"])
+@pytest.mark.parametrize("pack", ["dishka", "fastapi", "fastapi-canon"])
 def test_removed_packs_cannot_be_synced(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -157,40 +158,22 @@ def test_removed_packs_cannot_be_synced(
     assert not (tmp_path / ".smelt/extensions").exists()
 
 
-def test_bundled_pack_is_optional_and_supports_context(
+def test_a_pack_cannot_declare_rules_for_a_built_in_family(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     write_project(
         tmp_path,
         {
-            "smelt.yml": _POLICY,
-            "app/__init__.py": """
-                from dishka import Provider, provide
-                class Query:
-                    def __init__(self, db: Database): ...
-                class Queries(Provider):
-                    @provide
-                    def query(self, db: Database) -> Query:
-                        return Query(db)
-            """,
+            "smelt.yml": _POLICY + "extensions: [package:smelt-cli/dishka]\n",
+            ".smelt/extensions/dishka.json": _PACK.replace("example-sdk", "dishka"),
+            "app/__init__.py": "",
         },
     )
     monkeypatch.chdir(tmp_path)
-    code = "dishka/redundant-provider"
-    assert main(["check", "--select", code]) == 2
-    assert "package:smelt-cli/dishka" in capsys.readouterr().err
-    write_project(
-        tmp_path,
-        {
-            "smelt.yml": _POLICY
-            + f"extensions: [package:smelt-cli/dishka]\nrules: {{{code}: on}}\n"
-        },
-    )
-    assert main(["extensions", "sync"]) == 0
-    assert main(["context", "app/__init__.py", "--guide"]) == 0
-    assert code in capsys.readouterr().out
-    assert main(["check"]) == 1
-    assert code in capsys.readouterr().out
+    assert main(["check"]) == 2
+    error = capsys.readouterr().err
+    assert ".smelt/extensions/dishka.json" in error
+    assert "the dishka rules are built in; remove this pack from extensions" in error
 
 
 @pytest.mark.parametrize(
@@ -214,6 +197,7 @@ def test_bad_pack_cannot_partially_replace_snapshots(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, invalid: str
 ) -> None:
     site = tmp_path / "site"
+    _install(site, _PACK.replace("example-sdk", "team-sdk"), name="team-sdk")
     _install(site, invalid)
     monkeypatch.syspath_prepend(str(site))
     monkeypatch.chdir(tmp_path)
@@ -221,7 +205,7 @@ def test_bad_pack_cannot_partially_replace_snapshots(
         tmp_path,
         {
             "smelt.yml": _POLICY
-            + "extensions: [package:smelt-cli/dishka, package:example-sdk]\n"
+            + "extensions: [package:team-sdk, package:example-sdk]\n"
         },
     )
     assert main(["extensions", "sync"]) == 2
@@ -233,12 +217,15 @@ def test_bad_pack_cannot_partially_replace_snapshots(
     [
         "package:../bad",
         "package:example-sdk/../bad",
-        "package:smelt-cli/dishka, package:smelt-cli/dishka",
+        "package:example-sdk, package:example-sdk",
     ],
 )
 def test_invalid_or_duplicate_sources_are_rejected(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, spec: str
 ) -> None:
+    site = tmp_path / "site"
+    _install(site, _PACK)
+    monkeypatch.syspath_prepend(str(site))
     monkeypatch.chdir(tmp_path)
     write_project(tmp_path, {"smelt.yml": _POLICY + f"extensions: [{spec}]\n"})
     assert main(["extensions", "sync"]) == 2

@@ -14,7 +14,7 @@ from smelt.engine.check import CheckOptions
 from tests.helpers import (
     LAYERED_CONFIG,
     MEMBER_BOUNDARIES,
-    add_packs,
+    add_sample_pack,
     check,
     coverage_of,
     write_project,
@@ -53,14 +53,14 @@ def test_staged_constructor_change_exposes_an_unchanged_provider(
             ),
         },
     )
-    add_packs(repo, "dishka")
+    add_sample_pack(repo)
     _git(repo, "add", ".")
     _git(repo, "commit", "-qm", "different dependency types")
     (repo / "app/service.py").write_text(signature, encoding="utf-8")
     _git(repo, "add", "app/service.py")
     (repo / "app/service.py").write_text(original, encoding="utf-8")
 
-    snapshot = repo / ".smelt/extensions/dishka.json"
+    snapshot = repo / ".smelt/sample.json"
     original_pack = snapshot.read_text(encoding="utf-8")
     snapshot.write_text("invalid working copy", encoding="utf-8")
     rule = "dishka/redundant-provider"

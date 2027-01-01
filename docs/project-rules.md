@@ -65,9 +65,9 @@ Layers, libraries and required modules belong in
 
 ## Load a rule pack
 
-Add `package:smelt-cli/dishka` to `extensions` and enable
-`dishka/redundant-provider`. Run `smelt extensions sync`, commit
-`.smelt/extensions/*.json` and run `smelt extensions check` in CI.
+Add the library as `package:example-sdk` to `extensions` and enable its rules.
+Run `smelt extensions sync`, commit `.smelt/extensions/*.json` and run
+`smelt extensions check` in CI.
 
 ## Ship rules with a library
 

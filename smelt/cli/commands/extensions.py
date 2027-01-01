@@ -116,9 +116,9 @@ def _snapshots(config: Path) -> list[_Snapshot]:
     for pattern in patterns:
         if not pattern.startswith("package:"):
             continue
-        if pattern in REMOVED_PACK_SOURCES:
+        if reason := REMOVED_PACK_SOURCES.get(pattern):
             raise CliError(
-                f"Smelt no longer ships {pattern}. Run smelt config migrate to review its removal."
+                f"{pattern} is no longer available: {reason}. Run smelt config migrate to review its removal."
             )
         source = pack_source(pattern)
         if source is None:
@@ -162,8 +162,6 @@ def _validate_namespace(text: str, source: PackSource) -> None:
 
 
 def _installed(source: PackSource) -> Path:
-    if source.distribution == "smelt-cli":
-        return Path(__file__).parents[2] / "packs" / f"{source.name}.json"
     try:
         package = distribution(source.distribution)
     except PackageNotFoundError as error:

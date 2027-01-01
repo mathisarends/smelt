@@ -40,6 +40,7 @@ class RuleDoc:
 
 
 class Integration(StrEnum):
+    DISHKA = "dishka"
     PYDANTIC = "pydantic"
     PYTEST = "pytest"
 

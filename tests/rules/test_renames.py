@@ -21,17 +21,6 @@ REMOVED_CALLABLE_RULE = (
 REMOVED_SETTINGS_RULE = "defaults in settings classes are fine"
 REMOVED_PACK = "Smelt no longer ships the FastAPI and FastAPI Canon packs"
 REMOVED_PARAGRAPH_RULE = "splitting a paragraph does not shorten the text"
-CODES = {
-    "modeling/forbidden-class-affix": "modeling/forbidden-class-affix",
-}
-
-
-def test_moved_rules_suggest_their_pack_only_for_known_selectors() -> None:
-    name = "dishka/redundant-provider"
-    for selector in (name, "dishka"):
-        assert "package:smelt-cli/dishka" in retired_hint(selector, {})
-    assert not retired_hint(name, {name: name})
-    assert not retired_hint("dishka/redundant-providre", {})
 
 
 @pytest.mark.parametrize(
@@ -72,7 +61,7 @@ def test_moved_rules_suggest_their_pack_only_for_known_selectors() -> None:
     ],
 )
 def test_retired_hint_points_to_the_replacement(key: str, hint: str) -> None:
-    assert retired_hint(key, CODES) == hint
+    assert retired_hint(key) == hint
 
 
 @pytest.mark.parametrize(
@@ -110,7 +99,7 @@ def test_retired_hint_points_to_the_replacement(key: str, hint: str) -> None:
     ],
 )
 def test_a_removed_rule_has_no_replacement(key: str, reason: str) -> None:
-    assert retired_hint(key, CODES) == (
+    assert retired_hint(key) == (
         f"; removed because {reason}. Run `smelt config migrate --write` to delete the "
         "selector, or `smelt style sync` for a copy of the House Style "
         f"(see {UPGRADE_GUIDE_URL})"

@@ -17,7 +17,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 
 pub const STRICT_COVERAGE: &str = "architecture/uncovered-source";
 const ALL_RULES: &str = "ALL";
-const CATEGORIES: [&str; 13] = [
+const CATEGORIES: [&str; 14] = [
     "architecture",
     "api",
     "layout",
@@ -26,6 +26,7 @@ const CATEGORIES: [&str; 13] = [
     "typing",
     "complexity",
     "idioms",
+    "dishka",
     "pydantic",
     "tests",
     "docs",

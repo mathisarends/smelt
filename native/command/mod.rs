@@ -44,7 +44,7 @@ const COVERAGE: &str = "architecture/uncovered-source";
 /// The rule that imports installed packages from the interpreter's search path.
 const INSTALLED_PACKAGES: &str = "api/prefer-facade-import";
 /// The report's category order; meta findings judge the run, not a category.
-const CATEGORIES: [&str; 12] = [
+const CATEGORIES: [&str; 13] = [
     "architecture",
     "api",
     "layout",
@@ -53,6 +53,7 @@ const CATEGORIES: [&str; 12] = [
     "typing",
     "complexity",
     "idioms",
+    "dishka",
     "pydantic",
     "tests",
     "docs",

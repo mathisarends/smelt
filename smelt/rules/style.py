@@ -111,6 +111,7 @@ IMPLEMENTATIONS = (
     "smelt.rules.testing.awaits:AsyncMockWithoutAwaitCheck",
     "smelt.rules.testing.randomness:NondeterministicTestData",
     "smelt.rules.testing.skips:MissingSkipReason",
+    "smelt.rules.integrations.dishka.providers:RedundantDishkaProvider",
     "smelt.rules.integrations.pydantic.frozen:MutableFieldInFrozenModel",
     "smelt.rules.annotated:DuplicateAnnotatedType",
     "smelt.rules.structure.duplicate_enums:DuplicateStrEnum",

@@ -7,6 +7,12 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- **Breaking change.** `dishka/redundant-provider` is built in, and the House
+  Style enables it. Smelt no longer ships `package:smelt-cli/dishka`, and a project
+  that still loads it fails. Run `smelt config migrate --write` and
+  [delete the snapshot](docs/upgrading.md#unreleased). Rule settings and
+  suppressions stay valid. `smelt context` prints its instruction with `--guide`.
+
 ## [0.43.0] - 2027-01-01
 
 [Upgrade from 0.42 to 0.43](docs/upgrading.md#upgrade-from-042-to-043).
@@ -209,7 +215,7 @@ layers are found by name. This release has several breaking changes.
 ### Rule packs and project rules
 
 - **Migration required.** FastAPI, FastAPI Canon and Dishka checks are optional
-  packs. [Move the five previous policy defaults](docs/upgrading.md#move-library-checks-to-project-rules)
+  packs. [Move the five previous policy defaults](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#move-library-checks-to-project-rules)
   into project settings to keep enforcing them.
 - [Load static rule packs](docs/project-rules.md#load-a-rule-pack) from installed
   wheels and commit the snapshots for offline and staged checks. Libraries

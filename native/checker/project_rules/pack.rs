@@ -274,12 +274,13 @@ pub fn compile(
     }
     let sdk = Sdk::of(pack.domain);
     let namespace = &pack.namespace;
-    if !valid_part(namespace)
-        || namespace == "project"
-        || namespace == "all"
-        || crate::checker::rules::builtin_family(namespace)
-    {
+    if !valid_part(namespace) || namespace == "project" || namespace == "all" {
         return Err(format!("invalid or reserved namespace {namespace}"));
+    }
+    if crate::checker::rules::builtin_family(namespace) {
+        return Err(format!(
+            "the {namespace} rules are built in; remove this pack from extensions"
+        ));
     }
     if pack.rules.is_empty()
         || pack

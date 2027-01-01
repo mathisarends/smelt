@@ -23,6 +23,8 @@ rules:
   complexity/inline-conditional-argument: on
   complexity/unused-definition: on
 
+  dishka/redundant-provider: on
+
   idioms/bundled-instance-assignment: on
   idioms/conditional-dict-unpacking: on
   idioms/duplicate-narrowing-assert: on

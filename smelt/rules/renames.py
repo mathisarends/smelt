@@ -1,5 +1,4 @@
 import re
-from functools import cache
 
 from smelt.config.errors import UPGRADE_GUIDE_URL, did_you_mean
 from smelt.diagnostics.legacy_codes import (
@@ -7,8 +6,6 @@ from smelt.diagnostics.legacy_codes import (
     RENAMED_RULES,
     V2_NAMES,
 )
-
-from .packs import legacy_pack_codes
 
 _V3_TARGETS = {
     "architecture/layer-boundary": "architecture/forbidden-layer-dependency",
@@ -249,25 +246,10 @@ def removal_reason(key: str) -> str | None:
 
 
 def selector_hint(selector: str, known: list[str]) -> str:
-    return retired_hint(selector, {}) or did_you_mean(selector, known)
+    return retired_hint(selector) or did_you_mean(selector, known)
 
 
-def retired_hint(key: str, codes: dict[str, str]) -> str:
-    if key not in codes and key in _pack_selectors():
-        family = key.partition("/")[0]
-        return f"; load package:smelt-cli/{family} in extensions and run smelt extensions sync"
-    return _legacy_hint(key)
-
-
-@cache
-def _pack_selectors() -> frozenset[str]:
-    selectors: set[str] = set()
-    for code in legacy_pack_codes():
-        selectors.update((code.partition("/")[0], code))
-    return frozenset(selectors)
-
-
-def _legacy_hint(key: str) -> str:
+def retired_hint(key: str) -> str:
     if removal := _removal_hint(key):
         return removal
     if replacements := replacement_selectors(key):
