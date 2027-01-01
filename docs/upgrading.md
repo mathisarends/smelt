@@ -1,7 +1,8 @@
 # Upgrading Smelt
 
-## Unreleased
+## Upgrade from 0.42 to 0.43
 
+Pin `smelt-cli==0.43.0` in the project, [hooks and CI](integrations.md).
 Version 5 files still load, but a base synced by 0.42 names two retired rules.
 Migrate right after the upgrade, from the project root:
 
@@ -27,14 +28,13 @@ becomes `rules: {layout/forbidden-comment: on}`. Options enable their rule, and
 `on` alone uses the defaults. Migration writes `off` for rules that were disabled
 or still waited for a `style` setting.
 
-Migration keeps `meta/uncovered-package-facade`, now opt-in, for existing facade
-checks. The House Style permits three filename parts and enables
+The House Style permits three filename parts and enables
 `layout/forbidden-nested-class`.
 
 ### Project rules
 
 Import [project rules](project-rules.md) from `smelt.architecture` or
-`smelt.style`. `smelt.rules` still loads until the next release.
+`smelt.style`. `smelt.rules` still loads until 0.44.
 
 | `smelt.rules` | Now |
 | --- | --- |

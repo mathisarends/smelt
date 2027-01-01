@@ -8,7 +8,7 @@
   <a href="https://github.com/mathisarends/smelt/blob/main/docs/README.md">Documentation</a>
 </p>
 
-![Smelt flags an infrastructure import in checkout.py. The developer replaces it with an interface from the domain layer.](https://github.com/mathisarends/smelt/blob/v0.42.0/docs/assets/smelt.svg?raw=true)
+![Smelt flags an infrastructure import in checkout.py. The developer replaces it with an interface from the domain layer.](https://github.com/mathisarends/smelt/blob/v0.43.0/docs/assets/smelt.svg?raw=true)
 
 Define your conventions in `smelt.yml`. Smelt checks Python source without
 running it and shows where a rule broke and how to fix it.
@@ -21,7 +21,7 @@ smelt init                  # Draft smelt.yml from your project layout
 smelt check                 # Check the project
 ```
 
-Review the generated [configuration](https://github.com/mathisarends/smelt/blob/v0.42.0/docs/configuration.md). Every finding
+Review the generated [configuration](https://github.com/mathisarends/smelt/blob/v0.43.0/docs/configuration.md). Every finding
 from an enabled rule fails the check. Run `smelt style check` or
 `smelt architecture check` to focus on one domain.
 
@@ -44,16 +44,16 @@ Run `smelt architecture init` to move these settings into a project-owned
 
 ## Code style
 
-Pick a rule from the [catalog](https://github.com/mathisarends/smelt/blob/v0.42.0/docs/rules/README.md) and enable it
+Pick a rule from the [catalog](https://github.com/mathisarends/smelt/blob/v0.43.0/docs/rules/README.md) and enable it
 under `rules` in `smelt.yml`. You can also opt into the
-[House Style](https://github.com/mathisarends/smelt/blob/v0.42.0/docs/policy.md) to share conventions across projects.
+[House Style](https://github.com/mathisarends/smelt/blob/v0.43.0/docs/policy.md) to share conventions across projects.
 
 ```yaml
 rules:
   idioms/fallback-on-falsy-value: on
 ```
 
-[This rule](https://github.com/mathisarends/smelt/blob/v0.42.0/docs/rules/idioms/fallback-on-falsy-value.md) flags a fallback that
+[This rule](https://github.com/mathisarends/smelt/blob/v0.43.0/docs/rules/idioms/fallback-on-falsy-value.md) flags a fallback that
 would replace a valid value like `0` with the default.
 
 ```diff
@@ -73,5 +73,5 @@ would replace a valid value like `0` with the default.
 
 ## Guides
 
-[Agents, hooks and CI](https://github.com/mathisarends/smelt/blob/v0.42.0/docs/integrations.md) | [All guides](https://github.com/mathisarends/smelt/blob/v0.42.0/docs/README.md) |
-[Upgrading](https://github.com/mathisarends/smelt/blob/v0.42.0/docs/upgrading.md#upgrading-smelt) | [Changelog](https://github.com/mathisarends/smelt/blob/v0.42.0/CHANGELOG.md)
+[Agents, hooks and CI](https://github.com/mathisarends/smelt/blob/v0.43.0/docs/integrations.md) | [All guides](https://github.com/mathisarends/smelt/blob/v0.43.0/docs/README.md) |
+[Upgrading](https://github.com/mathisarends/smelt/blob/v0.43.0/docs/upgrading.md#upgrading-smelt) | [Changelog](https://github.com/mathisarends/smelt/blob/v0.43.0/CHANGELOG.md)

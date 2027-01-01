@@ -694,7 +694,7 @@ wheels = [
 
 [[package]]
 name = "smelt-cli"
-version = "0.42.0"
+version = "0.43.0"
 source = { editable = "." }
 dependencies = [
     { name = "packaging" },
