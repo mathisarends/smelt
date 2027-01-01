@@ -7,6 +7,26 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+## [0.43.0] - 2027-01-01
+
+[Upgrade from 0.42 to 0.43](docs/upgrading.md#upgrade-from-042-to-043).
+Options now sit next to the rule they configure, and style and architecture can
+be checked separately. Run `smelt config migrate` right after the upgrade.
+
+### Configuration
+
+- New projects use YAML version 6. Put options next to the rule name.
+  For example, `layout/forbidden-docstring: {except: [interfaces]}` turns
+  on the check and configures it. `on` alone uses the default options.
+  Version 5 files still load, but a base synced by 0.42 names two retired rules.
+  Migrate those projects right after the upgrade: preview the changes with
+  `smelt config migrate` and apply them with `smelt config migrate --write`.
+- **Breaking change.** `smelt policy check` fails in projects without
+  `.smelt/style.yml`. Migration keeps your old base, so
+  [replace the check](docs/upgrading.md#upgrade-from-042-to-043) in hooks and CI.
+
+### Style and architecture
+
 - `smelt style sync` now copies the optional House Style to `.smelt/style.yml`.
   Activate it with `extends`. `smelt architecture init` moves project boundaries
   into `.smelt/architecture.yml`. Inspect each domain with `style show` and
@@ -17,16 +37,11 @@ current configuration and complete rule contracts, see the [README](README.md),
 - The House Style prefers available facade imports. Version 6 projects opt in
   to `meta/uncovered-package-facade` to request new exports. Migration retains
   this check for projects already using it.
+- Run `smelt style check` or `smelt architecture check` to check one domain.
+  `smelt check` still runs both. Use `rules` and `explain` in either domain
+  to find the checks it owns, including project rules.
 
-- New projects use YAML version 6. Put options next to the rule name.
-  For example, `layout/forbidden-docstring: {except: [interfaces]}` turns
-  on the check and configures it. `on` alone uses the default options.
-  Version 5 files still load, but a base synced by 0.42 names two retired rules.
-  Migrate those projects right after the upgrade: preview the changes with
-  `smelt config migrate` and apply them with `smelt config migrate --write`.
-- **Breaking.** `smelt policy check` fails in projects without
-  `.smelt/style.yml`. Migration keeps your old base, so
-  [replace the check](docs/upgrading.md#unreleased) in hooks and CI.
+### Project rules
 
 - Declare [project rules](docs/project-rules.md) with `smelt.architecture` or
   `smelt.style`. The import decides whether `smelt architecture check` or
@@ -34,17 +49,16 @@ current configuration and complete rule contracts, see the [README](README.md),
   Python, and selectors can unpack a constant such as
   `containing_words(*BUSINESS_WORDS)`. Findings about a stale scope, such as
   `meta/empty-project-rule-scope`, run in the domain of the rule they judge.
-- **Deprecated.** `smelt.rules` still loads and will be removed in the next
-  release. Until then its `calls`, `imports` and `packages` selectors run under
+- **Deprecated.** `smelt.rules` still loads and will be removed in 0.44.
+  Until then its `calls`, `imports` and `packages` selectors run under
   architecture and the others under style.
   See [the replacements](docs/upgrading.md#project-rules).
 - Rule packs built with the new modules use format 2, which states the domain.
   Older Smelt versions cannot read it. Packs in format 1 still load. Run
   `smelt extensions sync` after the upgrade to refresh the bundled Dishka pack.
 
-- Run `smelt style check` or `smelt architecture check` to check one domain.
-  `smelt check` still runs both. Use `rules` and `explain` in either domain
-  to find the checks it owns, including project rules.
+### Rules
+
 - `modeling/anonymous-tuple-record` starts at three items, including repeated
   types. Change `min_items` to match the size of records in your project.
 - A StrEnum discriminator now needs a resolved union. The rule accepts any
@@ -3939,7 +3953,8 @@ smelt explain SMT313 --format json
 - Import fanout, match suggestions and missing-assertion checks are review aids;
   their default severities differ. Configure policy and severity deliberately.
 
-[Unreleased]: https://github.com/mathisarends/smelt/compare/v0.42.0...HEAD
+[Unreleased]: https://github.com/mathisarends/smelt/compare/v0.43.0...HEAD
+[0.43.0]: https://github.com/mathisarends/smelt/compare/v0.42.0...v0.43.0
 [0.42.0]: https://github.com/mathisarends/smelt/compare/v0.41.0...v0.42.0
 [0.41.0]: https://github.com/mathisarends/smelt/compare/v0.40.0...v0.41.0
 [0.40.0]: https://github.com/mathisarends/smelt/compare/v0.39.0...v0.40.0
