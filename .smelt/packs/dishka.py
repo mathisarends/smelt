@@ -1,4 +1,4 @@
-from smelt.rules import RulePack, forwarding_factory
+from smelt.style import RulePack, forwarding_factory
 
 pack = RulePack(
     "dishka",

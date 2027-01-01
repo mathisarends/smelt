@@ -1,6 +1,8 @@
-"""Static declarations for local rules and distributable packs. Smelt never imports these files."""
+"""The first spelling of project rules. Declare new ones with smelt.style or smelt.architecture."""
 
 from typing import Self, TypedDict, Unpack
+
+from typing_extensions import deprecated
 
 class _Scoped:
     def in_layer(self, name: str, /) -> Self: ...
@@ -65,7 +67,9 @@ instances: _Instances
 imports: _Imports
 packages: _Packages
 
+@deprecated("Import forbid from smelt.style or smelt.architecture.")
 def forbid(code: str, selector: _Forbidden, /, *, hint: str) -> None: ...
+@deprecated("Import require from smelt.style or smelt.architecture.")
 def require(code: str, selector: _Required, /, *, hint: str) -> None: ...
 
 type _Names = tuple[str, ...] | list[str]
@@ -148,6 +152,7 @@ class _RuleOptions(TypedDict, total=False):
     repair: str
     subject: str
 
+@deprecated("Import RulePack from smelt.style or smelt.architecture.")
 class RulePack:
     """Static input to smelt extensions build."""
 

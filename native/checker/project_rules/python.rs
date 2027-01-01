@@ -1,5 +1,6 @@
-//! Lower the static subset documented by smelt/rules/__init__.pyi.
+//! Lower the static subset documented by smelt/style.pyi and smelt/architecture.pyi.
 use super::plan::{CallQuery, ImportQuery, Names, Origin, Plan, Query, Scope};
+use super::sdk::{Bindings, Sdk, literal};
 use super::words::{Subject, Vocabulary};
 use crate::checker::files::is_identifier;
 use crate::checker::patterns::ModulePattern;
@@ -8,20 +9,6 @@ use ruff_python_parser::parse_module;
 use ruff_text_size::Ranged;
 use std::collections::HashSet;
 
-pub(super) const SDK: [&str; 11] = [
-    "instances",
-    "imports",
-    "forbid",
-    "require",
-    "calls",
-    "classes",
-    "packages",
-    "comments",
-    "identifiers",
-    "modules",
-    "strings",
-];
-
 pub(super) fn compile(
     path: &str,
     text: &str,
@@ -29,7 +16,7 @@ pub(super) fn compile(
     codes: &mut HashSet<String>,
 ) -> Result<(), String> {
     let parsed = parse_module(text).map_err(|error| format!("{path}: {error}"))?;
-    let mut imports = HashSet::new();
+    let mut bindings = Bindings::default();
     let before = plans.len();
     let mut lines = text.match_indices('\n').peekable();
     let (mut line, mut start) = (1, 0);
@@ -41,26 +28,15 @@ pub(super) fn compile(
         }
         let at = |error: String| format!("{path}:{line}: {error}");
         match stmt {
-            Stmt::ImportFrom(node)
-                if node.level == 0 && node.module.as_deref() == Some("smelt.rules") =>
-            {
-                for alias in &node.names {
-                    let name = alias.name.as_str();
-                    if alias.asname.is_some() || !SDK.contains(&name) {
-                        return Err(at(format!(
-                            "import a supported smelt.rules name without an alias: {name}"
-                        )));
-                    }
-                    imports.insert(name);
-                }
-            }
+            Stmt::ImportFrom(node) => bindings.import(node, false).map_err(at)?,
+            Stmt::Assign(node) => bindings.constant(node).map_err(at)?,
             Stmt::Expr(node) => {
                 let origin = Origin {
                     path: path.to_owned(),
                     line,
                     column: offset - start + 1,
                 };
-                let plan = declaration(&node.value, &imports, origin).map_err(at)?;
+                let plan = declaration(&node.value, &bindings, origin).map_err(at)?;
                 if !codes.insert(plan.code.clone()) {
                     return Err(at(format!("duplicate rule {}", plan.code)));
                 }
@@ -68,7 +44,7 @@ pub(super) fn compile(
             }
             _ => {
                 return Err(at(
-                    "expected a smelt.rules import or a static forbid/require declaration".into(),
+                    "expected an import, a constant or a static forbid/require declaration".into(),
                 ));
             }
         }
@@ -79,55 +55,41 @@ pub(super) fn compile(
     Ok(())
 }
 
-pub(super) fn literal(expr: &Expr) -> Result<&str, String> {
-    if let Expr::StringLiteral(text) = expr {
-        let value = text.value.to_str();
-        if !value.trim().is_empty() && !value.contains('\0') {
-            return Ok(value);
-        }
-    }
-    Err("expected a non-empty string literal".into())
-}
-
-pub(super) fn imported<'a>(expr: &'a Expr, imports: &HashSet<&str>) -> Result<&'a str, String> {
-    if let Expr::Name(name) = expr
-        && imports.contains(name.id.as_str())
-    {
-        return Ok(name.id.as_str());
-    }
-    Err("use a name imported directly from smelt.rules".into())
-}
-
-fn declaration(expr: &Expr, imports: &HashSet<&str>, origin: Origin) -> Result<Plan, String> {
+fn declaration<'a>(
+    expr: &'a Expr,
+    bindings: &Bindings<'a>,
+    origin: Origin,
+) -> Result<Plan, String> {
     let Expr::Call(call) = expr else {
         return Err("expected forbid or require".into());
     };
-    let verb = imported(&call.func, imports)?;
+    let verb = bindings.resolve(&call.func)?;
     if !matches!(verb, "forbid" | "require") {
         return Err("expected forbid or require".into());
     }
-    let ([code, selector], [keyword]) = (&*call.arguments.args, &*call.arguments.keywords) else {
-        return Err(format!("expected {verb}(code, selector, hint=...)"));
+    let ([name, selector], [keyword]) = (&*call.arguments.args, &*call.arguments.keywords) else {
+        return Err(format!("expected {verb}(name, selector, hint=...)"));
     };
     if keyword.arg.as_deref() != Some("hint") {
         return Err("expected hint=...".into());
     }
     let hint = literal(&keyword.value)?.to_owned();
-    let code = literal(code)?;
-    let (query, scope) = lower(verb, selector, imports)?;
-    Plan::new(code, hint, scope, query, origin)
-}
-
-fn lower(verb: &str, selector: &Expr, imports: &HashSet<&str>) -> Result<(Query, Scope), String> {
-    let (subject, steps) = chain(selector, imports)?;
-    lower_steps(verb, subject, &steps)
+    let sdk = bindings.sdk();
+    let code = sdk.code(literal(name)?)?;
+    let (subject, steps) = chain(selector, bindings)?;
+    let (query, scope) = lower_steps(sdk, verb, subject, &steps)?;
+    let mut plan = Plan::new(&code, hint, scope, query, origin)?;
+    if let Some(domain) = sdk.domain {
+        plan.domain = domain;
+    }
+    Ok(plan)
 }
 
 pub(super) type Steps<'a> = Vec<(&'a str, Vec<&'a str>)>;
 
 pub(super) fn chain<'a>(
     selector: &'a Expr,
-    imports: &HashSet<&str>,
+    bindings: &Bindings<'a>,
 ) -> Result<(&'a str, Steps<'a>), String> {
     let mut steps = Vec::new();
     let mut root = selector;
@@ -138,21 +100,17 @@ pub(super) fn chain<'a>(
         if !call.arguments.keywords.is_empty() {
             return Err("selector arguments must be positional string literals".into());
         }
-        let args = call
-            .arguments
-            .args
-            .iter()
-            .map(literal)
-            .collect::<Result<Vec<_>, _>>()?;
+        let args = bindings.strings(&call.arguments.args)?;
         steps.push((attr.attr.as_str(), args));
         root = &attr.value;
     }
-    let subject = imported(root, imports)?;
+    let subject = bindings.resolve(root)?;
     steps.reverse();
     Ok((subject, steps))
 }
 
 pub(super) fn lower_steps(
+    sdk: &Sdk,
     verb: &str,
     subject: &str,
     steps: &Steps<'_>,
@@ -165,6 +123,9 @@ pub(super) fn lower_steps(
     {
         return Err("expected require or forbid with nonempty string arguments".into());
     }
+    if !sdk.selects(subject) {
+        return Err(format!("{} has no selector {subject}", sdk.module));
+    }
     let mut chain: Vec<_> = steps
         .iter()
         .map(|(name, args)| (*name, args.as_slice()))
@@ -172,24 +133,20 @@ pub(super) fn lower_steps(
     let mut scope = Scope::default();
     let mut position = usize::from(!matches!(subject, "packages" | "imports"));
     while let Some(&(method, args)) = chain.get(position) {
-        let name = match (subject, method) {
-            ("imports", "from_package") => "in_package",
-            ("imports", "from_layer") => "in_layer",
-            ("imports", "to_package" | "to_layer" | "cross_feature") => {
-                position += 1;
-                continue;
-            }
-            _ => method,
-        };
+        let name = sdk.scope(subject, method)?;
+        if subject == "imports" && matches!(name, "to_package" | "to_layer" | "cross_feature") {
+            position += 1;
+            continue;
+        }
         let slot = match name {
             "in_layer" => &mut scope.layer,
             "in_member" => &mut scope.member,
             "in_package" => &mut scope.package,
             "excluding_package" => {
                 if args.is_empty() || (subject == "packages" && scope == Scope::default()) {
-                    return Err(
-                        "use excluding_package with one or more names after a selector".into(),
-                    );
+                    return Err(format!(
+                        "use {method} with one or more names after a selector"
+                    ));
                 }
                 for arg in args {
                     validate_package(arg)?;
@@ -201,13 +158,13 @@ pub(super) fn lower_steps(
             _ => break,
         };
         let [value] = args else {
-            return Err(format!("{name} takes one string"));
+            return Err(format!("{method} takes one string"));
         };
         if name == "in_package" {
             validate_package(value)?;
         }
         if slot.replace((*value).to_owned()).is_some() {
-            return Err(format!("duplicate {name}"));
+            return Err(format!("duplicate {method}"));
         }
         chain.remove(position);
     }

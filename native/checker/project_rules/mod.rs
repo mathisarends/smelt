@@ -5,6 +5,7 @@ mod engine;
 pub(crate) mod pack;
 mod plan;
 mod python;
+mod sdk;
 mod source;
 mod words;
 

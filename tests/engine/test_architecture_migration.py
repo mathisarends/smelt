@@ -364,7 +364,7 @@ def test_a_reservation_skips_a_member_with_an_equally_named_data_folder(
         pytest.param(
             "importers: {app.db: {only: [app.store]}}",
             "architecture.importers.app.db",
-            r'to_package\("app.db"\)\.excluding_package\("app.db", "app.store"\)',
+            r'to_package\("app.db"\)\.not_from_package\("app.db", "app.store"\)',
             id="own-module",
         ),
         pytest.param(

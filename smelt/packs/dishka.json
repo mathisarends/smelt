@@ -1,6 +1,7 @@
 {
-  "format": 1,
+  "format": 2,
   "namespace": "dishka",
+  "domain": "style",
   "wiring_bases": [
     "dishka.Provider"
   ],

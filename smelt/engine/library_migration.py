@@ -48,7 +48,7 @@ def take_importers(
                 selector.removesuffix(".**") for selector in policy.get("only") or ()
             ]
             excluded = ", ".join(f'"{name}"' for name in dict.fromkeys([own, *callers]))
-            message = f'{own} is part of this project, and third_party covers libraries only. Remove this entry and migrate again. If your layers do not limit who imports {own}, give it a layer of its own or forbid imports.to_package("{own}").excluding_package({excluded}) in a project rule.'
+            message = f'{own} is part of this project, and third_party covers libraries only. Remove this entry and migrate again. If your layers do not limit who imports {own}, give it a layer of its own or forbid imports.to_package("{own}").not_from_package({excluded}) from smelt.architecture in a project rule.'
             raise ConfigError([ConfigIssue(f"architecture.importers.{name}", message)])
         reason = str(policy.get("reason") or "").splitlines()
         modules = tuple(

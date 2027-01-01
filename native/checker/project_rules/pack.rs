@@ -1,6 +1,8 @@
 //! Versioned data supplied by a project. No plugin imports or executable hooks.
 use super::plan::{Origin, Plan, Query, Scope};
+use super::sdk::Sdk;
 use crate::checker::files::is_identifier;
+use crate::checker::settings::RuleDomain;
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use std::sync::Arc;
@@ -10,6 +12,9 @@ use std::sync::Arc;
 struct Manifest {
     format: u32,
     namespace: String,
+    /// Format 2 states it. Format 1 leaves it to each selector.
+    #[serde(default)]
+    domain: Option<RuleDomain>,
     #[serde(default)]
     handlers: Option<Handlers>,
     #[serde(default)]
@@ -257,12 +262,17 @@ pub fn compile(
     codes: &mut HashSet<String>,
 ) -> Result<(), String> {
     let pack: Manifest = serde_json::from_str(text).map_err(|error| error.to_string())?;
-    if pack.format != 1 {
-        return Err(format!(
-            "unsupported rule pack format {} (expected 1)",
-            pack.format
-        ));
+    match (pack.format, pack.domain) {
+        (1, None) | (2, Some(_)) => {}
+        (1, Some(_)) => return Err("rule pack format 1 has no domain".into()),
+        (2, None) => return Err("rule pack format 2 needs a domain".into()),
+        (format, _) => {
+            return Err(format!(
+                "unsupported rule pack format {format} (expected 1 or 2)"
+            ));
+        }
     }
+    let sdk = Sdk::of(pack.domain);
     let namespace = &pack.namespace;
     if !valid_part(namespace)
         || namespace == "project"
@@ -323,7 +333,7 @@ pub fn compile(
                         (method.as_str(), args.iter().map(String::as_str).collect())
                     })
                     .collect();
-                super::python::lower_steps(&verb, &subject, &steps)
+                super::python::lower_steps(sdk, &verb, &subject, &steps)
                     .map_err(|error| format!("{code}: {error}"))?
             }
             selector => (Query::Packed(Arc::new(selector)), Scope::default()),
@@ -335,7 +345,7 @@ pub fn compile(
                 line: 1,
                 column: 1,
             },
-            domain: query.domain(),
+            domain: sdk.domain.unwrap_or_else(|| query.domain()),
             hint: declaration.doc.canonical.clone(),
             scope,
             query,

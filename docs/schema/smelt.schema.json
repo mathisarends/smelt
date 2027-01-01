@@ -3126,7 +3126,7 @@
       "$ref": "#/$defs/RuleSetting",
       "title": "meta/empty-project-rule-scope",
       "description": "An enabled project rule reaches no production source. Run `smelt explain meta/empty-project-rule-scope --verbose` for the rationale and analysis limits.",
-      "markdownDescription": "An enabled project rule reaches no production source.\n\n**Problem**\n```python\nclasses.named(\"Helper\").in_package(\"app.core\").excluding_package(\"app.core\")\n```\n\n**Preferred**\n```python\nclasses.named(\"Helper\").in_package(\"app.core\")\n```\n\nReview the combined scopes, exclusions and local rule settings or retire the rule.\n\nRun `smelt explain meta/empty-project-rule-scope --verbose` for the rationale and analysis limits.",
+      "markdownDescription": "An enabled project rule reaches no production source.\n\n**Problem**\n```python\nclasses.named(\"Helper\").in_package(\"app.core\").not_in_package(\"app.core\")\n```\n\n**Preferred**\n```python\nclasses.named(\"Helper\").in_package(\"app.core\")\n```\n\nReview the combined scopes, exclusions and local rule settings or retire the rule.\n\nRun `smelt explain meta/empty-project-rule-scope --verbose` for the rationale and analysis limits.",
       "examples": [
         "on"
       ]
@@ -3235,7 +3235,7 @@
       "$ref": "#/$defs/RuleSetting",
       "title": "meta/unknown-project-rule-package",
       "description": "An enabled project rule names a missing package or module. Run `smelt explain meta/unknown-project-rule-package --verbose` for the rationale and analysis limits.",
-      "markdownDescription": "An enabled project rule names a missing package or module.\n\n**Problem**\n```python\nclasses.named(\"Helper\").in_package(\"app.old_core\")\n```\n\n**Preferred**\n```python\nclasses.named(\"Helper\").in_package(\"app.core\")\n```\n\nUpdate in_package to the current dotted name or retire the obsolete rule.\n\nRun `smelt explain meta/unknown-project-rule-package --verbose` for the rationale and analysis limits.",
+      "markdownDescription": "An enabled project rule names a missing package or module.\n\n**Problem**\n```python\nclasses.named(\"Helper\").in_package(\"app.old_core\")\n```\n\n**Preferred**\n```python\nclasses.named(\"Helper\").in_package(\"app.core\")\n```\n\nUpdate the package to its current dotted name or retire the obsolete rule.\n\nRun `smelt explain meta/unknown-project-rule-package --verbose` for the rationale and analysis limits.",
       "examples": [
         "on"
       ]
@@ -3253,7 +3253,7 @@
       "$ref": "#/$defs/RuleSetting",
       "title": "meta/unused-project-rule-exclusion",
       "description": "An exclusion removes no eligible source from an enabled project rule. Run `smelt explain meta/unused-project-rule-exclusion --verbose` for the rationale and analysis limits.",
-      "markdownDescription": "An exclusion removes no eligible source from an enabled project rule.\n\n**Problem**\n```python\nclasses.named(\"Helper\").in_package(\"app.core\").excluding_package(\"app.ui\")\n```\n\n**Preferred**\n```python\nclasses.named(\"Helper\").in_package(\"app.core\")\n```\n\nRemove the redundant exclusion or point it at the intended subtree.\n\nRun `smelt explain meta/unused-project-rule-exclusion --verbose` for the rationale and analysis limits.",
+      "markdownDescription": "An exclusion removes no eligible source from an enabled project rule.\n\n**Problem**\n```python\nclasses.named(\"Helper\").in_package(\"app.core\").not_in_package(\"app.ui\")\n```\n\n**Preferred**\n```python\nclasses.named(\"Helper\").in_package(\"app.core\")\n```\n\nRemove the redundant exclusion or point it at the intended subtree.\n\nRun `smelt explain meta/unused-project-rule-exclusion --verbose` for the rationale and analysis limits.",
       "examples": [
         "on"
       ]
