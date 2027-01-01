@@ -138,6 +138,34 @@ def test_partial_parameters_without_a_base_use_the_defaults(tmp_path: Path) -> N
     assert load_config(root / "smelt.yml").config.structure.docstrings == "forbid"
 
 
+def test_a_switch_keeps_the_options_an_outer_scope_sets(tmp_path: Path) -> None:
+    root = _project(
+        tmp_path,
+        """extends: [base.yml]
+rules:
+  layout/module-name-convention: on
+overrides:
+  - match: app.service
+    rules:
+      layout/import-style-convention: on
+      idioms/prefer-match-type-dispatch: on
+""",
+        base="""rules:
+  layout/module-name-convention: {forbidden_names: [helpers]}
+  layout/import-style-convention: {max_relative_level: 3}
+  idioms/prefer-match-type-dispatch: {min_branches: 5}
+""",
+    )
+    assert violations(root) == []
+
+    policy = load_config(root / "smelt.yml").config.structure
+
+    assert policy.forbidden_names == ("helpers",)
+    assert policy.private_modules is None
+    assert policy.contracts["app.service"].imports is None
+    assert policy.contracts["app.service"].type_dispatch is None
+
+
 def test_package_options_remain_local_and_keep_their_reason(tmp_path: Path) -> None:
     root = _project(
         tmp_path,

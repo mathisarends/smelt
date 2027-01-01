@@ -219,33 +219,39 @@ fn extract(
                 .any(|(k, _)| k.as_str() == Some("docstrings")))
     {
         for (name, value) in defaults {
-            if values.iter().any(|(k, _)| k == name) {
+            if values.iter().any(|(k, _)| k == name) || inherited(name, spec, outer) {
                 continue;
             }
-            if let Some(value) = unset(name, value, outer) {
-                values.push((name.clone(), value));
-            }
+            values.push((name.clone(), value.clone()));
         }
     }
     Ok(values)
 }
 
-/// The part of a default that no outer scope has set.
-fn unset(name: &Yaml, default: &Yaml, outer: &[Option<&Yaml>]) -> Option<Yaml> {
-    let key = name.as_str()?;
-    let mut default = default.clone();
-    for known in outer.iter().flatten().filter_map(|style| style.get(key)) {
-        let (Yaml::Map(fields), Yaml::Map(_)) = (&mut default, known) else {
-            return None;
-        };
-        fields.retain(|(field, _)| {
-            field
-                .as_str()
-                .is_none_or(|field| known.get(field).is_none())
-        });
-        if fields.is_empty() {
-            return None;
+/// Whether an outer scope already decides the option or configures its rule.
+fn inherited(name: &Yaml, spec: &Yaml, outer: &[Option<&Yaml>]) -> bool {
+    let Some(key) = name.as_str() else {
+        return false;
+    };
+    let related: Vec<&str> = match spec.get("fields") {
+        Some(Yaml::Map(fields)) if key != "docstrings" => {
+            fields.iter().filter_map(|(_, v)| v.as_str()).collect()
         }
+        _ => Vec::new(),
+    };
+    outer.iter().flatten().any(|style| {
+        style.get(key).is_some()
+            || related
+                .iter()
+                .any(|option| style.get(option).is_some_and(is_set))
+    })
+}
+
+fn is_set(value: &Yaml) -> bool {
+    match value {
+        Yaml::Null => false,
+        Yaml::Seq(items) => !items.is_empty(),
+        Yaml::Map(items) => !items.is_empty(),
+        _ => true,
     }
-    Some(default)
 }

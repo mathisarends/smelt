@@ -136,25 +136,16 @@ def _extract(
         values[key] = value
     if options.get("state") != "off" and (not values or "docstrings" in spec.defaults):
         for key, default in spec.defaults.items():
-            unset = _unset(key, default, outer)
-            if key not in values and unset is not None:
-                values[key] = unset
+            if key not in values and not _inherited(key, spec, outer):
+                values[key] = default
     _record(style, values, spec=spec, options=options)
 
 
-def _unset(
-    key: str, default: JsonValue, outer: tuple[JsonObject, ...]
-) -> JsonValue | None:
-    for style in outer:
-        if key not in style:
-            continue
-        known = style[key]
-        if not isinstance(default, dict) or not isinstance(known, dict):
-            return None
-        default = {name: value for name, value in default.items() if name not in known}
-        if not default:
-            return None
-    return default
+def _inherited(key: str, spec: RuleOptions, outer: tuple[JsonObject, ...]) -> bool:
+    related = () if key == "docstrings" else spec.fields.values()
+    return any(
+        key in known or any(known.get(option) for option in related) for known in outer
+    )
 
 
 def _record(
