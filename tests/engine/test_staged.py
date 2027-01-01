@@ -1269,3 +1269,39 @@ def test_staged_markdown_coverage_uses_the_index_policy(
     assert [(v["rule"], v["path"]) for v in data["violations"]] == [
         ("docs/missing-document-budget", "README.md"),
     ]
+
+
+@pytest.mark.parametrize("mode", ["--changed", "--staged"])
+def test_new_cycle_behind_an_accepted_import_is_reported(
+    repo: Path,
+    mode: str,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    accepted = "# smelt: ignore[architecture/import-cycle] -- accepted"
+    config = """version: 5
+project: {root_packages: [app]}
+rules: {architecture/import-cycle: on, meta/unused-suppression: on}
+"""
+    write_project(
+        repo,
+        {
+            "smelt.yml": config,
+            "app/a.py": f"from app import b  {accepted}\n",
+            "app/b.py": "from app import a\n",
+            "app/c.py": "from app import b\n",
+        },
+    )
+    _git(repo, "add", ".")
+    _git(repo, "commit", "-qm", "accepted cycle")
+    monkeypatch.chdir(repo)
+    assert main(["check", mode]) == 0
+    capsys.readouterr()
+
+    write_project(repo, {"app/b.py": "from app import a, c\n"})
+    _git(repo, "add", "app/b.py")
+    status = main(["check", mode, "--format", "json"])
+
+    assert status == 1
+    [finding] = json.loads(capsys.readouterr().out)["violations"]
+    assert finding["expected"]["cycle"] == ["b", "c", "b"]

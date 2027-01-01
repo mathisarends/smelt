@@ -24,6 +24,7 @@ use crate::checker::analysis::workspace::WorkspaceIndex;
 use crate::checker::config::TestPolicy;
 use crate::checker::contracts::{Contracts, ResolvedContract};
 use crate::checker::files::{FileIndex, SourceFile};
+use crate::checker::ignores::Ignores;
 use crate::checker::patterns::is_within;
 use crate::checker::profile;
 use crate::checker::rules::{reads_fact, shared_fact};
@@ -86,6 +87,7 @@ pub struct GraphContext<'a> {
     pub imports: &'a ImportIndex,
     pub model: &'a ArchitectureModel<'a>,
     pub files: &'a FileIndex,
+    pub ignores: &'a Ignores<'a>,
     pub contracts: &'a Contracts<'a>,
     pub sources: &'a [(&'a SourceFile, &'a ParsedSource)],
     pub tests: &'a [(&'a SourceFile, &'a ParsedSource)],
@@ -355,7 +357,12 @@ fn rule_findings<'r>(
             "architecture/cross-feature-import" => {
                 boundaries::check_cross_feature(rule, context, boundary)
             }
-            "architecture/import-cycle" => cycles::check(rule, context),
+            "architecture/import-cycle" => {
+                let cycles = cycles::check(rule, context);
+                // An exception also counts in a module where the rule is off.
+                found.extend(cycles.accepted);
+                cycles.reported
+            }
             "architecture/shared-imports-feature" => {
                 boundaries::check_shared(rule, context, boundary)
             }
