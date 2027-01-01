@@ -59,24 +59,35 @@ pub(super) fn public_error(mut error: ConfigError, version_six: bool) -> ConfigE
     error
 }
 
-pub(super) fn compile(raw: &mut Yaml, source: &str) -> Result<(), ConfigError> {
-    scope(raw, source, "")?;
+/// `inherited` holds the settings of the files composed before this one. A default
+/// fills only what neither they nor an enclosing scope of this file have set.
+pub(super) fn compile(
+    raw: &mut Yaml,
+    source: &str,
+    inherited: Option<&Yaml>,
+) -> Result<(), ConfigError> {
+    let base = inherited.and_then(|scope| scope.get("style"));
+    scope(raw, source, "", &[base])?;
+    let own = raw.get("style").cloned();
     let Yaml::Map(fields) = raw else {
         return Ok(());
     };
     match field(fields, "overrides") {
         Some(Yaml::Seq(rows)) => {
             for (index, row) in rows.iter_mut().enumerate() {
-                scope(row, source, &format!("overrides[{index}]."))?;
+                let prefix = format!("overrides[{index}].");
+                scope(row, source, &prefix, &[own.as_ref(), base])?;
             }
         }
         Some(Yaml::Map(rows)) => {
+            let known = inherited.and_then(|scope| scope.get("overrides"));
             for (name, row) in rows {
-                scope(
-                    row,
-                    source,
-                    &format!("overrides.{}.", name.as_str().unwrap_or_default()),
-                )?;
+                let name = name.as_str().unwrap_or_default();
+                let earlier = known
+                    .and_then(|rows| rows.get(name))
+                    .and_then(|row| row.get("style"));
+                let prefix = format!("overrides.{name}.");
+                scope(row, source, &prefix, &[earlier, own.as_ref(), base])?;
             }
         }
         _ => {}
@@ -84,7 +95,12 @@ pub(super) fn compile(raw: &mut Yaml, source: &str) -> Result<(), ConfigError> {
     Ok(())
 }
 
-fn scope(raw: &mut Yaml, source: &str, prefix: &str) -> Result<(), ConfigError> {
+fn scope(
+    raw: &mut Yaml,
+    source: &str,
+    prefix: &str,
+    outer: &[Option<&Yaml>],
+) -> Result<(), ConfigError> {
     let Yaml::Map(fields) = raw else {
         return Ok(());
     };
@@ -111,7 +127,7 @@ fn scope(raw: &mut Yaml, source: &str, prefix: &str) -> Result<(), ConfigError> 
         let parameters = options.iter().any(|(key, _)| !control(key));
         if let Some(spec) = OPTIONS.get(name) {
             let path = format!("{prefix}rules.{name}");
-            let values = extract(spec, options, &path, source)?;
+            let values = extract(spec, options, &path, source, outer)?;
             for (k, v) in values {
                 let name = k.as_str().expect("bundled option key");
                 if let Some(previous) = field(&mut style, name) {
@@ -158,6 +174,7 @@ fn extract(
     options: &mut Fields,
     path: &str,
     source: &str,
+    outer: &[Option<&Yaml>],
 ) -> Result<Fields, ConfigError> {
     let mut values = Vec::new();
     if let Some(group) = spec.get("group") {
@@ -202,10 +219,33 @@ fn extract(
                 .any(|(k, _)| k.as_str() == Some("docstrings")))
     {
         for (name, value) in defaults {
-            if !values.iter().any(|(k, _)| k == name) {
-                values.push((name.clone(), value.clone()));
+            if values.iter().any(|(k, _)| k == name) {
+                continue;
+            }
+            if let Some(value) = unset(name, value, outer) {
+                values.push((name.clone(), value));
             }
         }
     }
     Ok(values)
+}
+
+/// The part of a default that no outer scope has set.
+fn unset(name: &Yaml, default: &Yaml, outer: &[Option<&Yaml>]) -> Option<Yaml> {
+    let key = name.as_str()?;
+    let mut default = default.clone();
+    for known in outer.iter().flatten().filter_map(|style| style.get(key)) {
+        let (Yaml::Map(fields), Yaml::Map(_)) = (&mut default, known) else {
+            return None;
+        };
+        fields.retain(|(field, _)| {
+            field
+                .as_str()
+                .is_none_or(|field| known.get(field).is_none())
+        });
+        if fields.is_empty() {
+            return None;
+        }
+    }
+    Some(default)
 }

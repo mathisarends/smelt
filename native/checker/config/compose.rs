@@ -124,11 +124,9 @@ pub fn add_member(
         return Err(ConfigError::new(issues, Some(source)));
     }
     check_tree(&raw, &mut Vec::new(), &source)?;
-    if rule_options::version_six(
-        &raw,
-        rule_options::version_six(&composed.raw_value(), false),
-    ) {
-        rule_options::compile(&mut raw, &source)?;
+    let root = composed.raw_value();
+    if rule_options::version_six(&raw, rule_options::version_six(&root, false)) {
+        rule_options::compile(&mut raw, &source, Some(&root))?;
         if raw.get("version").is_none()
             && let Yaml::Map(fields) = &mut raw
         {
@@ -237,10 +235,6 @@ fn visit(
         ));
     }
     let version_six = rule_options::version_six(&raw, inherited_version_six);
-    if version_six {
-        rule_options::compile(&mut raw, &source)?;
-    }
-    let pairs = raw.as_map().expect("checked above");
     for entry in bases(&raw, &source)? {
         let next = paths::resolve(&path.parent().unwrap_or(path).join(entry));
         parents.push(path.to_path_buf());
@@ -248,6 +242,10 @@ fn visit(
         parents.pop();
         outcome?;
     }
+    if version_six {
+        rule_options::compile(&mut raw, &source, Some(&composed.raw_value()))?;
+    }
+    let pairs = raw.as_map().expect("checked above");
     let own: Pairs = pairs
         .iter()
         .filter(|(key, _)| key.as_str() != Some("extends"))
