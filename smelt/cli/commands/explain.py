@@ -181,7 +181,7 @@ def _disabled_explicitly(
 
 def _suggestion(raw: str, rules: RuleSet) -> str:
     codes = {rule.name: rule.code for rule in rules.rules}
-    if retired := retired_hint(raw.strip(), codes):
+    if retired := retired_hint(raw.strip()):
         return retired
     wanted = raw.strip().upper()
     if not wanted[:1].isalpha() or not wanted[-1:].isdigit():

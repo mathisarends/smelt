@@ -8,7 +8,6 @@ from smelt.engine.check import CheckOptions
 from tests.helpers import (
     add_sample_pack,
     codes_at,
-    pack_project,
     violations,
     write_project,
 )
@@ -51,8 +50,8 @@ def test_pack_selectors_use_the_declared_types_and_keywords(tmp_path: Path) -> N
 
 
 FACTORY_CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
-FACTORY_OPTIONS = CheckOptions(select=("dishka/redundant-provider",))
-FORWARD = "from dishka import Provider, Scope, provide\nclass AdminProvider(Provider):\n    scope = Scope.REQUEST\n    @provide\n    def query(self, session: AsyncSession) -> AdminUserQuery:\n        return SqlAdminUserQuery(session)\n"
+FACTORY_OPTIONS = CheckOptions(select=("sample/redundant-provider",))
+FORWARD = "from sample import Provider, Scope, provide\nclass AdminProvider(Provider):\n    scope = Scope.REQUEST\n    @provide\n    def query(self, session: AsyncSession) -> AdminUserQuery:\n        return SqlAdminUserQuery(session)\n"
 FACTORY_SOURCE = FORWARD + (
     "\nclass SqlAdminUserQuery:\n    def __init__(self, session: AsyncSession): ...\n"
 )
@@ -61,11 +60,12 @@ FACTORY_SOURCE = FORWARD + (
 def _factory_project(
     tmp_path: Path, source: str = FACTORY_SOURCE, config: str = FACTORY_CONFIG
 ) -> Path:
-    return pack_project(
+    write_project(
         tmp_path,
         {"smelt.yml": config, "app/__init__.py": "", "app/providers.py": source},
-        packs=("dishka",),
     )
+    add_sample_pack(tmp_path)
+    return tmp_path
 
 
 @pytest.mark.parametrize(
@@ -97,7 +97,7 @@ def test_factory_that_changes_constructor_dependencies_stays(
 def test_constructor_resolves_dependencies_through_imports(
     tmp_path: Path, dependency: str, expected: int
 ) -> None:
-    root = pack_project(
+    root = write_project(
         tmp_path,
         {
             "smelt.yml": FACTORY_CONFIG,
@@ -112,15 +112,15 @@ def test_constructor_resolves_dependencies_through_imports(
                 f"{dependency}\n" + FORWARD.replace("AsyncSession", "list[Db]")
             ),
         },
-        packs=("dishka",),
     )
+    add_sample_pack(root)
     assert len(violations(root, FACTORY_OPTIONS)) == expected
 
 
 def test_reports_constructor_forwarding_from_issue_64(tmp_path: Path) -> None:
     root = _factory_project(tmp_path)
     [finding] = violations(root, FACTORY_OPTIONS)
-    assert (finding.code, finding.line) == ("dishka/redundant-provider", 5)
+    assert (finding.code, finding.line) == ("sample/redundant-provider", 5)
     assert finding.expected is not None
     assert (
         finding.expected["suggested_registration"]
@@ -189,7 +189,7 @@ def test_factory_without_dependencies_forwards_nothing(
     tmp_path: Path, decorator: str
 ) -> None:
     source = (
-        "from dishka import Provider, Scope, provide\n"
+        "from sample import Provider, Scope, provide\n"
         "class RedisProvider(Provider):\n"
         "    scope = Scope.APP\n"
         f"    {decorator}\n"
@@ -202,7 +202,7 @@ def test_factory_without_dependencies_forwards_nothing(
 def test_aliases_and_opt_in_off_and_suppressions(tmp_path: Path) -> None:
     source = (
         FACTORY_SOURCE.replace(
-            "from dishka import Provider, Scope, provide", "import dishka as di"
+            "from sample import Provider, Scope, provide", "import sample as di"
         )
         .replace("(Provider)", "(di.Provider)")
         .replace("Scope.REQUEST", "di.Scope.REQUEST")
@@ -211,7 +211,7 @@ def test_aliases_and_opt_in_off_and_suppressions(tmp_path: Path) -> None:
     root = _factory_project(tmp_path, source)
     assert violations(root) == []
     (finding,) = violations(root, FACTORY_OPTIONS)
-    assert finding.code == "dishka/redundant-provider"
+    assert finding.code == "sample/redundant-provider"
     assert finding.expected is not None
     assert finding.expected["suggested_registration"] == (
         "di.provide(SqlAdminUserQuery, provides=AdminUserQuery)"
@@ -220,14 +220,14 @@ def test_aliases_and_opt_in_off_and_suppressions(tmp_path: Path) -> None:
         tmp_path,
         source,
         FACTORY_CONFIG
-        + "overrides:\n  legacy: {match: app, rules: {dishka/redundant-provider: off}}\n",
+        + "overrides:\n  legacy: {match: app, rules: {sample/redundant-provider: off}}\n",
     )
     assert violations(root, FACTORY_OPTIONS) == []
     _factory_project(
         tmp_path,
         source.replace(
             "def query(self, session: AsyncSession) -> AdminUserQuery:",
-            "def query(self, session: AsyncSession) -> AdminUserQuery:  # smelt: ignore[dishka/redundant-provider] -- Retains a framework factory contract.",
+            "def query(self, session: AsyncSession) -> AdminUserQuery:  # smelt: ignore[sample/redundant-provider] -- Retains a framework factory contract.",
         ),
     )
     assert violations(root, FACTORY_OPTIONS) == []

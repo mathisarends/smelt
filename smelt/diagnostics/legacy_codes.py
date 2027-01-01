@@ -220,6 +220,5 @@ V2_NAMES = {
 RENAMED_RULES: dict[str, str] = {
     "frameworks/prefer-pydantic-model": "pydantic/prefer-model",
     "frameworks/prefer-secret-type": "pydantic/prefer-secret-type",
-    "frameworks/redundant-dishka-provider": "dishka/redundant-provider",
     "pydantic/discriminator-name-convention": "modeling/discriminator-name-convention",
 }

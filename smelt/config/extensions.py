@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 
 
 REMOVED_PACK_SOURCES = (
+    "package:smelt-cli/dishka",
     "package:smelt-cli/fastapi",
     "package:smelt-cli/fastapi-canon",
 )

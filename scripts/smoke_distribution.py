@@ -210,33 +210,35 @@ def check_policy_upgrade(binary: Path, project: Path) -> None:
 def check_extensions(binary: Path, root: Path) -> None:
     project = root / "extension-project"
     (project / "app").mkdir(parents=True)
-    (project / "app/__init__.py").touch()
-    packs = sorted((Path(__file__).resolve().parents[1] / "smelt/packs").glob("*.json"))
-    sources = ", ".join(f"package:smelt-cli/{pack.stem}" for pack in packs)
+    (project / "app/__init__.py").write_text(
+        "from sample import Runner\njob_runner = Runner()\n", encoding="utf-8"
+    )
     (project / "smelt.yml").write_text(
-        f"version: 5\nproject: {{root_packages: [app]}}\nextensions: [{sources}]\n",
+        "version: 6\nproject: {root_packages: [app]}\n"
+        "extensions: [.smelt/sample.json]\nrules: {sample/runner-name: on}\n",
         encoding="utf-8",
     )
-    run([str(binary), "extensions", "sync"], project)
-    run([str(binary), "extensions", "check"], project)
-    for pack in packs:
-        snapshot = project / ".smelt/extensions" / pack.name
-        if snapshot.read_text(encoding="utf-8") != pack.read_text(encoding="utf-8"):
-            raise AssertionError(f"installed pack differs from {pack.name}")
-        run([str(binary), "explain", pack.stem], project)
-        source = pack.parents[2] / ".smelt/packs" / f"{pack.stem.replace('-', '_')}.py"
-        run(
-            [
-                str(binary),
-                "extensions",
-                "build",
-                str(source),
-                "--output",
-                str(snapshot),
-                "--check",
-            ],
-            project,
-        )
+    source = project / ".smelt/pack.py"
+    source.parent.mkdir()
+    source.write_text(
+        "from smelt.style import RulePack, instances\n"
+        'sdk = RulePack("sample")\n'
+        "sdk.require(\n"
+        '    "runner-name",\n'
+        '    instances.of("sample.Runner").when_unique().named("runner"),\n'
+        '    hint="Use runner.",\n'
+        ")\n",
+        encoding="utf-8",
+    )
+    build = [str(binary), "extensions", "build", "--output", ".smelt/sample.json"]
+    run(build, project)
+    run([*build, "--check"], project)
+    run([str(binary), "explain", "sample"], project)
+    report = json.loads(
+        run([str(binary), "check", "--format", "json"], project, expected_exit=1)
+    )
+    if [item["rule"] for item in report["violations"]] != ["sample/runner-name"]:
+        raise AssertionError("the installed client must run the local pack")
 
 
 def check_version(binary: Path, python: Path, root: Path, *, package: Path) -> None:

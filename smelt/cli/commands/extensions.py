@@ -162,8 +162,6 @@ def _validate_namespace(text: str, source: PackSource) -> None:
 
 
 def _installed(source: PackSource) -> Path:
-    if source.distribution == "smelt-cli":
-        return Path(__file__).parents[2] / "packs" / f"{source.name}.json"
     try:
         package = distribution(source.distribution)
     except PackageNotFoundError as error:

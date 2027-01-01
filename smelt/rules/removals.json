@@ -1,5 +1,6 @@
 {
   "CPX009": "matching parameter names do not establish a shared record",
+  "FWK002": "Smelt no longer ships the Dishka pack",
   "FWK003": "Smelt no longer ships the FastAPI and FastAPI Canon packs",
   "FWK004": "Smelt no longer ships the FastAPI and FastAPI Canon packs",
   "FWK005": "defaults in settings classes are fine",
@@ -7,6 +8,7 @@
   "IDM005": "a required docstring often only repeats the signature",
   "IDM006": "a comment does not make a swallowed error visible",
   "MET003": "persistent debt baselines were removed",
+  "SMT328": "Smelt no longer ships the Dishka pack",
   "SMT333": "a single public method does not show that a class should be callable",
   "SMT348": "a required docstring often only repeats the signature",
   "SMT350": "a comment does not make a swallowed error visible",
@@ -14,6 +16,7 @@
   "TST012": "a test file at the mirrored path does not show that the module is tested",
   "complexity/duplicate-parameter-group": "matching parameter names do not establish a shared record",
   "complexity/repeated-numeric-factor": "equal factors can represent unrelated units or calculations",
+  "dishka/redundant-provider": "Smelt no longer ships the Dishka pack",
   "docs/excess-paragraph-words": "splitting a paragraph does not shorten the text",
   "fastapi-canon/contract-in-router": "Smelt no longer ships the FastAPI and FastAPI Canon packs",
   "fastapi-canon/prefer-empty-response": "Smelt no longer ships the FastAPI and FastAPI Canon packs",
@@ -25,6 +28,7 @@
   "frameworks/fastapi-canon-error-in-router": "Smelt no longer ships the FastAPI and FastAPI Canon packs",
   "frameworks/fastapi-canon-wire-model-in-router": "Smelt no longer ships the FastAPI and FastAPI Canon packs",
   "frameworks/forbidden-settings-default": "defaults in settings classes are fine",
+  "frameworks/redundant-dishka-provider": "Smelt no longer ships the Dishka pack",
   "idioms/missing-broad-except-reason": "a comment does not make a swallowed error visible",
   "idioms/missing-interface-docstring": "a required docstring often only repeats the signature",
   "idioms/prefer-callable-instance": "a single public method does not show that a class should be callable",
@@ -34,6 +38,7 @@
   "missing-interface-docstring": "a required docstring often only repeats the signature",
   "prefer-callable-instance": "a single public method does not show that a class should be callable",
   "pydantic/forbidden-settings-default": "defaults in settings classes are fine",
+  "redundant-dishka-provider": "Smelt no longer ships the Dishka pack",
   "resolved-debt": "persistent debt baselines were removed",
   "tests/missing-mirror-test": "a test file at the mirrored path does not show that the module is tested"
 }

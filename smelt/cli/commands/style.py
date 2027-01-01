@@ -15,7 +15,6 @@ from smelt.cli.style_files import (
 )
 from smelt.cli.support import EXIT_OK, EXIT_VIOLATIONS, CliError, Console
 from smelt.config import load_config
-from smelt.rules.packs import legacy_pack_codes
 
 if TYPE_CHECKING:
     import argparse
@@ -129,7 +128,6 @@ def _sync(config: Path, console: Console, copy: StyleCopy, *, force: bool) -> No
     if copy.current:
         console.print(f"  {copy.name}  up to date")
     else:
-        _show_pack_migration(copy, console)
         copy.write()
         console.print(f"  Wrote {copy.name}")
     console.print("House Style synchronized.")
@@ -138,19 +136,6 @@ def _sync(config: Path, console: Console, copy: StyleCopy, *, force: bool) -> No
             f"To adopt the settings, add {copy.name} to extends in {config.name}."
         )
     console.print("Run `smelt style show` to inspect the effective style.")
-
-
-def _show_pack_migration(copy: StyleCopy, console: Console) -> None:
-    if copy.installed is None:
-        return
-    entries = {line.strip() for line in copy.installed.splitlines()}
-    moved = sorted(code for code in legacy_pack_codes() if f"{code}: on" in entries)
-    if moved:
-        console.print(
-            "These checks are now optional. To keep them, add their sources to extensions, run smelt extensions sync and enable the rules in smelt.yml."
-        )
-        for code in moved:
-            console.print(f"  {code}  package:smelt-cli/{code.partition('/')[0]}")
 
 
 def _refresh_schemas(config: Path, console: Console) -> None:

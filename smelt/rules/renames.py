@@ -1,5 +1,4 @@
 import re
-from functools import cache
 
 from smelt.config.errors import UPGRADE_GUIDE_URL, did_you_mean
 from smelt.diagnostics.legacy_codes import (
@@ -7,8 +6,6 @@ from smelt.diagnostics.legacy_codes import (
     RENAMED_RULES,
     V2_NAMES,
 )
-
-from .packs import legacy_pack_codes
 
 _V3_TARGETS = {
     "architecture/layer-boundary": "architecture/forbidden-layer-dependency",
@@ -47,6 +44,7 @@ _V3_TARGETS = {
     "frameworks/fastapi-canon-wire-model-in-router": "fastapi-canon/contract-in-router",
     "frameworks/fastapi-canon-error-in-router": "fastapi-canon/contract-in-router",
     "frameworks/forbidden-settings-default": "pydantic/forbidden-settings-default",
+    "frameworks/redundant-dishka-provider": "dishka/redundant-provider",
     "tests/duplicate-fixture-name": "tests/fixture-shadowing",
 }
 
@@ -166,6 +164,7 @@ _REMOVED_RULES = {
     "complexity/repeated-numeric-factor": (
         "equal factors can represent unrelated units or calculations"
     ),
+    "dishka/redundant-provider": "Smelt no longer ships the Dishka pack",
     "meta/resolved-debt": "persistent debt baselines were removed",
     "docs/excess-paragraph-words": ("splitting a paragraph does not shorten the text"),
     "fastapi/missing-route-contract": _REMOVED_PACK_REASON,
@@ -249,25 +248,10 @@ def removal_reason(key: str) -> str | None:
 
 
 def selector_hint(selector: str, known: list[str]) -> str:
-    return retired_hint(selector, {}) or did_you_mean(selector, known)
+    return retired_hint(selector) or did_you_mean(selector, known)
 
 
-def retired_hint(key: str, codes: dict[str, str]) -> str:
-    if key not in codes and key in _pack_selectors():
-        family = key.partition("/")[0]
-        return f"; load package:smelt-cli/{family} in extensions and run smelt extensions sync"
-    return _legacy_hint(key)
-
-
-@cache
-def _pack_selectors() -> frozenset[str]:
-    selectors: set[str] = set()
-    for code in legacy_pack_codes():
-        selectors.update((code.partition("/")[0], code))
-    return frozenset(selectors)
-
-
-def _legacy_hint(key: str) -> str:
+def retired_hint(key: str) -> str:
     if removal := _removal_hint(key):
         return removal
     if replacements := replacement_selectors(key):
@@ -278,7 +262,7 @@ def _legacy_hint(key: str) -> str:
             )
         return f'; renamed to "{replacements[0]}"; run `smelt config migrate` (see {UPGRADE_GUIDE_URL})'
     if key.lower().removesuffix("/") == _SPLIT_FAMILY:
-        return "; use dishka or pydantic for the remaining frameworks rules"
+        return "; use pydantic for the remaining frameworks rules"
     if key.lower().removesuffix("/") == "imports" or re.fullmatch(
         r"[A-Z]{3}\d*", key.upper()
     ):

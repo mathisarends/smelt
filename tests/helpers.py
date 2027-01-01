@@ -89,6 +89,7 @@ RULES_SINCE_V3 = frozenset(
 RULES_REMOVED_SINCE_V3 = frozenset(
     {
         "complexity/inline-call-argument",
+        "dishka/redundant-provider",
         "docs/excess-paragraph-words",
         "idioms/missing-broad-except-reason",
         "idioms/prefer-callable-instance",
@@ -112,7 +113,7 @@ def add_sample_pack(root: Path) -> None:
         root,
         {
             ".smelt/pack.py": """
-                from smelt.rules import Handlers, Keyword, RulePack, decorator_keywords, separate_declarations
+                from smelt.rules import Handlers, Keyword, RulePack, decorator_keywords, forwarding_factory, separate_declarations
                 pack = RulePack(
                     "sample",
                     handlers=Handlers(constructors=("sample.Router", "sample.App"), methods=("get", "post", "put")),
@@ -137,6 +138,15 @@ def add_sample_pack(root: Path) -> None:
                     imports=("sample",),
                     hint="Move declarations to their own modules.",
                 )
+                pack.require(
+                    "redundant-provider",
+                    forwarding_factory(
+                        base="sample.Provider", decorator="sample.provide",
+                        options=("scope", "cache", "provides", "override"), result_keyword="provides",
+                    ),
+                    imports=("sample",),
+                    hint="Register the constructor.",
+                )
             """,
         },
     )
@@ -144,24 +154,6 @@ def add_sample_pack(root: Path) -> None:
     write_project(root, {".smelt/sample.json": pack.text})
     with (root / "smelt.yml").open("a", encoding="utf-8") as file:
         file.write("\nextensions: [.smelt/sample.json]\n")
-
-
-def add_packs(root: Path, *names: str) -> Path:
-    config = root / "smelt.yml"
-    paths = []
-    for name in names:
-        source = FIXTURES.parents[1] / "smelt" / "packs" / f"{name}.json"
-        path = root / ".smelt" / "extensions" / source.name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(source.read_bytes())
-        paths.append(f"package:smelt-cli/{name}")
-    with config.open("a", encoding="utf-8") as file:
-        file.write(f"\nextensions: [{', '.join(paths)}]\n")
-    return root
-
-
-def pack_project(root: Path, files: dict[str, str], *, packs: tuple[str, ...]) -> Path:
-    return add_packs(write_project(root, files), *packs)
 
 
 def add_rules(root: Path, rules: dict[str, str]) -> None:

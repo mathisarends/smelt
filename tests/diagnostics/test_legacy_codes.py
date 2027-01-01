@@ -1,5 +1,4 @@
 from smelt.diagnostics.legacy_codes import LEGACY_CODES, V2_NAMES
-from smelt.rules.packs import legacy_pack_codes
 from smelt.rules.registry import build_rule_set
 from smelt.rules.renames import replacement_selectors
 from tests.helpers import RULES_REMOVED_SINCE_V3, RULES_SINCE_V3
@@ -16,6 +15,5 @@ def test_old_codes_are_migration_inputs_only() -> None:
     assert {
         target for code in V2_NAMES for target in replacement_selectors(code)
     } - RULES_REMOVED_SINCE_V3 - RULES_SINCE_V3 == {
-        *(rule.name for rule in rules.rules),
-        *legacy_pack_codes(),
+        rule.name for rule in rules.rules
     } - RULES_SINCE_V3

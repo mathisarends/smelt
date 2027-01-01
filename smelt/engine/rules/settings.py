@@ -917,7 +917,7 @@ class RuleSettings:
     ) -> ConfigIssue:
         source = source or self.loaded.source_for(location)
         hint = _suggestion(key, self.codes)
-        if source and retired_hint(key, self.codes):
+        if source and retired_hint(key):
             name = self.loaded.display_source(source)
             if name == ".smelt/style.yml":
                 store = self.loaded.source or SourceStore()
