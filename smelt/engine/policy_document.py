@@ -154,9 +154,11 @@ def _drop_removed_packs(root: CommentedMap, notes: list[str]) -> None:
     if not isinstance(extensions, list):
         return
     for source in list(extensions):
-        if isinstance(source, str) and (reason := REMOVED_PACK_SOURCES.get(source)):
+        if source in REMOVED_PACK_SOURCES:
             extensions.remove(source)
-            notes.append(f"Removed {source} from extensions: {reason}.")
+            notes.append(
+                f"Removed {source} from extensions. Smelt no longer ships this pack."
+            )
             if not extensions:
                 _reset(root, "extensions")
 

@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 
 from smelt.cli import main
 from smelt.diagnostics.violation import Category
-from tests.helpers import write_project
+from tests.helpers import add_sample_pack, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -82,7 +82,6 @@ def test_family_index_is_short_and_shows_core_by_default(
     rows = index.split("\n\n")[0].splitlines()
     hidden = {
         Category.PROJECT,
-        Category.DISHKA,
         Category.PYDANTIC,
     }
     assert [row.split()[0] for row in rows] == [
@@ -185,10 +184,11 @@ def test_counts_do_not_recommend_rules_for_libraries_the_project_does_not_import
         tmp_path,
         {
             "app/__init__.py": "",
-            "app/wiring.py": "import os, dishka.integrations as di\n",
+            "app/wiring.py": "import os, sample.integrations as di\n",
             "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
         },
     )
+    add_sample_pack(tmp_path)
     monkeypatch.chdir(tmp_path)
 
     assert main(["rules", "--unconfigured", "--counts"]) == 0
@@ -198,28 +198,29 @@ def test_counts_do_not_recommend_rules_for_libraries_the_project_does_not_import
 
     listed = {line.split()[1] for line in queue if line.strip()[:1].isdigit()}
     assert all("pydantic" not in line for line in queue)
-    assert "dishka/redundant-provider" in listed
+    assert "sample/redundant-provider" in listed
     assert "pydantic/prefer-model" not in listed
-    assert found["dishka/redundant-provider"]["framework_imported"] is True
+    assert found["sample/redundant-provider"]["framework_imported"] is True
     assert found["pydantic/prefer-model"]["framework_imported"] is False
     assert "framework_imported" not in found["idioms/redundant-name-alias"]
 
 
-def test_similar_import_prefix_does_not_recommend_a_library_rule(
+def test_similar_import_prefix_does_not_recommend_a_pack(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     write_project(
         tmp_path,
         {
-            "app/__init__.py": "from dishka_helpers import Provider\n",
+            "app/__init__.py": "from sample_helpers import Provider\n",
             "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
         },
     )
+    add_sample_pack(tmp_path)
     monkeypatch.chdir(tmp_path)
 
     assert main(["rules", "--unconfigured", "--counts", "--format", "json"]) == 0
     found = {rule["name"]: rule for rule in json.loads(capsys.readouterr().out)}
-    assert found["dishka/redundant-provider"]["framework_imported"] is False
+    assert found["sample/redundant-provider"]["framework_imported"] is False
 
 
 def test_counts_require_the_unconfigured_listing(
@@ -241,10 +242,11 @@ def test_integration_listing_preserves_rule_families(
             "app/__init__.py": "",
         },
     )
+    add_sample_pack(tmp_path)
     monkeypatch.chdir(tmp_path)
     assert main(["rules", "--all"]) == 0
     listing = capsys.readouterr().out
-    assert "dishka/redundant-provider" in listing
+    assert "sample/redundant-provider" in listing
     assert "tests/independent-case-loop" in listing
     assert "[pytest]" in listing
     assert "tests/missing-case-id" in listing
@@ -252,7 +254,7 @@ def test_integration_listing_preserves_rule_families(
     assert main(["rules", "--all", "--format", "json"]) == 0
     catalog = json.loads(capsys.readouterr().out)
     assert {row["integration"] for row in catalog if row.get("integration")} == {
-        "dishka",
+        "sample",
         "pytest",
         "pydantic",
     }
@@ -271,21 +273,22 @@ def test_discovery_uses_source_and_test_imports_without_enabling_rules(
         tmp_path,
         {
             "app/__init__.py": '"""\nfrom pydantic import BaseModel\n"""\nimport pytest\n',
-            "app/endpoints.py": "from dishka import Provider as Base\n",
+            "app/endpoints.py": "from sample import Provider as Base\n",
             "tests/test_endpoint.py": "import pydantic\ndef test_endpoint(): ...\n",
             "smelt.yml": "version: 5\nproject: {root_packages: [app]}\nrules: {idioms/redundant-name-alias: on}\n",
         },
     )
+    add_sample_pack(tmp_path)
     monkeypatch.chdir(tmp_path)
     assert main(["rules"]) == 0
     default = capsys.readouterr().out
     assert "idioms" in default
-    assert "dishka" not in default
+    assert "sample" not in default
     assert main(["rules", "--unconfigured", "--format", "json"]) == 0
     entries = {
         row["name"]: row["status"] for row in json.loads(capsys.readouterr().out)
     }
-    assert entries["dishka/redundant-provider"] == "off"
+    assert entries["sample/redundant-provider"] == "off"
     assert "tests/missing-case-id" not in entries
     assert "pydantic/prefer-model" not in entries
     assert "tests/missing-skip-reason" in entries

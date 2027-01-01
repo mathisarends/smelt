@@ -44,6 +44,7 @@ _V3_TARGETS = {
     "frameworks/fastapi-canon-wire-model-in-router": "fastapi-canon/contract-in-router",
     "frameworks/fastapi-canon-error-in-router": "fastapi-canon/contract-in-router",
     "frameworks/forbidden-settings-default": "pydantic/forbidden-settings-default",
+    "frameworks/redundant-dishka-provider": "dishka/redundant-provider",
     "tests/duplicate-fixture-name": "tests/fixture-shadowing",
 }
 
@@ -163,6 +164,7 @@ _REMOVED_RULES = {
     "complexity/repeated-numeric-factor": (
         "equal factors can represent unrelated units or calculations"
     ),
+    "dishka/redundant-provider": "Smelt no longer ships the Dishka pack",
     "meta/resolved-debt": "persistent debt baselines were removed",
     "docs/excess-paragraph-words": ("splitting a paragraph does not shorten the text"),
     "fastapi/missing-route-contract": _REMOVED_PACK_REASON,
@@ -260,7 +262,7 @@ def retired_hint(key: str) -> str:
             )
         return f'; renamed to "{replacements[0]}"; run `smelt config migrate` (see {UPGRADE_GUIDE_URL})'
     if key.lower().removesuffix("/") == _SPLIT_FAMILY:
-        return "; use dishka or pydantic for the remaining frameworks rules"
+        return "; use pydantic for the remaining frameworks rules"
     if key.lower().removesuffix("/") == "imports" or re.fullmatch(
         r"[A-Z]{3}\d*", key.upper()
     ):

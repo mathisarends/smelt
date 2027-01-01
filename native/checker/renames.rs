@@ -93,7 +93,7 @@ pub fn retired_hint(key: &str, _names: &HashMap<&str, &str>) -> String {
     }
     let family = key.trim_end_matches('/');
     if family.eq_ignore_ascii_case("frameworks") {
-        return "; use dishka or pydantic for the remaining frameworks rules".to_owned();
+        return "; use pydantic for the remaining frameworks rules".to_owned();
     }
     let bytes = key.as_bytes();
     if family.eq_ignore_ascii_case("imports")

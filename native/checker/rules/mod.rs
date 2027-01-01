@@ -69,7 +69,7 @@ use integrations::pydantic::{adapter_names, settings};
 use ruff_text_size::TextSize;
 use serde_json::Value;
 
-pub const PORTED: [&str; 164] = [
+pub const PORTED: [&str; 163] = [
     "docs/excess-document-words",
     "docs/excess-instruction-words",
     "docs/forbidden-document",
@@ -108,7 +108,6 @@ pub const PORTED: [&str; 164] = [
     "complexity/excess-constructor-parameters",
     "pydantic/prefer-copy-replace",
     "pydantic/prefer-secret-type",
-    "dishka/redundant-provider",
     "pydantic/prefer-model",
     "pydantic/prefer-settings",
     "pydantic/mutable-field-in-frozen-model",

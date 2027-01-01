@@ -158,24 +158,6 @@ def test_removed_packs_cannot_be_synced(
     assert not (tmp_path / ".smelt/extensions").exists()
 
 
-def test_a_pack_cannot_declare_rules_for_a_built_in_family(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    write_project(
-        tmp_path,
-        {
-            "smelt.yml": _POLICY + "extensions: [package:smelt-cli/dishka]\n",
-            ".smelt/extensions/dishka.json": _PACK.replace("example-sdk", "dishka"),
-            "app/__init__.py": "",
-        },
-    )
-    monkeypatch.chdir(tmp_path)
-    assert main(["check"]) == 2
-    error = capsys.readouterr().err
-    assert ".smelt/extensions/dishka.json" in error
-    assert "the dishka rules are built in; remove this pack from extensions" in error
-
-
 @pytest.mark.parametrize(
     "invalid",
     [

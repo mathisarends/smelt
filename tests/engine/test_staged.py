@@ -40,12 +40,12 @@ def test_staged_constructor_change_exposes_an_unchanged_provider(
         repo,
         {
             "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n"
-            "rules: {dishka/redundant-provider: on}\n",
+            "rules: {sample/redundant-provider: on}\n",
             "app/__init__.py": "",
             "app/service.py": original,
             "app/wiring.py": (
                 "from .service import Service\n"
-                "from dishka import Provider, provide\n"
+                "from sample import Provider, provide\n"
                 "class Wiring(Provider):\n"
                 "    @provide\n"
                 "    def service(self, names: list[str]) -> Service:\n"
@@ -63,7 +63,7 @@ def test_staged_constructor_change_exposes_an_unchanged_provider(
     snapshot = repo / ".smelt/sample.json"
     original_pack = snapshot.read_text(encoding="utf-8")
     snapshot.write_text("invalid working copy", encoding="utf-8")
-    rule = "dishka/redundant-provider"
+    rule = "sample/redundant-provider"
     monkeypatch.chdir(repo)
     status, data = _check(repo, capsys, "--select", rule)
 

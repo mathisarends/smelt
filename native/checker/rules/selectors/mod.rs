@@ -1,7 +1,7 @@
 //! Generic queries selected by a rule pack. The manifest owns import paths and policy.
 mod declarations;
 mod decorators;
-pub(in crate::checker::rules) mod factories;
+mod factories;
 pub(in crate::checker) mod instances;
 mod responses;
 

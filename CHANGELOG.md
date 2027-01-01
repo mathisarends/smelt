@@ -7,11 +7,12 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
-- **Breaking change.** `dishka/redundant-provider` is built in, and the House
-  Style enables it. Smelt no longer ships `package:smelt-cli/dishka`, and a project
-  that still loads it fails. Run `smelt config migrate --write` and
-  [delete the snapshot](docs/upgrading.md#unreleased). Rule settings and
-  suppressions stay valid. `smelt context` prints its instruction with `--guide`.
+- **Breaking change.** Smelt no longer ships the `dishka` pack or its rule
+  `dishka/redundant-provider`. Run `smelt config migrate --write` to remove the
+  pack source, rule settings and exceptions, then
+  [delete the snapshot](docs/upgrading.md#unreleased). Until then a committed
+  snapshot keeps working, but `smelt extensions sync` and `check` fail. Libraries
+  can still ship their own [rule packs](docs/project-rules.md#load-a-rule-pack).
 
 ## [0.43.0] - 2027-01-01
 

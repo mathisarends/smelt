@@ -2,8 +2,8 @@
 
 ## Unreleased
 
-`dishka/redundant-provider` is built in. Run `smelt config migrate --write`, then
-delete `.smelt/extensions/dishka.json`.
+Smelt drops the Dishka pack. Run `smelt config migrate --write`, then delete
+`.smelt/extensions/dishka.json`.
 
 ## Upgrade from 0.42 to 0.43
 

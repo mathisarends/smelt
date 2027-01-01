@@ -308,46 +308,6 @@ def test_migrate_clears_the_last_pack_without_deleting_its_snapshot(
     ) == "{}"
 
 
-@pytest.mark.parametrize("version", [5, 6])
-def test_migrate_keeps_the_dishka_check_when_its_pack_becomes_built_in(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str], version: int
-) -> None:
-    write_project(
-        tmp_path,
-        {
-            "smelt.yml": f"""
-                version: {version}
-                extends: [.smelt/base.yml]
-                project: {{root_packages: [app]}}
-                extensions: [package:smelt-cli/dishka]
-            """,
-            ".smelt/base.yml": "rules: {dishka/redundant-provider: on}\n",
-            ".smelt/extensions/dishka.json": '{"format": 1, "namespace": "dishka", "rules": []}',
-            "app/__init__.py": """
-                from dishka import Provider, provide
-                class Query:
-                    def __init__(self, db: Database): ...
-                class Queries(Provider):
-                    @provide
-                    def query(self, db: Database) -> Query:
-                        return Query(db)
-            """,
-        },
-    )
-    path = tmp_path / "smelt.yml"
-    config = ["--config", str(path)]
-    assert main([*config, "check"]) == 2
-    assert "the dishka rules are built in" in capsys.readouterr().err
-
-    assert main([*config, "config", "migrate", "--write"]) == 0
-    assert "the Dishka rules are built in" in capsys.readouterr().out
-    assert _document(path.read_text(encoding="utf-8"))["extensions"] == []
-
-    assert main([*config, "check", "--format", "json"]) == 1
-    [finding] = json.loads(capsys.readouterr().out)["violations"]
-    assert (finding["rule"], finding["line"]) == ("dishka/redundant-provider", 6)
-
-
 def test_migrate_removes_retired_packs_and_preserves_other_sources(
     tmp_path: Path,
 ) -> None:
@@ -356,14 +316,17 @@ version: 5
 project: {root_packages: [app]}
 extensions:
   - package:smelt-cli/fastapi
+  - package:smelt-cli/dishka
   - .smelt/rules.py
   - package:smelt-cli/fastapi-canon
 rules:
   fastapi/missing-route-contract: on
   fastapi-canon/contract-in-router: off
+  dishka/redundant-provider: on
   project/helper: on
 ignore:
   - {rule: FWK004, modules: [app], reason: Legacy.}
+  - {rule: dishka/redundant-provider, modules: [app], reason: Framework contract.}
 """
     write_project(
         tmp_path,
@@ -606,7 +569,7 @@ def test_migrate_renames_the_discriminator_rule_and_keeps_its_option(
 
 def test_migrate_renames_rules_in_bases_members_and_aliases(tmp_path: Path) -> None:
     files = {
-        "base.yml": "version: 5\nrules: {frameworks/redundant-dishka-provider: on}\n",
+        "base.yml": "version: 5\nrules: {frameworks/prefer-pydantic-model: on}\n",
         "smelt.yml": (
             "extends: base.yml\n"
             + textwrap.dedent(MEMBER_BOUNDARIES["smelt.yml"]).lstrip()
@@ -627,7 +590,7 @@ def test_migrate_renames_rules_in_bases_members_and_aliases(tmp_path: Path) -> N
     assert after == {
         "base.yml": before["base.yml"]
         .replace("version: 5", "version: 6")
-        .replace("frameworks/redundant-dishka-provider", "dishka/redundant-provider"),
+        .replace("frameworks/prefer-pydantic-model", "pydantic/prefer-model"),
         "smelt.yml": before["smelt.yml"]
         .replace("version: 5", "version: 6")
         .replace("frameworks/prefer-secret-type", "pydantic/prefer-secret-type"),

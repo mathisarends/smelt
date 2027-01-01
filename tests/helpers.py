@@ -89,6 +89,7 @@ RULES_SINCE_V3 = frozenset(
 RULES_REMOVED_SINCE_V3 = frozenset(
     {
         "complexity/inline-call-argument",
+        "dishka/redundant-provider",
         "docs/excess-paragraph-words",
         "idioms/missing-broad-except-reason",
         "idioms/prefer-callable-instance",
@@ -138,10 +139,10 @@ def add_sample_pack(root: Path) -> None:
                     hint="Move declarations to their own modules.",
                 )
                 pack.require(
-                    "redundant-supplier",
+                    "redundant-provider",
                     forwarding_factory(
-                        base="sample.Wiring", decorator="sample.supply",
-                        options=("label", "result"), result_keyword="result",
+                        base="sample.Provider", decorator="sample.provide",
+                        options=("scope", "cache", "provides", "override"), result_keyword="provides",
                     ),
                     imports=("sample",),
                     hint="Register the constructor.",

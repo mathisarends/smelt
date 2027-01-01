@@ -12,12 +12,11 @@ if TYPE_CHECKING:
     from .source import SourceStore
 
 
-_UNSUPPORTED = "Smelt no longer ships this pack"
-REMOVED_PACK_SOURCES = {
-    "package:smelt-cli/dishka": "the Dishka rules are built in",
-    "package:smelt-cli/fastapi": _UNSUPPORTED,
-    "package:smelt-cli/fastapi-canon": _UNSUPPORTED,
-}
+REMOVED_PACK_SOURCES = (
+    "package:smelt-cli/dishka",
+    "package:smelt-cli/fastapi",
+    "package:smelt-cli/fastapi-canon",
+)
 
 
 class ExtensionSource(NamedTuple):

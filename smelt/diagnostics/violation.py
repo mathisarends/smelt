@@ -38,7 +38,6 @@ class Category(StrEnum):
     TYPING = "typing"
     COMPLEXITY = "complexity"
     IDIOMS = "idioms"
-    DISHKA = "dishka"
     PYDANTIC = "pydantic"
     TESTS = "tests"
     DOCS = "docs"

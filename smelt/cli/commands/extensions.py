@@ -116,9 +116,9 @@ def _snapshots(config: Path) -> list[_Snapshot]:
     for pattern in patterns:
         if not pattern.startswith("package:"):
             continue
-        if reason := REMOVED_PACK_SOURCES.get(pattern):
+        if pattern in REMOVED_PACK_SOURCES:
             raise CliError(
-                f"{pattern} is no longer available: {reason}. Run smelt config migrate to review its removal."
+                f"Smelt no longer ships {pattern}. Run smelt config migrate to review its removal."
             )
         source = pack_source(pattern)
         if source is None:

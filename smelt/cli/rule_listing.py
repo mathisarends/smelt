@@ -22,7 +22,6 @@ _FAMILIES = {
     Category.TYPING: "Annotations and type contracts",
     Category.COMPLEXITY: "Control flow, signatures and duplication",
     Category.IDIOMS: "Redundant or ambiguous expressions",
-    Category.DISHKA: "Dependency providers and registrations",
     Category.PYDANTIC: "Models, settings and secrets",
     Category.TESTS: "Test layout, isolation and assertions",
     Category.DOCS: "Document and instruction budgets",

@@ -20,6 +20,7 @@ REMOVED_CALLABLE_RULE = (
 )
 REMOVED_SETTINGS_RULE = "defaults in settings classes are fine"
 REMOVED_PACK = "Smelt no longer ships the FastAPI and FastAPI Canon packs"
+REMOVED_DISHKA_PACK = "Smelt no longer ships the Dishka pack"
 REMOVED_PARAGRAPH_RULE = "splitting a paragraph does not shorten the text"
 
 
@@ -52,7 +53,7 @@ REMOVED_PARAGRAPH_RULE = "splitting a paragraph does not shorten the text"
             '; renamed to "modeling/discriminator-name-convention"; run '
             f"`smelt config migrate` (see {UPGRADE_GUIDE_URL})",
         ),
-        ("frameworks", "; use dishka or pydantic for the remaining frameworks rules"),
+        ("frameworks", "; use pydantic for the remaining frameworks rules"),
         (
             "modeling/forbidden-base-class-affix",
             '; renamed to "modeling/forbidden-class-affix"; run `smelt config migrate` '
@@ -74,6 +75,10 @@ def test_retired_hint_points_to_the_replacement(key: str, hint: str) -> None:
         ("fastapi-canon/redundant-server-name", REMOVED_PACK),
         ("fastapi-canon/redundant-channel-name", REMOVED_PACK),
         ("frameworks/fastapi-canon-contract-in-router", REMOVED_PACK),
+        ("dishka/redundant-provider", REMOVED_DISHKA_PACK),
+        ("frameworks/redundant-dishka-provider", REMOVED_DISHKA_PACK),
+        ("FWK002", REMOVED_DISHKA_PACK),
+        ("SMT328", REMOVED_DISHKA_PACK),
         ("FWK003", REMOVED_PACK),
         ("FWK004", REMOVED_PACK),
         ("tests/missing-mirror-test", REMOVED),

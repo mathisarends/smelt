@@ -43,10 +43,7 @@ mod untyped_returns;
 mod words;
 mod workspace_layout;
 
-use super::integrations::{
-    dishka::providers,
-    pydantic::{environment_reads, frozen, models},
-};
+use super::integrations::pydantic::{environment_reads, frozen, models};
 use super::{dataclass_options, dict_returns, self_returns};
 use crate::checker::analysis::architecture::ArchitectureModel;
 use crate::checker::analysis::coverage::Coverage;
@@ -72,7 +69,7 @@ use rayon::prelude::*;
 use serde_json::Value;
 use std::sync::OnceLock;
 
-pub const STRUCTURE_RULES: [&str; 56] = [
+pub const STRUCTURE_RULES: [&str; 55] = [
     "modeling/anonymous-dict-return",
     "complexity/excess-constructor-parameters",
     "complexity/excess-positional-parameters",
@@ -93,7 +90,6 @@ pub const STRUCTURE_RULES: [&str; 56] = [
     "modeling/prefer-str-enum-discriminator",
     "complexity/duplicate-function",
     "complexity/unused-definition",
-    "dishka/redundant-provider",
     "pydantic/mutable-field-in-frozen-model",
     "pydantic/prefer-model",
     "pydantic/prefer-settings",
@@ -200,12 +196,11 @@ const MEMBER_USAGE_RULES: [&str; 3] = [
     "visibility/prefer-private-symbol",
 ];
 pub const TEST_MODULE_RULES: [&str; 1] = ["visibility/prefer-private-symbol"];
-const DEFINITION_RULES: [&str; 19] = [
+const DEFINITION_RULES: [&str; 18] = [
     "modeling/anonymous-dict-return",
     "complexity/excess-constructor-parameters",
     "complexity/excess-positional-parameters",
     "modeling/missing-dataclass-option",
-    "dishka/redundant-provider",
     "pydantic/prefer-model",
     "visibility/redundant-private-delegate",
     "modeling/discriminator-name-convention",
@@ -334,7 +329,6 @@ fn rule_findings<'r>(
             "docs/forbidden-document" => documents::forbidden(context),
             "docs/missing-document-budget" => documents::missing(context),
             "docs/excess-instruction-words" => instructions::check(context),
-            "dishka/redundant-provider" => providers::check(context),
             "pydantic/mutable-field-in-frozen-model" => frozen::check(context),
             "pydantic/prefer-model" => models::check(context),
             "pydantic/prefer-settings" => environment_reads::check(context),
