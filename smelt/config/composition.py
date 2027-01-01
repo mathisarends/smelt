@@ -98,7 +98,7 @@ def add_member(
         isinstance(raw, dict)
         and raw.get("version", composed.raw.get("version")) == CURRENT_VERSION
     ):
-        raw = compile_rules(raw, source=source)
+        raw = compile_rules(raw, source=source, inherited=composed.raw)
         raw.setdefault("version", CURRENT_VERSION)
     if issues := misplaced_extensions(raw):
         raise ConfigError(issues, source)
@@ -127,8 +127,6 @@ def _visit(
     if "version" in raw:
         composed.versions[path] = raw["version"]
         version_six = raw["version"] == CURRENT_VERSION
-    if version_six:
-        raw = compile_rules(raw, source=source)
     for entry in _bases(raw, source):
         _visit(
             store.resolve(path.parent / entry),
@@ -137,6 +135,8 @@ def _visit(
             composed=composed,
             version_six=version_six,
         )
+    if version_six:
+        raw = compile_rules(raw, source=source, inherited=composed.raw)
     declared = {k: v for k, v in raw.items() if k != "extends"}
     try:
         own_options, inherited_origins = resolve_extensions(

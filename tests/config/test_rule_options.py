@@ -94,6 +94,50 @@ rules:
     }
 
 
+def test_partial_parameters_keep_the_options_of_a_base(tmp_path: Path) -> None:
+    root = _project(
+        tmp_path,
+        """extends: [base.yml]
+rules:
+  layout/forbidden-docstring: {readers: [app.tools.tool]}
+  layout/import-style-convention: on
+overrides:
+  - match: app.service
+    rules:
+      layout/forbidden-docstring: {attribute_readers: [app.tools.Model]}
+""",
+        base="""rules:
+  layout/forbidden-docstring: {except: [interfaces]}
+  layout/import-style-convention: {style: absolute}
+""",
+    )
+    (root / "app/service/ports.py").write_text(
+        "from typing import Protocol\n\n\n"
+        'class Port(Protocol):\n    """Send the request."""\n',
+        encoding="utf-8",
+    )
+
+    policy = load_config(root / "smelt.yml").config.structure
+
+    assert policy.docstrings == "interfaces"
+    assert policy.docstring_readers == ("app.tools.tool",)
+    assert policy.imports is not None
+    assert policy.imports.style == "absolute"
+    assert policy.contracts["app.service"].docstrings is None
+    assert [(v.code, v.path) for v in violations(root)] == [
+        ("layout/forbidden-docstring", "app/service/requests.py")
+    ]
+
+
+def test_partial_parameters_without_a_base_use_the_defaults(tmp_path: Path) -> None:
+    root = _project(
+        tmp_path,
+        "rules:\n  layout/forbidden-docstring: {readers: [app.tools.tool]}\n",
+    )
+
+    assert load_config(root / "smelt.yml").config.structure.docstrings == "forbid"
+
+
 def test_package_options_remain_local_and_keep_their_reason(tmp_path: Path) -> None:
     root = _project(
         tmp_path,

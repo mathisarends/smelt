@@ -37,19 +37,29 @@ RULE_OPTIONS = {
 _CONTROLS = frozenset({"state", "reason"})
 
 
-def compile_rules(raw: JsonObject, *, source: str | None) -> JsonObject:
+def compile_rules(
+    raw: JsonObject, *, source: str | None, inherited: JsonObject | None = None
+) -> JsonObject:
+    base = _style_of(inherited)
     try:
-        compiled = _scope(raw, "")
+        compiled = _scope(raw, "", outer=(base,))
+        outer = (_style_of(compiled), base)
         rows = raw.get("overrides")
         match rows:
             case list():
                 compiled["overrides"] = [
-                    _override(row, f"overrides[{index}].")
+                    _override(row, f"overrides[{index}].", outer=outer)
                     for index, row in enumerate(rows)
                 ]
             case dict():
+                known = inherited.get("overrides") if inherited else None
+                known = known if isinstance(known, dict) else {}
                 compiled["overrides"] = {
-                    name: _override(row, f"overrides.{name}.")
+                    name: _override(
+                        row,
+                        f"overrides.{name}.",
+                        outer=(_style_of(known.get(name)), *outer),
+                    )
                     for name, row in rows.items()
                 }
         return compiled
@@ -57,11 +67,20 @@ def compile_rules(raw: JsonObject, *, source: str | None) -> JsonObject:
         raise ConfigError(exc.issues, source) from exc
 
 
-def _override(row: JsonValue, prefix: str) -> JsonValue:
-    return _scope(row, prefix) if isinstance(row, dict) else row
+def _style_of(scope: JsonValue) -> JsonObject:
+    style = scope.get("style") if isinstance(scope, dict) else None
+    return style if isinstance(style, dict) else {}
 
 
-def _scope(raw: JsonObject, prefix: str) -> JsonObject:
+def _override(
+    row: JsonValue, prefix: str, *, outer: tuple[JsonObject, ...]
+) -> JsonValue:
+    return _scope(row, prefix, outer=outer) if isinstance(row, dict) else row
+
+
+def _scope(
+    raw: JsonObject, prefix: str, *, outer: tuple[JsonObject, ...]
+) -> JsonObject:
     if "style" in raw:
         invalid(
             prefix + "style",
@@ -80,7 +99,7 @@ def _scope(raw: JsonObject, prefix: str) -> JsonObject:
         options = entry.copy() if isinstance(entry, dict) else {}
         spec = RULE_OPTIONS.get(name)
         if spec is not None:
-            _extract(spec, options, style=style, path=path)
+            _extract(spec, options, style=style, path=path, outer=outer)
         if isinstance(entry, dict) and entry.keys() - _CONTROLS:
             options.setdefault("state", "on")
             if options.keys() == {"state"}:
@@ -94,7 +113,12 @@ def _scope(raw: JsonObject, prefix: str) -> JsonObject:
 
 
 def _extract(
-    spec: RuleOptions, options: JsonObject, *, style: JsonObject, path: str
+    spec: RuleOptions,
+    options: JsonObject,
+    *,
+    style: JsonObject,
+    path: str,
+    outer: tuple[JsonObject, ...],
 ) -> None:
     values: JsonObject = {}
     if spec.group:
@@ -112,8 +136,25 @@ def _extract(
         values[key] = value
     if options.get("state") != "off" and (not values or "docstrings" in spec.defaults):
         for key, default in spec.defaults.items():
-            values.setdefault(key, default)
+            unset = _unset(key, default, outer)
+            if key not in values and unset is not None:
+                values[key] = unset
     _record(style, values, spec=spec, options=options)
+
+
+def _unset(
+    key: str, default: JsonValue, outer: tuple[JsonObject, ...]
+) -> JsonValue | None:
+    for style in outer:
+        if key not in style:
+            continue
+        known = style[key]
+        if not isinstance(default, dict) or not isinstance(known, dict):
+            return None
+        default = {name: value for name, value in default.items() if name not in known}
+        if not default:
+            return None
+    return default
 
 
 def _record(
