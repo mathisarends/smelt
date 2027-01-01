@@ -142,7 +142,9 @@ def test_sync_and_init_keep_settings_separate(project: Path) -> None:
     assert main(["style", "sync", "--check", "--active"]) == 1
 
     config.write_bytes(
-        before.replace(b"version: 6", b"version: 6\nextends: [.smelt/style.yml]")
+        before.replace(
+            b"version: 6", b"version: 6\nextends: [.smelt/style.yml]"
+        ).replace(b"layout/forbidden-comment: on", b"")
     )
     style = project / ".smelt/style.yml"
     copy = style.read_bytes()
