@@ -11,7 +11,7 @@ from smelt.engine.effective_policy import effective_policy
 from smelt.engine.migrated_files import preview
 from smelt.engine.rules.settings import RuleSettings
 from smelt.rules.registry import build_rule_set
-from tests.helpers import MEMBER_BOUNDARIES, write_project
+from tests.helpers import MEMBER_BOUNDARIES, violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -219,6 +219,47 @@ overrides:
     }
     contract = loaded.config.structure.contracts["api"]
     assert contract.rules["modeling/prefer-domain-exception"] == "off"
+
+
+@pytest.mark.parametrize(
+    ("items", "entry"),
+    [
+        pytest.param(
+            "      - asyncio.subprocess.Process\n      - fastmcp.Client\n",
+            "  complexity/excess-attribute-depth: "
+            "{namespace_types: [asyncio.subprocess.Process, fastmcp.Client]}\n",
+            id="plain list becomes one line",
+        ),
+        pytest.param(
+            "      - asyncio.subprocess.Process\n"
+            "      # Clients expose nested resources.\n"
+            "      - fastmcp.Client\n",
+            "  complexity/excess-attribute-depth:\n"
+            "    namespace_types:\n"
+            "      - asyncio.subprocess.Process\n"
+            "      # Clients expose nested resources.\n"
+            "      - fastmcp.Client\n",
+            id="commented list keeps its lines",
+        ),
+    ],
+)
+def test_moved_block_list_stays_valid_before_the_next_section(
+    tmp_path: Path, items: str, entry: str
+) -> None:
+    path = tmp_path / "smelt.yml"
+    path.write_text(
+        "version: 5\nproject: {root_packages: [app]}\n\n"
+        "style:\n  navigation:\n    namespace_types:\n"
+        f"{items}\ntests:\n  layout: none\n",
+        encoding="utf-8",
+    )
+    write_project(tmp_path, {"app/__init__.py": ""})
+
+    migrated = migrated_config(path)[path].after
+    path.write_text(migrated, encoding="utf-8")
+
+    assert entry in migrated
+    assert violations(tmp_path) == []
 
 
 def test_current_unversioned_bases_and_overrides_are_left_intact(

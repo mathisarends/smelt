@@ -5,6 +5,7 @@ from copy import deepcopy
 from typing import TYPE_CHECKING
 
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
+from ruamel.yaml.tokens import CommentToken
 
 from smelt.config.base_versions import CURRENT_VERSION, MIN_VERSION
 from smelt.config.errors import invalid
@@ -20,6 +21,10 @@ from .policy_document import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+
+    from pydantic import JsonValue
+
     from smelt.config.documents import JsonObject
 
     from .migrated_files import MigratedFile
@@ -214,13 +219,29 @@ def _mapping(values: JsonObject) -> CommentedMap:
     entry = CommentedMap()
     for key, raw in values.items():
         value = raw
-        if isinstance(value, list) and not isinstance(value, CommentedSeq):
+        if isinstance(value, list) and not _commented(value):
             value = CommentedSeq(value)
             value.fa.set_flow_style()
         entry[key] = value
-    if not any(isinstance(v, dict) for v in values.values()):
+    if not any(isinstance(v, dict) or _commented(v) for v in values.values()):
         entry.fa.set_flow_style()
     return entry
+
+
+def _commented(value: JsonValue) -> bool:
+    if not isinstance(value, CommentedSeq):
+        return False
+    attached = [value.ca.comment, value.ca.end, *value.ca.items.values()]
+    return "#" in "".join(_comment_texts(attached))
+
+
+def _comment_texts(attached: object) -> Iterator[str]:
+    match attached:
+        case list():
+            for token in attached:
+                yield from _comment_texts(token)
+        case CommentToken():
+            yield attached.value
 
 
 def _keep_comments(
