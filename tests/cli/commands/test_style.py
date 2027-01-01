@@ -42,6 +42,7 @@ def test_sync_and_check_only_manage_the_style_copy(
     code, out, _ = run_cli(capsys, "style", "sync", "--check")
     assert code == 1
     assert ".smelt/style.yml  missing" in out
+    assert "Remove this check if the project does not use the House Style." in out
     assert "ruff" not in out.lower()
     assert "smelt style sync" in out
     assert not (project / ".smelt").exists()

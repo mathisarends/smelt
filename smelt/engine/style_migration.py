@@ -9,8 +9,14 @@ from ruamel.yaml.tokens import CommentToken
 
 from smelt.config.base_versions import CURRENT_VERSION, MIN_VERSION
 from smelt.config.errors import invalid
-from smelt.config.rule_options import rule_entry, rule_path, style_parameters
+from smelt.config.rule_options import (
+    compile_rules,
+    rule_entry,
+    rule_path,
+    style_parameters,
+)
 from smelt.config.source import legacy_policy_version
+from smelt.config.strict_yaml import load_yaml
 
 from .policy_document import (
     Migration,
@@ -19,6 +25,7 @@ from .policy_document import (
     rule_maps,
     write_migration,
 )
+from .rule_activity import RuleActivity, merged_scopes
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -32,21 +39,94 @@ if TYPE_CHECKING:
 
 _FACADE = "api/prefer-facade-import"
 _COVERAGE = "meta/uncovered-package-facade"
+_FORBIDDEN = "typing/forbidden-future-annotations"
+_NAVIGATION = "complexity/excess-attribute-depth"
+_REDUNDANT = "typing/redundant-future-annotations"
+
+
+class PackageScopes:
+    def __init__(self, project: RuleActivity) -> None:
+        self.project = project
+        self._declared: dict[str, JsonObject] = {}
+
+    def declare(self, name: str, scope: JsonObject) -> JsonObject:
+        known = self._declared.get(name, {})
+        self._declared[name] = merged_scopes(known, scope)
+        return self._declared[name]
 
 
 def migrate_styles(project: list[MigratedFile], members: list[MigratedFile]) -> None:
-    inherited: dict[str, str] = {}
     _, root = load_policy(project[-1].after)
     current = root.get("version") == CURRENT_VERSION
+    resolved = RuleActivity()
     for file in project:
-        _convert(file, inherited, current=current)
+        _declare(file, resolved, current=current)
+    earlier = RuleActivity()
+    packages = PackageScopes(resolved)
+    for file in project:
+        declared = earlier.copy()
+        _declare(file, declared, current=current)
+        is_base = file is not project[-1]
+        _convert(file, earlier, packages, current=current, is_base=is_base)
         _keep_project_settings(file)
+        earlier = declared
     for file in members:
-        _convert(file, inherited.copy(), current=current, member=True)
-    if current or _switch(_COVERAGE, inherited) is not None:
+        _convert(file, resolved, None, current=current)
+    if current or resolved.switch(_COVERAGE) is not None:
         return
-    if _enabled(_FACADE, inherited) or _scoped_facades(project, members):
+    if resolved.runs(_FACADE) or _scoped_facades(project, members):
         _keep_facade_check(project[-1])
+
+
+def _declare(file: MigratedFile, activity: RuleActivity, *, current: bool) -> None:
+    root = load_yaml(file.after)
+    if not isinstance(root, dict):
+        return
+    if _is_current(root, current=current):
+        root = compile_rules(root, source=None, inherited={"style": activity.style})
+    activity.declare(root, local=False)
+
+
+def _convert(
+    file: MigratedFile,
+    outer: RuleActivity,
+    packages: PackageScopes | None,
+    *,
+    current: bool,
+    is_base: bool = False,
+) -> None:
+    yaml, root = load_policy(file.after)
+    if _is_current(root, current=current):
+        return
+    original = begin_migration(file.after, root)
+    notes: list[str] = []
+    local = packages is None
+    if packages is None:
+        member = outer.copy()
+        member.declare(root, local=True)
+        packages = PackageScopes(member)
+    moved = _scope(root, outer, declared=root, local=local, is_base=is_base)
+    moved += _convert_packages(root.get("overrides"), packages)
+    if root.get("version") == MIN_VERSION:
+        notes.append("Updated configuration to version 6.")
+        if original.tree == root:
+            text, count = re.subn(
+                r"(?m)^(version:[ \t]*)5(?=[ \t]*(?:#.*)?$)",
+                r"\g<1>6",
+                file.after,
+                count=1,
+            )
+            if count:
+                file.apply(Migration(text, tuple(notes)))
+                return
+        root["version"] = CURRENT_VERSION
+    if moved:
+        notes.append(f"Moved style settings to {moved} rule entries.")
+    file.apply(write_migration(yaml, root, original, notes=notes))
+
+
+def _is_current(root: JsonObject, *, current: bool) -> bool:
+    return root.get("version") == CURRENT_VERSION or (current and "version" not in root)
 
 
 def _scoped_facades(project: list[MigratedFile], members: list[MigratedFile]) -> bool:
@@ -73,46 +153,31 @@ def _keep_facade_check(file: MigratedFile) -> None:
     file.apply(write_migration(yaml, root, original, notes=[note]))
 
 
-def _convert(
-    file: MigratedFile,
-    inherited: dict[str, str],
-    *,
-    current: bool,
-    member: bool = False,
-) -> None:
-    yaml, root = load_policy(file.after)
-    if root.get("version") == CURRENT_VERSION or (current and "version" not in root):
-        if isinstance(root.get("rules"), CommentedMap):
-            _remember_switches(inherited, root["rules"], current=True)
-        return
-    original = begin_migration(file.after, root)
-    notes: list[str] = []
-    moved = _scope(root, inherited, local=member)
-    rows = root.get("overrides")
-    if isinstance(rows, (dict, list)):
-        entries = rows.values() if isinstance(rows, dict) else rows
-        for row in entries:
-            if isinstance(row, CommentedMap):
-                moved += _scope(row, inherited.copy(), local=True)
-    if root.get("version") == MIN_VERSION:
-        notes.append("Updated configuration to version 6.")
-        if original.tree == root:
-            text, count = re.subn(
-                r"(?m)^(version:[ \t]*)5(?=[ \t]*(?:#.*)?$)",
-                r"\g<1>6",
-                file.after,
-                count=1,
+def _convert_packages(rows: object, packages: PackageScopes) -> int:
+    scopes: list[tuple[CommentedMap, JsonObject]] = []
+    match rows:
+        case dict():
+            scopes.extend(
+                (row, packages.declare(str(name), row))
+                for name, row in rows.items()
+                if isinstance(row, CommentedMap)
             )
-            if count:
-                file.apply(Migration(text, tuple(notes)))
-                return
-        root["version"] = CURRENT_VERSION
-    if moved:
-        notes.append(f"Moved style settings to {moved} rule entries.")
-    file.apply(write_migration(yaml, root, original, notes=notes))
+        case list():
+            scopes.extend((row, row) for row in rows if isinstance(row, CommentedMap))
+    return sum(
+        _scope(row, packages.project, declared=declared, local=True)
+        for row, declared in scopes
+    )
 
 
-def _scope(scope: CommentedMap, inherited: dict[str, str], *, local: bool) -> int:
+def _scope(
+    scope: CommentedMap,
+    outer: RuleActivity,
+    *,
+    declared: JsonObject,
+    local: bool,
+    is_base: bool = False,
+) -> int:
     style = scope.get("style", CommentedMap())
     rules = scope.get("rules", CommentedMap())
     if not isinstance(style, CommentedMap):
@@ -120,7 +185,15 @@ def _scope(scope: CommentedMap, inherited: dict[str, str], *, local: bool) -> in
     if not isinstance(rules, CommentedMap):
         invalid("rules", "expected a mapping of rule settings")
     parameters = style_parameters(style)
-    _merge_entries(rules, parameters, states=inherited, local=local)
+    activity = outer.copy()
+    activity.declare(declared, local=local)
+    if activity.style.get("navigation") == {} and _NAVIGATION in parameters:
+        known = outer.style.get("navigation")
+        names = known if isinstance(known, dict) else {}
+        parameters[_NAVIGATION] |= {name: [] for name in names}
+    if _FORBIDDEN in parameters and _changes_redundant_imports(outer, activity):
+        rules.setdefault(_REDUNDANT, _redundant_entry(parameters[_FORBIDDEN]))
+    _merge_entries(rules, parameters, activity, is_base=is_base)
     if "style" in scope:
         _keep_comments(scope, rules, style=style)
         position = list(scope).index("style")
@@ -130,89 +203,51 @@ def _scope(scope: CommentedMap, inherited: dict[str, str], *, local: bool) -> in
     return len(parameters)
 
 
+def _changes_redundant_imports(outer: RuleActivity, activity: RuleActivity) -> bool:
+    match outer.runs(_REDUNDANT), activity.runs(_REDUNDANT):
+        case True, False:
+            return activity.style.get("future_annotations") == "allow"
+        case False, True:
+            return outer.switch(_REDUNDANT) is not None
+    return False
+
+
+def _redundant_entry(future: JsonObject) -> JsonValue:
+    if future.get("state") != "off":
+        return "on"
+    return _mapping({"state": "off"} | future) if "reason" in future else "off"
+
+
 def _merge_entries(
     rules: CommentedMap,
     parameters: dict[str, JsonObject],
+    activity: RuleActivity,
     *,
-    states: dict[str, str],
-    local: bool,
+    is_base: bool,
 ) -> None:
-    inherited = states.copy()
-    _remember_switches(inherited, rules, local=local)
     for name in dict.fromkeys((*rules, *parameters)):
-        if not isinstance(name, str) or "/" not in name:
-            continue
-        value = rules.get(name)
-        values = parameters.get(name, {})
-        disabled = _switch(name, inherited) == "off"
-        disabled_parameter = disabled or (
-            local and not _enabled(name, states) and name not in parameters
-        )
-        if isinstance(value, dict) and "state" not in value and disabled_parameter:
-            value = CommentedMap(value)
-            value["state"] = "off"
-            rules[name] = value
-        if name not in parameters:
-            continue
-        if value is None and (disabled or _dormant(name, values, inherited)):
-            value = "off"
-        entry = rule_entry(value, values)
-        if isinstance(entry, dict):
-            entry = _mapping(entry)
-        rules[name] = entry
-    _remember_switches(states, rules, current=True)
-
-
-def _remember_switches(
-    states: dict[str, str],
-    rules: CommentedMap,
-    *,
-    local: bool = False,
-    current: bool = False,
-) -> None:
-    previous = states.copy()
-    for key in rules:
-        if not isinstance(key, str):
-            continue
-        selector = key.removesuffix("/")
-        if "/" in selector:
-            continue
-        for previous_key in tuple(states):
-            if selector in ("ALL", previous_key.partition("/")[0]):
-                del states[previous_key]
-        states[selector] = "off"
-    for name, value in rules.items():
         if not isinstance(name, str) or "/" not in name.removesuffix("/"):
             continue
-        state = value.get("state") if isinstance(value, dict) else value
-        if state in ("on", "off"):
-            states[name] = state
-        elif current or (not local and _switch(name, previous) is None):
-            states[name] = "on"
+        entry = rules.get(name)
+        runs = activity.runs(name) or (is_base and activity.waits_for_policy(name))
+        if name in parameters:
+            values = parameters[name].copy()
+            if values.pop("state", None) == "off" and runs and entry is None:
+                continue
+            entry = rule_entry(entry, values)
+        if not runs:
+            entry = _switched_off(entry)
+        if name in parameters and isinstance(entry, dict):
+            entry = _mapping(entry)
+        rules[name] = entry
 
 
-def _switch(name: str, states: dict[str, str]) -> str | None:
-    family = name.partition("/")[0]
-    return states.get(name, states.get(family, states.get("ALL")))
-
-
-def _dormant(name: str, parameters: JsonObject, states: dict[str, str]) -> bool:
-    if _enabled(name, states):
-        return False
-    if name == "api/prefer-facade-import":
-        return not parameters.get("third_party")
-    if name == "layout/forbidden-docstring":
-        return "except" not in parameters
-    if name == "layout/module-name-convention":
-        return (
-            not parameters.get("forbidden_names")
-            and parameters.get("private_modules") != "forbid"
-        )
-    return name == "layout/definition-order"
-
-
-def _enabled(name: str, states: dict[str, str]) -> bool:
-    return states.get(name) == "on"
+def _switched_off(entry: JsonValue) -> JsonValue:
+    if not isinstance(entry, dict):
+        return entry if entry == "off" else "off"
+    if entry.get("state") == "off":
+        return entry
+    return CommentedMap({"state": "off"} | entry | {"state": "off"})
 
 
 def _mapping(values: JsonObject) -> CommentedMap:

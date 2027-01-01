@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from smelt.config import ConfigError, load_config
+from smelt.config.models import RuleOverride
 from smelt.config.strict_yaml import load_yaml
 from smelt.engine.config_migration import migrated_config, review_migration
 from smelt.engine.effective_policy import effective_policy
@@ -321,3 +322,149 @@ def test_migration_preserves_facade_checks_with_an_import_convention(
     review_migration(path, files)
     migrated = load_config(path, store=preview(files))
     assert _states(migrated) == previous
+
+
+_SOURCES = {
+    "app/__init__.py": "",
+    "app/core/__init__.py": "",
+    "app/core/rules.py": """\"\"\"Explain the module.\"\"\"
+
+
+def kind(value: object) -> dict[str, object]:
+    \"\"\"Describe the value.\"\"\"
+    # Fail for unknown values.
+    if isinstance(value, int):
+        return {"kind": "int", "size": 1, "value": value}
+    elif isinstance(value, str):
+        return {"kind": "str", "size": 2, "value": value}
+    elif isinstance(value, bytes):
+        return {"kind": "bytes", "size": 3, "value": value}
+    raise ValueError("unknown")
+""",
+    "app/errors.py": "class AppError(Exception):\n    pass\n",
+    "app/other.py": "# Leave this note.\nVALUE = 1\n",
+    "deploy.yaml": "name: app\n",
+}
+
+
+@pytest.mark.parametrize(
+    ("base", "project", "expected"),
+    [
+        pytest.param(
+            "style: {comments: allow}",
+            "overrides: {core: {match: app.core, style: {comments: forbid}}}",
+            {"layout/forbidden-comment"},
+            id="a package forbids what the project allows",
+        ),
+        pytest.param(
+            "style: {errors: {}}\nrules: {modeling/prefer-domain-exception: on}",
+            "style: {errors: {base: app.errors.AppError}}",
+            {"modeling/prefer-domain-exception"},
+            id="a project names the exception its base leaves open",
+        ),
+        pytest.param(
+            "style: {docstring_readers: [app.tools.tool]}",
+            "style: {docstrings: forbid}",
+            {"layout/forbidden-docstring"},
+            id="a base lists only docstring readers",
+        ),
+        pytest.param(
+            "style: {file_naming: {yaml_extension: yml}}",
+            "style: {file_naming: {}}",
+            {"layout/file-name-convention"},
+            id="an empty mapping keeps the options of the base",
+        ),
+        pytest.param(
+            "{}",
+            "overrides: {core: {match: app.core, rules: "
+            "{modeling/anonymous-dict-return: {min_keys: 3}}}}",
+            {"modeling/anonymous-dict-return"},
+            id="only a package sets a parameter",
+        ),
+        pytest.param(
+            "rules: {layout/forbidden-comment: on, layout/forbidden-docstring: on}",
+            "overrides: {core: {match: app.core, style: {docstrings: forbid}}}",
+            {"layout/forbidden-docstring"},
+            id="a rule without a policy stays quiet",
+        ),
+        pytest.param(
+            "style: {type_dispatch: {min_branches: 4}}",
+            "style: {comments: forbid}\noverrides: {core: {match: app.core, rules: "
+            "{idioms/prefer-match-type-dispatch: on}}}",
+            {"layout/forbidden-comment"},
+            id="a package switch keeps the limit of the project",
+        ),
+        pytest.param(
+            "style: {future_annotations: when-needed, comments: forbid}",
+            "style: {future_annotations: allow}",
+            {"layout/forbidden-comment"},
+            id="a project allows future imports again",
+        ),
+    ],
+)
+def test_migration_reports_the_same_findings_across_scopes(
+    tmp_path: Path, base: str, project: str, expected: set[str]
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            **_SOURCES,
+            "app/future.py": "from __future__ import annotations\n\nVALUE = 1\n",
+            "base.yml": f"{base}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n"
+            f"extends: base.yml\n{project}\n",
+        },
+    )
+    before = [(v.code, v.path, v.line) for v in violations(root)]
+
+    for file in migrated_config(root / "smelt.yml").values():
+        file.path.write_bytes(file.content)
+
+    assert {code for code, _, _ in before} == expected
+    assert [(v.code, v.path, v.line) for v in violations(root)] == before
+
+
+def test_a_base_rule_keeps_waiting_for_its_policy(tmp_path: Path) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n"
+            "extends: base.yml\n",
+            "base.yml": "rules: {modeling/prefer-domain-exception: on}\n",
+            "app/__init__.py": "",
+        },
+    )
+
+    files = migrated_config(root / "smelt.yml")
+
+    assert not files[root / "base.yml"].changed
+
+
+def test_a_member_keeps_its_reason_for_allowing_future_imports(tmp_path: Path) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            **MEMBER_BOUNDARIES,
+            "smelt.yml": MEMBER_BOUNDARIES["smelt.yml"]
+            + "style: {future_annotations: when-needed}\n",
+            "packages/core/smelt.yml": "style:\n  future_annotations: "
+            "{value: allow, reason: Generated code imports it.}\n",
+        },
+    )
+    path = root / "smelt.yml"
+    files = migrated_config(path)
+    review_migration(path, files)
+
+    member = load_config(path, store=preview(files)).config.members["packages/core"]
+
+    assert {
+        name: entry.reason
+        for name, entry in member.rules.items()
+        if isinstance(entry, RuleOverride) and entry.state == "off"
+    } == dict.fromkeys(
+        (
+            "typing/forbidden-future-annotations",
+            "typing/redundant-future-annotations",
+        ),
+        "Generated code imports it.",
+    )
