@@ -21,6 +21,7 @@ rules:
   complexity/inline-await-argument: on
   complexity/inline-comprehension-argument: on
   complexity/inline-conditional-argument: on
+  complexity/inline-constructor-receiver: on
   complexity/unused-definition: on
 
   idioms/bundled-instance-assignment: on
@@ -67,6 +68,7 @@ rules:
   modeling/anonymous-tuple-record: {min_items: 3}
   modeling/dataclass-field-mutation: on
   modeling/duplicate-class-name: on
+  modeling/duplicate-str-enum: on
   modeling/excess-literal-key-lookups: on
   modeling/forbidden-class-affix: {affixes: [Base, Abstract, Impl]}
   modeling/implicit-duration-unit: on
