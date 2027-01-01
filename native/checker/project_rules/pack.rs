@@ -335,6 +335,7 @@ pub fn compile(
                 line: 1,
                 column: 1,
             },
+            domain: query.domain(),
             hint: declaration.doc.canonical.clone(),
             scope,
             query,

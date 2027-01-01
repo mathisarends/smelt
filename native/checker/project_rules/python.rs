@@ -401,6 +401,7 @@ mod tests {
                     line: 2,
                     column: 1
                 },
+                domain: crate::checker::settings::RuleDomain::Style,
                 code: "project/handler".into(),
                 hint: "Use async def.".into(),
                 scope: Scope {

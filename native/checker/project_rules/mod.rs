@@ -13,7 +13,7 @@ pub(super) use engine::ImportFact;
 pub use plan::{Plan, Query};
 pub(super) use source::check;
 
-use super::settings::{CatalogRule, RuleDomain};
+use super::settings::CatalogRule;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::HashSet;
@@ -21,11 +21,7 @@ use std::collections::HashSet;
 impl From<&Plan> for CatalogRule {
     fn from(plan: &Plan) -> Self {
         Self {
-            domain: if matches!(plan.query, Query::Import(_)) {
-                RuleDomain::Architecture
-            } else {
-                RuleDomain::Style
-            },
+            domain: plan.domain,
             code: plan.code.clone(),
             name: plan.code.clone(),
             category: "project".into(),
@@ -121,12 +117,13 @@ fn rule_metadata(plan: &Plan) -> Value {
         json!({
             "doc":rule.doc,
             "roots":rule.imports,
-            "structure":plan.structure_selector().is_some(),
         })
     });
+    let rule = CatalogRule::from(plan);
     json!({
         "pack":pack,
-        "imports":matches!(plan.query,Query::Import(_)),
+        "domain":rule.domain,
+        "requires":rule.requires,
         "code":plan.code,
         "summary":plan.summary(),
         "hint":plan.hint,

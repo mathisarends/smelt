@@ -60,7 +60,7 @@ def _native_analysis(
     revision = compared[1].revision if compared else None
     run = NativeRun(
         domain=options.domain,
-        select=selected_codes(rules.in_domain(options.domain), options.select),
+        select=selected_codes(rules.checked_in(options.domain), options.select),
         strict_coverage=options.strict_coverage,
         configuration_findings=not (options.paths or options.changed or options.staged),
         baseline=(Baseline(compared[0], revision) if compared and revision else None),

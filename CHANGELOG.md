@@ -23,6 +23,11 @@ current configuration and complete rule contracts, see the [README](README.md),
   on the check and configures it. Version 5 still loads. Preview the changes
   with `smelt config migrate` and apply them with `smelt config migrate --write`.
 
+- Project rules and rule packs run in the domain they describe.
+  `smelt architecture check` now includes `calls` and `packages` selectors
+  next to `imports`. Findings about a stale scope, such as
+  `meta/empty-project-rule-scope`, run in the domain of the rule they judge.
+
 - Run `smelt style check` or `smelt architecture check` to check one domain.
   `smelt check` still runs both. Use `rules` and `explain` in either domain
   to find the checks it owns, including project rules.

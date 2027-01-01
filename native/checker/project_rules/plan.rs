@@ -2,6 +2,7 @@
 //! No Python syntax, file access or checker state crosses this boundary.
 use super::words::{Subject, Vocabulary};
 use crate::checker::patterns::{ModulePattern, is_within};
+use crate::checker::settings::RuleDomain;
 use std::collections::BTreeMap;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -74,6 +75,7 @@ pub struct Origin {
 pub struct Plan {
     pub pack: Option<std::sync::Arc<super::pack::PackedRule>>,
     pub origin: Origin,
+    pub domain: RuleDomain,
     pub code: String,
     pub hint: String,
     pub scope: Scope,
@@ -166,6 +168,17 @@ impl Names {
 }
 
 impl Query {
+    /// The domain of a declaration that names none. Dependencies, call placement
+    /// and required package files describe where code lives.
+    pub fn domain(&self) -> RuleDomain {
+        match self {
+            Self::Import(_) | Self::ImportedCall(_) | Self::PackageFiles(_) => {
+                RuleDomain::Architecture
+            }
+            _ => RuleDomain::Style,
+        }
+    }
+
     pub fn comment_words(words: &[&str]) -> Result<Self, String> {
         if words
             .iter()
@@ -213,6 +226,7 @@ impl Plan {
         Ok(Self {
             pack: None,
             origin,
+            domain: query.domain(),
             code: code.to_owned(),
             hint,
             scope,

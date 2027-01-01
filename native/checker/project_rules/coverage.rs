@@ -55,7 +55,12 @@ pub(in crate::checker) fn scope_findings(
     // Share nested class definitions across requirements. Most rules need none.
     let mut classes = HashMap::new();
     for plan in &inputs.request.plans {
-        if !inputs.configured.contains(plan.code.as_str()) {
+        if !inputs.configured.contains(plan.code.as_str())
+            || inputs
+                .request
+                .domain
+                .is_some_and(|domain| domain != plan.domain)
+        {
             continue;
         }
         let scope = &plan.scope;

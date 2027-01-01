@@ -507,7 +507,7 @@ impl<'a> Policy<'a> {
                 matches.retain(|code| {
                     self.catalog
                         .by_code(code)
-                        .is_some_and(|rule| rule.in_domain(domain))
+                        .is_some_and(|rule| rule.checked_in(domain))
                 });
             }
             if matches.is_empty() {

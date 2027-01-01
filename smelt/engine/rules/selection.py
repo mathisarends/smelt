@@ -27,7 +27,7 @@ def active_rules(
     domain: RuleDomain | None = None,
 ) -> list[RuleContract]:
     settings = RuleSettings(rules, loaded)
-    scoped = rules.in_domain(domain)
+    scoped = rules.checked_in(domain)
     selected = _matching_codes(scoped, select)
     active: list[RuleContract] = []
     for rule in scoped.rules:
@@ -51,7 +51,7 @@ def skipped_rule(
     *,
     domain: RuleDomain | None = None,
 ) -> SkippedRule | None:
-    codes = set(selected_codes(settings.rules.in_domain(domain), select))
+    codes = set(selected_codes(settings.rules.checked_in(domain), select))
     if len(codes) != 1:
         return None
     code = codes.pop()

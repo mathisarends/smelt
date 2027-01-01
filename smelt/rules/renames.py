@@ -8,7 +8,7 @@ from smelt.diagnostics.legacy_codes import (
     V2_NAMES,
 )
 
-from .packs import legacy_pack_rules
+from .packs import legacy_pack_codes
 
 _V3_TARGETS = {
     "architecture/layer-boundary": "architecture/forbidden-layer-dependency",
@@ -262,8 +262,8 @@ def retired_hint(key: str, codes: dict[str, str]) -> str:
 @cache
 def _pack_selectors() -> frozenset[str]:
     selectors: set[str] = set()
-    for rule in legacy_pack_rules():
-        selectors.update((rule.integration, rule.code))
+    for code in legacy_pack_codes():
+        selectors.update((code.partition("/")[0], code))
     return frozenset(selectors)
 
 

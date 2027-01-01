@@ -41,8 +41,8 @@ def project_rules(loaded: LoadedConfig) -> list[RuleContract]:
                     entry["code"],
                     doc=pack["doc"],
                     roots=pack["roots"],
-                    structure=pack["structure"],
-                    imports=entry["imports"],
+                    domain=RuleDomain(entry["domain"]),
+                    requires=entry["requires"],
                 )
             )
         else:
@@ -51,7 +51,8 @@ def project_rules(loaded: LoadedConfig) -> list[RuleContract]:
                     code=entry["code"],
                     hint=entry["hint"],
                     summary=entry["summary"],
-                    imports=entry["imports"],
+                    domain=RuleDomain(entry["domain"]),
+                    requires=entry["requires"],
                 )
             )
     return rules
@@ -69,12 +70,11 @@ class ProjectRule:
         code: str,
         hint: str,
         summary: str,
-        imports: bool,
+        domain: RuleDomain,
+        requires: list[str],
     ) -> None:
-        self.requires = frozenset(
-            {Index.SYNTAX, Index.IMPORTS} if imports else {Index.SYNTAX}
-        )
-        self.domain = RuleDomain.ARCHITECTURE if imports else RuleDomain.STYLE
+        self.requires = frozenset(Index(name) for name in requires)
+        self.domain = domain
         self.code = code
         self.name = code
         self.doc = RuleDoc(
