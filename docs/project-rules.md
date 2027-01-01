@@ -1,68 +1,82 @@
 # Project rules
 
-Smelt reads static declarations without running project code.
+Smelt reads static declarations without running project code. The module you
+import from decides which check runs the rule.
+
+| Import from | When the repair | Runs in |
+| --- | --- | --- |
+| `smelt.architecture` | moves code or changes a dependency | `smelt architecture check` |
+| `smelt.style` | rewrites the code in place | `smelt style check` |
 
 ## First rule
 
-Add a file called `.smelt/rules/language.py`.
+Add `.smelt/architecture.py`. Use one module per file.
 
 ```python
-from smelt.rules import comments, forbid
+from smelt.architecture import calls, forbid, identifiers, imports, require
 
+BUSINESS_WORDS = ("portfolio", "ticker")
+
+require(
+    "feature-registration",
+    calls.to("fastapi_canon.Feature").only_in_modules("app.features.*.feature"),
+    hint="Register routers in the feature's feature.py.",
+)
 forbid(
-    "project/comment-language",
-    comments.containing_words("obviously", "simply", "just"),
-    hint="Explain the constraint that makes the step necessary.",
+    "stdlib-kernel",
+    imports.from_package("app.kernel").to_package("pydantic"),
+    hint="Use a dataclass.",
+)
+forbid(
+    "business-name-in-kernel",
+    identifiers.containing_words(*BUSINESS_WORDS).in_package("app.kernel"),
+    hint="Move the concept to app.trading.",
 )
 ```
 
-List the file in the root `smelt.yml` and enable its rule.
+Load the file in `smelt.yml` and enable each rule with the `project/` prefix.
 
 ```yaml
 version: 6
 project: {root_packages: [app]}
-extensions: [.smelt/rules/*.py]
+extensions: [.smelt/architecture.py]
 rules:
-  project/comment-language: on
+  project/feature-registration: on
+  project/stdlib-kernel: on
+  project/business-name-in-kernel: on
 ```
 
-Run `smelt check --select project/comment-language`. The comment
-`# Just retry the operation` produces one finding at the comment. The string
-`"just"`, a docstring and the comment `# adjust the delay` pass. Words are
-case-insensitive sequences of letters, digits and underscores.
+## Selectors
+
+| Selector | Module | Ends with |
+| --- | --- | --- |
+| `imports` | architecture | `to_package`, `to_layer`, `cross_feature`, `through` |
+| `calls.to` | both | `only_in_modules` in architecture |
+| `identifiers`, `modules`, `strings` | both | `containing_words` |
+| `comments` | style | `containing_words` |
+| `classes` | style | `named`, `name_ends_with`, `method(...).is_async()` |
+| `instances.of` | style | `when_unique().named` |
+
+Limit `imports` by caller with `from_package`, `not_from_package` and
+`from_layer`, every other selector with `in_package`, `not_in_package` and
+`in_layer`. To check one workspace member, enable the rule in its `smelt.yml`.
+Layers, libraries and required modules belong in
+[the configuration](configuration.md).
 
 ## Load a rule pack
 
-Choose the sources in the root `smelt.yml`. Keep existing local rule files
-in the same list. Each project decides which rules to enforce.
-
-```yaml
-version: 6
-project: {root_packages: [app]}
-extensions:
-  - package:smelt-cli/dishka
-rules:
-  dishka/redundant-provider: on
-```
-
-Run `smelt extensions sync` and commit `.smelt/extensions/*.json` with
-`smelt.yml`. Checks read these snapshots without importing the library.
-Run `smelt extensions check` in CI with the dependencies installed. Sync
-again after dependency updates and review the diff.
-
-Packs can identify handlers and annotation wrappers even when individual
-rules are off. See the [migration guide](upgrading.md#move-library-checks-to-project-rules).
+Add `package:smelt-cli/dishka` to `extensions` and enable
+`dishka/redundant-provider`. Run `smelt extensions sync`, commit
+`.smelt/extensions/*.json` and run `smelt extensions check` in CI.
 
 ## Ship rules with a library
 
-Write the rules in `.smelt/pack.py` at the library root. For example, an
-`example-sdk` distribution can require a short name for its only runner.
+Write `.smelt/pack.py` at the library root. All its rules share one domain.
 
 ```python
-from smelt.rules import RulePack, instances
+from smelt.style import RulePack, instances
 
 sdk = RulePack("example-sdk")
-
 sdk.require(
     "runner-name",
     instances.of("example_sdk.Runner").when_unique().named("runner"),
@@ -70,14 +84,6 @@ sdk.require(
 )
 ```
 
-Run these commands from the library root. No `smelt.yml` is needed.
-
-```console
-smelt extensions build
-smelt extensions build --check
-uv build
-```
-
-Include the generated `example_sdk/smelt/example-sdk.json` in the wheel.
-Consumers list `package:example-sdk` under `extensions` and enable
-`example-sdk/runner-name`. See the [selector examples](https://github.com/mathisarends/smelt/blob/5862462ed17a3f034fc2467f40c715e523d25c3b/docs/project-rules.md#names-calls-and-package-structure).
+Run `smelt extensions build`, then `uv build`. Include
+`example_sdk/smelt/example-sdk.json` in the wheel. Consumers load
+`package:example-sdk` and enable `example-sdk/runner-name`.

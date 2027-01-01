@@ -19,15 +19,15 @@ rules:
   complexity/excess-positional-parameters: {{max: 3}}
 """
 _DECLARATIONS = """\
-from smelt.rules import forbid, identifiers, modules, strings
+from smelt.architecture import forbid, identifiers, modules, strings
 
-forbid("project/domain-names",
+forbid("domain-names",
        identifiers.containing_words("portfolio", "held_symbols", "etf").in_package("corpus"),
        hint="Move the field.")
-forbid("project/domain-text",
+forbid("domain-text",
        strings.containing_words("watchlist", "etfs").in_package("corpus"),
        hint="Inject the prompt.")
-forbid("project/domain-modules",
+forbid("domain-modules",
        modules.containing_words("portfolio", "watchlist").in_package("corpus"),
        hint="Move the module.")
 """

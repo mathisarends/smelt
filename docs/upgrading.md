@@ -3,9 +3,8 @@
 ## Unreleased
 
 Version 5 files still load. To switch to version 6, preview `smelt config migrate`
-from the project root, then run `smelt config migrate --write`. Review all changed
-bases and workspace members together. Keep shared files at the same version
-across projects.
+from the project root, then add `--write`. Review changed bases and workspace
+members together.
 
 Migration preserves your old base. To adopt the [House Style](policy.md),
 run `smelt style sync`. Before changing `extends`, keep any import boundaries,
@@ -17,10 +16,8 @@ Move each `style` setting under its rule. For example, `style: {comments: forbid
 becomes `rules: {layout/forbidden-comment: on}`. Parameters enable their rule.
 Migration keeps a disabled rule off when it has custom parameters.
 
-`smelt config migrate` previews removal of `complexity/duplicate-parameter-group`
-and `complexity/repeated-numeric-factor`. Matching names alone cannot justify a
-new record. Equal factors can describe unrelated units. `complexity/duplicate-function`
-remains available.
+Migration removes `complexity/duplicate-parameter-group` and
+`complexity/repeated-numeric-factor`. `complexity/duplicate-function` remains available.
 
 Version 6 makes `meta/uncovered-package-facade` opt-in. Migration preserves
 it for existing facade import checks. The shared style permits three filename
@@ -29,6 +26,19 @@ parts and enables
 `modeling/duplicate-str-enum`, `complexity/inline-constructor-receiver`
 and `complexity/excess-private-definitions`. The tuple check starts at three
 items, even when two types match.
+
+### Project rules
+
+Import [project rules](project-rules.md) from `smelt.architecture` or
+`smelt.style`. `smelt.rules` still loads until the next release.
+
+| `smelt.rules` | Now |
+| --- | --- |
+| `"project/name"` | `"name"`, still `project/name` in `smelt.yml` |
+| `excluding_package` | `not_in_package`, for imports `not_from_package` |
+| `imports.in_package`, `in_layer` | `from_package`, `from_layer` |
+| `in_member` | the rule in the member's `smelt.yml` |
+| `packages....files("router.py")` | `architecture.packages` with `required: [router]` |
 
 ## Upgrade from 0.41 to 0.42
 
@@ -48,7 +58,7 @@ placeholders with reasons. Local lists replace inherited entries.
 ## Upgrade from 0.40 to 0.41
 
 Follow the [0.41 instructions](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#upgrade-from-040-to-041)
-first. Review the modules whose layer changes, especially at the features root.
+first. Review the modules whose layer changes.
 
 ## Move library checks to project rules
 
@@ -61,11 +71,11 @@ If layers already limit the callers, remove the old `importers` entry.
 Otherwise give the package its own layer or add a [project rule](project-rules.md).
 
 ```python
-from smelt.rules import forbid, imports
+from smelt.architecture import forbid, imports
 
 forbid(
-    "project/library-callers",
-    imports.to_package("app.library").excluding_package("app.library", "app.client"),
+    "library-callers",
+    imports.to_package("app.library").not_from_package("app.library", "app.client"),
     hint="Import app.library only from app.client.",
 )
 ```

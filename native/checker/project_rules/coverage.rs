@@ -77,7 +77,7 @@ pub(in crate::checker) fn scope_findings(
                         "{} names unknown production package or module '{package}'",
                         plan.code
                     ),
-                    "Update in_package to the current dotted name or retire the obsolete rule.",
+                    "Update the package to its current dotted name or retire the obsolete rule.",
                 ));
             }
             // A missing root explains both the empty scope and any unused exclusions.

@@ -3,7 +3,8 @@ version: 6
 
 architecture:
   # The documentation generator can use shared code without owning a layer.
-  shared: [smelt.docs]
+  # Rule files import the declaration modules, which hold types and no code.
+  shared: [smelt.docs, smelt.architecture, smelt.declarations, smelt.style]
   # Maintainer programs wire the layers together and are not shipped.
   composition_root: [smelt.__main__, scripts]
 

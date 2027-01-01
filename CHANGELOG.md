@@ -23,10 +23,19 @@ current configuration and complete rule contracts, see the [README](README.md),
   on the check and configures it. Version 5 still loads. Preview the changes
   with `smelt config migrate` and apply them with `smelt config migrate --write`.
 
-- Project rules and rule packs run in the domain they describe.
-  `smelt architecture check` now includes `calls` and `packages` selectors
-  next to `imports`. Findings about a stale scope, such as
+- Declare [project rules](docs/project-rules.md) with `smelt.architecture` or
+  `smelt.style`. The import decides whether `smelt architecture check` or
+  `smelt style check` runs them. Rule names drop the `project/` prefix in
+  Python, and selectors can unpack a constant such as
+  `containing_words(*BUSINESS_WORDS)`. Findings about a stale scope, such as
   `meta/empty-project-rule-scope`, run in the domain of the rule they judge.
+- **Deprecated.** `smelt.rules` still loads and will be removed in the next
+  release. Until then its `calls`, `imports` and `packages` selectors run under
+  architecture and the others under style.
+  See [the replacements](docs/upgrading.md#project-rules).
+- Rule packs built with the new modules use format 2, which states the domain.
+  Older Smelt versions cannot read it. Packs in format 1 still load. Run
+  `smelt extensions sync` after the upgrade to refresh the bundled Dishka pack.
 
 - Run `smelt style check` or `smelt architecture check` to check one domain.
   `smelt check` still runs both. Use `rules` and `explain` in either domain

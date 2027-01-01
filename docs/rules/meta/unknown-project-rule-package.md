@@ -9,7 +9,7 @@ An enabled project rule names a missing package or module.
 
 ## Why
 
-A rename can silently remove every target of in_package. A full check looks up the exact dotted name in the production inventory, including namespace packages. A similarly prefixed sibling cannot satisfy it.
+A rename can silently remove every target of a package limit. A full check looks up the exact dotted name in the production inventory, including namespace packages. A similarly prefixed sibling cannot satisfy it.
 
 ## Bad
 
@@ -25,7 +25,7 @@ classes.named("Helper").in_package("app.core")
 
 ## How to fix
 
-Update in_package to the current dotted name or retire the obsolete rule.
+Update the package to its current dotted name or retire the obsolete rule.
 
 ## Config
 

@@ -14,7 +14,7 @@ Valid member, layer and package names can still have an empty intersection. A fu
 ## Bad
 
 ```python
-classes.named("Helper").in_package("app.core").excluding_package("app.core")
+classes.named("Helper").in_package("app.core").not_in_package("app.core")
 ```
 
 ## Good

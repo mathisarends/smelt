@@ -278,13 +278,13 @@ class UnknownProjectRulePackage(_ProjectScopeRule):
     doc = RuleDoc(
         summary="An enabled project rule names a missing package or module.",
         rationale=(
-            "A rename can silently remove every target of in_package. A full check "
+            "A rename can silently remove every target of a package limit. A full check "
             "looks up the exact dotted name in the production inventory, including "
             "namespace packages. A similarly prefixed sibling cannot satisfy it."
         ),
         bad='classes.named("Helper").in_package("app.old_core")',
         good='classes.named("Helper").in_package("app.core")',
-        fix="Update in_package to the current dotted name or retire the obsolete rule.",
+        fix="Update the package to its current dotted name or retire the obsolete rule.",
         canonical="Point project rules at existing production packages or modules",
         config=("extensions", "rules", "project.exclude"),
     )
@@ -298,11 +298,11 @@ class UnusedProjectRuleExclusion(_ProjectScopeRule):
         summary="An exclusion removes no eligible source from an enabled project rule.",
         rationale=(
             "An old exception can hide future code. A full check verifies each "
-            "excluding_package argument within the rule's member, layer and package. "
+            "excluded package within the rule's other limits. "
             "An exclusion covered by a broader exclusion is redundant. A source "
             "counts even if it contains no violation."
         ),
-        bad='classes.named("Helper").in_package("app.core").excluding_package("app.ui")',
+        bad='classes.named("Helper").in_package("app.core").not_in_package("app.ui")',
         good='classes.named("Helper").in_package("app.core")',
         fix="Remove the redundant exclusion or point it at the intended subtree.",
         canonical="Exclude only subtrees that the project rule would otherwise check",
@@ -324,7 +324,7 @@ class EmptyProjectRuleScope(_ProjectScopeRule):
             "workspace member, empty files, docstrings, pass and ellipses alone "
             "cannot stand in for the moved code. No violation is required."
         ),
-        bad='classes.named("Helper").in_package("app.core").excluding_package("app.core")',
+        bad='classes.named("Helper").in_package("app.core").not_in_package("app.core")',
         good='classes.named("Helper").in_package("app.core")',
         fix="Review the combined scopes, exclusions and local rule settings or retire the rule.",
         canonical="Give each enabled project rule at least one production source to check",

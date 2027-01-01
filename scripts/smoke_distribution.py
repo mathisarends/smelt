@@ -39,10 +39,12 @@ def smoke(directory: Path) -> None:
                     f"smoke test imported outside its wheel: {package}"
                 )
             check_version(binary, python, root, package=package.parent)
-            if not (package.parent / "py.typed").is_file() or "class RulePack" not in (
-                package.parent / "rules/__init__.pyi"
-            ).read_text(encoding="utf-8"):
-                raise AssertionError("missing installed rule pack declarations")
+            stubs = ("style.pyi", "architecture.pyi", "rules/__init__.pyi")
+            if not (package.parent / "py.typed").is_file() or not all(
+                "RulePack" in (package.parent / name).read_text(encoding="utf-8")
+                for name in stubs
+            ):
+                raise AssertionError("missing installed rule declarations")
             bundled = package.parent / "skills/smelt"
             if {path.name for path in bundled.iterdir()} != {"SKILL.md"}:
                 raise AssertionError("expected only SKILL.md in the bundled skill")

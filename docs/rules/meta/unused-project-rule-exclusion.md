@@ -9,12 +9,12 @@ An exclusion removes no eligible source from an enabled project rule.
 
 ## Why
 
-An old exception can hide future code. A full check verifies each excluding_package argument within the rule's member, layer and package. An exclusion covered by a broader exclusion is redundant. A source counts even if it contains no violation.
+An old exception can hide future code. A full check verifies each excluded package within the rule's other limits. An exclusion covered by a broader exclusion is redundant. A source counts even if it contains no violation.
 
 ## Bad
 
 ```python
-classes.named("Helper").in_package("app.core").excluding_package("app.ui")
+classes.named("Helper").in_package("app.core").not_in_package("app.ui")
 ```
 
 ## Good

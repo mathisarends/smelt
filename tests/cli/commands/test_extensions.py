@@ -246,7 +246,7 @@ def test_invalid_or_duplicate_sources_are_rejected(
 
 
 _SOURCE = """\
-from smelt.rules import RulePack, instances
+from smelt.style import RulePack, instances
 
 sdk = RulePack("example-sdk")
 sdk.require(
@@ -271,7 +271,8 @@ def test_build_discovers_the_package_and_checks_drift(
     assert main(["extensions", "build"]) == 0
     original = output.read_bytes()
     pack = json.loads(original)
-    assert pack["format"] == 1
+    assert pack["format"] == 2
+    assert pack["domain"] == "style"
     assert pack["namespace"] == "example-sdk"
     [rule] = pack["rules"]
     assert rule["selector"]["kind"] == "instance-name"
@@ -375,6 +376,95 @@ def test_installed_pack_resolves_scopes_in_the_consuming_workspace(
     assert finding["path"] == "services/one/src/one/core/__init__.py"
 
 
+@pytest.mark.parametrize(
+    ("module", "identity"),
+    [
+        pytest.param("smelt.rules", {"format": 1}, id="inferred-domain"),
+        pytest.param("smelt.style", {"format": 2, "domain": "style"}, id="style"),
+    ],
+)
+def test_the_module_of_a_pack_decides_its_domain(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    module: str,
+    identity: dict[str, object],
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    source = _SOURCE.replace("smelt.style", module)
+    write_project(tmp_path, {".smelt/pack.py": source})
+    assert main(["extensions", "build", "-o", ".smelt/pack.json"]) == 0
+    pack = json.loads((tmp_path / ".smelt/pack.json").read_text(encoding="utf-8"))
+    assert {
+        key: value for key, value in pack.items() if key in {"format", "domain"}
+    } == identity
+
+
+def test_an_architecture_pack_runs_every_rule_under_architecture(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    write_project(
+        tmp_path,
+        {
+            ".smelt/pack.py": """
+                from smelt.architecture import RulePack, calls, identifiers
+                JOB_MODULES = ("app.jobs", "app.jobs.**")
+                pack = RulePack("team")
+                pack.require("job-placement", calls.to("sample.Job").only_in_modules(*JOB_MODULES), hint="Move the job.")
+                pack.forbid("names", identifiers.containing_words("ticker").not_in_package("app.trading"), hint="Move it.")
+            """,
+            "smelt.yml": _POLICY
+            + "extensions: [.smelt/team.json]\nrules: {team/job-placement: on, team/names: on}\n",
+            "app/__init__.py": "from sample import Job\nJob()\nticker = 1\n",
+            "app/jobs.py": "from sample import Job\nJob()\n",
+            "app/trading.py": "ticker = 1\n",
+        },
+    )
+    assert main(["extensions", "build", "-o", ".smelt/team.json"]) == 0
+    capsys.readouterr()
+    assert main(["style", "check", "--format", "json"]) == 0
+    assert json.loads(capsys.readouterr().out)["violations"] == []
+    assert main(["architecture", "check", "--format", "json"]) == 1
+    found = json.loads(capsys.readouterr().out)["violations"]
+    assert sorted((item["rule"], item["path"], item["line"]) for item in found) == [
+        ("team/job-placement", "app/__init__.py", 2),
+        ("team/names", "app/__init__.py", 3),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("identity", "message"),
+    [
+        pytest.param('"format": 2,', "needs a domain", id="no-domain"),
+        pytest.param(
+            '"format": 1, "domain": "style",', "has no domain", id="early-domain"
+        ),
+        pytest.param(
+            '"format": 2, "domain": "layout",', "unknown variant", id="unknown-domain"
+        ),
+        pytest.param('"format": 3,', "expected 1 or 2", id="later-format"),
+    ],
+)
+def test_a_pack_states_its_domain_from_format_two(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    identity: str,
+    message: str,
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": _POLICY + "extensions: [.smelt/example-sdk.json]\n",
+            ".smelt/example-sdk.json": _PACK.replace('"format": 1,', identity),
+            "app/__init__.py": "",
+        },
+    )
+    assert main(["check"]) == 2
+    assert message in capsys.readouterr().err
+
+
 def test_packs_share_scoped_require_and_forbid_selectors_with_local_rules(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -446,7 +536,7 @@ def test_packs_share_scoped_require_and_forbid_selectors_with_local_rules(
             id="multiple-packs",
         ),
         pytest.param(
-            'from smelt.rules import RulePack\nsdk = RulePack("empty")\n', id="empty"
+            'from smelt.style import RulePack\nsdk = RulePack("empty")\n', id="empty"
         ),
         pytest.param("def missing(", id="syntax"),
     ],

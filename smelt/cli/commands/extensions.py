@@ -77,7 +77,7 @@ def _build(args: argparse.Namespace, console: Console, cwd: Path) -> int:
         if (
             not isinstance(data, dict)
             or data.get("namespace") != name
-            or data.get("format") != 1
+            or data.get("format") not in (1, 2)
             or not isinstance(data.get("rules"), list)
         ):
             raise CliError(f"Refusing to overwrite an unrelated file at {path}")
