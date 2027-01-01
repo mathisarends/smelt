@@ -17,9 +17,9 @@ current configuration and complete rule contracts, see the [README](README.md),
   [`architecture/import-cycle`](docs/rules/architecture/import-cycle.md). Before,
   the scopes checked nothing without `architecture/import-cycle: on`. A project
   that sets only the scopes can see new findings; `architecture/import-cycle: off`
-  keeps the check off. A project with both lines can delete the rule entry.
-  The older `smelt policy check` reports that entry as redundant and fails until
-  it is gone.
+  keeps the check off. **In a project with both lines, delete the rule entry.**
+  It is now redundant, so `smelt style sync --check --active` and
+  `smelt policy check` fail in hooks and CI until it is gone.
 
 ## [0.43.0] - 2027-01-01
 

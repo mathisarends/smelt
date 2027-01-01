@@ -3,7 +3,7 @@
 Import cycles between architecture nodes or explicitly selected concrete modules.
 
 - **Category:** architecture
-- **Activation:** explicit — Enable with rules: {architecture/import-cycle: on}.
+- **Activation:** explicit — Enabled when architecture.import_graph.cycles names at least one scope. Without it, enable with rules: {architecture/import-cycle: on}.
 - **Automatic fix:** none; repair by hand
 - **Guide:** Keep imports acyclic: move shared code into a module both sides can import
 
