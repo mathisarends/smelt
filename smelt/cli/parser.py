@@ -352,7 +352,8 @@ def _add_style_sync(actions: _Subparsers) -> None:
     sync.add_argument(
         "--active",
         action="store_true",
-        help="with --check, also require the project to extend .smelt/style.yml",
+        help="with --check, also require the project to extend .smelt/style.yml and "
+        "report outdated schema lines, an outdated skill and redundant settings",
     )
 
 

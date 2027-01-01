@@ -6,7 +6,8 @@ from importlib.resources import files
 from pathlib import Path
 
 from smelt import __version__
-from smelt.config import CONFIG_FILENAME, discover_config
+from smelt.config import CONFIG_FILENAME, ConfigError, discover_config
+from smelt.config.composition import compose_config
 from smelt.config.locations import declares_workspace, raw_config, workspace_of
 from smelt.config.schema import schema_version
 from smelt.config.source import SourceStore, style_version
@@ -99,6 +100,13 @@ def style_copy(root: Path) -> StyleCopy:
     )
     existing = path.read_text(encoding="utf-8") if path.is_file() else None
     return StyleCopy(root, ".smelt/style.yml", expected, existing)
+
+
+def extends_copy(config: Path, copy: StyleCopy) -> bool:
+    try:
+        return copy.path.resolve() in compose_config(config, SourceStore()).files
+    except ConfigError:
+        return False
 
 
 def settings_directory(root: Path) -> Path:

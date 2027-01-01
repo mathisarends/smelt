@@ -83,7 +83,8 @@ for a full check.
   run: uv run --frozen smelt check --format github
 ```
 
-Keep the `style sync` step only if you extend the [House Style](policy.md).
+Keep the `style sync` step only if you extend the [House Style](policy.md). It
+reports an outdated style copy, skill or schema line, and redundant settings.
 
 ## Without a project environment
 
