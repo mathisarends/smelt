@@ -2,30 +2,34 @@
 
 ## Unreleased
 
-Version 5 files still load. To switch to version 6, preview `smelt config migrate`
-from the project root, then add `--write`. Review changed bases and workspace
-members together.
+Version 5 files still load, but a base synced by 0.42 names two retired rules.
+Migrate right after the upgrade, from the project root:
 
-Migration preserves your old base. To adopt the [House Style](policy.md),
-run `smelt style sync`. Before changing `extends`, keep any import boundaries,
-overrides, `docs` settings and `docs/excess-instruction-words` limit you need.
-`smelt architecture init` extracts inline boundaries from `smelt.yml` and
-leaves inherited files alone.
+```console
+smelt config migrate
+smelt config migrate --write
+smelt extensions sync
+smelt skill install --force
+smelt check --strict-coverage
+```
 
-Move each `style` setting under its rule. For example, `style: {comments: forbid}`
-becomes `rules: {layout/forbidden-comment: on}`. Parameters enable their rule.
-Migration keeps a disabled rule off when it has custom parameters.
+Skip `extensions sync` without rule packs and `skill install` without a local
+skill. Review changed bases and workspace members together.
 
-Migration removes `complexity/duplicate-parameter-group` and
-`complexity/repeated-numeric-factor`. `complexity/duplicate-function` remains available.
+Migration keeps your old base, so remove `smelt policy check --active` from
+hooks and CI. To adopt the [House Style](policy.md) instead, run
+`smelt style sync` and check it with `smelt style sync --check --active`. Before
+changing `extends`, keep any import boundaries, overrides, `docs` settings and
+`docs/excess-instruction-words` limit you need.
 
-Version 6 makes `meta/uncovered-package-facade` opt-in. Migration preserves
-it for existing facade import checks. The shared style permits three filename
-parts and enables
-`layout/forbidden-nested-class`. Projects can still opt into
-`modeling/duplicate-str-enum`, `complexity/inline-constructor-receiver`
-and `complexity/excess-private-definitions`. The tuple check starts at three
-items, even when two types match.
+Options now sit under their rule. For example, `style: {comments: forbid}`
+becomes `rules: {layout/forbidden-comment: on}`. Options enable their rule, and
+`on` alone uses the defaults. Migration writes `off` for rules that were disabled
+or still waited for a `style` setting.
+
+Migration keeps `meta/uncovered-package-facade`, now opt-in, for existing facade
+checks. The House Style permits three filename parts and enables
+`layout/forbidden-nested-class`.
 
 ### Project rules
 

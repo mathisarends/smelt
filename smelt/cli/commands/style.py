@@ -59,9 +59,7 @@ def _check_copy(
 ) -> int:
     _show_files((copy,), console)
     if not copy.current:
-        if copy.status == "modified":
-            console.print("Sync overwrites edits. Move your own to smelt.yml.")
-        console.print("Run `smelt style sync` and commit the updated file.")
+        _show_repair(console, copy)
         return EXIT_VIOLATIONS
     if active and not _active(config, console, copy):
         return EXIT_VIOLATIONS
@@ -78,8 +76,6 @@ def _check(config: Path, console: Console, copy: StyleCopy, *, active: bool) -> 
         console.print("  Smelt settings are up to date.")
         return EXIT_OK
     _show_files(drift, console)
-    if copy.status == "modified":
-        console.print("Sync overwrites edits. Move your own to smelt.yml.")
     skill = next((file for file in drift if isinstance(file, SkillDrift)), None)
     if skill and skill.status == "missing":
         console.print(
@@ -91,12 +87,20 @@ def _check(config: Path, console: Console, copy: StyleCopy, *, active: bool) -> 
             "Back up local skill edits before running `smelt skill install --force`."
         )
     if not copy.current:
-        console.print("Run `smelt style sync` and commit the updated file.")
+        _show_repair(console, copy)
     if any(isinstance(file, SchemaLine) for file in drift):
         console.print(
             "Run `smelt config migrate --write` to refresh the schema references."
         )
     return EXIT_VIOLATIONS
+
+
+def _show_repair(console: Console, copy: StyleCopy) -> None:
+    if copy.status == "modified":
+        console.print("Sync overwrites edits. Move your own to smelt.yml.")
+    if copy.status == "missing":
+        console.print("Remove this check if the project does not use the House Style.")
+    console.print("Run `smelt style sync` and commit the updated file.")
 
 
 def _active(config: Path, console: Console, copy: StyleCopy) -> bool:

@@ -20,8 +20,13 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 - New projects use YAML version 6. Put options next to the rule name.
   For example, `layout/forbidden-docstring: {except: [interfaces]}` turns
-  on the check and configures it. Version 5 still loads. Preview the changes
-  with `smelt config migrate` and apply them with `smelt config migrate --write`.
+  on the check and configures it. `on` alone uses the default options.
+  Version 5 files still load, but a base synced by 0.42 names two retired rules.
+  Migrate those projects right after the upgrade: preview the changes with
+  `smelt config migrate` and apply them with `smelt config migrate --write`.
+- **Breaking.** `smelt policy check` fails in projects without
+  `.smelt/style.yml`. Migration keeps your old base, so
+  [replace the check](docs/upgrading.md#unreleased) in hooks and CI.
 
 - Declare [project rules](docs/project-rules.md) with `smelt.architecture` or
   `smelt.style`. The import decides whether `smelt architecture check` or
@@ -42,7 +47,8 @@ current configuration and complete rule contracts, see the [README](README.md),
   to find the checks it owns, including project rules.
 - `modeling/anonymous-tuple-record` starts at three items, including repeated
   types. Change `min_items` to match the size of records in your project.
-- A StrEnum discriminator now needs a resolved union. Enum and facade
+- A StrEnum discriminator now needs a resolved union. The rule accepts any
+  field name there and can report new findings. Enum and facade
   suggestions respect import permissions. When two rules cover the same
   comment or literal, Smelt keeps the more specific repair.
 - Retire `complexity/duplicate-parameter-group` and
