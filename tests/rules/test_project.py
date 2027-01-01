@@ -4,6 +4,7 @@ import pytest
 
 from smelt.cli import main
 from smelt.config import ConfigError
+from smelt.diagnostics.violation import RuleDomain
 from smelt.engine.check import CheckOptions
 from tests.helpers import check, codes_at, coverage_of, violations, write_project
 
@@ -316,6 +317,31 @@ def test_package_requirement_uses_direct_source_files(project: Path) -> None:
     write_project(project, {"app/presentation/mapper.py": ""})
     options = CheckOptions(select=("project/presentation",))
     assert violations(project, options) == []
+
+
+_ARCHITECTURE_CODES = {
+    "project/commit",
+    "project/presentation",
+    "project/transport",
+}
+
+
+def test_each_domain_runs_its_own_project_rules(project: Path) -> None:
+    write_project(
+        project,
+        {
+            "smelt.yml": _POLICY + "  project/transport: on\n",
+            ".smelt/rules/local.py": _DECLARATIONS.replace(
+                "forbid, packages", "forbid, imports, packages"
+            )
+            + 'forbid("project/transport", imports.to_package("db"), hint="Inject it.")\n',
+        },
+    )
+    everything = {item.code for item in violations(project)}
+    architecture = violations(project, CheckOptions(domain=RuleDomain.ARCHITECTURE))
+    style = violations(project, CheckOptions(domain=RuleDomain.STYLE))
+    assert {item.code for item in architecture} == _ARCHITECTURE_CODES
+    assert {item.code for item in style} == everything - _ARCHITECTURE_CODES
 
 
 @pytest.mark.parametrize(
@@ -928,6 +954,63 @@ def test_scope_diagnostics_point_to_the_declaration(
     assert codes_at(violations(root, CheckOptions(select=(expected,)))) == [
         (expected, _SCOPE_RULES, 3)
     ]
+
+
+@pytest.mark.parametrize(
+    ("selector", "domain", "other"),
+    [
+        pytest.param(
+            'classes.named("Bad")',
+            RuleDomain.STYLE,
+            RuleDomain.ARCHITECTURE,
+            id="style",
+        ),
+        pytest.param(
+            'calls.to("db.commit")',
+            RuleDomain.ARCHITECTURE,
+            RuleDomain.STYLE,
+            id="architecture",
+        ),
+    ],
+)
+def test_scope_diagnostics_run_with_the_domain_of_the_rule(
+    tmp_path: Path, selector: str, domain: RuleDomain, other: RuleDomain
+) -> None:
+    root = _scoped_project(
+        tmp_path,
+        f'forbid("project/names", {selector}.in_package("app.old"), hint="Move it.")',
+    )
+    finding = ("meta/unknown-project-rule-package", _SCOPE_RULES, 3)
+    assert codes_at(violations(root, CheckOptions(domain=domain))) == [finding]
+    assert violations(root, CheckOptions(domain=other)) == []
+
+
+@pytest.mark.parametrize("domain", [None, *RuleDomain])
+def test_an_ignored_scope_finding_counts_as_used_in_every_run(
+    tmp_path: Path, domain: RuleDomain | None
+) -> None:
+    root = _scoped_project(
+        tmp_path,
+        'forbid("project/names", calls.to("db.commit").in_package("app.old"), hint="Move it.")',
+    )
+    write_project(
+        root,
+        {
+            "smelt.yml": f"""
+                version: 5
+                project: {{root_packages: [app]}}
+                extensions: [.smelt/rules/*.py]
+                rules:
+                  project/names: on
+                  meta/unused-suppression: on
+                ignore:
+                  - rule: meta/unknown-project-rule-package
+                    paths: [{_SCOPE_RULES}]
+                    reason: The package arrives with the next import.
+            """
+        },
+    )
+    assert violations(root, CheckOptions(domain=domain)) == []
 
 
 def test_scope_coverage_counts_eligible_sources_without_violations(

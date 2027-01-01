@@ -289,7 +289,7 @@ fn run(args: &Args) -> Result<(String, i32), &'static str> {
     let mut active = policy
         .active(&select)
         .map_err(|()| "invalid strict coverage")?;
-    active.retain(|rule| rule.in_domain(args.domain));
+    active.retain(|rule| rule.checked_in(args.domain));
     // Python startup can modify sys.path through .pth files and sitecustomize,
     // so the interpreter names the path the installed packages are read from.
     let structure = &loaded.config["__structure__"];

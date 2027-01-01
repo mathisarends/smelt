@@ -44,6 +44,16 @@ class Integration(StrEnum):
     PYTEST = "pytest"
 
 
+_AUDITS_OF_PROJECT_RULES = frozenset(
+    {
+        "meta/empty-project-rule-scope",
+        "meta/empty-project-rule-target",
+        "meta/unknown-project-rule-package",
+        "meta/unused-project-rule-exclusion",
+    }
+)
+
+
 @runtime_checkable
 class RuleContract(Protocol):
     """Rule metadata and guidance, including lazy rule implementations.
@@ -160,6 +170,17 @@ class RuleSet:
         if domain is None:
             return self
         return RuleSet(tuple(rule for rule in self.rules if rule.domain == domain))
+
+    def checked_in(self, domain: RuleDomain | None) -> RuleSet:
+        if domain is None:
+            return self
+        return RuleSet(
+            tuple(
+                rule
+                for rule in self.rules
+                if rule.domain == domain or rule.code in _AUDITS_OF_PROJECT_RULES
+            )
+        )
 
     def selectors(self) -> dict[str, str]:
         return {rule.name: rule.code for rule in self.rules}

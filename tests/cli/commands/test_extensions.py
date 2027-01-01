@@ -404,6 +404,12 @@ def test_packs_share_scoped_require_and_forbid_selectors_with_local_rules(
         "team/job-placement",
         "team/transport",
     ]
+    assert main(["architecture", "check", "--select", "team", "--format", "json"]) == 1
+    boundaries = json.loads(capsys.readouterr().out)["violations"]
+    assert sorted(item["rule"] for item in boundaries) == [
+        "team/job-placement",
+        "team/transport",
+    ]
 
 
 @pytest.mark.parametrize(

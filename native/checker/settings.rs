@@ -4,13 +4,20 @@ use super::config::{Request, RuleMap};
 use super::contracts::Contracts;
 use super::patterns::is_within;
 use super::rules::PORTED;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 const ALL_RULES: &str = "ALL";
 const STRICT_COVERAGE: &str = "architecture/uncovered-source";
+/// They judge the declarations of project rules, which belong to either domain.
+const PROJECT_RULE_AUDITS: [&str; 4] = [
+    "meta/empty-project-rule-scope",
+    "meta/empty-project-rule-target",
+    "meta/unknown-project-rule-package",
+    "meta/unused-project-rule-exclusion",
+];
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum RuleDomain {
     Style,
@@ -39,8 +46,18 @@ pub struct CatalogRule {
 }
 
 impl CatalogRule {
-    pub fn in_domain(&self, domain: Option<RuleDomain>) -> bool {
-        domain.is_none_or(|domain| domain == self.domain)
+    pub fn checked_in(&self, domain: Option<RuleDomain>) -> bool {
+        domain.is_none_or(|domain| {
+            domain == self.domain || PROJECT_RULE_AUDITS.contains(&self.code.as_str())
+        })
+    }
+
+    /// Whether the run has every finding of the rule. An audit also judges the
+    /// project rules of the other domain, so one domain cannot call an ignore unused.
+    pub fn completed_in(&self, domain: Option<RuleDomain>) -> bool {
+        domain.is_none_or(|domain| {
+            domain == self.domain && !PROJECT_RULE_AUDITS.contains(&self.code.as_str())
+        })
     }
 }
 

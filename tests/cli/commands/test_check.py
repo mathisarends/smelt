@@ -12,6 +12,7 @@ import pytest
 
 from smelt.cli import main
 from smelt.config.models import LIMIT_RULES
+from smelt.diagnostics.violation import RuleDomain
 from smelt.rules.registry import build_rule_set
 from tests.helpers import write_project
 
@@ -410,8 +411,7 @@ def test_domain_check_matches_python_and_limits_the_report(
     assert not fell_back
     assert (code, report) == _check(root, args, native=False, domain=domain)[:2]
     result = json.loads(report)
-    catalog = build_rule_set()
-    allowed = {r.code for r in catalog.rules if r.domain == domain}
+    allowed = {r.code for r in build_rule_set().checked_in(RuleDomain(domain)).rules}
     scoped = set(result["scope"]["rules"])
     assert scoped <= allowed
     assert {v["rule"] for v in result["violations"]} <= scoped

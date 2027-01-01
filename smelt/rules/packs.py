@@ -40,21 +40,15 @@ class PackedRule:
         *,
         doc: PackDoc,
         roots: list[str],
-        structure: bool,
-        imports: bool = False,
+        domain: RuleDomain,
+        requires: list[str],
     ) -> None:
-        self.domain = RuleDomain.STYLE
+        self.domain = domain
         self.code = code
         self.name = code
         self.integration = code.partition("/")[0]
         self.import_roots = frozenset(roots)
-        required = {Index.SYNTAX}
-        if structure:
-            required.add(Index.FILES)
-        if imports:
-            self.domain = RuleDomain.ARCHITECTURE
-            required.add(Index.IMPORTS)
-        self.requires = frozenset(required)
+        self.requires = frozenset(Index(name) for name in requires)
         self.doc = RuleDoc(
             **doc,
             config=("extensions", "rules", "overrides"),
@@ -96,15 +90,9 @@ def build_pack(source: Path) -> BuiltPack:
     return BuiltPack(name, json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
 
 
-def legacy_pack_rules() -> Iterator[PackedRule]:
+def legacy_pack_codes() -> Iterator[str]:
     for file in files("smelt").joinpath("packs").iterdir():
         if file.name.endswith(".json"):
             data = json.loads(file.read_text(encoding="utf-8"))
             for entry in data["rules"]:
-                yield PackedRule(
-                    f"{data['namespace']}/{entry['name']}",
-                    doc=entry["doc"],
-                    roots=entry["imports"],
-                    structure=entry["selector"]["kind"]
-                    in {"separate-declarations", "forwarding-factory"},
-                )
+                yield f"{data['namespace']}/{entry['name']}"

@@ -724,7 +724,7 @@ fn check_files(
     let (meta_rules, mut active): (Vec<&CatalogRule>, Vec<&CatalogRule>) = settings
         .active(&request.select)
         .into_iter()
-        .filter(|rule| with_rules && rule.in_domain(request.domain))
+        .filter(|rule| with_rules && rule.checked_in(request.domain))
         .partition(|rule| META_RULES.contains(&rule.code.as_str()));
     // A standalone audit needs the same inline evidence as a configured run. A
     // combined selection intentionally scopes that evidence to the other rules.
@@ -739,7 +739,7 @@ fn check_files(
             .active(&[])
             .into_iter()
             .filter(|rule| {
-                rule.in_domain(request.domain) && !META_RULES.contains(&rule.code.as_str())
+                rule.checked_in(request.domain) && !META_RULES.contains(&rule.code.as_str())
             })
             .collect();
     }
@@ -1362,7 +1362,7 @@ fn check_files(
                 .collect(),
             executed: settings
                 .selected(&request.select)
-                .filter(|rule| with_rules && rule.in_domain(request.domain))
+                .filter(|rule| with_rules && rule.completed_in(request.domain))
                 .map(|rule| rule.code.as_str())
                 .collect(),
             omitted: &omitted,

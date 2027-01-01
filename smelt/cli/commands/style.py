@@ -15,7 +15,7 @@ from smelt.cli.style_files import (
 )
 from smelt.cli.support import EXIT_OK, EXIT_VIOLATIONS, CliError, Console
 from smelt.config import load_config
-from smelt.rules.packs import legacy_pack_rules
+from smelt.rules.packs import legacy_pack_codes
 
 if TYPE_CHECKING:
     import argparse
@@ -140,9 +140,7 @@ def _show_pack_migration(copy: StyleCopy, console: Console) -> None:
     if copy.installed is None:
         return
     entries = {line.strip() for line in copy.installed.splitlines()}
-    moved = sorted(
-        rule.code for rule in legacy_pack_rules() if f"{rule.code}: on" in entries
-    )
+    moved = sorted(code for code in legacy_pack_codes() if f"{code}: on" in entries)
     if moved:
         console.print(
             "These checks are now optional. To keep them, add their sources to extensions, run smelt extensions sync and enable the rules in smelt.yml."
