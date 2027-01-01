@@ -13,6 +13,14 @@ current configuration and complete rule contracts, see the [README](README.md),
   [delete the snapshot](docs/upgrading.md#unreleased). Until then a committed
   snapshot keeps working, but `smelt extensions sync` and `check` fail. Libraries
   can still ship their own [rule packs](docs/project-rules.md#load-a-rule-pack).
+- A test that patches one name of a module no longer hides the module's other
+  findings from `visibility/prefer-private-symbol` and `complexity/unused-definition`
+  ([#974](https://github.com/mathisarends/smelt/issues/974)).
+  `monkeypatch.setattr(module, "name", ...)`, `monkeypatch.delattr`, `patch.object`,
+  `getattr`, `setattr`, `hasattr` and `delattr` with a literal name count as a use
+  of that name only. Expect new findings in modules that tests patch this way.
+  A computed name or a module passed on as a value still counts as a use of
+  everything in it. Methods and attributes patched by name now count as used.
 
 ## [0.43.0] - 2027-01-01
 
