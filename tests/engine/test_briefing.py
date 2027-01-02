@@ -373,6 +373,30 @@ def test_rule_origins_name_their_declaring_key_and_reason(tmp_path: Path) -> Non
     )
 
 
+@pytest.mark.parametrize(("tests", "listed"), [("allow", False), ("forbid", True)])
+def test_a_test_briefing_omits_nested_classes_that_tests_may_keep(
+    tmp_path: Path, tests: str, listed: bool
+) -> None:
+    rule = "layout/forbidden-nested-class"
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": (
+                "version: 6\nproject: {root_packages: [app]}\n"
+                f"rules: {{{rule}: {{tests: {tests}}}}}\n"
+            ),
+            "app/__init__.py": "",
+            "tests/conftest.py": "",
+        },
+    )
+    outcome = check(root)
+    ctx = outcome.context
+    briefing = build_briefing(
+        ctx, resolve_target(ctx, "tests/conftest.py"), outcome.report
+    )
+    assert (rule in briefing.rules) is listed
+
+
 def test_comprehension_limit_is_available_before_editing(tmp_path: Path) -> None:
     root = write_project(
         tmp_path,

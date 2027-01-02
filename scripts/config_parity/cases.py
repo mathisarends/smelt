@@ -256,6 +256,7 @@ SINGLE: JsonObject = {
         "tests/parameter-dependent-branch": {"expected_values": True},
         "tests/missing-case-id": {"max_string_length": 100},
         "tests/independent-case-loop": {"exception_loops": True},
+        "layout/forbidden-nested-class": {"tests": "allow"},
     },
     "ignore": [
         {
@@ -733,6 +734,27 @@ overrides:
             "version: 5\nproject: {root_packages: [app], "
             f"forbidden_directories: {directories}}}\n",
         )
+    for names in (
+        "{app.testing: Other repositories test with it.}",
+        "{app.testing.render: ' Other repositories. '}",
+        "{app.testing: ''}",
+        "{app.testing: ' '}",
+        "{app.testing: 1}",
+        "{app.testing: null}",
+        "{app.testing: [Other repositories.]}",
+        "{'app.*': Other repositories.}",
+        "{app/testing.py: Other repositories.}",
+        "{'': Other repositories.}",
+        "{1: Other repositories.}",
+        "[app.testing]",
+        "app.testing",
+        "null",
+    ):
+        yield Case(
+            f"public api {names}",
+            "smelt.yml",
+            f"version: 6\nproject: {{root_packages: [app], public_api: {names}}}\n",
+        )
     for fields in (
         "layers: {core: []}\n  root_paths: {core: core}",
         "layers: {core: []}\n  root_paths: {core: '.'}",
@@ -779,6 +801,8 @@ overrides:
         "packages: {a: {match: app.a, public: [api], public_by_consumer: {app.b: [private]}}}",
         "packages: {a: {match: app.a, public_by_consumer: {app.b: []}}}",
         "packages: {a: {match: app.a, public: [api], public_by_consumer: {app.*: []}}}",
+        "packages: {a: {match: app.a, public: [api], symbols: {api: {app.b: [load]}}}}",
+        "packages: {a: {match: app.a, public: [api], symbols: {api: {app.*: [load]}}}}",
         "layers: {core: {feature_path: core}}",
         "layers: {core: {path: core}}",
         "default_third_party: deny",

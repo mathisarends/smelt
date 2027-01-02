@@ -109,6 +109,8 @@ pub struct PolicyOrigin<'a> {
 pub struct Contracts<'a> {
     pub resolved: Vec<ResolvedContract<'a>>,
     project: &'a Policy,
+    /// The names `project.public_api` lists.
+    public_api: &'a [String],
 }
 
 impl<'a> Contracts<'a> {
@@ -129,6 +131,7 @@ impl<'a> Contracts<'a> {
         Ok(Self {
             resolved,
             project: &request.project_policy,
+            public_api: &request.project.public_api,
         })
     }
 
@@ -243,23 +246,35 @@ impl<'a> Contracts<'a> {
     }
 }
 
-/// A name a contract declares public, as `public_symbols` states it.
+/// A name the configuration declares public.
 pub struct DeclaredPublic {
     pub qualified: String,
     /// The configuration key of the name, for diagnostics about it.
     pub key: String,
+    /// `project.public_api`: the entry may name a module and keeps the public names
+    /// below it. A `public_symbols` entry keeps one symbol.
+    pub with_members: bool,
 }
 
 impl<'a> Contracts<'a> {
-    /// Every name the resolved contracts declare public, qualified by their package.
+    /// Every name `project.public_api` and the resolved contracts declare public.
     pub fn declared_public(&self) -> Vec<DeclaredPublic> {
-        let mut declared = Vec::new();
+        let mut declared: Vec<DeclaredPublic> = self
+            .public_api
+            .iter()
+            .map(|name| DeclaredPublic {
+                qualified: name.clone(),
+                key: format!("project.public_api.{name}"),
+                with_members: true,
+            })
+            .collect();
         for contract in &self.resolved {
             for entry in &contract.spec.public_symbols {
                 for (index, name) in entry.names.iter().enumerate() {
                     declared.push(DeclaredPublic {
                         qualified: format!("{}.{name}", contract.package),
                         key: format!("{}.names[{index}]", entry.key),
+                        with_members: false,
                     });
                 }
             }

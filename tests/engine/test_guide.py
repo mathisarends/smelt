@@ -160,6 +160,51 @@ def test_guide_names_the_features_a_module_may_import(
     assert instructions["architecture/cross-feature-import"] == instruction
 
 
+@pytest.mark.parametrize(
+    ("path", "instruction"),
+    [
+        pytest.param(
+            "app/core/jobs/new.py",
+            "Import app.plugins.spot only through app.plugins.spot",
+            id="module-below-the-consumer",
+        ),
+        pytest.param(
+            "app/core_tools/new.py",
+            "Import a contracted package only through its public entry points",
+            id="sibling-with-the-same-prefix",
+        ),
+    ],
+)
+def test_guide_names_the_entry_points_of_a_consumer_package(
+    tmp_path: Path, path: str, instruction: str
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": """
+                version: 6
+                project: {root_packages: [app]}
+                architecture:
+                  packages:
+                    - match: app.plugins.spot
+                      public: [".", hooks]
+                      public_by_consumer: {app.core: ["."]}
+            """,
+            "app/__init__.py": "",
+            "app/core/__init__.py": "",
+            "app/core/jobs/__init__.py": "",
+            "app/core_tools/__init__.py": "",
+            "app/plugins/__init__.py": "",
+            "app/plugins/spot/__init__.py": "",
+            "app/plugins/spot/hooks.py": "",
+        },
+    )
+
+    instructions = _instructions(guide(root, path))
+
+    assert instructions["api/forbidden-module-import"] == instruction
+
+
 def test_guide_includes_enabled_pack_instructions(project: Path) -> None:
     add_sample_pack(project)
     add_rules(project, {"sample/missing-label": "on"})
@@ -406,6 +451,30 @@ def test_test_guides_respect_exclusions_and_scoped_ignores(tmp_path: Path) -> No
         "layout/forbidden-nested-class",
         "tests/private-access",
     }
+
+
+@pytest.mark.parametrize(("tests", "listed"), [("allow", False), ("forbid", True)])
+def test_test_guides_omit_nested_classes_that_tests_may_keep(
+    tmp_path: Path, tests: str, listed: bool
+) -> None:
+    rule = "layout/forbidden-nested-class"
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": f"""
+                version: 6
+                project: {{root_packages: [app]}}
+                rules: {{{rule}: {{tests: {tests}}}}}
+            """,
+            "app/__init__.py": "",
+            "app/service.py": "",
+            "tests/conftest.py": "",
+        },
+    )
+
+    assert rule in _instructions(guide(root, "app/service.py"))
+    found = _instructions(guide(root, "tests/conftest.py"), tests=True)
+    assert (rule in found) is listed
 
 
 @pytest.mark.parametrize(

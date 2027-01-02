@@ -7,7 +7,7 @@ A function, method, class, constant or type alias has no observed use.
 - **Automatic fix:** none; repair by hand
 - **Guide:** Delete functions, methods, classes and constants that nothing uses
 - **Smell:** Nothing among the analyzed modules, tests and entry points refers to the definition.
-- **No smell:** A framework, plugin host or outside consumer uses it by name: keep it with `# smelt: ignore[complexity/unused-definition] -- <consumer>` on the definition.
+- **No smell:** An outside consumer uses it: list it in project.public_api. A framework or plugin host uses it by name: keep it with `# smelt: ignore[complexity/unused-definition] -- <consumer>` on the definition.
 - **Fix:** Delete the definition; for a class, delete it with its methods.
 
 ## Why
@@ -33,12 +33,13 @@ def display(value):
 
 ## How to fix
 
-Delete the definition, together with the methods of an unused class. Keep a definition that something outside the analyzed code uses with an explicit export, a public_symbols declaration on its package contract or a reasoned inline exception naming that consumer.
+Delete the definition, together with the methods of an unused class. Keep a definition that something outside the analyzed code uses with an explicit export, a project.public_api entry or a reasoned inline exception naming that consumer.
 
 ## Config
 
 - `rules`
 - `overrides`
+- `project.public_api`
 - `project.test_roots`
 - `architecture.composition_root`
 

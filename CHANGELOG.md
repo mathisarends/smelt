@@ -13,6 +13,16 @@ current configuration and complete rule contracts, see the [README](README.md),
   [delete the snapshot](docs/upgrading.md#unreleased). Until then a committed
   snapshot keeps working, but `smelt extensions sync` and `check` fail. Libraries
   can still ship their own [rule packs](docs/project-rules.md#load-a-rule-pack).
+- **Breaking change.** A consumer in `architecture.packages.<name>.public_by_consumer`
+  and `symbols` now covers the named module and everything below it. `app`
+  restricts `app.sub.module` too, exactly like `app.**`, which stays valid.
+  Before, a plain name matched only the module itself, so
+  `public_by_consumer: {app: []}` let every submodule of `app` import the
+  package. **A project that names a package without `.**` can see new
+  `api/forbidden-module-import` and `api/forbidden-symbol-import` findings.**
+  A module without submodules is unaffected. `symbols` no longer restricts
+  imports from inside the contracted package, which `public_by_consumer` never
+  did. The error for a wildcard such as `"app.*"` now names the valid form.
 - The House Style enables `complexity/inline-constructor-receiver` and
   `modeling/duplicate-str-enum`, which can report new findings. After
   `smelt style sync`, delete your own lines for both. The upgrade guide lists the
@@ -25,6 +35,15 @@ current configuration and complete rule contracts, see the [README](README.md),
   keeps the check off. **In a project with both lines, delete the rule entry.**
   It is now redundant, so `smelt style sync --check --active` and
   `smelt policy check` fail in hooks and CI until it is gone.
+- `project.public_api` lists the modules and names that callers outside the
+  analyzed code use, each with that caller as its reason
+  ([#979](https://github.com/mathisarends/smelt/issues/979)).
+  `visibility/prefer-private-symbol` and `complexity/unused-definition` keep the
+  public names of a listed module, the public members of a listed class and a
+  listed name. Private names and submodules stay checked. The setting needs no
+  `architecture` section and replaces one exception per name; both rules name it
+  in their repair. A complete check reports an entry that no analyzed module
+  defines. `architecture.packages.<name>.public_symbols` keeps working.
 - An `ignore[architecture/import-cycle]` now accepts the import it stands beside,
   whichever import of the cycle that is. Smelt leaves the import out and reports
   the cycles that remain. A YAML `ignore` entry accepts the imports in its files.
@@ -51,6 +70,11 @@ current configuration and complete rule contracts, see the [README](README.md),
   `--show-coverage` still lists its modules as `unclassified`. When only such
   modules are unclassified, `coverage.complete` in the JSON report is now `true`
   and the text report no longer prints `Policy coverage: incomplete`.
+- `layout/forbidden-nested-class: {tests: allow}` leaves every file under
+  `project.test_roots` out of the rule and keeps it for production code. Use it
+  when most tests define their own example classes, as in a plugin library, and
+  delete the `ignore` entry for the tests. The default and the House Style still
+  check tests (#981).
 - `smelt style sync` no longer recommends adding `.smelt/style.yml` to `extends`
   when the project already extends it (#976).
 - A test that patches one name of a module no longer hides the module's other
@@ -61,6 +85,15 @@ current configuration and complete rule contracts, see the [README](README.md),
   of that name only. Expect new findings in modules that tests patch this way.
   A computed name or a module passed on as a value still counts as a use of
   everything in it. Methods and attributes patched by name now count as used.
+- [`modeling/missing-dataclass-option`](docs/rules/modeling/missing-dataclass-option.md)
+  accepts an explicit `frozen=False` when a write may reach an instance
+  ([#971](https://github.com/mathisarends/smelt/issues/971)). Before, it needed
+  a write to a value whose type Smelt could prove, and the finding stayed
+  without saying why. A write may reach an instance when the receiver comes
+  from an expression that names the class, such as an untyped factory call or a
+  union, and the class declares the attribute. Findings only disappear, so
+  suppressions for such records can go. A class with `frozen=False` and no write
+  Smelt can see is still reported, and its hint now says so.
 
 ## [0.43.0] - 2027-01-01
 

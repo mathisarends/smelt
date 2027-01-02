@@ -2316,3 +2316,177 @@ def test_context_shows_why_a_symbol_is_public(tmp_path: Path) -> None:
         "  Public by design: app.testing.light; reason: Other repositories build exposes with these helpers."
         in render_briefing(brief, result.context)
     )
+
+
+_PUBLIC_API_SOURCE = (
+    "def light(name): return name\n"
+    "def numeric(name): return name\n"
+    "def helper(name): return name\n"
+    "class Builder:\n"
+    "    def build(self): return 1\n"
+    "    def run(self): return self.build()\n"
+    "LIMIT = 3\n"
+    "print(LIMIT)\n"
+)
+
+
+def _public_api_project(tmp_path: Path, entries: str) -> Path:
+    return write_project(
+        tmp_path,
+        {
+            "smelt.yml": (
+                "version: 6\n"
+                "project:\n"
+                "  root_packages: [app]\n"
+                f"  public_api: {{{entries}}}\n"
+                "rules: {visibility/prefer-private-symbol: on}\n"
+            ),
+            "app/__init__.py": "",
+            "app/testing.py": _PUBLIC_API_SOURCE,
+            "tests/test_testing.py": (
+                "from app.testing import Builder, light, numeric, helper\n"
+                "def test_light(): assert light('a') == numeric('a') == helper('a')\n"
+                "def test_run(): assert Builder().run() == 1\n"
+            ),
+        },
+    )
+
+
+def _reported(root: Path) -> list[str]:
+    return sorted(
+        item.target_module or item.message.split(" ", 1)[0]
+        for item in check(root).report.violations
+    )
+
+
+def test_public_api_module_keeps_every_public_name_it_defines(
+    tmp_path: Path,
+) -> None:
+    root = _public_api_project(
+        tmp_path, "app.testing: Other repositories test with it."
+    )
+
+    report = check(root).report
+
+    assert report.violations == ()
+    assert report.configuration_diagnostics == ()
+
+
+def test_public_api_name_keeps_that_name_and_the_members_of_a_class(
+    tmp_path: Path,
+) -> None:
+    root = _public_api_project(
+        tmp_path,
+        "app.testing.light: Other repositories test with it., "
+        "app.testing.Builder: Other repositories build devices with it.",
+    )
+
+    assert _reported(root) == [
+        "app.testing.LIMIT",
+        "app.testing.helper",
+        "app.testing.numeric",
+    ]
+
+
+def test_public_api_package_does_not_keep_the_names_of_its_submodules(
+    tmp_path: Path,
+) -> None:
+    root = _public_api_project(tmp_path, "app: Other repositories import it.")
+
+    assert _reported(root) == [
+        "app.testing.Builder.build",
+        "app.testing.LIMIT",
+        "app.testing.helper",
+        "app.testing.light",
+        "app.testing.numeric",
+    ]
+
+
+def test_public_api_module_counts_as_use_but_private_names_stay_checked(
+    tmp_path: Path,
+) -> None:
+    root = _unused_project(
+        tmp_path,
+        "def start(): pass\n"
+        "def light(name): return name\n"
+        "def _orphan(): pass\n"
+        "class Builder:\n"
+        "    def build(self): return 1\n"
+        "    def _reset(self): return 0\n"
+        "class _Draft:\n"
+        "    def build(self): return 1\n",
+        {
+            "smelt.yml": (
+                "version: 6\n"
+                "project:\n"
+                "  root_packages: [app]\n"
+                "  public_api: {app.service: Other repositories build devices with it.}\n"
+                "rules: {complexity/unused-definition: on}\n"
+            )
+        },
+    )
+
+    assert sorted(_unused(root)) == [
+        "class _Draft",
+        "function _orphan",
+        "method Builder._reset",
+    ]
+
+
+def test_public_api_entry_that_nothing_defines_is_reported_after_a_complete_check(
+    tmp_path: Path,
+) -> None:
+    root = _public_api_project(
+        tmp_path,
+        "app.testing: a, app.testing.ligth: b, app.fakes: c, other.testing: d",
+    )
+
+    report = check(root).report
+
+    assert [(d.key, d.message) for d in report.configuration_diagnostics] == [
+        (
+            "project.public_api.app.testing.ligth",
+            "app.testing.ligth matches no module and no name that app.testing defines",
+        ),
+        (
+            "project.public_api.app.fakes",
+            "app.fakes matches no module and no name that app defines",
+        ),
+        (
+            "project.public_api.other.testing",
+            "other.testing matches no analyzed module",
+        ),
+    ]
+    assert (
+        check(
+            root, CheckOptions(paths=("app/testing.py",))
+        ).report.configuration_diagnostics
+        == ()
+    )
+
+
+def test_findings_name_public_api_as_the_way_to_keep_an_outside_callers_name(
+    tmp_path: Path,
+) -> None:
+    root = _public_api_project(tmp_path, "app.testing.Builder: Other repositories.")
+    write_project(
+        root,
+        {
+            "smelt.yml": (
+                "version: 6\n"
+                "project: {root_packages: [app]}\n"
+                "rules:\n"
+                "  visibility/prefer-private-symbol: on\n"
+                "  complexity/unused-definition: on\n"
+            ),
+            "app/testing.py": _PUBLIC_API_SOURCE + "def orphan(): pass\n",
+        },
+    )
+
+    hints = {item.code: item.hint or "" for item in check(root).report.violations}
+
+    assert all("project.public_api" in hint for hint in hints.values())
+    assert sorted(hints) == [
+        "complexity/unused-definition",
+        "visibility/prefer-private-symbol",
+    ]

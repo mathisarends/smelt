@@ -13,7 +13,7 @@ from pydantic import (
 )
 
 from .input_model import FrozenInputModel
-from .patterns import DOTTED_NAME, check_dotted, escapes_root
+from .patterns import DOTTED_NAME, check_consumers, check_dotted, escapes_root
 
 type Policy = Literal["allow", "deny"]
 type TypeCheckingEdges = Literal["include", "ignore"]
@@ -321,11 +321,11 @@ class PackageBoundary(PackageTarget):
     )
     public_by_consumer: Mapping[str, tuple[str, ...]] = Field(
         default_factory=dict,
-        description="Direct importer selectors mapped to a subset of exact public entry points. Every matching restriction applies.",
+        description="Importing modules mapped to a subset of exact public entry points. A name such as app.orders covers the module and everything below it; app.orders.** means the same. Every matching restriction applies.",
     )
     symbols: Mapping[str, Mapping[str, tuple[str, ...]]] = Field(
         default_factory=dict,
-        description="Exact public entry point to consumer selector and allowed exported names (api/forbidden-symbol-import).",
+        description="Exact public entry point to importing module and allowed exported names (api/forbidden-symbol-import). A name such as app.orders covers the module and everything below it; app.orders.** means the same.",
     )
     min_imports_to_bundle: int | None = Field(
         default=None,
@@ -384,8 +384,8 @@ class PackageBoundary(PackageTarget):
     def _consumer_entries(self) -> Self:
         if self.public_by_consumer and self.public is None:
             raise ValueError("public_by_consumer requires public")
-        for selector, entries in self.public_by_consumer.items():
-            check_dotted([selector.removesuffix(".**")])
+        for consumer, entries in self.public_by_consumer.items():
+            check_consumers([consumer])
             if any(
                 "*" in entry or entry not in (self.public or ()) for entry in entries
             ):
@@ -397,8 +397,7 @@ class PackageBoundary(PackageTarget):
         for entry, consumers in self.symbols.items():
             if entry not in (self.public or ()) or "*" in entry:
                 raise ValueError("symbols requires an exact entry in public")
-            module_names = [name.removesuffix(".**") for name in consumers]
-            check_dotted(module_names)
+            check_consumers(consumers)
             for names in consumers.values():
                 if any(
                     "." in name or not DOTTED_NAME.fullmatch(name) for name in names

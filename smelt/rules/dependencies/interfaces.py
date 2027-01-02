@@ -16,7 +16,7 @@ class PrivateModuleImport(Rule):
             "Explicit entry points keep callers coupled to a package's supported "
             "interface. Internal imports and intentional symbol re-exports through "
             "public facades remain valid. public_by_consumer narrows these entry "
-            "points for selected callers. Every matching restriction applies to "
+            "points for a caller and its submodules. Every matching restriction applies to "
             "the resolved module, including submodules imported through a parent. "
             "Wiring and composition roots still obey "
             "these contracts. Discovered tests, including conftest.py and tests "

@@ -33,13 +33,14 @@ def display(value):
 
 ## How to fix
 
-Check external consumers and collisions, then add a leading underscore and update callers, including tests. Keep intended public APIs with an explicit export, a package contract's public_symbols entry or a reasoned exception.
+Check external consumers and collisions, then add a leading underscore and update callers, including tests. Keep intended public APIs with an explicit export, a project.public_api entry or a reasoned exception.
 
 ## Config
 
 - `rules`
 - `rules.visibility/prefer-private-symbol.boundary`
 - `overrides`
+- `project.public_api`
 - `architecture.packages.<name>.public_symbols`
 - `project.test_roots`
 

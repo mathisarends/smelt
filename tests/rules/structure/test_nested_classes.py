@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from smelt.config import ConfigError
 from smelt.engine.check import CheckOptions
 from tests.helpers import violations, write_project
 
@@ -13,6 +14,13 @@ if TYPE_CHECKING:
 RULE = "layout/forbidden-nested-class"
 SELECT = CheckOptions(select=(RULE,))
 CONFIG = "version: 5\nproject: {root_packages: [app], test_roots: [tests]}\n"
+EXAMPLE = """\
+def build():
+    class Plugin(Base):
+        low = 1
+        high = 2
+    return Plugin
+"""
 
 
 @pytest.mark.parametrize(
@@ -459,6 +467,109 @@ def test_blocks_do_not_create_scopes(tmp_path: Path) -> None:
         """,
     )
     assert [v.line for v in violations(root, SELECT)] == [3, 6]
+
+
+@pytest.mark.parametrize(
+    ("setting", "paths"),
+    [
+        pytest.param("{tests: allow}", ["app/model.py"], id="allow"),
+        pytest.param(
+            "{tests: forbid}",
+            ["app/model.py", "specs/support.py", "specs/test_model.py"],
+            id="forbid",
+        ),
+        pytest.param("{state: off, tests: allow}", [], id="off"),
+    ],
+)
+def test_option_leaves_only_test_roots_out(
+    tmp_path: Path, setting: str, paths: list[str]
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": f"""
+                version: 6
+                project: {{root_packages: [app], test_roots: [specs]}}
+                rules: {{{RULE}: {setting}}}
+            """,
+            "app/__init__.py": "",
+            "app/model.py": EXAMPLE,
+            "specs/support.py": EXAMPLE,
+            "specs/test_model.py": EXAMPLE,
+        },
+    )
+    assert [v.path for v in violations(root)] == paths
+
+
+def test_option_refines_the_rule_of_a_base(tmp_path: Path) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "base.yml": f"version: 6\nrules: {{{RULE}: on}}\n",
+            "smelt.yml": f"""
+                version: 6
+                extends: base.yml
+                project: {{root_packages: [app]}}
+                rules: {{{RULE}: {{tests: allow}}}}
+            """,
+            "app/__init__.py": "",
+            "app/model.py": EXAMPLE,
+            "tests/support.py": EXAMPLE,
+        },
+    )
+    assert [v.path for v in violations(root)] == ["app/model.py"]
+
+
+def test_option_makes_an_ignore_entry_for_tests_unused(tmp_path: Path) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": f"""
+                version: 6
+                project: {{root_packages: [app]}}
+                rules:
+                  {RULE}: {{tests: allow}}
+                  meta/unused-suppression: on
+                ignore:
+                  - {{rule: {RULE}, paths: ["tests/**"], reason: Examples stay local.}}
+            """,
+            "app/__init__.py": "",
+            "tests/support.py": EXAMPLE,
+        },
+    )
+    assert [v.code for v in violations(root)] == ["meta/unused-suppression"]
+
+
+@pytest.mark.parametrize(
+    ("policy", "message"),
+    [
+        pytest.param(
+            f"rules: {{{RULE}: {{tests: sometimes}}}}", "tests", id="unknown-value"
+        ),
+        pytest.param(
+            "rules: {layout/redundant-comment: {tests: allow}}",
+            f"tests belongs to {RULE}",
+            id="other-rule",
+        ),
+        pytest.param(
+            f"overrides: [{{match: app, rules: {{{RULE}: {{tests: allow}}}}}}]",
+            "set it in the root rules",
+            id="package",
+        ),
+    ],
+)
+def test_rejects_the_option_outside_its_place(
+    tmp_path: Path, policy: str, message: str
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": f"version: 6\nproject: {{root_packages: [app]}}\n{policy}\n",
+            "app/__init__.py": "",
+        },
+    )
+    with pytest.raises(ConfigError, match=message):
+        violations(root)
 
 
 def _test_with(source: str) -> str:

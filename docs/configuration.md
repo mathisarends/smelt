@@ -72,8 +72,19 @@ is stricter and permits only listed layers. Libraries are never inherited.
 ## Restrict entry points by consumer
 
 In [billing.yml](billing.yml), `public: ["."]` exposes the domain package
-through its facade. Use `public_by_consumer` to narrow a caller's access
-when a package exposes several entry points.
+through its facade. `public_by_consumer` restricts callers:
+
+```yaml
+architecture:
+  packages:
+    - match: billing.plugins.*
+      public: [".", hooks]
+      public_by_consumer:
+        billing.application: ["."]
+        billing.adapters: []
+```
+
+A name covers the package and its submodules; `[]` forbids imports.
 
 ## Test layout
 
@@ -88,6 +99,17 @@ Lists normally replace inherited values. Use `{extend: [item]}` to append
 where supported. Review with `smelt config show --sources`.
 In a uv workspace, run `smelt init --member packages/new` from the root
 and run the full check there.
+
+## Library API
+
+```yaml
+project:
+  public_api:
+    billing.testing: Other repositories build orders for their tests with it.
+    billing.server.create_app: ASGI hosts build the app themselves.
+```
+
+Private names and submodules stay checked.
 
 ## Where an exception belongs
 

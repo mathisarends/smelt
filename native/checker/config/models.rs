@@ -226,6 +226,18 @@ fn check_dotted<'a>(values: impl IntoIterator<Item = &'a str>) -> Result<(), Str
     Ok(())
 }
 
+fn check_consumers<'a>(consumers: impl IntoIterator<Item = &'a str>) -> Result<(), String> {
+    for consumer in consumers {
+        if !DOTTED_LINE.is_match(consumer.strip_suffix(".**").unwrap_or(consumer)) {
+            return Err(format!(
+                "consumer \"{consumer}\" is not a dotted module name; name a module \
+                 such as app.orders, which also covers its submodules"
+            ));
+        }
+    }
+    Ok(())
+}
+
 fn dotted_list(value: &mut Value) -> Result<(), String> {
     check_dotted(strings(value))
 }
@@ -370,6 +382,7 @@ pub static RULE_OVERRIDE: LazyLock<ModelDef> = LazyLock::new(|| {
             optional("expected_values", Ty::Bool),
             optional("max_string_length", Ty::Int(Some(1))),
             optional("exception_loops", Ty::Bool),
+            optional("tests", Ty::Lit(&["allow", "forbid"])),
             optional("max", Ty::Int(Some(0))),
             with_default(
                 "reason",
@@ -405,6 +418,16 @@ fn directory_names(value: &mut Value) -> Result<(), String> {
     Ok(())
 }
 
+fn public_api_names(value: &mut Value) -> Result<(), String> {
+    check_dotted(
+        value
+            .as_object()
+            .into_iter()
+            .flatten()
+            .map(|(name, _)| name.as_str()),
+    )
+}
+
 static PROJECT: LazyLock<ModelDef> = LazyLock::new(|| {
     ModelDef::new(
         "ProjectConfig",
@@ -429,6 +452,11 @@ static PROJECT: LazyLock<ModelDef> = LazyLock::new(|| {
                 "forbidden_directories",
                 checked(list(Ty::Str), directory_names),
                 json!([]),
+            ),
+            with_default(
+                "public_api",
+                checked(dict(Ty::TrimmedReason), public_api_names),
+                json!({}),
             ),
             optional("workspace", Ty::Lit(&["uv"])),
             optional("workspace_layout", Ty::Lit(&["flat", "src"])),
@@ -651,7 +679,7 @@ fn boundary_after(out: &mut Out) -> Result<(), String> {
         if out["public"].is_null() {
             return Err("public_by_consumer requires public".to_owned());
         }
-        check_dotted([selector.strip_suffix(".**").unwrap_or(selector)])?;
+        check_consumers([selector.as_str()])?;
         if strings(entries)
             .iter()
             .any(|entry| entry.contains('*') || !public.contains(entry))
@@ -664,11 +692,7 @@ fn boundary_after(out: &mut Out) -> Result<(), String> {
             return Err("symbols requires an exact entry in public".to_owned());
         }
         let consumers = consumers.as_object().into_iter().flatten();
-        check_dotted(
-            consumers
-                .clone()
-                .map(|(name, _)| name.strip_suffix(".**").unwrap_or(name)),
-        )?;
+        check_consumers(consumers.clone().map(|(name, _)| name.as_str()))?;
         for (_, names) in consumers {
             if strings(names)
                 .iter()
@@ -1402,7 +1426,7 @@ static REPEATED_CLEANUP: LazyLock<ModelDef> = LazyLock::new(|| {
     )
 });
 
-pub const TEST_PARAMETERS: [(&str, &str, &str); 7] = [
+pub const TEST_PARAMETERS: [(&str, &str, &str); 8] = [
     (
         "expected_values",
         "tests/parameter-dependent-branch",
@@ -1434,6 +1458,7 @@ pub const TEST_PARAMETERS: [(&str, &str, &str); 7] = [
         "tests/independent-case-loop",
         "exception_loops",
     ),
+    ("nested_classes", "layout/forbidden-nested-class", "tests"),
 ];
 
 static TESTS: LazyLock<ModelDef> = LazyLock::new(|| {
@@ -1445,6 +1470,7 @@ static TESTS: LazyLock<ModelDef> = LazyLock::new(|| {
             optional("expected_values", Ty::Bool),
             optional("max_string_length", Ty::Int(Some(1))),
             optional("exception_loops", Ty::Bool),
+            optional("nested_classes", Ty::Lit(&["allow", "forbid"])),
             with_default("layout", Ty::Lit(&["mirror", "none"]), json!("none")),
             with_default(
                 "mirror",

@@ -245,13 +245,17 @@ pub(super) fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
                 None
             };
             // A write alone might be a bug. An explicit opt-out alone might be stale.
-            if evidence.is_some_and(|uses| uses.write.is_some()) && explicitly_mutable(owner) {
+            // Whoever wrote the opt-out has decided, so an unproven write is enough.
+            let opted_out = explicitly_mutable(owner);
+            let written =
+                evidence.is_some_and(|uses| uses.write.is_some() || uses.possible_write.is_some());
+            if opted_out && written {
                 missing.retain(|option| *option != "frozen");
                 if missing.is_empty() {
                     continue;
                 }
             }
-            let hint = review_options(&bindings, owner, &missing, evidence);
+            let hint = review_options(&bindings, owner, &missing, evidence, opted_out);
             let (line, column) = parsed.text.position(usize::from(parsed.class_start(owner)));
             found.push(StructureFinding {
                 message: format!(
@@ -284,6 +288,7 @@ fn review_options(
     owner: &StmtClassDef,
     missing: &[&str],
     evidence: Option<&Conflicts>,
+    opted_out: bool,
 ) -> String {
     let mut hints = Vec::new();
     if missing.contains(&"frozen") {
@@ -293,9 +298,15 @@ fn review_options(
             ));
         } else if let Some(write) = evidence.and_then(|uses| uses.possible_write.as_ref()) {
             hints.push(format!(
-                "An instance may reach the write to {write}. Check the receiver before freezing."
+                "An instance may reach the write to {write}. Check the receiver, then freeze the class or declare intentional mutation with frozen=False."
             ));
         } else {
+            if opted_out {
+                hints.push(format!(
+                    "frozen=False counts once Smelt sees a write to an instance of {}, and it found none.",
+                    owner.name
+                ));
+            }
             let names = bindings.unshadowed(&["dict", "list", "set"]);
             let mutable = owner.body.iter().find_map(|statement| {
                 let field = statement.as_ann_assign_stmt()?;
