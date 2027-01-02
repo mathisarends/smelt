@@ -47,10 +47,15 @@ smelt architecture check
 smelt check
 ```
 
-The last command checks both domains. To verify the committed copy in CI, run
-`smelt style sync --check --active`. This fails if the copy differs from the
-installed version or the project does not load it. Omit `--active` to check
-only the file.
+The last command checks both domains. In hooks and CI, also run
+`smelt style sync --check --active`. It fails if
+
+- the copy differs from the installed version or the project does not load it
+- the installed [skill](cli.md#agent-skill) or a schema line is out of date
+- a setting in `smelt.yml` only repeats the House Style or a default
+
+Each finding names its repair. Projects without the skill pass. Omit `--active`
+to check only the copy.
 
 ## Upgrade
 
