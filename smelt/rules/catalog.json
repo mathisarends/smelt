@@ -1036,6 +1036,7 @@
     "config": [
       "rules",
       "overrides",
+      "project.public_api",
       "project.test_roots",
       "architecture.composition_root"
     ],
@@ -3945,6 +3946,7 @@
       "rules",
       "rules.visibility/prefer-private-symbol.boundary",
       "overrides",
+      "project.public_api",
       "architecture.packages.<name>.public_symbols",
       "project.test_roots"
     ],

@@ -353,6 +353,7 @@ pub fn serve_files() -> i32 {
                 exclude: request.exclude,
                 exclusions: Vec::new(),
                 forbidden_directories: request.forbidden_directories,
+                public_api: Vec::new(),
                 python_version: None,
                 uv_workspace: false,
                 workspace_layout: None,
@@ -1021,9 +1022,12 @@ fn check_files(
                 })?)
             };
             if configuration_findings
-                && structure_rules
-                    .iter()
-                    .any(|rule| rule.code == "visibility/prefer-private-symbol")
+                && structure_rules.iter().any(|rule| {
+                    matches!(
+                        rule.code.as_str(),
+                        "visibility/prefer-private-symbol" | "complexity/unused-definition"
+                    )
+                })
             {
                 diagnostics.extend(structure::stale_public_symbols(
                     request,

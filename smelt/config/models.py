@@ -198,6 +198,10 @@ class ProjectConfig(FrozenInputModel):
         default_factory=tuple,
         description="Directory names the project does not allow at any depth (layout/forbidden-directory).",
     )
+    public_api: Mapping[str, _PolicyReason] = Field(
+        default_factory=dict,
+        description="Modules and names that callers outside the analyzed code use, each with that caller as its reason (visibility/prefer-private-symbol, complexity/unused-definition). A module keeps the public names it defines and a class its public members; module.symbol keeps one name. Private names and submodules stay checked, and so do other rules. A complete check reports an entry no analyzed module defines.",
+    )
     workspace: Literal["uv"] | None = Field(
         default=None,
         description="uv: read members from tool.uv.workspace in pyproject.toml. source_roots and test_roots then apply inside every member, root packages are discovered per member, and a member's own smelt.yml refines this policy for its files.",
@@ -229,6 +233,12 @@ class ProjectConfig(FrozenInputModel):
             ):
                 msg = f'"{name}" must be the name of one directory, without a path or wildcards'
                 raise ValueError(msg)
+        return values
+
+    @field_validator("public_api")
+    @classmethod
+    def _public_names(cls, values: Mapping[str, str]) -> Mapping[str, str]:
+        check_dotted(values)
         return values
 
     @field_validator("source_roots", "test_roots")

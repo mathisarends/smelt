@@ -25,6 +25,15 @@ current configuration and complete rule contracts, see the [README](README.md),
   keeps the check off. **In a project with both lines, delete the rule entry.**
   It is now redundant, so `smelt style sync --check --active` and
   `smelt policy check` fail in hooks and CI until it is gone.
+- `project.public_api` lists the modules and names that callers outside the
+  analyzed code use, each with that caller as its reason
+  ([#979](https://github.com/mathisarends/smelt/issues/979)).
+  `visibility/prefer-private-symbol` and `complexity/unused-definition` keep the
+  public names of a listed module, the public members of a listed class and a
+  listed name. Private names and submodules stay checked. The setting needs no
+  `architecture` section and replaces one exception per name; both rules name it
+  in their repair. A complete check reports an entry that no analyzed module
+  defines. `architecture.packages.<name>.public_symbols` keeps working.
 - An `ignore[architecture/import-cycle]` now accepts the import it stands beside,
   whichever import of the cycle that is. Smelt leaves the import out and reports
   the cycles that remain. A YAML `ignore` entry accepts the imports in its files.
