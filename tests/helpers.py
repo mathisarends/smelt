@@ -40,6 +40,7 @@ RULES_SINCE_V3 = frozenset(
         "docs/excess-instruction-words",
         "idioms/forbidden-broad-suppress",
         "idioms/inline-dict-lookup",
+        "idioms/prefer-callable",
         "idioms/prefer-explicit-else",
         "layout/duplicate-module-prefix",
         "layout/excess-module-name-parts",

@@ -101,6 +101,29 @@ def test_retired_baselines_never_filter_findings_or_change_files(
     assert baseline.read_text(encoding="utf-8") == "unreadable baseline"
 
 
+def test_callable_review_names_the_reason_for_each_method(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": "version: 6\nproject: {root_packages: [app]}\n",
+            "app/__init__.py": """
+                class ValidateReport:
+                    async def execute(self, report): return await check(report)
+
+                class ReportPresenter:
+                    def present(self, verdict): return render(verdict)
+                """,
+        },
+    )
+    args = ["--config", str(tmp_path / "smelt.yml"), "check", "--select"]
+    assert main([*args, "idioms/prefer-callable"]) == 1
+    out = capsys.readouterr().out
+    assert "ValidateReport.execute adds only a generic verb" in out
+    assert "ReportPresenter.present repeats the operation" in out
+
+
 def test_one_selected_rule_reports_its_brief_and_grouped_findings(
     exceptions_project: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

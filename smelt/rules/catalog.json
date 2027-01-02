@@ -1303,6 +1303,29 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.structure.callables:PreferCallable",
+    "code": "idioms/prefer-callable",
+    "name": "idioms/prefer-callable",
+    "category": "idioms",
+    "domain": "style",
+    "requires": [
+      "files",
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A single public method repeats the class operation or adds only a generic verb.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Consider __call__ when a single public method adds no detail to the class operation. Check callers and external contracts first",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.structure.explicit_else:PreferExplicitElse",
     "code": "idioms/prefer-explicit-else",
     "name": "idioms/prefer-explicit-else",

@@ -7,6 +7,9 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- The opt-in [`idioms/prefer-callable`](docs/rules/idioms/prefer-callable.md)
+  flags a single public method when its name repeats the class's operation or
+  adds only `execute`, `run` or `handle`. It never rewrites callers.
 - **Breaking change.** Smelt no longer ships the `dishka` pack or its rule
   `dishka/redundant-provider`. Run `smelt config migrate --write` to remove the
   pack source, rule settings and exceptions, then

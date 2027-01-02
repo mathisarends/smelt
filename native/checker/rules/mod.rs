@@ -69,7 +69,7 @@ use integrations::pydantic::{adapter_names, settings};
 use ruff_text_size::TextSize;
 use serde_json::Value;
 
-pub const PORTED: [&str; 163] = [
+pub const PORTED: [&str; 164] = [
     "docs/excess-document-words",
     "docs/excess-instruction-words",
     "docs/forbidden-document",
@@ -118,6 +118,7 @@ pub const PORTED: [&str; 163] = [
     "modeling/mutually-exclusive-boolean-parameters",
     "pydantic/type-adapter-naming-convention",
     "idioms/bundled-instance-assignment",
+    "idioms/prefer-callable",
     "idioms/prefer-explicit-else",
     "idioms/prefer-match-type-dispatch",
     "idioms/redundant-name-alias",
