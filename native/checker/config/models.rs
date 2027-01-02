@@ -587,6 +587,7 @@ static IMPORTS: LazyLock<ModelDef> = LazyLock::new(|| {
             ),
         ],
     )
+    .tracked()
 });
 
 fn member_globs(value: &mut Value) -> Result<(), String> {

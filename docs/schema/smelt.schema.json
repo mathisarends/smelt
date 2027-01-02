@@ -538,7 +538,7 @@
           "type": "boolean"
         },
         "cycles": {
-          "description": "Where architecture/import-cycle looks for cycles.",
+          "description": "Where architecture/import-cycle looks for cycles. Naming a scope enables the rule.",
           "items": {
             "$ref": "#/$defs/CycleScope"
           },

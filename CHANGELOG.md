@@ -13,6 +13,13 @@ current configuration and complete rule contracts, see the [README](README.md),
   [delete the snapshot](docs/upgrading.md#unreleased). Until then a committed
   snapshot keeps working, but `smelt extensions sync` and `check` fail. Libraries
   can still ship their own [rule packs](docs/project-rules.md#load-a-rule-pack).
+- Setting `architecture.import_graph.cycles` now enables
+  [`architecture/import-cycle`](docs/rules/architecture/import-cycle.md). Before,
+  the scopes checked nothing without `architecture/import-cycle: on`. A project
+  that sets only the scopes can see new findings; `architecture/import-cycle: off`
+  keeps the check off. **In a project with both lines, delete the rule entry.**
+  It is now redundant, so `smelt style sync --check --active` and
+  `smelt policy check` fail in hooks and CI until it is gone.
 - An `ignore[architecture/import-cycle]` now accepts the import it stands beside,
   whichever import of the cycle that is. Smelt leaves the import out and reports
   the cycles that remain. A YAML `ignore` entry accepts the imports in its files.

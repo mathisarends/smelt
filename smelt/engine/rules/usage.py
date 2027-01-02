@@ -10,6 +10,7 @@ from smelt.diagnostics.report import RuleActivation, RuleMeta
 from smelt.diagnostics.violation import docs_url
 
 if TYPE_CHECKING:
+    from smelt.rules.activation import PolicyActivation
     from smelt.rules.base import RuleContract
 
 LIMIT_OPTIONS = {code: option for option, code in LIMIT_RULES.items()}
@@ -52,6 +53,8 @@ def rule_usage(rule: RuleContract, *, legacy: bool = False) -> RuleUsage:
         enable = "rules: {modeling/prefer-project-base-class: {bases: {pydantic.BaseModel: app.Model}}}"
     options.extend(key for key in rule.config if key != "rules")
     activation = getattr(rule, "activation", None)
+    if activation and activation.keys and not activation.required:
+        enable = f"set {' or '.join(activation.keys)}; without it, {enable}"
     requires = (
         activation.description
         if activation and requires_policy(rule, legacy=legacy)
@@ -74,8 +77,10 @@ def rule_meta(rule: RuleContract) -> RuleMeta:
         description = "Enabled by default."
     elif activation and requires_policy(rule):
         mode = "policy"
-        policy = activation.description[0].lower() + activation.description[1:]
-        description = f"Enabled when {policy}"
+        description = _enabled_when(activation)
+    elif activation and activation.keys and not activation.required:
+        mode = "explicit"
+        description = f"{_enabled_when(activation)} Without it, enable with rules: {{{rule.name}: on}}."
     elif rule.name in RULE_OPTIONS or activation:
         mode = "explicit"
         description = f"Enable with rules: {{{rule.name}: on}}."
@@ -107,3 +112,8 @@ def requires_policy(rule: RuleContract, *, legacy: bool = False) -> bool:
     if not legacy and spec and spec.defaults:
         return False
     return bool(activation and activation.required)
+
+
+def _enabled_when(activation: PolicyActivation) -> str:
+    policy = activation.description
+    return f"Enabled when {policy[0].lower()}{policy[1:]}"

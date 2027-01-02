@@ -247,9 +247,18 @@ fn reserves_libraries(architecture: &Value) -> bool {
         })
 }
 
+/// `ImportsConfig.declares_cycles`: whether a file names cycle scopes itself.
+fn declares_cycles(config: &Value) -> bool {
+    let graph = &config["architecture"]["import_graph"];
+    truthy(&graph["cycles"])
+        && graph["__set__"]
+            .as_array()
+            .is_some_and(|set| set.iter().any(|key| key == "cycles"))
+}
+
 const PROJECT_RULES: Activation = config(|config| truthy(&config["extensions"]));
 
-static POLICIES: [(&str, Activation); 54] = [
+static POLICIES: [(&str, Activation); 55] = [
     ("meta/unknown-project-rule-package", PROJECT_RULES),
     ("meta/unused-project-rule-exclusion", PROJECT_RULES),
     ("meta/empty-project-rule-scope", PROJECT_RULES),
@@ -314,6 +323,13 @@ static POLICIES: [(&str, Activation); 54] = [
             truthy(&config["architecture"]["composition_root"])
                 || truthy(&config["architecture"]["wiring"])
         }),
+    ),
+    (
+        "architecture/import-cycle",
+        Activation {
+            required: false,
+            condition: Condition::Config(declares_cycles),
+        },
     ),
     (
         "api/forbidden-module-import",
@@ -564,6 +580,24 @@ mod tests {
         let found = declared(&config);
 
         assert!(matches!(found[0].enables(&UNNAMED), Some(Scope::Root)));
+    }
+
+    #[test]
+    fn only_cycle_scopes_that_a_file_names_enable_the_cycle_check() {
+        let enabled = |graph| {
+            let config = json!({"architecture": {"import_graph": graph}});
+            declared(&config)
+                .iter()
+                .any(|policy| policy.code == "architecture/import-cycle")
+        };
+
+        assert!(enabled(
+            json!({"cycles": ["modules"], "__set__": ["cycles"]})
+        ));
+        assert!(!enabled(json!({"cycles": [], "__set__": ["cycles"]})));
+        assert!(!enabled(
+            json!({"cycles": ["siblings"], "__set__": ["type_checking"]})
+        ));
     }
 
     #[test]
