@@ -24,12 +24,13 @@ class PreferPrivateSymbol(Rule):
         ),
         bad="def normalize(value):\n    return value.strip()\n\ndef display(value):\n    return normalize(value)",
         good="def _normalize(value):\n    return value.strip()\n\ndef display(value):\n    return _normalize(value)",
-        fix="Check external consumers and collisions, then add a leading underscore and update callers, including tests. Keep intended public APIs with an explicit export, a package contract's public_symbols entry or a reasoned exception.",
+        fix="Check external consumers and collisions, then add a leading underscore and update callers, including tests. Keep intended public APIs with an explicit export, a project.public_api entry or a reasoned exception.",
         canonical="Keep implementation details private even when tests use them",
         config=(
             "rules",
             "rules.visibility/prefer-private-symbol.boundary",
             "overrides",
+            "project.public_api",
             "architecture.packages.<name>.public_symbols",
             "project.test_roots",
         ),
@@ -65,21 +66,23 @@ class UnusedDefinition(Rule):
         fix=(
             "Delete the definition, together with the methods of an unused class. "
             "Keep a definition that something outside the analyzed code uses with "
-            "an explicit export, a public_symbols declaration on its package "
-            "contract or a reasoned inline exception naming that consumer."
+            "an explicit export, a project.public_api entry or a reasoned inline "
+            "exception naming that consumer."
         ),
         canonical="Delete functions, methods, classes and constants that nothing uses",
         config=(
             "rules",
             "overrides",
+            "project.public_api",
             "project.test_roots",
             "architecture.composition_root",
         ),
         smell="Nothing among the analyzed modules, tests and entry points refers to the definition.",
         no_smell=(
-            "A framework, plugin host or outside consumer uses it by name: keep it "
-            "with `# smelt: ignore[complexity/unused-definition] -- <consumer>` on "
-            "the definition."
+            "An outside consumer uses it: list it in project.public_api. A framework "
+            "or plugin host uses it by name: keep it with "
+            "`# smelt: ignore[complexity/unused-definition] -- <consumer>` on the "
+            "definition."
         ),
         repair="Delete the definition; for a class, delete it with its methods.",
         subject="{kind} {definition}",

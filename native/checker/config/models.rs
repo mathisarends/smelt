@@ -405,6 +405,16 @@ fn directory_names(value: &mut Value) -> Result<(), String> {
     Ok(())
 }
 
+fn public_api_names(value: &mut Value) -> Result<(), String> {
+    check_dotted(
+        value
+            .as_object()
+            .into_iter()
+            .flatten()
+            .map(|(name, _)| name.as_str()),
+    )
+}
+
 static PROJECT: LazyLock<ModelDef> = LazyLock::new(|| {
     ModelDef::new(
         "ProjectConfig",
@@ -429,6 +439,11 @@ static PROJECT: LazyLock<ModelDef> = LazyLock::new(|| {
                 "forbidden_directories",
                 checked(list(Ty::Str), directory_names),
                 json!([]),
+            ),
+            with_default(
+                "public_api",
+                checked(dict(Ty::TrimmedReason), public_api_names),
+                json!({}),
             ),
             optional("workspace", Ty::Lit(&["uv"])),
             optional("workspace_layout", Ty::Lit(&["flat", "src"])),

@@ -733,6 +733,27 @@ overrides:
             "version: 5\nproject: {root_packages: [app], "
             f"forbidden_directories: {directories}}}\n",
         )
+    for names in (
+        "{app.testing: Other repositories test with it.}",
+        "{app.testing.render: ' Other repositories. '}",
+        "{app.testing: ''}",
+        "{app.testing: ' '}",
+        "{app.testing: 1}",
+        "{app.testing: null}",
+        "{app.testing: [Other repositories.]}",
+        "{'app.*': Other repositories.}",
+        "{app/testing.py: Other repositories.}",
+        "{'': Other repositories.}",
+        "{1: Other repositories.}",
+        "[app.testing]",
+        "app.testing",
+        "null",
+    ):
+        yield Case(
+            f"public api {names}",
+            "smelt.yml",
+            f"version: 6\nproject: {{root_packages: [app], public_api: {names}}}\n",
+        )
     for fields in (
         "layers: {core: []}\n  root_paths: {core: core}",
         "layers: {core: []}\n  root_paths: {core: '.'}",

@@ -1,5 +1,6 @@
 //! Public members whose observed use stays inside their module, class or tests, and
 //! definitions nothing uses.
+use super::declared_public;
 use super::module_symbols::module_symbols;
 use super::{StructureContext, StructureFinding};
 use crate::checker::analysis::architecture::ModuleKind;
@@ -36,6 +37,10 @@ pub(super) fn is_composition_root(context: &StructureContext<'_>, module: &str) 
         .info(module)
         .is_some_and(|info| info.kind == ModuleKind::CompositionRoot)
 }
+
+/// How a name that only tests use stays public.
+const OUTSIDE_CALLERS: &str =
+    "List a name that callers outside the analyzed code use in project.public_api.";
 
 fn qualified(member: &Member<'_>) -> String {
     match &member.owner {
@@ -88,7 +93,7 @@ pub fn check_internal_members(context: &StructureContext<'_>) -> Vec<StructureFi
                 "automatic_rename": false,
             }),
             hint: format!(
-                "Unless public by design, {}; otherwise export it or add `# smelt: ignore[visibility/prefer-private-symbol] -- <reason>` on the definition.",
+                "Unless public by design, {}. Otherwise export it, list it in project.public_api when callers outside the analyzed code use it, or add `# smelt: ignore[visibility/prefer-private-symbol] -- <reason>` on the definition.",
                 rename_advice(&node.name, &suggested)
             ),
             ..StructureFinding::default()
@@ -99,10 +104,12 @@ pub fn check_internal_members(context: &StructureContext<'_>) -> Vec<StructureFi
 
 /// complexity/unused-definition: a function, method, class, constant or alias nothing uses.
 ///
-/// An unused class is one finding; its methods are not reported on their own.
+/// An unused class is one finding; its methods are not reported on their own, unless
+/// `project.public_api` keeps the class: then its private methods stay checked.
 pub fn check_unused_definitions(context: &StructureContext<'_>) -> Vec<StructureFinding> {
     let usage = context.member_usage();
     let scope = MemberUsageIndex::usage_scope(context.project);
+    let public_api = context.contracts.declared_public();
     let mut found = Vec::new();
     for class in usage.unused_classes() {
         let module = class.source.module.as_str();
@@ -129,7 +136,8 @@ pub fn check_unused_definitions(context: &StructureContext<'_>) -> Vec<Structure
             || !member.unused()
             || member.hidden_use
             || is_special(name)
-            || usage.in_unused_class(member)
+            || (usage.in_unused_class(member)
+                && !declared_public::keeps_members_of(&public_api, member))
         {
             continue;
         }
@@ -199,7 +207,7 @@ fn unused_finding(definition: UnusedDefinition<'_>, scope: &serde_json::Value) -
             "usage_scope": scope,
             "automatic_removal": false,
         }),
-        hint: "Delete it unless something Smelt cannot see uses it, such as a framework, a plugin host, reflection or an outside consumer; then keep it with `# smelt: ignore[complexity/unused-definition] -- <who uses it>` on the definition.".to_owned(),
+        hint: "Delete it unless something Smelt cannot see uses it. List the API of an outside consumer in project.public_api; keep what a framework, a plugin host or reflection uses with `# smelt: ignore[complexity/unused-definition] -- <who uses it>` on the definition.".to_owned(),
         ..StructureFinding::default()
     }
 }
@@ -296,7 +304,7 @@ pub fn check_internal_attributes(context: &StructureContext<'_>) -> Vec<Structur
                 "automatic_rename": false,
             }),
             hint: format!(
-                "Unless public by design, {repair}. Preserve deliberate public contracts with a reasoned visibility/prefer-private-symbol suppression on the declaration."
+                "Unless public by design, {repair}. Preserve deliberate public contracts with a project.public_api entry or a reasoned visibility/prefer-private-symbol suppression on the declaration."
             ),
             ..attribute_finding(attribute)
         });
@@ -357,9 +365,11 @@ pub fn check_test_only_functions(context: &StructureContext<'_>) -> Vec<Structur
                 "test_references": test_references(&references),
             }),
             hint: if internal {
-                format!("Unless public by design, {advice} and test its public caller instead.")
+                format!(
+                    "Unless public by design, {advice} and test its public caller instead. {OUTSIDE_CALLERS}"
+                )
             } else {
-                format!("Unless public by design, remove it or {advice}.")
+                format!("Unless public by design, remove it or {advice}. {OUTSIDE_CALLERS}")
             },
             ..StructureFinding::default()
         });
@@ -393,7 +403,7 @@ pub fn check_test_only_attributes(context: &StructureContext<'_>) -> Vec<Structu
                 "automatic_rename": false,
             }),
             hint: format!(
-                "Unless public by design, {} and test public behavior instead.",
+                "Unless public by design, {} and test public behavior instead. {OUTSIDE_CALLERS}",
                 rename_advice(&attribute.name, &suggested)
             ),
             ..attribute_finding(attribute)
