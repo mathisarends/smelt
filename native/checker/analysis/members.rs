@@ -13,14 +13,17 @@ use crate::checker::rules::{explicit_exports, is_builtin_exception};
 use crate::checker::source::ParsedSource;
 use rayon::prelude::*;
 use ruff_python_ast::visitor::{self, Visitor};
-use ruff_python_ast::{Expr, ExprContext, ModModule, Stmt, StmtClassDef, StmtFunctionDef};
+use ruff_python_ast::{
+    Expr, ExprCall, ExprContext, ModModule, Stmt, StmtClassDef, StmtFunctionDef,
+};
 use ruff_text_size::{Ranged, TextSize};
 use serde_json::{Value, json};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
 const REFLECTION: [&str; 4] = ["getattr", "setattr", "hasattr", "delattr"];
-const REFLECTION_ARGUMENTS: usize = 2;
+/// `MonkeyPatch` methods that take an object and the name of its attribute.
+const PATCH_METHODS: [&str; 2] = ["setattr", "delattr"];
 const STATICMETHOD: [&str; 2] = ["staticmethod", "builtins.staticmethod"];
 const OBJECT: [&str; 2] = ["object", "builtins.object"];
 /// Calls that reach a module's names through a computed name.
@@ -1119,6 +1122,36 @@ fn reference_names(
     (imports, loads.found, stars)
 }
 
+/// The object and the literal attribute name a call reads or replaces:
+/// `getattr(subject, "name")`, `monkeypatch.setattr(subject, "name", ...)` and
+/// `patch.object(subject, "name")`. A computed name stays unknown.
+fn named_attribute(call: &ExprCall) -> Option<(&Expr, &str)> {
+    let keyword = match call.func.as_ref() {
+        Expr::Name(function) if REFLECTION.contains(&function.id.as_str()) => "name",
+        Expr::Attribute(method) if PATCH_METHODS.contains(&method.attr.as_str()) => "name",
+        Expr::Attribute(method) if method.attr.as_str() == "object" => {
+            let owner = match method.value.as_ref() {
+                Expr::Name(node) => node.id.as_str(),
+                Expr::Attribute(node) => node.attr.as_str(),
+                _ => return None,
+            };
+            if owner != "patch" {
+                return None;
+            }
+            "attribute"
+        }
+        _ => return None,
+    };
+    let subject = call.arguments.find_argument_value("target", 0)?;
+    match call.arguments.find_argument_value(keyword, 1)? {
+        // `setattr("app.models.LIMIT", "value")` names its target in the first string.
+        Expr::StringLiteral(name) if !subject.is_string_literal_expr() => {
+            Some((subject, name.value.to_str()))
+        }
+        _ => None,
+    }
+}
+
 /// Loaded names and attribute chains, except the value of an enclosing attribute.
 struct ReferenceLoads<'b> {
     bindings: &'b HashMap<&'b str, BTreeSet<String>>,
@@ -1168,6 +1201,23 @@ impl<'a> Visitor<'a> for ReferenceLoads<'_> {
                 }
                 self.visit_inner(&node.value);
             }
+            Expr::Call(node) => match named_attribute(node) {
+                // `__dict__` and other special names can expose the whole module.
+                Some((subject, name)) if !name.starts_with("__") => {
+                    let found = self.qualified(subject);
+                    self.found
+                        .extend(found.into_iter().map(|base| format!("{base}.{name}")));
+                    self.visit_expr(&node.func);
+                    for argument in node.arguments.iter_source_order() {
+                        if std::ptr::eq(argument.value(), subject) {
+                            self.visit_inner(subject);
+                        } else {
+                            self.visit_expr(argument.value());
+                        }
+                    }
+                }
+                _ => visitor::walk_expr(self, expression),
+            },
             other => visitor::walk_expr(self, other),
         }
     }
@@ -1610,17 +1660,8 @@ impl<'a> Visitor<'a> for UseVisitor<'a, '_> {
                 walk_expr_in_field_order(self, expression);
             }
             Expr::Call(node) => {
-                if let Expr::Name(function) = node.func.as_ref()
-                    && REFLECTION.contains(&function.id.as_str())
-                    && node.arguments.args.len() >= REFLECTION_ARGUMENTS
-                    && let Expr::StringLiteral(name) = &node.arguments.args[1]
-                {
-                    self.record(
-                        name.value.to_str(),
-                        &node.arguments.args[0],
-                        node.start(),
-                        None,
-                    );
+                if let Some((subject, name)) = named_attribute(node) {
+                    self.record(name, subject, node.start(), None);
                 }
                 walk_expr_in_field_order(self, expression);
             }

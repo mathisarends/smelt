@@ -8,6 +8,7 @@ from smelt.cli.style_files import (
     SchemaLine,
     SkillDrift,
     StyleCopy,
+    extends_copy,
     outdated_schemas,
     project_config,
     style_copy,
@@ -30,17 +31,17 @@ def style_sync(args: argparse.Namespace, console: Console, cwd: Path) -> int:
         raise CliError(f"{config.parent} has no pyproject.toml")
     console.print(f"Smelt House Style {__version__}")
     copy = style_copy(config.parent)
+    if args.action == "check" or (args.check and args.active):
+        return _check(config, console, copy, active=args.active)
     if args.action == "sync":
         if args.check:
-            return _check_copy(config, console, copy, active=args.active)
+            return _check_copy(console, copy)
         if args.active:
             raise CliError("--active requires --check")
         _sync(config, console, copy, force=args.force)
         if args.command == "policy":
             _refresh_schemas(config, console)
         return EXIT_OK
-    if args.action == "check":
-        return _check(config, console, copy, active=args.active)
     schemas = outdated_schemas(config)
     _show_files((copy, *schemas), console)
     if not copy.current:
@@ -53,14 +54,10 @@ def style_sync(args: argparse.Namespace, console: Console, cwd: Path) -> int:
     return EXIT_OK
 
 
-def _check_copy(
-    config: Path, console: Console, copy: StyleCopy, *, active: bool
-) -> int:
+def _check_copy(console: Console, copy: StyleCopy) -> int:
     _show_files((copy,), console)
     if not copy.current:
         _show_repair(console, copy)
-        return EXIT_VIOLATIONS
-    if active and not _active(config, console, copy):
         return EXIT_VIOLATIONS
     return EXIT_OK
 
@@ -83,7 +80,8 @@ def _check(config: Path, console: Console, copy: StyleCopy, *, active: bool) -> 
         )
     elif skill:
         console.print(
-            "Back up local skill edits before running `smelt skill install --force`."
+            "Run `smelt skill install --force` and commit the updated skill. "
+            "Back up local edits first."
         )
     if not copy.current:
         _show_repair(console, copy)
@@ -131,7 +129,7 @@ def _sync(config: Path, console: Console, copy: StyleCopy, *, force: bool) -> No
         copy.write()
         console.print(f"  Wrote {copy.name}")
     console.print("House Style synchronized.")
-    if copy.installed is None:
+    if copy.installed is None and not extends_copy(config, copy):
         console.print(
             f"To adopt the settings, add {copy.name} to extends in {config.name}."
         )
