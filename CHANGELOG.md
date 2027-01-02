@@ -7,6 +7,9 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- The opt-in [`idioms/prefer-callable`](docs/rules/idioms/prefer-callable.md)
+  flags a single public method when its name repeats the class's operation or
+  adds only `execute`, `run` or `handle`. It never rewrites callers.
 - **Breaking change.** Smelt no longer ships the `dishka` pack or its rule
   `dishka/redundant-provider`. Run `smelt config migrate --write` to remove the
   pack source, rule settings and exceptions, then
@@ -58,6 +61,18 @@ current configuration and complete rule contracts, see the [README](README.md),
   `smelt config migrate --write`, or delete the listed settings. Projects without
   an installed skill are not affected by the skill check. Without `--active`, the
   command still checks only `.smelt/style.yml` (#967).
+- **Changed meaning.** `smelt check --strict-coverage` and
+  [`architecture/uncovered-source`](docs/rules/architecture/uncovered-source.md)
+  ask for a layer only where the architecture declares `layers` or `features`
+  ([#970](https://github.com/mathisarends/smelt/issues/970)). Before, every module
+  without a role failed, so a project without layers could not pass. In a uv
+  workspace each member decides for itself. A source file outside the selected
+  packages and an exclusion without a reason still fail everywhere, and a project
+  with layers or features keeps its findings. No project sees new findings.
+  **A new workspace member without layers no longer fails the check**;
+  `--show-coverage` still lists its modules as `unclassified`. When only such
+  modules are unclassified, `coverage.complete` in the JSON report is now `true`
+  and the text report no longer prints `Policy coverage: incomplete`.
 - `layout/forbidden-nested-class: {tests: allow}` leaves every file under
   `project.test_roots` out of the rule and keeps it for production code. Use it
   when most tests define their own example classes, as in a plugin library, and
@@ -89,6 +104,15 @@ current configuration and complete rule contracts, see the [README](README.md),
   reports it; `smelt check --fix` removes the comment.** You can delete
   `namespace_types` entries that only named settings classes. A call through a
   collaborator, such as `self.browser.input.motor()`, is still reported.
+- [`modeling/missing-dataclass-option`](docs/rules/modeling/missing-dataclass-option.md)
+  accepts an explicit `frozen=False` when a write may reach an instance
+  ([#971](https://github.com/mathisarends/smelt/issues/971)). Before, it needed
+  a write to a value whose type Smelt could prove, and the finding stayed
+  without saying why. A write may reach an instance when the receiver comes
+  from an expression that names the class, such as an untyped factory call or a
+  union, and the class declares the attribute. Findings only disappear, so
+  suppressions for such records can go. A class with `frozen=False` and no write
+  Smelt can see is still reported, and its hint now says so.
 
 ## [0.43.0] - 2027-01-01
 

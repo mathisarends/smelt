@@ -1,5 +1,6 @@
 //! Rules over the module inventory and its place in the architecture.
 mod attribute_reflection;
+mod callables;
 mod class_names;
 mod coverage;
 mod declared_public;
@@ -69,7 +70,7 @@ use rayon::prelude::*;
 use serde_json::Value;
 use std::sync::OnceLock;
 
-pub const STRUCTURE_RULES: [&str; 55] = [
+pub const STRUCTURE_RULES: [&str; 56] = [
     "modeling/anonymous-dict-return",
     "complexity/excess-constructor-parameters",
     "complexity/excess-positional-parameters",
@@ -93,6 +94,7 @@ pub const STRUCTURE_RULES: [&str; 55] = [
     "pydantic/mutable-field-in-frozen-model",
     "pydantic/prefer-model",
     "pydantic/prefer-settings",
+    "idioms/prefer-callable",
     "idioms/redundant-getattr",
     "layout/import-style-convention",
     "api/prefer-facade-import",
@@ -196,7 +198,8 @@ const MEMBER_USAGE_RULES: [&str; 3] = [
     "visibility/prefer-private-symbol",
 ];
 pub const TEST_MODULE_RULES: [&str; 1] = ["visibility/prefer-private-symbol"];
-const DEFINITION_RULES: [&str; 18] = [
+const DEFINITION_RULES: [&str; 19] = [
+    "idioms/prefer-callable",
     "modeling/anonymous-dict-return",
     "complexity/excess-constructor-parameters",
     "complexity/excess-positional-parameters",
@@ -332,6 +335,7 @@ fn rule_findings<'r>(
             "pydantic/mutable-field-in-frozen-model" => frozen::check(context),
             "pydantic/prefer-model" => models::check(context),
             "pydantic/prefer-settings" => environment_reads::check(context),
+            "idioms/prefer-callable" => callables::check(context),
             "idioms/redundant-getattr" => attribute_reflection::check(context),
             "layout/import-style-convention" => import_style::check(context),
             "api/prefer-facade-import" => package_imports::check(context),

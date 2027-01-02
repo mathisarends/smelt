@@ -1,5 +1,5 @@
 modules: 36, suppressed: 0, in debt: 0
-coverage: {"excluded": 0, "facade": 11, "governed": 0, "test_support": 1, "unclassified": 25, "uncovered": 0} complete=False
+coverage: {"excluded": 0, "facade": 11, "governed": 0, "test_support": 1, "unclassified": 25, "uncovered": 0} complete=True
 api/excess-package-import-paths app/admin_copy.py:1:8 app.admin_copy imports 3 modules of app.features.teams.application; consider its package facade
 api/excess-package-import-paths tests/test_teams_copy.py:1:51 tests.test_teams_copy imports 2 modules of app.features.teams.application; consider its package facade
 api/forbidden-module-import tests/conftest_copy.py:1:33 tests.conftest_copy imports private module app.billing.storage of contract "billing-api"
@@ -9,31 +9,6 @@ api/missing-facade-export app/shop/cart.py:17:1 app.shop.cart.Wagon has 2 outsid
 api/missing-facade-export app/shop/cart.py:5:1 app.shop.cart.Basket has 2 outside importers but is not exported by app.shop
 api/missing-facade-export app/shop/cart.py:9:1 app.shop.cart.Bag has 2 outside importers but is not exported by app.shop
 api/missing-required-module app/billing/__init__.py:None:None contract "billing-api" on app.billing is missing public entry point app.billing.api
-architecture/uncovered-source app/admin.py:None:None app/admin.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/admin_copy.py:None:None app/admin_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/aliases.py:None:None app/aliases.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/billing/__init___copy.py:None:None app/billing/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/billing/internal/helpers.py:None:None app/billing/internal/helpers.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/billing/internal/helpers_copy.py:None:None app/billing/internal/helpers_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/billing/models/invoice.py:None:None app/billing/models/invoice.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/billing/storage.py:None:None app/billing/storage.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/billing/storage_copy.py:None:None app/billing/storage_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/features/teams/__init___copy.py:None:None app/features/teams/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/features/teams/application/create.py:None:None app/features/teams/application/create.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/features/teams/application/remove.py:None:None app/features/teams/application/remove.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/features/teams/application/remove_copy.py:None:None app/features/teams/application/remove_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/features/users/application/delete_user.py:None:None app/features/users/application/delete_user.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/features/users/application/delete_user_copy.py:None:None app/features/users/application/delete_user_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/features/users/application/update_user.py:None:None app/features/users/application/update_user.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/orders/__init___copy.py:None:None app/orders/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/orders/service.py:None:None app/orders/service.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/payments/__init___copy.py:None:None app/payments/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/shop/__init__.py:None:None app/shop/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/shop/cart.py:None:None app/shop/cart.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/shop/cart_copy.py:None:None app/shop/cart_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/shop/public.py:None:None app/shop/public.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/typed.py:None:None app/typed.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/typed_copy.py:None:None app/typed_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 complexity/unused-definition app/admin_copy.py:7:1 constant ADMIN has no observed use
 complexity/unused-definition app/billing/internal/helpers_copy.py:1:1 function helper has no observed use
 complexity/unused-definition app/billing/models/invoice.py:2:1 class Invoice has no observed use

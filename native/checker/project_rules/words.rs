@@ -104,6 +104,10 @@ pub struct Words {
 }
 
 impl Words {
+    pub fn iter(&self) -> impl Iterator<Item = &str> {
+        self.parts.iter().map(|part| self.text(part))
+    }
+
     fn text(&self, part: &Part) -> &str {
         &self.lower[part.lower.clone()]
     }

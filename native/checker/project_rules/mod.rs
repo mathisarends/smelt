@@ -13,6 +13,7 @@ pub(super) use coverage::scope_findings;
 pub(super) use engine::ImportFact;
 pub use plan::{Plan, Query};
 pub(super) use source::check;
+pub(super) use words::Words;
 
 use super::settings::CatalogRule;
 use serde::Deserialize;

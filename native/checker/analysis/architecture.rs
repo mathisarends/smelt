@@ -236,6 +236,13 @@ impl<'a> ArchitectureModel<'a> {
         self.config.features.is_some()
     }
 
+    /// Whether the project, or a member of the workspace, declares layers or features.
+    pub fn has_grid(&self) -> bool {
+        std::iter::once(self)
+            .chain(&self.parts)
+            .any(|model| model.config.has_grid())
+    }
+
     pub fn roots(&self) -> &[String] {
         self.roots
     }

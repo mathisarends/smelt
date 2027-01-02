@@ -26,6 +26,12 @@ architecture:
   root_paths:
     domain: domain
 """
+_UNLAYERED = {
+    "smelt.yml": "version: 5\nproject: {root_packages: [app], source_roots: [src]}\n"
+    "rules: {architecture/uncovered-source: on}\n",
+    "src/app/__init__.py": "",
+    "src/app/service.py": "VALUE = 1\n",
+}
 
 
 def _project(root: Path, files: dict[str, str]) -> Path:
@@ -433,6 +439,100 @@ class TestStrictCoverage:
         assert outcome.report.failed
         codes = [v.code for v in outcome.report.violations]
         assert "architecture/uncovered-source" in codes
+
+    def test_project_without_layers_needs_none(self, tmp_path: Path) -> None:
+        root = write_project(tmp_path, _UNLAYERED)
+
+        outcome = check(root, CheckOptions(show_coverage=True))
+
+        assert not outcome.report.failed
+        coverage = coverage_of(outcome.report)
+        assert coverage["complete"]
+        listed = {entry["path"]: entry for entry in coverage["inventory"]}
+        assert listed["src/app/service.py"]["status"] == "unclassified"
+        assert "no layers or features" in listed["src/app/service.py"]["reason"]
+
+    def test_project_without_layers_still_reports_an_unselected_package(
+        self, tmp_path: Path
+    ) -> None:
+        root = write_project(
+            tmp_path, {**_UNLAYERED, "src/client/api.py": "VALUE = 1\n"}
+        )
+
+        [found] = violations(root)
+
+        assert (found.code, found.path) == (
+            "architecture/uncovered-source",
+            "src/client/api.py",
+        )
+        assert found.hint is not None
+        assert "architecture role" not in found.hint
+
+    @pytest.mark.parametrize(
+        "role", ["shared: [app.text]", "composition_root: [app.main]"]
+    )
+    def test_a_named_role_asks_nothing_of_the_other_modules(
+        self, tmp_path: Path, role: str
+    ) -> None:
+        root = write_project(
+            tmp_path,
+            {
+                **_UNLAYERED,
+                "smelt.yml": _UNLAYERED["smelt.yml"] + f"architecture:\n  {role}\n",
+                "src/app/text.py": "VALUE = 1\n",
+                "src/app/main.py": "VALUE = 1\n",
+            },
+        )
+
+        assert violations(root) == []
+
+    def test_module_outside_the_features_is_still_reported(
+        self, tmp_path: Path
+    ) -> None:
+        root = write_project(
+            tmp_path,
+            {
+                **_UNLAYERED,
+                "smelt.yml": _UNLAYERED["smelt.yml"]
+                + "architecture:\n  features: {root: app.features}\n",
+                "src/app/features/one/model.py": "VALUE = 1\n",
+            },
+        )
+
+        [found] = violations(root)
+
+        assert found.path == "src/app/service.py"
+        assert "unclassified" in found.message
+
+    def test_each_workspace_member_decides_whether_it_has_layers(
+        self, tmp_path: Path
+    ) -> None:
+        root = write_project(
+            tmp_path,
+            {
+                "pyproject.toml": '[tool.uv.workspace]\nmembers = ["services/*"]\n',
+                "smelt.yml": "version: 5\nproject: {workspace: uv, source_roots: [src]}\n"
+                "rules: {architecture/uncovered-source: on}\n",
+                "services/api/smelt.yml": "architecture:\n  layers:\n    domain: []\n"
+                "  root_paths:\n    domain: domain\n",
+                "services/api/src/api/__init__.py": "",
+                "services/api/src/api/domain/model.py": "VALUE = 1\n",
+                "services/api/src/api/loose.py": "VALUE = 1\n",
+                "services/jobs/src/jobs/__init__.py": "",
+                "services/jobs/src/jobs/run.py": "VALUE = 1\n",
+            },
+        )
+
+        outcome = check(root, CheckOptions(show_coverage=True))
+
+        assert [found.path for found in outcome.report.violations] == [
+            "services/api/src/api/loose.py"
+        ]
+        statuses = {
+            entry["path"]: entry["status"]
+            for entry in coverage_of(outcome.report)["inventory"]
+        }
+        assert statuses["services/jobs/src/jobs/run.py"] == "unclassified"
 
     @pytest.mark.parametrize("setting", ["warning", "hint"])
     def test_strict_coverage_rejects_old_levels(

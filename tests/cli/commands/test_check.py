@@ -101,6 +101,29 @@ def test_retired_baselines_never_filter_findings_or_change_files(
     assert baseline.read_text(encoding="utf-8") == "unreadable baseline"
 
 
+def test_callable_review_names_the_reason_for_each_method(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": "version: 6\nproject: {root_packages: [app]}\n",
+            "app/__init__.py": """
+                class ValidateReport:
+                    async def execute(self, report): return await check(report)
+
+                class ReportPresenter:
+                    def present(self, verdict): return render(verdict)
+                """,
+        },
+    )
+    args = ["--config", str(tmp_path / "smelt.yml"), "check", "--select"]
+    assert main([*args, "idioms/prefer-callable"]) == 1
+    out = capsys.readouterr().out
+    assert "ValidateReport.execute adds only a generic verb" in out
+    assert "ReportPresenter.present repeats the operation" in out
+
+
 def test_one_selected_rule_reports_its_brief_and_grouped_findings(
     exceptions_project: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -1167,6 +1190,45 @@ def test_native_project_scope_diagnostics_match_python(tmp_path: Path) -> None:
         ("meta/empty-project-rule-scope", 4),
         ("meta/empty-project-rule-target", 5),
     }
+
+
+@pytest.mark.parametrize("native", [True, False], ids=["native", "python"])
+def test_strict_coverage_asks_for_layers_alike_in_every_scope(
+    tmp_path: Path, *, native: bool
+) -> None:
+    if not NATIVE.is_file():
+        pytest.skip("install the native client")
+    write_project(
+        tmp_path,
+        {
+            "pyproject.toml": '[tool.uv.workspace]\nmembers = ["services/*"]\n',
+            "smelt.yml": "version: 5\nproject: {workspace: uv, source_roots: [src]}\n",
+            "services/api/smelt.yml": (
+                "architecture:\n  layers:\n    domain: []\n"
+                "  root_paths:\n    domain: domain\n"
+            ),
+            "services/api/src/api/__init__.py": "",
+            "services/api/src/api/domain/model.py": "VALUE = 1\n",
+            "services/api/src/api/loose.py": "VALUE = 1\n",
+            "services/jobs/src/jobs/__init__.py": "",
+            "services/jobs/src/jobs/run.py": "VALUE = 1\n",
+        },
+    )
+    _git(tmp_path, "init", "-q", "-b", "main")
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-q", "-m", "initial")
+    changed = tmp_path / "services/jobs/src/jobs/run.py"
+    changed.write_text("VALUE = 2\n", encoding="utf-8")
+    _git(tmp_path, "add", "-A")
+
+    for scope in ((), ("--changed",), ("--staged",)):
+        args = (*scope, "--strict-coverage", "--format", "json")
+        code, report, _ = _check(tmp_path, args, native=native)
+
+        assert code == 1, scope
+        assert [
+            (found["rule"], found["path"]) for found in json.loads(report)["violations"]
+        ] == [("architecture/uncovered-source", "services/api/src/api/loose.py")]
 
 
 def test_native_check_lists_ignore_entries_like_python(tmp_path: Path) -> None:

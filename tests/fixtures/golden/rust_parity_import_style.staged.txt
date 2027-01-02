@@ -1,15 +1,5 @@
 modules: 16, suppressed: 0, in debt: 0
-coverage: {"excluded": 0, "facade": 6, "governed": 0, "test_support": 0, "unclassified": 10, "uncovered": 0} complete=False
-architecture/uncovered-source single/alone.py:None:None single/alone.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source single/alone_copy.py:None:None single/alone_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source styled/a.py:None:None styled/a.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source styled/a_copy.py:None:None styled/a_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source styled/c.py:None:None styled/c.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source styled/deep/__init___copy.py:None:None styled/deep/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source styled/deep/one/two/leaf.py:None:None styled/deep/one/two/leaf.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source styled/deep/one/two/leaf_copy.py:None:None styled/deep/one/two/leaf_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source styled/strict/mod.py:None:None styled/strict/mod.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source styled/strict/mod_copy.py:None:None styled/strict/mod_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+coverage: {"excluded": 0, "facade": 6, "governed": 0, "test_support": 0, "unclassified": 10, "uncovered": 0} complete=True
 layout/import-style-convention single/alone_copy.py:3:1 style expects a relative import of single.sibling
 layout/import-style-convention single/alone_copy.py:4:1 fix style expects a relative import of single
 layout/import-style-convention single/alone_copy.py:5:1 fix style expects a relative import of single.sibling
