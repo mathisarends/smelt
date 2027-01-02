@@ -1036,6 +1036,7 @@
     "config": [
       "rules",
       "overrides",
+      "project.public_api",
       "project.test_roots",
       "architecture.composition_root"
     ],
@@ -1610,6 +1611,7 @@
     "summary": "An independent class is nested inside a class or function.",
     "config": [
       "rules",
+      "rules.layout/forbidden-nested-class.tests",
       "overrides",
       "project.test_roots"
     ],
@@ -3944,6 +3946,7 @@
       "rules",
       "rules.visibility/prefer-private-symbol.boundary",
       "overrides",
+      "project.public_api",
       "architecture.packages.<name>.public_symbols",
       "project.test_roots"
     ],

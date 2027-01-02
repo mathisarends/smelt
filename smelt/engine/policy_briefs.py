@@ -201,6 +201,8 @@ def _rules_for_test_file(
             ignored.update(rules.matching_codes(entry.rule))
     if path.endswith("/__init__.py"):
         ignored.add("api/prefer-facade-import")
+    if ctx.config.tests.nested_classes == "allow":
+        ignored.add("layout/forbidden-nested-class")
     support = ctx.files.is_test_support(path)
     return [
         rule

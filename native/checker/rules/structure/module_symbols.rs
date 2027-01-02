@@ -149,7 +149,7 @@ pub fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
                 "automatic_rename": false,
             }),
             hint: format!(
-                "Unless public by design, {}; otherwise export it or suppress visibility/prefer-private-symbol with a reason.",
+                "Unless public by design, {}. Otherwise export it, list it in project.public_api when callers outside the analyzed code use it, or suppress visibility/prefer-private-symbol with a reason.",
                 rename_advice(name, &suggested)
             ),
             ..StructureFinding::default()

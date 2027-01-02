@@ -370,6 +370,7 @@ pub static RULE_OVERRIDE: LazyLock<ModelDef> = LazyLock::new(|| {
             optional("expected_values", Ty::Bool),
             optional("max_string_length", Ty::Int(Some(1))),
             optional("exception_loops", Ty::Bool),
+            optional("tests", Ty::Lit(&["allow", "forbid"])),
             optional("max", Ty::Int(Some(0))),
             with_default(
                 "reason",
@@ -405,6 +406,16 @@ fn directory_names(value: &mut Value) -> Result<(), String> {
     Ok(())
 }
 
+fn public_api_names(value: &mut Value) -> Result<(), String> {
+    check_dotted(
+        value
+            .as_object()
+            .into_iter()
+            .flatten()
+            .map(|(name, _)| name.as_str()),
+    )
+}
+
 static PROJECT: LazyLock<ModelDef> = LazyLock::new(|| {
     ModelDef::new(
         "ProjectConfig",
@@ -429,6 +440,11 @@ static PROJECT: LazyLock<ModelDef> = LazyLock::new(|| {
                 "forbidden_directories",
                 checked(list(Ty::Str), directory_names),
                 json!([]),
+            ),
+            with_default(
+                "public_api",
+                checked(dict(Ty::TrimmedReason), public_api_names),
+                json!({}),
             ),
             optional("workspace", Ty::Lit(&["uv"])),
             optional("workspace_layout", Ty::Lit(&["flat", "src"])),
@@ -1402,7 +1418,7 @@ static REPEATED_CLEANUP: LazyLock<ModelDef> = LazyLock::new(|| {
     )
 });
 
-pub const TEST_PARAMETERS: [(&str, &str, &str); 7] = [
+pub const TEST_PARAMETERS: [(&str, &str, &str); 8] = [
     (
         "expected_values",
         "tests/parameter-dependent-branch",
@@ -1434,6 +1450,7 @@ pub const TEST_PARAMETERS: [(&str, &str, &str); 7] = [
         "tests/independent-case-loop",
         "exception_loops",
     ),
+    ("nested_classes", "layout/forbidden-nested-class", "tests"),
 ];
 
 static TESTS: LazyLock<ModelDef> = LazyLock::new(|| {
@@ -1445,6 +1462,7 @@ static TESTS: LazyLock<ModelDef> = LazyLock::new(|| {
             optional("expected_values", Ty::Bool),
             optional("max_string_length", Ty::Int(Some(1))),
             optional("exception_loops", Ty::Bool),
+            optional("nested_classes", Ty::Lit(&["allow", "forbid"])),
             with_default("layout", Ty::Lit(&["mirror", "none"]), json!("none")),
             with_default(
                 "mirror",

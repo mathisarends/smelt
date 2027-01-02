@@ -89,6 +89,17 @@ where supported. Review with `smelt config show --sources`.
 In a uv workspace, run `smelt init --member packages/new` from the root
 and run the full check there.
 
+## Library API
+
+```yaml
+project:
+  public_api:
+    billing.testing: Other repositories build orders for their tests with it.
+    billing.server.create_app: ASGI hosts build the app themselves.
+```
+
+Private names and submodules stay checked.
+
 ## Where an exception belongs
 
 Use `overrides` for a package with different conventions, a

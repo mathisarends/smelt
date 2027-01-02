@@ -945,6 +945,14 @@
             }
           }
         },
+        "public_api": {
+          "additionalProperties": {
+            "$ref": "#/$defs/_PolicyReason"
+          },
+          "description": "Modules and names that callers outside the analyzed code use, each with that caller as its reason (visibility/prefer-private-symbol, complexity/unused-definition). A module keeps the public names it defines and a class its public members; module.symbol keeps one name. Private names and submodules stay checked, and so do other rules. A complete check reports an entry no analyzed module defines.",
+          "title": "Public Api",
+          "type": "object"
+        },
         "workspace": {
           "anyOf": [
             {
@@ -2260,7 +2268,7 @@
       "$ref": "#/$defs/RuleSetting",
       "title": "complexity/unused-definition",
       "description": "A function, method, class, constant or type alias has no observed use. Run `smelt explain complexity/unused-definition --verbose` for the rationale and analysis limits.",
-      "markdownDescription": "A function, method, class, constant or type alias has no observed use.\n\n**Problem**\n```python\ndef _legacy_format(value):\n    return value.upper()\n\ndef display(value):\n    return value.strip()\n```\n\n**Preferred**\n```python\ndef display(value):\n    return value.strip()\n```\n\nDelete the definition, together with the methods of an unused class. Keep a definition that something outside the analyzed code uses with an explicit export, a public_symbols declaration on its package contract or a reasoned inline exception naming that consumer.\n\nRun `smelt explain complexity/unused-definition --verbose` for the rationale and analysis limits.",
+      "markdownDescription": "A function, method, class, constant or type alias has no observed use.\n\n**Problem**\n```python\ndef _legacy_format(value):\n    return value.upper()\n\ndef display(value):\n    return value.strip()\n```\n\n**Preferred**\n```python\ndef display(value):\n    return value.strip()\n```\n\nDelete the definition, together with the methods of an unused class. Keep a definition that something outside the analyzed code uses with an explicit export, a project.public_api entry or a reasoned inline exception naming that consumer.\n\nRun `smelt explain complexity/unused-definition --verbose` for the rationale and analysis limits.",
       "examples": [
         "on"
       ]
@@ -2820,7 +2828,42 @@
       ]
     },
     "Rule.layout.forbidden-nested-class": {
-      "$ref": "#/$defs/RuleSetting",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RuleSwitch"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "state": {
+              "$ref": "#/$defs/RuleSwitch"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "tests": {
+              "$ref": "#/$defs/Permission",
+              "description": "allow leaves the files under project.test_roots out of this rule; forbid, the default, checks them too."
+            }
+          },
+          "anyOf": [
+            {
+              "required": [
+                "tests"
+              ]
+            },
+            {
+              "required": [
+                "state",
+                "reason"
+              ]
+            }
+          ]
+        }
+      ],
       "title": "layout/forbidden-nested-class",
       "description": "An independent class is nested inside a class or function. Run `smelt explain layout/forbidden-nested-class --verbose` for the rationale and analysis limits.",
       "markdownDescription": "An independent class is nested inside a class or function.\n\n**Problem**\n```python\nclass TestResponse:\n    class ResponseModel(BaseModel):\n        name: str\n\n    def test_name(self):\n        assert self.ResponseModel(name='Ada').name == 'Ada'\n```\n\n**Preferred**\n```python\nclass _ResponseModel(BaseModel):\n    name: str\n\nclass TestResponse:\n    def test_name(self):\n        assert _ResponseModel(name='Ada').name == 'Ada'\n```\n\nMove the class to module scope and update qualified references. Keep internal types private. Keep intentional framework nesting, or a test class that must be fresh on every run, with a reasoned suppression.\n\nRun `smelt explain layout/forbidden-nested-class --verbose` for the rationale and analysis limits.",
@@ -4704,7 +4747,7 @@
       ],
       "title": "visibility/prefer-private-symbol",
       "description": "A public symbol has no observed production use beyond its visibility boundary. Run `smelt explain visibility/prefer-private-symbol --verbose` for the rationale and analysis limits.",
-      "markdownDescription": "A public symbol has no observed production use beyond its visibility boundary.\n\n**Problem**\n```python\ndef normalize(value):\n    return value.strip()\n\ndef display(value):\n    return normalize(value)\n```\n\n**Preferred**\n```python\ndef _normalize(value):\n    return value.strip()\n\ndef display(value):\n    return _normalize(value)\n```\n\nCheck external consumers and collisions, then add a leading underscore and update callers, including tests. Keep intended public APIs with an explicit export, a package contract's public_symbols entry or a reasoned exception.\n\nRun `smelt explain visibility/prefer-private-symbol --verbose` for the rationale and analysis limits.",
+      "markdownDescription": "A public symbol has no observed production use beyond its visibility boundary.\n\n**Problem**\n```python\ndef normalize(value):\n    return value.strip()\n\ndef display(value):\n    return normalize(value)\n```\n\n**Preferred**\n```python\ndef _normalize(value):\n    return value.strip()\n\ndef display(value):\n    return _normalize(value)\n```\n\nCheck external consumers and collisions, then add a leading underscore and update callers, including tests. Keep intended public APIs with an explicit export, a project.public_api entry or a reasoned exception.\n\nRun `smelt explain visibility/prefer-private-symbol --verbose` for the rationale and analysis limits.",
       "examples": [
         "on"
       ]
