@@ -156,12 +156,10 @@ pub(crate) fn permits_reference(
         return false;
     }
     for contract in &contracts.resolved {
-        if !is_within(module, contract.package) {
+        if !is_within(module, contract.package) || is_within(importer, contract.package) {
             continue;
         }
-        if !is_within(importer, contract.package)
-            && (!contract.exposes(module) || contract.restriction(importer, module).is_some())
-        {
+        if !contract.exposes(module) || contract.restriction(importer, module).is_some() {
             return false;
         }
         if contract.spec.symbols.iter().any(|rule| {

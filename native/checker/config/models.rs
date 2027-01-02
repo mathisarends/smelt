@@ -226,6 +226,18 @@ fn check_dotted<'a>(values: impl IntoIterator<Item = &'a str>) -> Result<(), Str
     Ok(())
 }
 
+fn check_consumers<'a>(consumers: impl IntoIterator<Item = &'a str>) -> Result<(), String> {
+    for consumer in consumers {
+        if !DOTTED_LINE.is_match(consumer.strip_suffix(".**").unwrap_or(consumer)) {
+            return Err(format!(
+                "consumer \"{consumer}\" is not a dotted module name; name a module \
+                 such as app.orders, which also covers its submodules"
+            ));
+        }
+    }
+    Ok(())
+}
+
 fn dotted_list(value: &mut Value) -> Result<(), String> {
     check_dotted(strings(value))
 }
@@ -667,7 +679,7 @@ fn boundary_after(out: &mut Out) -> Result<(), String> {
         if out["public"].is_null() {
             return Err("public_by_consumer requires public".to_owned());
         }
-        check_dotted([selector.strip_suffix(".**").unwrap_or(selector)])?;
+        check_consumers([selector.as_str()])?;
         if strings(entries)
             .iter()
             .any(|entry| entry.contains('*') || !public.contains(entry))
@@ -680,11 +692,7 @@ fn boundary_after(out: &mut Out) -> Result<(), String> {
             return Err("symbols requires an exact entry in public".to_owned());
         }
         let consumers = consumers.as_object().into_iter().flatten();
-        check_dotted(
-            consumers
-                .clone()
-                .map(|(name, _)| name.strip_suffix(".**").unwrap_or(name)),
-        )?;
+        check_consumers(consumers.clone().map(|(name, _)| name.as_str()))?;
         for (_, names) in consumers {
             if strings(names)
                 .iter()

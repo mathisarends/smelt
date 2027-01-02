@@ -13,6 +13,16 @@ current configuration and complete rule contracts, see the [README](README.md),
   [delete the snapshot](docs/upgrading.md#unreleased). Until then a committed
   snapshot keeps working, but `smelt extensions sync` and `check` fail. Libraries
   can still ship their own [rule packs](docs/project-rules.md#load-a-rule-pack).
+- **Breaking change.** A consumer in `architecture.packages.<name>.public_by_consumer`
+  and `symbols` now covers the named module and everything below it. `app`
+  restricts `app.sub.module` too, exactly like `app.**`, which stays valid.
+  Before, a plain name matched only the module itself, so
+  `public_by_consumer: {app: []}` let every submodule of `app` import the
+  package. **A project that names a package without `.**` can see new
+  `api/forbidden-module-import` and `api/forbidden-symbol-import` findings.**
+  A module without submodules is unaffected. `symbols` no longer restricts
+  imports from inside the contracted package, which `public_by_consumer` never
+  did. The error for a wildcard such as `"app.*"` now names the valid form.
 - The House Style enables `complexity/inline-constructor-receiver` and
   `modeling/duplicate-str-enum`, which can report new findings. After
   `smelt style sync`, delete your own lines for both. The upgrade guide lists the

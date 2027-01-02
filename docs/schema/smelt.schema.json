@@ -775,7 +775,7 @@
             },
             "type": "array"
           },
-          "description": "Direct importer selectors mapped to a subset of exact public entry points. Every matching restriction applies.",
+          "description": "Importing modules mapped to a subset of exact public entry points. A name such as app.orders covers the module and everything below it; app.orders.** means the same. Every matching restriction applies.",
           "title": "Public By Consumer",
           "type": "object"
         },
@@ -789,7 +789,7 @@
             },
             "type": "object"
           },
-          "description": "Exact public entry point to consumer selector and allowed exported names (api/forbidden-symbol-import).",
+          "description": "Exact public entry point to importing module and allowed exported names (api/forbidden-symbol-import). A name such as app.orders covers the module and everything below it; app.orders.** means the same.",
           "title": "Symbols",
           "type": "object"
         },
@@ -1297,7 +1297,7 @@
             },
             "type": "array"
           },
-          "description": "Direct importer selectors mapped to a subset of exact public entry points. Every matching restriction applies.",
+          "description": "Importing modules mapped to a subset of exact public entry points. A name such as app.orders covers the module and everything below it; app.orders.** means the same. Every matching restriction applies.",
           "title": "Public By Consumer",
           "type": "object"
         },
@@ -1311,7 +1311,7 @@
             },
             "type": "object"
           },
-          "description": "Exact public entry point to consumer selector and allowed exported names (api/forbidden-symbol-import).",
+          "description": "Exact public entry point to importing module and allowed exported names (api/forbidden-symbol-import). A name such as app.orders covers the module and everything below it; app.orders.** means the same.",
           "title": "Symbols",
           "type": "object"
         },

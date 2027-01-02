@@ -55,6 +55,21 @@ def module_matches(pattern: str, module: str) -> bool:
     return _module_regex(pattern).fullmatch(module) is not None
 
 
+def selects(consumer: str, module: str) -> bool:
+    package = consumer.removesuffix(".**")
+    return module == package or module.startswith(f"{package}.")
+
+
+def check_consumers(consumers: Collection[str]) -> None:
+    for consumer in consumers:
+        if not DOTTED_NAME.match(consumer.removesuffix(".**")):
+            msg = (
+                f'consumer "{consumer}" is not a dotted module name; name a module '
+                "such as app.orders, which also covers its submodules"
+            )
+            raise ValueError(msg)
+
+
 def document_glob(raw: str) -> str:
     glob = raw.strip().replace("\\", "/")
     pattern = posixpath.normpath(glob)

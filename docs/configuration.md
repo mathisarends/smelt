@@ -72,8 +72,19 @@ is stricter and permits only listed layers. Libraries are never inherited.
 ## Restrict entry points by consumer
 
 In [billing.yml](billing.yml), `public: ["."]` exposes the domain package
-through its facade. Use `public_by_consumer` to narrow a caller's access
-when a package exposes several entry points.
+through its facade. `public_by_consumer` restricts callers:
+
+```yaml
+architecture:
+  packages:
+    - match: billing.plugins.*
+      public: [".", hooks]
+      public_by_consumer:
+        billing.application: ["."]
+        billing.adapters: []
+```
+
+A name covers the package and its submodules; `[]` forbids imports.
 
 ## Test layout
 

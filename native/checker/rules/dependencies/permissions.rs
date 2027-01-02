@@ -4,7 +4,7 @@ use super::{
 };
 use crate::checker::analysis::access::withheld;
 use crate::checker::config::architecture::ReservedLibrary;
-use crate::checker::patterns::selects;
+use crate::checker::patterns::{is_within, selects};
 use crate::checker::settings::CatalogRule;
 use crate::checker::violation::Violation;
 use serde_json::json;
@@ -81,6 +81,7 @@ pub fn check_symbols(rule: &CatalogRule, context: &GraphContext<'_>) -> Vec<Viol
             for detail in context.imports.all_imports() {
                 if detail.from_module.as_deref() != Some(&entry)
                     || skip_import(context, detail)
+                    || is_within(&detail.importer, contract.package)
                     || !selects(&policy.consumer, &detail.importer)
                 {
                     continue;
