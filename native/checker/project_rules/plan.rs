@@ -1,10 +1,11 @@
 //! The contract between declaration frontends and the checker.
 //! No Python syntax, file access or checker state crosses this boundary.
 use super::words::{Subject, Vocabulary};
-use crate::checker::patterns::{ModulePattern, is_within};
+use crate::checker::patterns::{ModulePattern, is_within, is_within_pattern};
 use crate::checker::settings::RuleDomain;
 use std::collections::BTreeMap;
 
+/// Packages can hold `*` for one whole segment.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Scope {
     pub layer: Option<String>,
@@ -25,7 +26,7 @@ impl Scope {
             && !self
                 .excluded
                 .iter()
-                .any(|package| is_within(module, package))
+                .any(|package| is_within_pattern(module, package))
     }
 
     /// Which sources are eligible before any exclusions take effect.
@@ -44,7 +45,7 @@ impl Scope {
             && self
                 .package
                 .as_deref()
-                .is_none_or(|package| is_within(module, package))
+                .is_none_or(|package| is_within_pattern(module, package))
     }
 
     pub fn describe(&self, mut subject: String) -> String {

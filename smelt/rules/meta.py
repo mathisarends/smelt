@@ -280,7 +280,8 @@ class UnknownProjectRulePackage(_ProjectScopeRule):
         rationale=(
             "A rename can silently remove every target of a package limit. A full check "
             "looks up the exact dotted name in the production inventory, including "
-            "namespace packages. A similarly prefixed sibling cannot satisfy it."
+            "namespace packages. A similarly prefixed sibling cannot satisfy it. A name "
+            "with `*` must match at least one package or module."
         ),
         bad='classes.named("Helper").in_package("app.old_core")',
         good='classes.named("Helper").in_package("app.core")',
