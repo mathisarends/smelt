@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
-from smelt.config.patterns import module_matches
+from smelt.config.patterns import module_matches, selects
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -183,11 +183,7 @@ def _entry_access(
         member, separator, name = contract.name.rpartition(":")
         prefix = f"members.{member}." if separator else ""
         for selector, entries in contract.spec.public_by_consumer.items():
-            if (
-                module
-                and module != contract.package
-                and not module_matches(selector, module)
-            ):
+            if module and module != contract.package and not selects(selector, module):
                 continue
             key = f"{prefix}architecture.packages.{name}.public_by_consumer.{selector}"
             access.append(
@@ -212,7 +208,7 @@ def _symbol_access(
         for relative, consumers in contract.spec.symbols.items():
             entry = contract.qualify(relative)
             for consumer, names in consumers.items():
-                if module and module != entry and not module_matches(consumer, module):
+                if module and module != entry and not selects(consumer, module):
                     continue
                 key = f"{prefix}architecture.packages.{name}.symbols.{relative}.{consumer}"
                 access.append(

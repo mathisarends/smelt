@@ -534,6 +534,130 @@ def test_consumer_entry_points_check_resolved_modules(tmp_path: Path) -> None:
     assert "public_by_consumer" in render_briefing(brief, result.context)
 
 
+@pytest.mark.parametrize("selector", ["app", "app.**"])
+def test_a_consumer_name_covers_the_package_and_its_submodules(
+    tmp_path: Path, selector: str
+) -> None:
+    use = "import app.plugins.spot.hooks"
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": f"""
+            version: 6
+            project: {{root_packages: [app, appx]}}
+            architecture:
+              packages:
+                - match: app.plugins.*
+                  public: [".", hooks]
+                  public_by_consumer: {{"{selector}": ["."]}}
+            """,
+            "app/__init__.py": "",
+            "app/main.py": use,
+            "app/core/__init__.py": "",
+            "app/core/jobs.py": use,
+            "app/plugins/__init__.py": "",
+            "app/plugins/spot/__init__.py": "",
+            "app/plugins/spot/hooks.py": "",
+            "app/plugins/spot/setup.py": use,
+            "appx/__init__.py": use,
+        },
+    )
+
+    result = check(root, CheckOptions(select=("api/forbidden-module-import",)))
+
+    found = result.report.violations
+    assert [v.source_module for v in found] == ["app.core.jobs", "app.main"]
+    assert found[0].expected
+    assert found[0].expected["selector"] == selector
+    target = resolve_target(result.context, "app/core/jobs.py")
+    brief = build_briefing(
+        result.context, target, result.report, loaded=load_config(root / "smelt.yml")
+    )
+    [policy] = brief.to_json()["public_by_consumer"]
+    assert policy["allowed"] == ["app.plugins.spot"]
+    outside = resolve_target(result.context, "appx/__init__.py")
+    assert (
+        build_briefing(result.context, outside, result.report).to_json()[
+            "public_by_consumer"
+        ]
+        == []
+    )
+
+
+@pytest.mark.parametrize("selector", ["app.orders", "app.orders.**"])
+def test_a_symbol_consumer_name_covers_the_package_and_its_submodules(
+    tmp_path: Path, selector: str
+) -> None:
+    use = "from app.auth.api import Settings"
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": f"""
+            version: 6
+            project: {{root_packages: [app]}}
+            architecture:
+              packages:
+                - match: app.auth
+                  public: [api]
+                  symbols: {{api: {{"{selector}": [current_user]}}}}
+            """,
+            "app/__init__.py": "",
+            "app/auth/__init__.py": "",
+            "app/auth/api.py": "class Settings: pass\ndef current_user(): pass\n",
+            "app/orders/__init__.py": use,
+            "app/orders/router.py": use,
+            "app/orders/checkout/pay.py": "from app.auth.api import current_user",
+            "app/orders_export.py": use,
+        },
+    )
+
+    result = check(root, CheckOptions(select=("api/forbidden-symbol-import",)))
+
+    found = result.report.violations
+    assert [v.source_module for v in found] == ["app.orders", "app.orders.router"]
+    target = resolve_target(result.context, "app/orders/router.py")
+    [policy] = build_briefing(result.context, target, result.report).to_json()[
+        "symbol_access"
+    ]
+    assert policy["allowed"] == ["current_user"]
+    outside = resolve_target(result.context, "app/orders_export.py")
+    assert (
+        build_briefing(result.context, outside, result.report).to_json()[
+            "symbol_access"
+        ]
+        == []
+    )
+
+
+def test_a_symbol_contract_leaves_imports_inside_its_package_alone(
+    tmp_path: Path,
+) -> None:
+    use = "from app.auth.api import Settings"
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": """
+            version: 6
+            project: {root_packages: [app]}
+            architecture:
+              packages:
+                - match: app.auth
+                  public: [api]
+                  symbols: {api: {app: [current_user]}}
+            """,
+            "app/__init__.py": "",
+            "app/auth/__init__.py": "",
+            "app/auth/api.py": "class Settings: pass\ndef current_user(): pass\n",
+            "app/auth/setup.py": use,
+            "app/main.py": use,
+        },
+    )
+
+    found = violations(root)
+
+    assert [v.source_module for v in found] == ["app.main"]
+
+
 def test_feature_root_is_a_cross_feature_target(tmp_path: Path) -> None:
     root = write_project(
         tmp_path,
@@ -590,8 +714,14 @@ def test_feature_root_is_a_cross_feature_target(tmp_path: Path) -> None:
         ),
         pytest.param(
             "public: ['.'], public_by_consumer: {app.*: ['.']}",
-            "dotted module name",
+            'consumer "app\\.\\*" is not a dotted module name; name a module such '
+            "as app\\.orders, which also covers its submodules",
             id="invalid-consumer",
+        ),
+        pytest.param(
+            "public: ['.'], symbols: {'.': {app.*: [load]}}",
+            'consumer "app\\.\\*" is not a dotted module name',
+            id="invalid-symbol-consumer",
         ),
     ],
 )

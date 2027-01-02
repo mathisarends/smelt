@@ -801,6 +801,8 @@ overrides:
         "packages: {a: {match: app.a, public: [api], public_by_consumer: {app.b: [private]}}}",
         "packages: {a: {match: app.a, public_by_consumer: {app.b: []}}}",
         "packages: {a: {match: app.a, public: [api], public_by_consumer: {app.*: []}}}",
+        "packages: {a: {match: app.a, public: [api], symbols: {api: {app.b: [load]}}}}",
+        "packages: {a: {match: app.a, public: [api], symbols: {api: {app.*: [load]}}}}",
         "layers: {core: {feature_path: core}}",
         "layers: {core: {path: core}}",
         "default_third_party: deny",
