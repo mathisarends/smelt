@@ -158,7 +158,7 @@ impl LayerWalk<'_, '_> {
 
 pub fn check_unclassified(context: &StructureContext<'_>) -> Vec<StructureFinding> {
     let model = context.model;
-    if model.config.layers.is_empty() && !model.has_features() {
+    if !model.config.has_grid() {
         return Vec::new();
     }
     // A root package with nothing classified is a library outside the architecture.

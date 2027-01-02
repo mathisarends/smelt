@@ -22,51 +22,23 @@ def _entry(path: str, status: str) -> dict[str, object]:
     }
 
 
-def _index(
-    *entries: dict[str, object],
-    unexplained: tuple[str, ...] = (),
-    errors: tuple[str, ...] = (),
-) -> CoverageIndex:
-    return CoverageIndex.from_report(
-        {
-            "inventory": list(entries),
-            "scan_roots": ["app"],
-            "unexplained_exclusions": list(unexplained),
-            "discovery_errors": list(errors),
-        }
-    )
-
-
 class TestCoverageIndex:
-    def test_only_files_without_a_policy_are_gaps(self) -> None:
-        index = _index(
-            _entry("app/a.py", "governed"),
-            _entry("app/__init__.py", "facade"),
-            _entry("app/b.py", "unclassified"),
-            _entry("tool.py", "uncovered"),
-            _entry("old.py", "excluded"),
-            _entry("tests/fakes.py", "test_support"),
+    @pytest.mark.parametrize("complete", [True, False])
+    def test_the_report_decides_whether_an_unclassified_file_is_a_gap(
+        self, *, complete: bool
+    ) -> None:
+        index = CoverageIndex.from_report(
+            {
+                "inventory": [_entry("app/b.py", "unclassified")],
+                "scan_roots": ["app"],
+                "unexplained_exclusions": [],
+                "discovery_errors": [],
+                "complete": complete,
+            }
         )
 
-        assert [entry.path for entry in index.gaps] == ["app/b.py", "tool.py"]
-        assert not index.complete
-
-    def test_a_governed_inventory_is_complete(self) -> None:
-        assert _index(_entry("app/a.py", "governed")).complete
-
-    @pytest.mark.parametrize(
-        "index",
-        [
-            _index(unexplained=("old/**",)),
-            _index(errors=("cannot read app",)),
-        ],
-        ids=["unexplained-exclusion", "discovery-error"],
-    )
-    def test_open_questions_about_the_inventory_keep_it_incomplete(
-        self, index: CoverageIndex
-    ) -> None:
-        assert index.gaps == ()
-        assert not index.complete
+        assert index.complete is complete
+        assert index.for_path("app/b.py") is not None
 
 
 class TestIsGoverned:

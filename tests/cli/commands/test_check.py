@@ -1169,6 +1169,45 @@ def test_native_project_scope_diagnostics_match_python(tmp_path: Path) -> None:
     }
 
 
+@pytest.mark.parametrize("native", [True, False], ids=["native", "python"])
+def test_strict_coverage_asks_for_layers_alike_in_every_scope(
+    tmp_path: Path, *, native: bool
+) -> None:
+    if not NATIVE.is_file():
+        pytest.skip("install the native client")
+    write_project(
+        tmp_path,
+        {
+            "pyproject.toml": '[tool.uv.workspace]\nmembers = ["services/*"]\n',
+            "smelt.yml": "version: 5\nproject: {workspace: uv, source_roots: [src]}\n",
+            "services/api/smelt.yml": (
+                "architecture:\n  layers:\n    domain: []\n"
+                "  root_paths:\n    domain: domain\n"
+            ),
+            "services/api/src/api/__init__.py": "",
+            "services/api/src/api/domain/model.py": "VALUE = 1\n",
+            "services/api/src/api/loose.py": "VALUE = 1\n",
+            "services/jobs/src/jobs/__init__.py": "",
+            "services/jobs/src/jobs/run.py": "VALUE = 1\n",
+        },
+    )
+    _git(tmp_path, "init", "-q", "-b", "main")
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-q", "-m", "initial")
+    changed = tmp_path / "services/jobs/src/jobs/run.py"
+    changed.write_text("VALUE = 2\n", encoding="utf-8")
+    _git(tmp_path, "add", "-A")
+
+    for scope in ((), ("--changed",), ("--staged",)):
+        args = (*scope, "--strict-coverage", "--format", "json")
+        code, report, _ = _check(tmp_path, args, native=native)
+
+        assert code == 1, scope
+        assert [
+            (found["rule"], found["path"]) for found in json.loads(report)["violations"]
+        ] == [("architecture/uncovered-source", "services/api/src/api/loose.py")]
+
+
 def test_native_check_lists_ignore_entries_like_python(tmp_path: Path) -> None:
     if not NATIVE.is_file():
         pytest.skip("install the native client")

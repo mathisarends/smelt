@@ -10,7 +10,7 @@ from smelt.cli import main
 from smelt.config import load_config
 from smelt.config.schema import schema_url
 from smelt.engine.check import CheckOptions
-from tests.helpers import FIXTURES, check, write_project
+from tests.helpers import FIXTURES, check, coverage_of, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -159,11 +159,21 @@ def test_flat_member_draft_leaves_local_layout_to_the_member(
     )
     if not member_only:
         write_project(root, {"smelt.yml": shared})
-    assert {finding.code for finding in check(root).report.violations} == {
-        "architecture/uncovered-source"
-    }
+    assert _status_of_ids(root) == "unclassified"
     write_project(root, {"libs/core/smelt.yml": "architecture: {shared: [core]}\n"})
-    assert check(root).report.violations == ()
+    assert _status_of_ids(root) == "governed"
+
+
+def _status_of_ids(root: Path) -> str:
+    outcome = check(root, CheckOptions(show_coverage=True))
+    assert outcome.report.violations == ()
+    [entry] = [
+        entry
+        for entry in coverage_of(outcome.report)["inventory"]
+        if entry["path"] == "libs/core/src/core/ids.py"
+    ]
+    status: str = entry["status"]
+    return status
 
 
 def test_init_checks_all_outputs_before_writing(
