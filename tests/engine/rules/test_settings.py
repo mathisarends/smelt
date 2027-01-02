@@ -40,9 +40,7 @@ def test_repository_policy_reviews_every_opt_in_rule(
         "architecture/member-boundary",
         "architecture/undeclared-member-dependency",
         "complexity/excess-private-definitions",
-        "complexity/inline-constructor-receiver",
         "layout/workspace-layout-convention",
-        "modeling/duplicate-str-enum",
         "modeling/misplaced-discriminator",
         "pydantic/prefer-settings",
     }
@@ -1043,6 +1041,19 @@ def test_catalog_status_applies_without_a_configuration() -> None:
             RuleUsage(
                 "on by default; turn it off with rules: {architecture/unknown-layer: off}",
                 ("architecture.layers", "architecture.layer_modules.<layer>"),
+                None,
+            ),
+        ),
+        (
+            "architecture/import-cycle",
+            RuleUsage(
+                "set architecture.import_graph.cycles; "
+                "without it, rules: {architecture/import-cycle: on}",
+                (
+                    "architecture.import_graph.cycles",
+                    "architecture.import_graph.type_checking",
+                    "architecture.import_graph.type_checking_cycles",
+                ),
                 None,
             ),
         ),

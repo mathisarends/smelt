@@ -142,6 +142,37 @@ def test_an_entry_that_the_policy_needs_is_kept(tmp_path: Path) -> None:
     assert _redundant(tmp_path) == set()
 
 
+def test_a_rule_that_its_declared_scopes_enable_is_redundant(tmp_path: Path) -> None:
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": """\
+                version: 6
+                project: {root_packages: [app]}
+                architecture: {import_graph: {cycles: [modules]}}
+                rules:
+                  architecture/import-cycle: on
+                  architecture/unclassified-module: on
+                """,
+        },
+    )
+    assert _redundant(tmp_path) == {"rules.architecture/import-cycle"}
+
+
+def test_default_scopes_that_enable_their_rule_are_kept(tmp_path: Path) -> None:
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": """\
+                version: 6
+                project: {root_packages: [app]}
+                architecture: {import_graph: {cycles: [features, layers, siblings]}}
+                """,
+        },
+    )
+    assert _redundant(tmp_path) == set()
+
+
 def test_a_member_entry_that_repeats_the_root_is_redundant(tmp_path: Path) -> None:
     write_project(
         tmp_path,

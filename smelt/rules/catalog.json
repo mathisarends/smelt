@@ -448,7 +448,11 @@
     ],
     "before_edit": false,
     "instruction": "Keep imports acyclic: move shared code into a module both sides can import",
-    "activation": null
+    "activation": {
+      "description": "architecture.import_graph.cycles names at least one scope.",
+      "option": null,
+      "required": false
+    }
   },
   {
     "target": "smelt.rules.dependencies.member_boundaries:MemberBoundary",
@@ -1607,6 +1611,7 @@
     "summary": "An independent class is nested inside a class or function.",
     "config": [
       "rules",
+      "rules.layout/forbidden-nested-class.tests",
       "overrides",
       "project.test_roots"
     ],

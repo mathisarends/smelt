@@ -83,6 +83,10 @@ class RuleOverride(FrozenInputModel):
     expected_values: bool | None = None
     max_string_length: int | None = Field(default=None, ge=1)
     exception_loops: bool | None = None
+    tests: Permission | None = Field(
+        default=None,
+        description="allow leaves the files under project.test_roots out of this rule; forbid, the default, checks them too.",
+    )
     max: int | None = Field(
         default=None,
         ge=0,
@@ -118,6 +122,7 @@ class RuleOverride(FrozenInputModel):
                 self.expected_values,
                 self.max_string_length,
                 self.exception_loops,
+                self.tests,
             )
         ):
             return self
@@ -832,6 +837,7 @@ TEST_PARAMETERS = {
     "repeated_cleanup": RuleParameter("tests/inline-cleanup", "repeated_cleanup"),
     "polling_loops": RuleParameter("tests/unbounded-wait", "polling_loops"),
     "exception_loops": RuleParameter("tests/independent-case-loop", "exception_loops"),
+    "nested_classes": RuleParameter("layout/forbidden-nested-class", "tests"),
 }
 
 
@@ -867,6 +873,7 @@ class TestsConfig(FrozenInputModel):
     expected_values: bool | None = None
     max_string_length: int | None = Field(default=None, ge=1)
     exception_loops: bool | None = None
+    nested_classes: Permission | None = None
 
     layout: Literal["mirror", "none"] = Field(
         default="none",

@@ -1,11 +1,13 @@
 from smelt.analysis.context import Index
 from smelt.diagnostics.violation import Category
+from smelt.rules.activation import POLICIES
 from smelt.rules.base import Rule, RuleDoc
 
 
 class ImportCycle(Rule):
     name = "architecture/import-cycle"
     code = name
+    activation = POLICIES["architecture/import-cycle"]
     architecture_scoped = True
     category = Category.ARCHITECTURE
     requires = frozenset({Index.IMPORTS})
@@ -17,8 +19,7 @@ class ImportCycle(Rule):
             "only under `if TYPE_CHECKING:`; such cycles are marked "
             "`(type checking only)`. Imports that other rules "
             "already forbid (architecture/forbidden-layer-dependency, architecture/cross-feature-import, architecture/composition-root-leak) and outbound imports from "
-            "declared wiring are left out, so a cycle report means the cycle is built "
-            "entirely from ordinary allowed dependencies."
+            "declared wiring are left out."
             " Existing features/layers/siblings scopes aggregate nodes and do not prove a connected concrete runtime module cycle. The opt-in modules scope uses exact resolved modules; its witness prefers runtime edges when a runtime cycle exists. witness_edges records each selected edge's runtime or type-checking phase. Runtime here means outside TYPE_CHECKING, including deferred imports; it does not prove eager import-time failure. type_checking_cycles: ignore excludes annotation edges from cycle analysis while other boundary checks can still include them."
         ),
         bad=(

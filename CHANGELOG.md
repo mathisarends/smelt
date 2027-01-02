@@ -13,6 +13,18 @@ current configuration and complete rule contracts, see the [README](README.md),
   [delete the snapshot](docs/upgrading.md#unreleased). Until then a committed
   snapshot keeps working, but `smelt extensions sync` and `check` fail. Libraries
   can still ship their own [rule packs](docs/project-rules.md#load-a-rule-pack).
+- The House Style enables `complexity/inline-constructor-receiver` and
+  `modeling/duplicate-str-enum`, which can report new findings. After
+  `smelt style sync`, delete your own lines for both. The upgrade guide lists the
+  [rules of the 0.42 base](docs/upgrading.md#rules-the-house-style-leaves-out)
+  that the House Style leaves to each project.
+- Setting `architecture.import_graph.cycles` now enables
+  [`architecture/import-cycle`](docs/rules/architecture/import-cycle.md). Before,
+  the scopes checked nothing without `architecture/import-cycle: on`. A project
+  that sets only the scopes can see new findings; `architecture/import-cycle: off`
+  keeps the check off. **In a project with both lines, delete the rule entry.**
+  It is now redundant, so `smelt style sync --check --active` and
+  `smelt policy check` fail in hooks and CI until it is gone.
 - `project.public_api` lists the modules and names that callers outside the
   analyzed code use, each with that caller as its reason
   ([#979](https://github.com/mathisarends/smelt/issues/979)).
@@ -36,6 +48,11 @@ current configuration and complete rule contracts, see the [README](README.md),
   `smelt config migrate --write`, or delete the listed settings. Projects without
   an installed skill are not affected by the skill check. Without `--active`, the
   command still checks only `.smelt/style.yml` (#967).
+- `layout/forbidden-nested-class: {tests: allow}` leaves every file under
+  `project.test_roots` out of the rule and keeps it for production code. Use it
+  when most tests define their own example classes, as in a plugin library, and
+  delete the `ignore` entry for the tests. The default and the House Style still
+  check tests (#981).
 - `smelt style sync` no longer recommends adding `.smelt/style.yml` to `extends`
   when the project already extends it (#976).
 - A test that patches one name of a module no longer hides the module's other

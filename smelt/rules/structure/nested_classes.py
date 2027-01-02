@@ -13,13 +13,14 @@ class ForbiddenNestedClass(Rule):
         summary="An independent class is nested inside a class or function.",
         rationale=(
             "A module-level class gives a type its own name and keeps the "
-            "containing operation or test class focused. The rule covers "
-            "production code, tests and test support, and stays quiet when the "
-            "class uses a binding of its enclosing scope. In a test, a double "
-            "with one trivial method that is constructed once may stay local, and "
-            "so may an empty or one-attribute class without a copy in the file "
-            "and a class inside pytest.raises. Smelt cannot infer framework "
-            "contracts or whether each call needs a fresh type."
+            "containing code focused. The rule covers production code, tests and "
+            "test support. In a test, a double with one trivial method constructed "
+            "once may stay local, and so may an empty or one-attribute class "
+            "without a copy in the file and a class inside pytest.raises. Set "
+            "tests: allow to skip files under project.test_roots when most tests "
+            "define their own example classes, as in a plugin library. Smelt "
+            "cannot infer framework contracts or whether each call needs a fresh "
+            "type."
         ),
         bad=(
             "class TestResponse:\n"
@@ -46,7 +47,12 @@ class ForbiddenNestedClass(Rule):
             "minimal doubles, empty or one-attribute classes without a copy in their "
             "file and definitions inside pytest.raises"
         ),
-        config=("rules", "overrides", "project.test_roots"),
+        config=(
+            "rules",
+            "rules.layout/forbidden-nested-class.tests",
+            "overrides",
+            "project.test_roots",
+        ),
         smell="A nested class uses no bindings from its enclosing function or class.",
         no_smell=(
             "A class that uses enclosing bindings can stay local. Tests need no "

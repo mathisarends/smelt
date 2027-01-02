@@ -538,7 +538,7 @@
           "type": "boolean"
         },
         "cycles": {
-          "description": "Where architecture/import-cycle looks for cycles.",
+          "description": "Where architecture/import-cycle looks for cycles. Naming a scope enables the rule.",
           "items": {
             "$ref": "#/$defs/CycleScope"
           },
@@ -2828,7 +2828,42 @@
       ]
     },
     "Rule.layout.forbidden-nested-class": {
-      "$ref": "#/$defs/RuleSetting",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RuleSwitch"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "state": {
+              "$ref": "#/$defs/RuleSwitch"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "tests": {
+              "$ref": "#/$defs/Permission",
+              "description": "allow leaves the files under project.test_roots out of this rule; forbid, the default, checks them too."
+            }
+          },
+          "anyOf": [
+            {
+              "required": [
+                "tests"
+              ]
+            },
+            {
+              "required": [
+                "state",
+                "reason"
+              ]
+            }
+          ]
+        }
+      ],
       "title": "layout/forbidden-nested-class",
       "description": "An independent class is nested inside a class or function. Run `smelt explain layout/forbidden-nested-class --verbose` for the rationale and analysis limits.",
       "markdownDescription": "An independent class is nested inside a class or function.\n\n**Problem**\n```python\nclass TestResponse:\n    class ResponseModel(BaseModel):\n        name: str\n\n    def test_name(self):\n        assert self.ResponseModel(name='Ada').name == 'Ada'\n```\n\n**Preferred**\n```python\nclass _ResponseModel(BaseModel):\n    name: str\n\nclass TestResponse:\n    def test_name(self):\n        assert _ResponseModel(name='Ada').name == 'Ada'\n```\n\nMove the class to module scope and update qualified references. Keep internal types private. Keep intentional framework nesting, or a test class that must be fresh on every run, with a reasoned suppression.\n\nRun `smelt explain layout/forbidden-nested-class --verbose` for the rationale and analysis limits.",

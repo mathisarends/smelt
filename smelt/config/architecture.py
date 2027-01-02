@@ -222,12 +222,16 @@ class ImportsConfig(FrozenInputModel):
     )
     cycles: tuple[CycleScope, ...] = Field(
         default_factory=_all_cycle_scopes,
-        description="Where architecture/import-cycle looks for cycles.",
+        description="Where architecture/import-cycle looks for cycles. Naming a scope enables the rule.",
     )
     type_checking_cycles: TypeCheckingEdges = Field(
         default="include",
         description="include follows the global type_checking setting; ignore excludes TYPE_CHECKING edges from cycle graphs only, retaining their configured treatment in other boundary checks. The modules scope checks concrete modules; existing scopes aggregate architecture nodes.",
     )
+
+    @property
+    def declares_cycles(self) -> bool:
+        return "cycles" in self.model_fields_set and bool(self.cycles)
 
 
 def _member_pattern(value: str) -> str:
