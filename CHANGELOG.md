@@ -7,6 +7,14 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- [`visibility/prefer-private-symbol`](docs/rules/visibility/prefer-private-symbol.md)
+  no longer asks a script to hide its names. In a module with an
+  `if __name__ == "__main__":` block that no production module imports, the
+  functions, constants and aliases the module uses itself stay public, so
+  `main()` needs no underscore. Imports from tests do not count. Methods and
+  attributes keep the class boundary, and unused definitions are still reported.
+  After the upgrade you can rename `_main()` back. **An exception that covers
+  only such a name is now reported as unused; delete it.**
 - **Breaking change.** Smelt no longer ships the `dishka` pack or its rule
   `dishka/redundant-provider`. Run `smelt config migrate --write` to remove the
   pack source, rule settings and exceptions, then

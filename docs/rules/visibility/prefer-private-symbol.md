@@ -9,7 +9,7 @@ A public symbol has no observed production use beyond its visibility boundary.
 
 ## Why
 
-Review module functions, ordinary instance methods, constants, type aliases and data attributes used only internally or from tests. The evidence distinguishes internal use from test-only access. Functions, methods, constants and aliases that nothing uses are left to complexity/unused-definition, which recommends deleting them. Explicit exports, public signatures, uncertain bindings and external attribute use can preserve the public API. The attribute boundary is configurable by class or module. Unscanned consumers, plugins and dynamic access can still require a public name. Check the usage scope before renaming.
+Review module functions, ordinary instance methods, constants, type aliases and data attributes used only internally or from tests. The evidence distinguishes internal use from test-only access. Functions, methods, constants and aliases that nothing uses are left to complexity/unused-definition, which recommends deleting them. Explicit exports, public signatures, uncertain bindings and external attribute use can preserve the public API. The attribute boundary is configurable by class or module. A module with an `if __name__ == "__main__":` block that no production module imports is a program without a module boundary: the names it uses itself stay public, and its attributes keep the class boundary. Unscanned consumers, plugins and dynamic access can still require a public name. Check the usage scope before renaming.
 
 ## Bad
 

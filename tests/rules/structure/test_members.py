@@ -1881,6 +1881,140 @@ def test_shared_private_name_suggestion_avoids_an_existing_function(
     assert finding.expected["suggested_name"] == "_helper_internal"
 
 
+PROGRAM_CONFIG = (
+    "version: 5\nproject: {root_packages: [app]}\n"
+    "rules: {visibility/prefer-private-symbol: on, complexity/unused-definition: on}\n"
+)
+PROGRAM_SOURCE = """LIMIT = 3
+
+
+def parse(text):
+    return text.split()[:LIMIT]
+
+
+def unused():
+    return 0
+
+
+def main():
+    print(parse("a b"))
+
+
+if __name__ == "__main__":
+    main()
+"""
+UNUSED_IN_PROGRAM = ("complexity/unused-definition", "app/demo.py", 8)
+
+
+def _program(
+    tmp_path: Path, files: dict[str, str], source: str = PROGRAM_SOURCE
+) -> list[tuple[str, str | None, int | None]]:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": PROGRAM_CONFIG,
+            "app/__init__.py": "",
+            "app/demo.py": source,
+            **files,
+        },
+    )
+    return sorted((item.code, item.path, item.line) for item in violations(root))
+
+
+@pytest.mark.parametrize(
+    "files",
+    [
+        pytest.param({}, id="no-importer"),
+        pytest.param(
+            {"tests/test_demo.py": "from app.demo import parse\n"}, id="test-importer"
+        ),
+    ],
+)
+def test_program_without_production_importer_keeps_the_names_it_uses_public(
+    tmp_path: Path, files: dict[str, str]
+) -> None:
+    assert _program(tmp_path, files) == [UNUSED_IN_PROGRAM]
+
+
+@pytest.mark.parametrize(
+    ("importer", "lines"),
+    [
+        pytest.param("from app.demo import main\n", [1, 4], id="from-module"),
+        pytest.param("from .demo import main\n", [1, 4], id="relative"),
+        pytest.param("import app.demo\n", [1, 4, 12], id="module"),
+        pytest.param("from app import demo\n", [1, 4, 12], id="from-package"),
+    ],
+)
+def test_program_that_production_imports_is_reviewed(
+    tmp_path: Path, importer: str, lines: list[int]
+) -> None:
+    found = _program(tmp_path, {"app/service.py": importer})
+    assert found == [
+        UNUSED_IN_PROGRAM,
+        *(("visibility/prefer-private-symbol", "app/demo.py", line) for line in lines),
+    ]
+
+
+def test_program_function_that_only_tests_use_is_still_reported(
+    tmp_path: Path,
+) -> None:
+    source = (
+        'def helper():\n    return 1\n\n\nif __name__ == "__main__":\n    print(1)\n'
+    )
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": PROGRAM_CONFIG,
+            "app/__init__.py": "",
+            "app/demo.py": source,
+            "tests/test_demo.py": "from app.demo import helper\n",
+        },
+    )
+    [finding] = violations(tmp_path)
+    assert "unused outside tests" in finding.message
+
+
+def test_program_keeps_the_class_boundary_of_its_methods(tmp_path: Path) -> None:
+    source = """class Runner:
+    def step(self):
+        return 1
+
+    def run(self):
+        return self.step()
+
+
+if __name__ == "__main__":
+    Runner().run()
+"""
+    assert _program(tmp_path, {}, source) == [
+        ("visibility/prefer-private-symbol", "app/demo.py", 2)
+    ]
+
+
+@pytest.mark.parametrize(
+    ("reader", "boundaries"),
+    [
+        pytest.param(
+            "def read(value: Readiness): return value.initial\n", [], id="module-read"
+        ),
+        pytest.param("", ["class"], id="class-read"),
+    ],
+)
+def test_program_attributes_fall_back_to_the_class_boundary(
+    tmp_path: Path, reader: str, boundaries: list[str]
+) -> None:
+    source = (
+        "class Readiness:\n    def __init__(self): self.initial = 1\n"
+        "    def ready(self): return self.initial\n\n"
+        f'{reader}\nif __name__ == "__main__":\n    Readiness().ready()\n'
+    )
+    root = _attributes_project(tmp_path, source)
+    write_project(root, {"smelt.yml": ATTRIBUTES_CONFIG + ATTRIBUTES_MODULE_BOUNDARY})
+    assert [
+        (item.expected or {}).get("boundary") for item in _attributes(root)
+    ] == boundaries
+
+
 UNUSED_DEFINITION_CONFIG = (
     "version: 5\nproject: {root_packages: [app]}\n"
     "rules: {complexity/unused-definition: on}\n"

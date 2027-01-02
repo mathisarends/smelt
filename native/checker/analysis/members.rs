@@ -5,6 +5,7 @@ use super::namespace::{Namespace, resolve_dotted, resolve_export, resolve_relati
 use super::nodes::{
     names_in, parse_eval, walk_expr_in_field_order, walk_statements, walk_stmt_in_field_order,
 };
+use super::ordering::is_main_guard;
 use super::stdlib::is_stdlib;
 use super::test_syntax::TestModule;
 use crate::checker::config::Project;
@@ -162,7 +163,11 @@ struct AttributeLine {
 struct FileFacts<'a> {
     source: &'a SourceFile,
     production: bool,
+    /// It has a top-level `if __name__ == "__main__":` block.
+    started: bool,
     candidates: Vec<Member<'a>>,
+    /// The dotted names its import statements name; some are modules.
+    import_names: BTreeSet<String>,
     imports: BTreeSet<String>,
     loads: BTreeSet<String>,
     stars: BTreeSet<String>,
@@ -186,6 +191,8 @@ pub struct MemberUsageIndex<'a> {
     files: Vec<FileFacts<'a>>,
     module_uses: HashMap<Target, HashSet<&'a str>>,
     production_uses: HashMap<Target, HashSet<&'a str>>,
+    /// Modules with a `__main__` block that no production module imports.
+    programs: HashSet<&'a str>,
     /// Every same-named attribute access, and those in production files.
     attribute_counts: HashMap<String, (usize, usize)>,
     inherited: HashSet<Target>,
@@ -224,6 +231,7 @@ impl<'a> MemberUsageIndex<'a> {
             files: Vec::new(),
             module_uses: HashMap::new(),
             production_uses: HashMap::new(),
+            programs: programs(&files),
             attribute_counts: HashMap::new(),
             inherited: HashSet::new(),
             public_exports: HashSet::new(),
@@ -418,6 +426,12 @@ impl<'a> MemberUsageIndex<'a> {
         members
     }
 
+    /// Whether Python starts the module and no production module imports it. Such a
+    /// module has no module boundary: no other module shows which names are its own.
+    pub fn is_program(&self, module: &str) -> bool {
+        self.programs.contains(module)
+    }
+
     fn counts(&self, name: &str) -> (usize, usize) {
         self.attribute_counts.get(name).copied().unwrap_or_default()
     }
@@ -577,6 +591,25 @@ impl<'a> MemberUsageIndex<'a> {
     }
 }
 
+/// Production modules with a `__main__` block that no other production module imports.
+fn programs<'a>(files: &[FileFacts<'a>]) -> HashSet<&'a str> {
+    let production = || files.iter().filter(|file| file.production);
+    let imported: HashSet<&str> = production()
+        .flat_map(|file| {
+            let module = file.source.module.as_str();
+            file.import_names
+                .iter()
+                .map(String::as_str)
+                .filter(move |name| *name != module)
+        })
+        .collect();
+    production()
+        .filter(|file| file.started)
+        .map(|file| file.source.module.as_str())
+        .filter(|module| !imported.contains(module))
+        .collect()
+}
+
 /// `str.rpartition('.')` without the separator.
 fn rpartition(text: &str) -> (&str, &str) {
     text.rsplit_once('.').unwrap_or(("", text))
@@ -691,7 +724,12 @@ fn file_facts<'a>(
         uses: HashMap::new(),
     };
     visitor.visit_body(&tree.body);
-    let (imports, loads, stars) = reference_names(tree, source);
+    let References {
+        imports,
+        loads,
+        stars,
+        import_names,
+    } = reference_names(tree, source);
     let mut strings = StringLiterals { found: Vec::new() };
     strings.visit_body(&tree.body);
     let paths = strings
@@ -708,7 +746,9 @@ fn file_facts<'a>(
     let mut facts = FileFacts {
         source,
         production,
+        started: tree.body.iter().any(is_main_guard),
         candidates: Vec::new(),
+        import_names,
         imports,
         loads,
         stars,
@@ -1070,13 +1110,21 @@ fn place(parsed: &ParsedSource, name: &str, offset: TextSize) -> Definition {
     }
 }
 
+/// What a file's import statements and name loads refer to.
+struct References {
+    /// `module.name` of every from-import.
+    imports: BTreeSet<String>,
+    loads: BTreeSet<String>,
+    stars: BTreeSet<String>,
+    /// Every dotted name an import statement names: the module and `module.name`.
+    import_names: BTreeSet<String>,
+}
+
 /// The names imported, loaded and star-imported, like `reference_names`.
-fn reference_names(
-    tree: &ModModule,
-    source: &SourceFile,
-) -> (BTreeSet<String>, BTreeSet<String>, BTreeSet<String>) {
+fn reference_names(tree: &ModModule, source: &SourceFile) -> References {
     let mut imports = BTreeSet::new();
     let mut stars = BTreeSet::new();
+    let mut import_names = BTreeSet::new();
     // Every possible import binding: a same-named import in another local scope
     // must not hide a real production consumer elsewhere in the file.
     let mut bindings: HashMap<&str, BTreeSet<String>> = HashMap::new();
@@ -1085,6 +1133,7 @@ fn reference_names(
             Stmt::Import(node) => {
                 for alias in &node.names {
                     let full = alias.name.as_str();
+                    import_names.insert(full.to_owned());
                     let top = full.split('.').next().unwrap_or(full);
                     let (name, target) = match &alias.asname {
                         Some(local) => (local.as_str(), full),
@@ -1100,6 +1149,7 @@ fn reference_names(
                     node.level,
                     node.module.as_ref().map(|target| target.as_str()),
                 );
+                import_names.insert(base.clone());
                 for alias in &node.names {
                     if alias.name.as_str() == "*" {
                         stars.insert(base.clone());
@@ -1108,6 +1158,7 @@ fn reference_names(
                     let qualified = format!("{base}.{}", alias.name);
                     let local = alias.asname.as_ref().unwrap_or(&alias.name).as_str();
                     bindings.entry(local).or_default().insert(qualified.clone());
+                    import_names.insert(qualified.clone());
                     imports.insert(qualified);
                 }
             }
@@ -1119,7 +1170,12 @@ fn reference_names(
         found: BTreeSet::new(),
     };
     loads.visit_body(&tree.body);
-    (imports, loads.found, stars)
+    References {
+        imports,
+        loads: loads.found,
+        stars,
+        import_names,
+    }
 }
 
 /// The object and the literal attribute name a call reads or replaces:

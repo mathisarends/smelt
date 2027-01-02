@@ -66,6 +66,7 @@ pub fn check_internal_members(context: &StructureContext<'_>) -> Vec<StructureFi
             || member.kind == MemberKind::StaticMethod
             || member.external_use
             || member.unused()
+            || (member.owner.is_none() && usage.is_program(module))
         {
             continue;
         }
@@ -264,8 +265,14 @@ pub fn check_static_helpers(context: &StructureContext<'_>) -> Vec<StructureFind
     found
 }
 
+/// The configured attribute boundary. A program has no module boundary, so its
+/// attributes keep the class boundary.
 fn boundary_for<'c>(context: &'c StructureContext<'_>) -> impl Fn(&str) -> String + 'c {
+    let usage = context.member_usage();
     move |module: &str| {
+        if usage.is_program(module) {
+            return "class".to_owned();
+        }
         context
             .contracts
             .policy_for(module, "public_attribute_boundary")
@@ -344,6 +351,9 @@ pub fn check_test_only_functions(context: &StructureContext<'_>) -> Vec<Structur
         let module = &function.source.module;
         let suggested = private_name(&node.name, &function.occupied_names);
         let internal = !function.internal_references.is_empty();
+        if internal && usage.is_program(module) {
+            continue;
+        }
         let observed = if internal {
             "among analyzed modules, only tests access it outside its defining module"
         } else {
