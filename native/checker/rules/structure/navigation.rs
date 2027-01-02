@@ -428,20 +428,24 @@ impl<'a> Namespaces<'a> {
         };
         let root_type = value.as_ref().map(|value| value.name.clone());
         for (depth, attribute) in attributes.iter().enumerate().skip(1) {
-            let current = match value {
-                Some(current) if self.namespace(&current, &declared.namespaces) => current,
-                other => {
-                    return Evidence {
-                        root_type,
-                        unresolved_at: Some(depth),
-                        unresolved_type: other.map(|value| value.name),
-                    };
-                }
+            let unresolved = |value: Option<Type>| Evidence {
+                root_type: root_type.clone(),
+                unresolved_at: Some(depth),
+                unresolved_type: value.map(|value| value.name),
+            };
+            let Some(current) = value else {
+                return unresolved(None);
             };
             value = if declared.namespaces.contains(&current.name) {
                 Some(current)
-            } else {
+            } else if self.namespace(&current, &declared.namespaces) {
                 self.attribute(&current, attribute, 0)
+            } else {
+                // A field annotated as a value is data, whatever its class inherits from.
+                match self.attribute(&current, attribute, 0) {
+                    Some(field) if VALUES.contains(&field.name.as_str()) => Some(field),
+                    _ => return unresolved(Some(current)),
+                }
             };
         }
         match value {
