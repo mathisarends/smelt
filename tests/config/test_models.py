@@ -166,6 +166,13 @@ class TestTestsConfig:
         with pytest.raises(ValidationError, match="nonempty project-relative paths"):
             _TestsConfig(quality_exclude=(glob,))
 
+    def test_unmirrored_globs_follow_the_same_rules(self) -> None:
+        tests = _TestsConfig(unmirrored=("tests\\e2e\\**", "./tests/e2e/**"))
+
+        assert tests.unmirrored == ("tests/e2e/**",)
+        with pytest.raises(ValidationError, match="nonempty project-relative paths"):
+            _TestsConfig(unmirrored=("../tests/**",))
+
 
 @pytest.mark.parametrize(
     ("entry", "message"),

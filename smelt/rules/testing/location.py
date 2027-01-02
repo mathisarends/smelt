@@ -65,16 +65,18 @@ class MisplacedTestFile(Rule):
             "tests/billing/test_invoice.py needs app/billing/invoice.py, a package test "
             "tests/billing/test_billing.py needs app/billing/. With "
             "tests.mirror_suffixes: true, tests/billing/test_billing_refunds.py covers a "
-            "topic of that package. Not every module needs a test. tests.mirror sets the "
-            "convention, relative to the test root."
+            "topic of that package, and tests/billing/test___init__.py covers "
+            "app/billing/__init__.py. Not every module needs a test. tests.mirror sets "
+            "the convention, relative to the test root. tests.unmirrored lists the tests "
+            "that cover no single module; every other rule still checks them."
         ),
         bad="tests/test_invoice.py            # layout: mirror, source app/billing/invoice.py",
         good="tests/billing/test_invoice.py",
         fix=(
             "Move or rename the file so its path mirrors the module it tests, merge it "
             "into that module's test, or name it after the package it tests as a "
-            "whole. Give integration and end-to-end tests an ignore entry with a reason. "
-            "A missing mirrored "
+            "whole. Put integration and end-to-end tests in a directory that "
+            "tests.unmirrored lists. A missing mirrored "
             "source says nothing about whether the tested behaviour exists. Imports "
             "through package facades count as imports of the defining module. A move "
             "is suggested only when the test imports its subject (or is named exactly "
@@ -87,6 +89,7 @@ class MisplacedTestFile(Rule):
             "tests.layout",
             "tests.mirror",
             "tests.mirror_suffixes",
+            "tests.unmirrored",
             "project.test_roots",
         ),
     )

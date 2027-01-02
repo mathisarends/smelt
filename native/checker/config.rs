@@ -366,6 +366,8 @@ pub struct TestPolicy {
     pub layout: String,
     pub mirror: String,
     pub mirror_suffixes: bool,
+    /// Globs of test files that mirror no source module.
+    pub unmirrored: Vec<String>,
     pub quality_exclude: Vec<String>,
     pub forbidden_mock_paths: Vec<String>,
     pub assertion_helpers: Vec<String>,
@@ -394,6 +396,7 @@ impl TestPolicy {
                 .unwrap_or("{path}/test_{module}.py")
                 .to_owned(),
             mirror_suffixes: tests["mirror_suffixes"].as_bool().unwrap_or(false),
+            unmirrored: string_list(tests.get("unmirrored")),
             quality_exclude: string_list(tests.get("quality_exclude")),
             forbidden_mock_paths: string_list(tests.get("forbidden_mock_paths")),
             assertion_helpers: string_list(tests.get("assertion_helpers")),

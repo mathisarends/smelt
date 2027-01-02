@@ -671,9 +671,6 @@ fn retired_message(path: &[String]) -> Option<String> {
         ["tests", "mirror_exclude"] => Some(
             "tests.mirror_exclude was removed. Run smelt config migrate --write to move its paths to an ignore entry for tests/misplaced-test, which gives a reason",
         ),
-        ["unmirrored"] => Some(
-            "unmirrored was removed. List the paths in an ignore entry for tests/misplaced-test",
-        ),
         ["forbid_mocks_in"] => Some("forbid_mocks_in was renamed to forbidden_mock_paths"),
         _ => None,
     };

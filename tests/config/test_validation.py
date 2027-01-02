@@ -23,7 +23,6 @@ MINIMAL = {"version": 5, "project": {"root_packages": ["gateway"]}}
             {"architecture": {"imports": {"transitive": True}}},
             "architecture.import_graph",
         ),
-        ({"tests": {"unmirrored": ["legacy/**"]}}, "tests/misplaced-test"),
         ({"tests": {"mirror_exclude": ["e2e/**"]}}, "tests/misplaced-test"),
     ],
 )

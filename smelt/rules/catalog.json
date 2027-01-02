@@ -3178,6 +3178,7 @@
       "tests.layout",
       "tests.mirror",
       "tests.mirror_suffixes",
+      "tests.unmirrored",
       "project.test_roots"
     ],
     "before_edit": false,
