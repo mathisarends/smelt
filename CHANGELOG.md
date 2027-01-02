@@ -20,6 +20,15 @@ current configuration and complete rule contracts, see the [README](README.md),
   other cycle connected to it. **After the upgrade you may see cycles that an
   exception has hidden so far**, and an edge between packages, features or layers
   needs a comment on each of its imports.
+- **Compatibility.** `smelt style sync --check --active` now reports everything
+  `smelt policy check --active` does. Hooks and CI can fail after the upgrade
+  because of an outdated skill, an outdated schema line or a setting that only
+  repeats the House Style or a default. Run `smelt skill install --force` or
+  `smelt config migrate --write`, or delete the listed settings. Projects without
+  an installed skill are not affected by the skill check. Without `--active`, the
+  command still checks only `.smelt/style.yml` (#967).
+- `smelt style sync` no longer recommends adding `.smelt/style.yml` to `extends`
+  when the project already extends it (#976).
 
 ## [0.43.0] - 2027-01-01
 

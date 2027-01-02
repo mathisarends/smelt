@@ -319,6 +319,111 @@ def test_active_check_reports_a_missing_copy_before_loading_the_config(
     assert not (project / ".smelt").exists()
 
 
+@pytest.mark.parametrize(
+    ("path", "edit", "expected"),
+    [
+        pytest.param(
+            ".agents/skills/smelt/VERSION",
+            (__version__, "0.40.0"),
+            (
+                ".agents/skills/smelt/VERSION  out of date (0.40.0)",
+                "smelt skill install --force",
+            ),
+            id="skill",
+        ),
+        pytest.param(
+            "smelt.yml",
+            (
+                "version: 6",
+                "# yaml-language-server: $schema=https://raw.githubusercontent.com/"
+                "mathisarends/smelt/v0.40.0/smelt.schema.json\nversion: 6",
+            ),
+            (
+                "smelt.yml  schema line out of date (0.40.0)",
+                "smelt config migrate --write",
+            ),
+            id="schema-line",
+        ),
+        pytest.param(
+            "smelt.yml",
+            ("rules:\n", "rules:\n  idioms/forbidden-broad-suppress: on\n"),
+            (
+                'rules.idioms/forbidden-broad-suppress = "on"  (redundant)',
+                "Delete them.",
+            ),
+            id="redundant-setting",
+        ),
+    ],
+)
+def test_active_sync_check_covers_the_whole_smelt_setup(
+    project: Path,
+    capsys: pytest.CaptureFixture[str],
+    path: str,
+    edit: tuple[str, str],
+    expected: tuple[str, str],
+) -> None:
+    assert main(["style", "sync"]) == 0
+    assert main(["skill", "install"]) == 0
+    assert main(["style", "sync", "--check", "--active"]) == 0
+    file = project / path
+    file.write_text(
+        file.read_text(encoding="utf-8").replace(*edit, 1), encoding="utf-8"
+    )
+    capsys.readouterr()
+
+    code, out, err = run_cli(capsys, "style", "sync", "--check", "--active")
+
+    assert code == 1, (out, err)
+    assert all(text in out for text in expected)
+    assert run_cli(capsys, "policy", "check", "--active") == (code, out, err)
+    assert main(["style", "sync", "--check"]) == 0
+
+
+def test_active_sync_check_does_not_require_an_installed_skill(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(["style", "sync"]) == 0
+    assert not (project / ".agents").exists()
+    capsys.readouterr()
+
+    code, out, err = run_cli(capsys, "style", "sync", "--check", "--active")
+
+    assert code == 0, (out, err)
+    assert "skill" not in out
+
+
+@pytest.mark.parametrize(
+    ("extends", "team", "advised"),
+    [
+        pytest.param("[.smelt/style.yml]", "{}", False, id="direct"),
+        pytest.param(
+            "[team.yml]", "extends: [.smelt/style.yml]", False, id="through-a-base"
+        ),
+        pytest.param("[team.yml]", "{}", True, id="missing"),
+        pytest.param("[pkg:house_policy/base.yml]", "{}", True, id="unreadable"),
+    ],
+)
+def test_first_sync_recommends_extends_only_while_the_entry_is_missing(
+    project: Path,
+    capsys: pytest.CaptureFixture[str],
+    extends: str,
+    team: str,
+    advised: bool,
+) -> None:
+    (project / "team.yml").write_text(f"{team}\n", encoding="utf-8")
+    config = project / "smelt.yml"
+    config.write_text(
+        config.read_text(encoding="utf-8").replace("[.smelt/style.yml]", extends),
+        encoding="utf-8",
+    )
+
+    code, out, err = run_cli(capsys, "style", "sync")
+
+    assert code == 0, err
+    assert "Wrote .smelt/style.yml" in out
+    assert ("add .smelt/style.yml to extends" in out) is advised
+
+
 def test_show_marks_settings_that_only_repeat_the_base(
     project: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
