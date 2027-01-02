@@ -73,6 +73,15 @@ current configuration and complete rule contracts, see the [README](README.md),
   of that name only. Expect new findings in modules that tests patch this way.
   A computed name or a module passed on as a value still counts as a use of
   everything in it. Methods and attributes patched by name now count as used.
+- [`modeling/missing-dataclass-option`](docs/rules/modeling/missing-dataclass-option.md)
+  accepts an explicit `frozen=False` when a write may reach an instance
+  ([#971](https://github.com/mathisarends/smelt/issues/971)). Before, it needed
+  a write to a value whose type Smelt could prove, and the finding stayed
+  without saying why. A write may reach an instance when the receiver comes
+  from an expression that names the class, such as an untyped factory call or a
+  union, and the class declares the attribute. Findings only disappear, so
+  suppressions for such records can go. A class with `frozen=False` and no write
+  Smelt can see is still reported, and its hint now says so.
 
 ## [0.43.0] - 2027-01-01
 
