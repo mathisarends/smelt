@@ -1610,6 +1610,7 @@
     "summary": "An independent class is nested inside a class or function.",
     "config": [
       "rules",
+      "rules.layout/forbidden-nested-class.tests",
       "overrides",
       "project.test_roots"
     ],

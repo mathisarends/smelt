@@ -390,6 +390,7 @@ impl<'a> Author<'a> {
                     || (!support && rule.scope == "test")
             })
             .filter(|rule| !ignored(&rule.code))
+            .filter(|rule| !self.project.request.tests.exempts(&rule.code))
             .collect()
     }
 

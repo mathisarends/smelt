@@ -39,6 +39,11 @@ current configuration and complete rule contracts, see the [README](README.md),
   `smelt config migrate --write`, or delete the listed settings. Projects without
   an installed skill are not affected by the skill check. Without `--active`, the
   command still checks only `.smelt/style.yml` (#967).
+- `layout/forbidden-nested-class: {tests: allow}` leaves every file under
+  `project.test_roots` out of the rule and keeps it for production code. Use it
+  when most tests define their own example classes, as in a plugin library, and
+  delete the `ignore` entry for the tests. The default and the House Style still
+  check tests (#981).
 - `smelt style sync` no longer recommends adding `.smelt/style.yml` to `extends`
   when the project already extends it (#976).
 - A test that patches one name of a module no longer hides the module's other

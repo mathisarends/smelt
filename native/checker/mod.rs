@@ -918,6 +918,7 @@ fn check_files(
             .iter()
             .copied()
             .filter(|rule| TEST_SOURCE_RULES.contains(&rule.code.as_str()))
+            .filter(|rule| !request.tests.exempts(&rule.code))
             .collect();
         let checks_test_sources = !test_source_rules.is_empty()
             || rules::reads_fact(&structure_rules, &structure::TEST_SOURCE_RULES);
