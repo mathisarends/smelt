@@ -13,6 +13,11 @@ current configuration and complete rule contracts, see the [README](README.md),
   [delete the snapshot](docs/upgrading.md#unreleased). Until then a committed
   snapshot keeps working, but `smelt extensions sync` and `check` fail. Libraries
   can still ship their own [rule packs](docs/project-rules.md#load-a-rule-pack).
+- The House Style enables `complexity/inline-constructor-receiver` and
+  `modeling/duplicate-str-enum`, which can report new findings. After
+  `smelt style sync`, delete your own lines for both. The upgrade guide lists the
+  [rules of the 0.42 base](docs/upgrading.md#rules-the-house-style-leaves-out)
+  that the House Style leaves to each project.
 - Setting `architecture.import_graph.cycles` now enables
   [`architecture/import-cycle`](docs/rules/architecture/import-cycle.md). Before,
   the scopes checked nothing without `architecture/import-cycle: on`. A project

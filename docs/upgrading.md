@@ -5,6 +5,9 @@
 Smelt drops the Dishka pack. Run `smelt config migrate --write`, then delete
 `.smelt/extensions/dishka.json`.
 
+The House Style adds `complexity/inline-constructor-receiver` and
+`modeling/duplicate-str-enum`. Run `smelt style sync` and delete your own lines.
+
 `smelt style sync --check --active` now also fails on an outdated skill or schema
 line and on redundant settings.
 
@@ -28,8 +31,8 @@ skill. Review changed bases and workspace members together.
 Migration keeps your old base, so remove `smelt policy check --active` from
 hooks and CI. To adopt the [House Style](policy.md) instead, run
 `smelt style sync` and check it with `smelt style sync --check --active`. Before
-changing `extends`, keep any import boundaries, overrides, `docs` settings and
-`docs/excess-instruction-words` limit you need.
+changing `extends`, keep the import boundaries, overrides, `docs` settings and
+[omitted rules](#rules-the-house-style-leaves-out) you need.
 
 Options now sit under their rule. For example, `style: {comments: forbid}`
 becomes `rules: {layout/forbidden-comment: on}`. Options enable their rule, and
@@ -38,6 +41,33 @@ or still waited for a `style` setting.
 
 The House Style permits three filename parts and enables
 `layout/forbidden-nested-class`.
+
+### Rules the House Style leaves out
+
+Copy what you need from the 0.42 base.
+
+```yaml
+# Import boundaries and package APIs. A package that sets
+# min_imports_to_bundle or min_importers_to_export enables that check itself.
+architecture:
+  # Smelt 0.43 also needs the rule architecture/import-cycle: on.
+  import_graph: {cycles: [modules]}
+
+rules:
+  api/foreign-reexport: on
+  api/reexport-only-module: on
+  architecture/unclassified-module: on
+  architecture/uncovered-source: on
+  complexity/excess-module-imports:
+    max: 10
+    exemptions: [facades, composition_root, wiring]
+  meta/unused-allowance: on
+  visibility/foreign-private-access: on
+
+  # Style
+  complexity/excess-private-definitions: {max: 12}
+  docs/excess-instruction-words: {max: 250}
+```
 
 ### Project rules
 
@@ -68,18 +98,3 @@ smelt check --strict-coverage
 
 Follow the [0.41 instructions](https://github.com/mathisarends/smelt/blob/v0.41.0/docs/upgrading.md#upgrade-from-040-to-041)
 first.
-
-## Restrict callers of a local package
-
-If layers already limit the callers, remove the old `importers` entry.
-Otherwise give the package its own layer or add a [project rule](project-rules.md).
-
-```python
-from smelt.architecture import forbid, imports
-
-forbid(
-    "library-callers",
-    imports.to_package("app.library").not_from_package("app.library", "app.client"),
-    hint="Import app.library only from app.client.",
-)
-```
