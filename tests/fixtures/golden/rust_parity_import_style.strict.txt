@@ -1,14 +1,5 @@
 modules: 15, suppressed: 0, in debt: 0
-coverage: {"excluded": 0, "facade": 6, "governed": 0, "test_support": 0, "unclassified": 9, "uncovered": 0} complete=False
-architecture/uncovered-source single/alone.py:None:None single/alone.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source single/sibling.py:None:None single/sibling.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source styled/a.py:None:None styled/a.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source styled/b.py:None:None styled/b.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source styled/c.py:None:None styled/c.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source styled/deep/one/two/leaf.py:None:None styled/deep/one/two/leaf.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source styled/deep/one/two/sibling.py:None:None styled/deep/one/two/sibling.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source styled/strict/mod.py:None:None styled/strict/mod.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source styled/strict/other.py:None:None styled/strict/other.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+coverage: {"excluded": 0, "facade": 6, "governed": 0, "test_support": 0, "unclassified": 9, "uncovered": 0} complete=True
 layout/import-style-convention single/alone.py:3:1 style expects a relative import of single.sibling
 layout/import-style-convention single/alone.py:4:1 fix style expects a relative import of single
 layout/import-style-convention single/alone.py:5:1 fix style expects a relative import of single.sibling

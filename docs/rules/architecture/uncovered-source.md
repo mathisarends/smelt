@@ -1,15 +1,15 @@
 # architecture/uncovered-source
 
-Strict coverage found source outside the architecture policy or an exclusion without a reason.
+Strict coverage found source outside the package selection or the declared layers, or an exclusion without a reason.
 
 - **Category:** architecture
 - **Activation:** explicit — Enable by rule setting or --select.
 - **Automatic fix:** none; repair by hand
-- **Guide:** Keep new source inside the architecture policy, or exclude it with a reason
+- **Guide:** Keep new source in the selected packages and declared layers, or exclude it with a reason
 
 ## Why
 
-A passing architecture check is only useful when production code cannot silently escape its package selection or classification. Strict coverage inventories source roots and Python workspace members independently of project.root_packages. Pure package facades do not need their own layer.
+A passing check is only useful when production code cannot silently escape its package selection or classification. Strict coverage inventories source roots and Python workspace members independently of project.root_packages. A module needs a role only where its architecture declares layers or features; each workspace member decides for itself. Pure package facades do not need their own layer.
 
 ## Bad
 
@@ -40,7 +40,7 @@ architecture:
 
 ## How to fix
 
-Select missing production packages and assign their architecture role. Move unclassified implementation into an existing layer. Deliberately excluded code needs project.exclude entries with path and reason. Coverage gaps cannot be hidden by inline ignores or a narrowed check.
+Select missing production packages. Where layers or features are declared, move unclassified implementation into an existing layer. Deliberately excluded code needs project.exclude entries with path and reason. Coverage gaps cannot be hidden by inline ignores or a narrowed check.
 
 ## Config
 

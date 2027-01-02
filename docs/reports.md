@@ -119,9 +119,15 @@ smelt check --strict-coverage
 smelt check --show-coverage --format json
 ```
 
-`--strict-coverage` fails when a source file has no policy and no reasoned
-exclusion. `--show-coverage` lists the policy status of each file.
-With `--changed` or `--staged`, older gaps fail the check too.
+`--strict-coverage` fails when Smelt does not check a source file: its package
+is not selected, or its exclusion has no reason. An architecture that declares
+`layers` or `features` must also give each of its modules a place there or under
+`shared`, `wiring` or `composition_root`. Other settings ask nothing of the
+remaining modules, and each uv workspace member decides for itself.
+
+`--show-coverage` lists the status of each file. A module without a role stays
+`unclassified` there, also where none is required. With `--changed` or
+`--staged`, older gaps fail the check too.
 
 ## Exit codes
 

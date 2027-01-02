@@ -1,5 +1,5 @@
 modules: 33, suppressed: 0, in debt: 0
-coverage: {"excluded": 0, "facade": 11, "governed": 0, "test_support": 0, "unclassified": 22, "uncovered": 0} complete=False
+coverage: {"excluded": 0, "facade": 11, "governed": 0, "test_support": 0, "unclassified": 22, "uncovered": 0} complete=True
 api/excess-package-import-paths app/admin.py:1:8 app.admin imports 3 modules of app.features.teams.application; consider its package facade
 api/excess-package-import-paths app/web.py:1:56 app.web imports 3 modules of app.features.users.application; consider its package facade
 api/excess-package-import-paths tests/test_teams.py:1:51 tests.test_teams imports 2 modules of app.features.teams.application; consider its package facade
@@ -27,28 +27,6 @@ api/missing-facade-export app/shop/cart.py:9:1 app.shop.cart.Bag has 2 outside i
 api/prefer-facade-import app/client.py:9:1 fix import these names from the existing app.payments package API
 api/reexport-only-module app/shop/public.py:1:19 app.shop.public only re-exports imported names
 architecture/import-cycle app/admin.py:1:8 import cycle between modules in app: admin -> features -> admin
-architecture/uncovered-source app/admin.py:None:None app/admin.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/alias_user.py:None:None app/alias_user.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/aliases.py:None:None app/aliases.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/billing/api.py:None:None app/billing/api.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/billing/internal/helpers.py:None:None app/billing/internal/helpers.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/billing/models/invoice.py:None:None app/billing/models/invoice.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/billing/storage.py:None:None app/billing/storage.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/client.py:None:None app/client.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/features/teams/application/create.py:None:None app/features/teams/application/create.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/features/teams/application/remove.py:None:None app/features/teams/application/remove.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/features/users/application/delete_user.py:None:None app/features/users/application/delete_user.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/features/users/application/get_user.py:None:None app/features/users/application/get_user.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/features/users/application/update_user.py:None:None app/features/users/application/update_user.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/orders/repository.py:None:None app/orders/repository.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/orders/service.py:None:None app/orders/service.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/payments/gateway.py:None:None app/payments/gateway.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/shop/__init__.py:None:None app/shop/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/shop/cart.py:None:None app/shop/cart.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/shop/dynamic.py:None:None app/shop/dynamic.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/shop/public.py:None:None app/shop/public.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/typed.py:None:None app/typed.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/web.py:None:None app/web.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 complexity/unused-definition app/billing/internal/helpers.py:1:1 function helper has no observed use
 layout/definition-order app/shop/__init__.py:3:None fix definitions in module have 1 avoidable ordering inversion(s)
 layout/redundant-module-name app/features/users/application/delete_user.py:None:None module name "delete_user" repeats "user" from package "app.features.users"

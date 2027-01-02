@@ -547,7 +547,7 @@
     "architecture_scoped": false,
     "scope": "project",
     "fix_availability": "none",
-    "summary": "Strict coverage found source outside the architecture policy or an exclusion without a reason.",
+    "summary": "Strict coverage found source outside the package selection or the declared layers, or an exclusion without a reason.",
     "config": [
       "project.root_packages",
       "project.source_roots",
@@ -555,7 +555,7 @@
       "architecture.layer_modules.<layer>"
     ],
     "before_edit": false,
-    "instruction": "Keep new source inside the architecture policy, or exclude it with a reason",
+    "instruction": "Keep new source in the selected packages and declared layers, or exclude it with a reason",
     "activation": null
   },
   {

@@ -616,6 +616,28 @@ class TestResolveTarget:
         assert "outside the analyzed packages" in briefing.architecture.boundary_policy
         assert "Select its package" in briefing.architecture.boundary_policy
 
+    def test_project_without_layers_has_a_complete_policy_assignment(
+        self, tmp_path: Path
+    ) -> None:
+        root = write_project(
+            tmp_path,
+            {
+                "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
+                "app/__init__.py": "",
+                "app/service.py": "VALUE = 1\n",
+            },
+        )
+        outcome = check(root)
+        ctx = outcome.context
+
+        briefing = build_briefing(ctx, resolve_target(ctx, None), outcome.report)
+
+        assert briefing.architecture.coverage.to_json() == {
+            "mode": "configured",
+            "complete": True,
+            "files": 2,
+        }
+
     def test_planned_file_reports_policy_without_claiming_analysis(
         self, outcome: CheckOutcome
     ) -> None:

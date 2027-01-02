@@ -1,19 +1,5 @@
 modules: 23, suppressed: 0, in debt: 0
-coverage: {"excluded": 0, "facade": 9, "governed": 0, "test_support": 1, "unclassified": 14, "uncovered": 0} complete=False
-architecture/uncovered-source app/billing/__init___copy.py:None:None app/billing/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/billing/payment.py:None:None app/billing/payment.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/billing/stripe/__init___copy.py:None:None app/billing/stripe/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/errors.py:None:None app/errors.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/health/__init___copy.py:None:None app/health/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/health/presentation/router.py:None:None app/health/presentation/router.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/memory.py:None:None app/memory.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/memory_copy.py:None:None app/memory_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/orders/repository.py:None:None app/orders/repository.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/orders/service.py:None:None app/orders/service.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/orders/service_copy.py:None:None app/orders/service_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/other/service.py:None:None app/other/service.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/session/__init___copy.py:None:None app/session/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/session/infrastructure/repository.py:None:None app/session/infrastructure/repository.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+coverage: {"excluded": 0, "facade": 9, "governed": 0, "test_support": 1, "unclassified": 14, "uncovered": 0} complete=True
 complexity/unused-definition app/errors.py:2:1 class Failure has no observed use
 complexity/unused-definition app/memory.py:1:1 function remember has no observed use
 complexity/unused-definition app/memory_copy.py:1:1 function remember has no observed use

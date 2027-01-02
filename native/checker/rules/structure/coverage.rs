@@ -32,6 +32,12 @@ pub fn check(context: &StructureContext<'_>) -> Result<Vec<StructureFinding>, St
             ..StructureFinding::default()
         })
         .collect();
+    // Without layers or features, a selected package needs no role.
+    let role = if context.model.has_grid() {
+        ", then declare its architecture role"
+    } else {
+        ""
+    };
     for entry in coverage.gaps() {
         let uncovered = entry.status == Status::Uncovered;
         let mut package = entry
@@ -45,8 +51,7 @@ pub fn check(context: &StructureContext<'_>) -> Result<Vec<StructureFinding>, St
             && !entry.path.ends_with("__init__.py");
         let mut hint = if uncovered {
             format!(
-                "Select {} under project.root_packages and {} under project.source_roots, then \
-                 declare its architecture role.",
+                "Select {} under project.root_packages and {} under project.source_roots{role}.",
                 package.unwrap_or("the package"),
                 entry.source_root.as_deref().unwrap_or("its import root"),
             )

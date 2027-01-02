@@ -64,6 +64,9 @@ pub struct CoverageEntry {
     /// The architecture settings that classify the module.
     pub policies: Vec<String>,
     pub source_root: Option<String>,
+    /// Whether the architecture owning the module declares layers or features.
+    /// Only then is an unclassified module a gap.
+    pub needs_role: bool,
 }
 
 impl CoverageEntry {
@@ -81,6 +84,7 @@ impl CoverageEntry {
             reason: None,
             policies: Vec::new(),
             source_root: None,
+            needs_role: false,
         }
     }
 
@@ -324,7 +328,7 @@ impl Coverage {
         })
     }
 
-    /// Whether every file is classified or excluded with a reason.
+    /// Whether Smelt sees every file and each has the role its architecture asks for.
     pub fn complete(&self) -> bool {
         self.gaps().next().is_none()
             && self.unexplained_exclusions.is_empty()
@@ -355,11 +359,14 @@ impl Coverage {
         })
     }
 
-    /// The unclassified and uncovered files.
+    /// The uncovered files, and the unclassified ones in an architecture that
+    /// declares layers or features.
     pub fn gaps(&self) -> impl Iterator<Item = &CoverageEntry> {
-        self.entries
-            .iter()
-            .filter(|entry| matches!(entry.status, Status::Unclassified | Status::Uncovered))
+        self.entries.iter().filter(|entry| match entry.status {
+            Status::Uncovered => true,
+            Status::Unclassified => entry.needs_role,
+            _ => false,
+        })
     }
 }
 
@@ -375,7 +382,9 @@ fn classify(
 ) -> CoverageEntry {
     let info = model.info(&source.module);
     // In a workspace the architecture owning the module decides whether it declares layers.
-    let layers_declared = !model.part_for(&source.module).config.layers.is_empty();
+    let architecture = model.part_for(&source.module).config;
+    let layers_declared = !architecture.layers.is_empty();
+    let needs_role = architecture.has_grid();
     let status = if info
         .as_deref()
         .is_some_and(|info| info.is_governed(layers_declared))
@@ -391,7 +400,10 @@ fn classify(
         Status::Facade => {
             "Package facade containing imports, documentation and package metadata only."
         }
-        _ => "No architecture layer or explicit shared, wiring or composition-root policy.",
+        _ if needs_role => {
+            "No architecture layer or explicit shared, wiring or composition-root policy."
+        }
+        _ => "Its architecture declares no layers or features.",
     };
     CoverageEntry {
         path: source.path.clone(),
@@ -405,6 +417,7 @@ fn classify(
         reason: Some(reason.to_owned()),
         policies: info.as_deref().map(policies).unwrap_or_default(),
         source_root: files.source_root_dir(&source.module).map(str::to_owned),
+        needs_role,
     }
 }
 

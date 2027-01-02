@@ -58,6 +58,18 @@ current configuration and complete rule contracts, see the [README](README.md),
   `smelt config migrate --write`, or delete the listed settings. Projects without
   an installed skill are not affected by the skill check. Without `--active`, the
   command still checks only `.smelt/style.yml` (#967).
+- **Changed meaning.** `smelt check --strict-coverage` and
+  [`architecture/uncovered-source`](docs/rules/architecture/uncovered-source.md)
+  ask for a layer only where the architecture declares `layers` or `features`
+  ([#970](https://github.com/mathisarends/smelt/issues/970)). Before, every module
+  without a role failed, so a project without layers could not pass. In a uv
+  workspace each member decides for itself. A source file outside the selected
+  packages and an exclusion without a reason still fail everywhere, and a project
+  with layers or features keeps its findings. No project sees new findings.
+  **A new workspace member without layers no longer fails the check**;
+  `--show-coverage` still lists its modules as `unclassified`. When only such
+  modules are unclassified, `coverage.complete` in the JSON report is now `true`
+  and the text report no longer prints `Policy coverage: incomplete`.
 - `layout/forbidden-nested-class: {tests: allow}` leaves every file under
   `project.test_roots` out of the rule and keeps it for production code. Use it
   when most tests define their own example classes, as in a plugin library, and
