@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from smelt.engine.check import CheckOptions
-from tests.helpers import violations, write_project
+from tests.helpers import check, violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -222,6 +222,99 @@ class TestMirrorLayout:
         )
 
         assert violations(root, ONLY_TST001) == []
+
+    def test_unmirrored_tests_need_no_source_module(self, tmp_path: Path) -> None:
+        root = _mirror(
+            tmp_path,
+            {
+                "tests/integration/test_checkout.py": "",
+                "tests/integration/flows/test_signup.py": "",
+                "tests/test_ghost.py": "",
+            },
+            "  unmirrored: [tests/integration/**]\n",
+        )
+
+        report = check(root, ONLY_TST001).report
+
+        assert [v.path for v in report.violations] == ["tests/test_ghost.py"]
+        assert report.configuration_diagnostics == ()
+
+    def test_other_rules_still_check_unmirrored_tests(self, tmp_path: Path) -> None:
+        root = _mirror(
+            tmp_path,
+            {"tests/integration/test_checkout.py": "def test_checkout(): pass\n"},
+            "  unmirrored: [tests/integration/**]\n"
+            "rules: {tests/missing-outcome-check: on}\n",
+        )
+
+        [found] = violations(root)
+
+        assert found.code == "tests/missing-outcome-check"
+
+    def test_unmirrored_glob_without_a_test_file_is_reported(
+        self, tmp_path: Path
+    ) -> None:
+        root = _mirror(
+            tmp_path,
+            {
+                "tests/integration/test_checkout.py": "",
+                "tests/e2e/conftest.py": "",
+                "tests/e2e/browser.py": "",
+            },
+            "  unmirrored: [tests/integration/**, tests/e2e/**]\n",
+        )
+
+        report = check(root).report
+
+        assert [(d.key, d.message) for d in report.configuration_diagnostics] == [
+            (
+                "tests.unmirrored[1]",
+                '"tests/e2e/**" matches no test file. Correct the glob or remove it.',
+            )
+        ]
+        partial = check(root, CheckOptions(paths=("tests/integration",))).report
+        assert partial.configuration_diagnostics == ()
+
+    def test_finding_names_the_place_for_tests_without_a_module(
+        self, tmp_path: Path
+    ) -> None:
+        root = _mirror(tmp_path, {"tests/test_checkout.py": ""})
+
+        [found] = violations(root, ONLY_TST001)
+
+        assert found.hint is not None
+        assert "in a directory that tests.unmirrored lists" in found.hint
+
+    @pytest.mark.parametrize(
+        ("path", "options"),
+        [
+            pytest.param("tests/test___init__.py", "", id="root-package"),
+            pytest.param("tests/billing/test___init__.py", "", id="subpackage"),
+            pytest.param(
+                "tests/billing/test___init___exports.py",
+                "  mirror_suffixes: true\n",
+                id="topic",
+            ),
+            pytest.param(
+                "tests/app/billing/test___init__.py",
+                '  mirror: "{root}/{path}/test_{module}.py"\n',
+                id="root-pattern",
+            ),
+        ],
+    )
+    def test_init_test_covers_the_package_initializer(
+        self, tmp_path: Path, path: str, options: str
+    ) -> None:
+        root = _mirror(tmp_path, {path: "import app\n"}, options)
+
+        assert violations(root, ONLY_TST001) == []
+
+    def test_init_test_needs_an_initializer(self, tmp_path: Path) -> None:
+        root = _mirror(tmp_path, {"tests/ghost/test___init__.py": ""})
+
+        [found] = violations(root, ONLY_TST001)
+
+        assert found.expected == {"source": "app/ghost/__init__.py"}
 
     @pytest.mark.parametrize(
         ("options", "ending"),

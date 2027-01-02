@@ -179,9 +179,6 @@ _RETIRED_POLICY_KEYS: dict[tuple[str, ...], str] = {
         "tests",
         "mirror_exclude",
     ): "tests.mirror_exclude was removed. Run smelt config migrate --write to move its paths to an ignore entry for tests/misplaced-test, which gives a reason",
-    (
-        "unmirrored",
-    ): "unmirrored was removed. List the paths in an ignore entry for tests/misplaced-test",
     ("forbid_mocks_in",): "forbid_mocks_in was renamed to forbidden_mock_paths",
     (
         "project",

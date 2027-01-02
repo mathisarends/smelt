@@ -4,15 +4,16 @@ use crate::checker::analysis::bindings::import_bindings;
 use crate::checker::analysis::mirror::{Mirror, Mirroring, is_conftest, module_of};
 use crate::checker::analysis::namespace::{Namespace, project_namespaces, resolve_dotted};
 use crate::checker::analysis::similarity::{close_matches, ratio};
-use crate::checker::patterns::is_within;
+use crate::checker::config::{Request, TestPolicy};
+use crate::checker::files::FileIndex;
+use crate::checker::patterns::{PathPattern, is_within};
 use crate::checker::source::ParsedSource;
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 const NO_SOURCE: &str =
     "A path without a source module does not mean the tested behaviour is missing.";
-const IGNORE: &str =
-    "Give a deliberate behaviour or integration test an ignore entry with a reason in smelt.yml.";
+const UNMIRRORED: &str = "Put tests that cover no single module, such as integration tests, in a directory that tests.unmirrored lists.";
 // Enough to choose from; the JSON says how many there are.
 const MAX_CANDIDATES: usize = 5;
 // Typos score above 0.85 (invoise/invoice); spotify_service/spotify_search scores
@@ -21,7 +22,7 @@ const TYPO_CUTOFF: f64 = 0.85;
 
 fn generic_hint() -> String {
     format!(
-        "{NO_SOURCE} Move or rename the test to mirror the module it covers, merge it into that module's test, or delete it if the module is gone. {IGNORE}"
+        "{NO_SOURCE} Move or rename the test to mirror the module it covers, merge it into that module's test, or delete it if the module is gone. {UNMIRRORED}"
     )
 }
 
@@ -47,6 +48,7 @@ pub fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
     if policy.layout == "none" {
         return Vec::new();
     }
+    let unmirrored = patterns(&policy.unmirrored);
     let location = Location {
         context,
         mirroring: Mirroring::new(context.files, policy, &context.project.root_packages),
@@ -60,7 +62,7 @@ pub fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
         .collect();
     let mut found = Vec::new();
     for (path, test) in &context.files.tests {
-        if is_conftest(path) {
+        if is_conftest(path) || unmirrored.iter().any(|pattern| pattern.matches(path)) {
             continue;
         }
         let Some(test_root) = context.files.test_root(path) else {
@@ -73,6 +75,47 @@ pub fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
         found.extend(location.check_mirror(path, test_root, &imports));
     }
     found
+}
+
+/// The globs of a validated list.
+fn patterns(globs: &[String]) -> Vec<PathPattern> {
+    globs
+        .iter()
+        .filter_map(|glob| PathPattern::new(glob).ok())
+        .collect()
+}
+
+/// Whether `tests.unmirrored` lists `path`, so the file needs no source module.
+pub fn is_unmirrored(policy: &TestPolicy, path: &str) -> bool {
+    patterns(&policy.unmirrored)
+        .iter()
+        .any(|pattern| pattern.matches(path))
+}
+
+/// A configuration diagnostic for each `tests.unmirrored` glob that matches no test file.
+pub fn stale_unmirrored(request: &Request, files: &FileIndex) -> Vec<Value> {
+    let globs = &request.tests.unmirrored;
+    globs
+        .iter()
+        .zip(patterns(globs))
+        .enumerate()
+        .filter(|(_, (_, pattern))| {
+            !files
+                .tests
+                .keys()
+                .any(|path| !is_conftest(path) && pattern.matches(path))
+        })
+        .map(|(index, (glob, _))| {
+            let key = format!("tests.unmirrored[{index}]");
+            json!({
+                "source": request.policy_source(&key),
+                "key": key,
+                "message": format!(
+                    "\"{glob}\" matches no test file. Correct the glob or remove it."
+                ),
+            })
+        })
+        .collect()
 }
 
 fn name_of(path: &str) -> &str {
@@ -134,7 +177,7 @@ fn unique_modules(imports: &[Import]) -> Vec<String> {
 }
 
 impl<'a> Location<'_, 'a> {
-    fn files(&self) -> &'a crate::checker::files::FileIndex {
+    fn files(&self) -> &'a FileIndex {
         self.context.files
     }
 
@@ -204,6 +247,11 @@ impl<'a> Location<'_, 'a> {
                     return true;
                 }
                 if &name == package_name && self.is_package(&package) {
+                    return true;
+                }
+                // test___init__.py covers the names a package exposes.
+                let initializer = self.files().sources.get(&package);
+                if name == "__init__" && initializer.is_some_and(|source| source.is_package) {
                     return true;
                 }
             }
@@ -556,14 +604,14 @@ impl<'a> Location<'_, 'a> {
             details.insert("subject".to_owned(), json!("ambiguous"));
             details.insert("candidates".to_owned(), json!(candidates));
             format!(
-                "It imports {}. Move it next to the one it tests or split it. {IGNORE}",
+                "It imports {}. Move it next to the one it tests or split it. {UNMIRRORED}",
                 self.listing(&ranked)
             )
         } else if !candidates.is_empty() {
             details.insert("subject".to_owned(), json!("unknown"));
             details.insert("candidates".to_owned(), json!(candidates));
             format!(
-                "{NO_SOURCE} It imports {}: rename or move it to the test of the module it covers, or merge it into that test. {IGNORE}",
+                "{NO_SOURCE} It imports {}: rename or move it to the test of the module it covers, or merge it into that test. {UNMIRRORED}",
                 self.listing(&ranked)
             )
         } else {

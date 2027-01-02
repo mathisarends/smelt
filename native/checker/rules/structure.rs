@@ -69,6 +69,7 @@ pub(super) use naming::{module_name_parts, named};
 use rayon::prelude::*;
 use serde_json::Value;
 use std::sync::OnceLock;
+pub use test_location::{is_unmirrored, stale_unmirrored};
 
 pub const STRUCTURE_RULES: [&str; 56] = [
     "modeling/anonymous-dict-return",

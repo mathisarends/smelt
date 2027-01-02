@@ -7,6 +7,15 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- `tests.unmirrored` lists the tests that cover no single source module, such as
+  integration tests: `unmirrored: [tests/integration/**]`
+  ([#980](https://github.com/mathisarends/smelt/issues/980)).
+  [`tests/misplaced-test`](docs/rules/tests/misplaced-test.md) leaves them alone and
+  every other rule still checks them. A complete check reports a pattern that
+  matches no test file. Replace an `ignore` entry for a whole test directory with
+  the setting; a single exception stays an `ignore` entry with a reason.
+- `tests/test___init__.py` now counts as the test of `app/__init__.py`, in every
+  package and with every `tests.mirror` pattern (#980).
 - The opt-in [`idioms/prefer-callable`](docs/rules/idioms/prefer-callable.md)
   flags a single public method when its name repeats the class's operation or
   adds only `execute`, `run` or `handle`. It never rewrites callers.

@@ -594,3 +594,24 @@ def test_final_action_guide(project: Path) -> None:
 def test_the_core_refuses_an_unknown_target(project: Path) -> None:
     with pytest.raises(AnalysisError, match="unknown"):
         write_guide(load_config(project / "smelt.yml"), project, ["unknown"])
+
+
+def test_unmirrored_test_guide_asks_for_no_mirrored_place(tmp_path: Path) -> None:
+    config = POLICY.replace(
+        "{layout: mirror}", "{layout: mirror, unmirrored: [tests/integration/**]}"
+    )
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": config,
+            **SOURCES,
+            "tests/domain/test_order.py": "",
+            "tests/integration/test_flow.py": "",
+        },
+    )
+
+    mirrored = guide(tmp_path, "tests/domain/test_order.py")
+    unmirrored = guide(tmp_path, "tests/integration/test_flow.py")
+
+    assert "tests/misplaced-test" in {rule["rule"] for rule in mirrored["rules"]}
+    assert "tests/misplaced-test" not in {rule["rule"] for rule in unmirrored["rules"]}

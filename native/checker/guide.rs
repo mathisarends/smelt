@@ -13,6 +13,7 @@ use super::contracts::Contracts;
 use super::files::FileIndex;
 use super::ignores::Ignores;
 use super::rules::guidance::{Site, instruction};
+use super::rules::structure::is_unmirrored;
 use super::settings::{CatalogRule, Settings};
 use super::{Failure, architecture_model, catalog, feature_names, with_files};
 use document::Document;
@@ -376,6 +377,8 @@ impl<'a> Author<'a> {
         }
         let ignored = |code: &str| {
             (code == FACADE_IMPORT && path.ends_with("/__init__.py"))
+                || (code == "tests/misplaced-test"
+                    && is_unmirrored(&self.project.request.tests, path))
                 || self
                     .ignores
                     .entries

@@ -887,6 +887,10 @@ class TestsConfig(FrozenInputModel):
         default=False,
         description="Also allow test_<module>_<topic>.py and test_<package>_<topic>.py.",
     )
+    unmirrored: tuple[str, ...] = Field(
+        default_factory=tuple,
+        description='Project-relative globs of tests that mirror no source module, such as integration tests, e.g. ["tests/integration/**"] (tests/misplaced-test). Every other rule still checks them. A complete check reports a pattern that matches no test file.',
+    )
     quality_exclude: tuple[str, ...] = Field(
         default_factory=tuple,
         description="Project-relative globs excluded from test-quality checks, independently of test mirroring.",
@@ -913,15 +917,15 @@ class TestsConfig(FrozenInputModel):
         description="Minimum number of test modules in a member with doubles for the same port (tests/duplicate-test-double).",
     )
 
-    @field_validator("quality_exclude", "forbidden_mock_paths")
+    @field_validator("unmirrored", "quality_exclude", "forbidden_mock_paths")
     @classmethod
-    def _quality_patterns(cls, values: tuple[str, ...]) -> tuple[str, ...]:
+    def _test_patterns(cls, values: tuple[str, ...]) -> tuple[str, ...]:
         result: list[str] = []
         for value in values:
             pattern = value.strip().replace("\\", "/")
             if not pattern or escapes_root(pattern):
                 raise ValueError(
-                    "test quality globs must be nonempty project-relative paths without '..'"
+                    "test globs must be nonempty project-relative paths without '..'"
                 )
             result.append(posixpath.normpath(pattern))
         return tuple(dict.fromkeys(result))

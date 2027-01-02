@@ -91,6 +91,12 @@ A name covers the package and its submodules; `[]` forbids imports.
 `layout: mirror` puts tests for `src/billing/domain/orders.py` in
 `tests/domain/test_orders.py`. It checks [existing tests](rules/tests/misplaced-test.md).
 
+```yaml
+tests:
+  layout: mirror
+  unmirrored: [tests/integration/**] # tests without a source module
+```
+
 ## Shared settings
 
 Adopt the [House Style](policy.md) with `extends: [.smelt/style.yml]`.

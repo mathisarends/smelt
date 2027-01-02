@@ -1008,6 +1008,9 @@ fn check_files(
         if configuration_findings && find_active("docs/excess-document-words").is_some() {
             diagnostics.extend(structure::unmatched_budgets(request, &files));
         }
+        if configuration_findings && find_active("tests/misplaced-test").is_some() {
+            diagnostics.extend(structure::stale_unmirrored(request, &files));
+        }
         if !import_rules.is_empty() || !structure_rules.is_empty() {
             let imports = if import_rules.is_empty() {
                 None

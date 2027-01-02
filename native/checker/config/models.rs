@@ -1367,11 +1367,11 @@ static STYLE: LazyLock<ModelDef> = LazyLock::new(|| {
         .after(reasons_explain_options)
 });
 
-fn quality_patterns(value: &mut Value) -> Result<(), String> {
+fn test_patterns(value: &mut Value) -> Result<(), String> {
     let mut result = Vec::new();
     for entry in strings(value) {
         result.push(relative_glob(entry).ok_or_else(|| {
-            "test quality globs must be nonempty project-relative paths without '..'".to_owned()
+            "test globs must be nonempty project-relative paths without '..'".to_owned()
         })?);
     }
     *value = unique(result);
@@ -1479,13 +1479,18 @@ static TESTS: LazyLock<ModelDef> = LazyLock::new(|| {
             ),
             with_default("mirror_suffixes", Ty::Bool, json!(false)),
             with_default(
+                "unmirrored",
+                checked(list(Ty::Str), test_patterns),
+                json!([]),
+            ),
+            with_default(
                 "quality_exclude",
-                checked(list(Ty::Str), quality_patterns),
+                checked(list(Ty::Str), test_patterns),
                 json!([]),
             ),
             with_default(
                 "forbidden_mock_paths",
-                checked(list(Ty::Str), quality_patterns),
+                checked(list(Ty::Str), test_patterns),
                 json!([]),
             ),
             with_default(
