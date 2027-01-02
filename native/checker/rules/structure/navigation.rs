@@ -45,6 +45,23 @@ const VALUES: [&str; 20] = [
     "pydantic.SecretBytes",
 ];
 
+/// Values whose methods cannot change the object that holds them.
+const READ_ONLY_VALUES: [&str; 13] = [
+    "builtins.str",
+    "builtins.bytes",
+    "builtins.frozenset",
+    "builtins.tuple",
+    "collections.abc.Mapping",
+    "collections.abc.Sequence",
+    "collections.abc.Set",
+    "pathlib.Path",
+    "pathlib.PurePath",
+    "pathlib.PosixPath",
+    "pathlib.WindowsPath",
+    "pydantic.SecretStr",
+    "pydantic.SecretBytes",
+];
+
 /// Bases outside the project whose annotated attributes are fields of a record.
 const RECORD_BASES: [&str; 2] = ["pydantic.BaseModel", "pydantic_settings.BaseSettings"];
 
@@ -428,20 +445,25 @@ impl<'a> Namespaces<'a> {
         };
         let root_type = value.as_ref().map(|value| value.name.clone());
         for (depth, attribute) in attributes.iter().enumerate().skip(1) {
-            let current = match value {
-                Some(current) if self.namespace(&current, &declared.namespaces) => current,
-                other => {
-                    return Evidence {
-                        root_type,
-                        unresolved_at: Some(depth),
-                        unresolved_type: other.map(|value| value.name),
-                    };
-                }
+            let unresolved = |value: Option<Type>| Evidence {
+                root_type: root_type.clone(),
+                unresolved_at: Some(depth),
+                unresolved_type: value.map(|value| value.name),
+            };
+            let Some(current) = value else {
+                return unresolved(None);
             };
             value = if declared.namespaces.contains(&current.name) {
                 Some(current)
-            } else {
+            } else if self.namespace(&current, &declared.namespaces) {
                 self.attribute(&current, attribute, 0)
+            } else {
+                // A call on a read-only value cannot change its owner, whatever that class
+                // inherits from.
+                match self.attribute(&current, attribute, 0) {
+                    Some(field) if READ_ONLY_VALUES.contains(&field.name.as_str()) => Some(field),
+                    _ => return unresolved(Some(current)),
+                }
             };
         }
         match value {

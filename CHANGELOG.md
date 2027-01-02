@@ -88,6 +88,23 @@ current configuration and complete rule contracts, see the [README](README.md),
   of that name only. Expect new findings in modules that tests patch this way.
   A computed name or a module passed on as a value still counts as a use of
   everything in it. Methods and attributes patched by name now count as used.
+- `complexity/excess-attribute-depth` no longer reports a call on a field that a
+  project class annotates in its body as a read-only value, such as
+  `self._settings.client_secret.get_secret_value()` with
+  `client_secret: SecretStr`
+  ([#972](https://github.com/mathisarends/smelt/issues/972)). Before, the call
+  was quiet only when Smelt could prove the class a record. That failed for a
+  settings class whose base lives in an installed library, and
+  `namespace_types` had to name each such class. Read-only values are `str`,
+  `bytes`, `tuple`, `frozenset`, `pathlib` paths, `pydantic.SecretStr`,
+  `pydantic.SecretBytes` and the interfaces `Mapping`, `Sequence` and `Set`: a
+  call on them cannot change the object that holds them. Findings can only
+  disappear. **An `ignore` for such a call is now unused, and
+  `meta/unused-suppression` reports it; `smelt check --fix` removes the
+  comment.** You can delete `namespace_types` entries that only named settings
+  classes. A call on a mutable field outside a record, such as
+  `self.service.calls.append(...)`, and a call through a collaborator, such as
+  `self.browser.input.motor()`, are still reported.
 - [`modeling/missing-dataclass-option`](docs/rules/modeling/missing-dataclass-option.md)
   accepts an explicit `frozen=False` when a write may reach an instance
   ([#971](https://github.com/mathisarends/smelt/issues/971)). Before, it needed

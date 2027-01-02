@@ -107,6 +107,14 @@ def test_unproven_namespaces_include_evidence_for_agent_review(
             id="dataclass-collection",
         ),
         pytest.param(
+            "class Service:\n    name: str\nclass Controller:\n    def __init__(self, service: Service): self.service = service\n    def run(self): self.service.name.strip()",
+            id="service-string",
+        ),
+        pytest.param(
+            "from collections.abc import Mapping\nclass Service:\n    labels: Mapping[str, str]\nclass Controller:\n    def __init__(self, service: Service): self.service = service\n    def run(self): self.service.labels.get('run')",
+            id="service-read-only-mapping",
+        ),
+        pytest.param(
             "from dataclasses import dataclass\n@dataclass\nclass State:\n    path: str\nclass Controller:\n    state: 'State | None'\n    def run(self): self.state.path.removesuffix('.py').replace('/', '.')",
             id="dataclass-string",
         ),
@@ -421,6 +429,35 @@ def test_unwrapping_a_secret_field_of_a_record_is_a_value_read(
 
 
 @pytest.mark.parametrize(
+    "owner",
+    [
+        pytest.param(
+            "class Record(Settings):\n    key: pydantic.SecretStr\n",
+            id="library-base",
+        ),
+        pytest.param(
+            "class Base(Settings):\n    key: pydantic.SecretStr\nclass Record(Base): ...\n",
+            id="project-base-annotation",
+        ),
+        pytest.param(
+            "class Record:\n    key: pydantic.SecretStr\n",
+            id="no-base",
+        ),
+    ],
+)
+def test_a_call_on_a_read_only_value_field_is_a_read_whatever_the_class_inherits(
+    tmp_path: Path, owner: str
+) -> None:
+    source = (
+        "import pydantic\nfrom framework.settings import Settings\n"
+        + owner
+        + _FIELD_READER.format(field="key")
+    )
+
+    assert violations(_project(tmp_path, source), OPTIONS) == []
+
+
+@pytest.mark.parametrize(
     ("record", "field", "unresolved_type"),
     [
         pytest.param(
@@ -442,10 +479,22 @@ def test_unwrapping_a_secret_field_of_a_record_is_a_value_read(
             id="untyped-field",
         ),
         pytest.param(
-            "class Record:\n    key: pydantic.SecretStr\n",
+            "class Vault: ...\nclass Record(Settings):\n    key: Vault\n",
             "key",
             "app.control.Record",
-            id="secret-in-service",
+            id="service-in-library-settings",
+        ),
+        pytest.param(
+            "class Record(Settings):\n    key = load()\n",
+            "key",
+            "app.control.Record",
+            id="untyped-field-of-library-settings",
+        ),
+        pytest.param(
+            "class Record(Settings):\n    key: list[str]\n",
+            "key",
+            "app.control.Record",
+            id="mutable-collection-in-library-settings",
         ),
         pytest.param(
             "class Record(BaseSettings):\n    key: pydantic.SecretStr\n",
@@ -459,7 +508,8 @@ def test_the_name_get_secret_value_alone_exempts_nothing(
     tmp_path: Path, record: str, field: str, unresolved_type: str | None
 ) -> None:
     source = (
-        "import pydantic\nfrom pydantic_settings import BaseSettings\n"
+        "import pydantic\nfrom framework.settings import Settings\n"
+        "from pydantic_settings import BaseSettings\n"
         + record
         + _FIELD_READER.format(field=field)
     )
