@@ -643,6 +643,96 @@ def test_imports_tests_facades_and_escaped_modules_preserve_names(
     assert violations(root) == []
 
 
+LITERAL_NAME_TESTS = [
+    pytest.param("def test_run(): assert getattr(models, '{name}')", id="getattr"),
+    pytest.param("def test_run(): assert hasattr(models, '{name}')", id="hasattr"),
+    pytest.param("def test_run(): setattr(models, '{name}', 1)", id="setattr"),
+    pytest.param("def test_run(): delattr(models, '{name}')", id="delattr"),
+    pytest.param(
+        "def test_run(monkeypatch): monkeypatch.setattr(models, '{name}', 1)",
+        id="monkeypatch-setattr",
+    ),
+    pytest.param(
+        "def test_run(monkeypatch): monkeypatch.delattr(models, '{name}')",
+        id="monkeypatch-delattr",
+    ),
+    pytest.param(
+        "def test_run(monkeypatch): monkeypatch.setattr(target=models, name='{name}', value=1)",
+        id="monkeypatch-keywords",
+    ),
+    pytest.param(
+        "def test_run(monkeypatch):\n    with monkeypatch.context() as patched:\n        patched.setattr(models, '{name}', 1)",
+        id="monkeypatch-context",
+    ),
+    pytest.param(
+        "from unittest.mock import patch\n@patch.object(models, '{name}', 1)\ndef test_run(): pass",
+        id="patch-object",
+    ),
+    pytest.param(
+        "def test_run(mocker): mocker.patch.object(target=models, attribute='{name}')",
+        id="mocker-patch-object",
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    "imported", ["from app import models", "import app.models as models"]
+)
+@pytest.mark.parametrize("source", LITERAL_NAME_TESTS)
+def test_literal_attribute_name_counts_as_use_of_that_name_only(
+    tmp_path: Path, imported: str, source: str
+) -> None:
+    root = _module_symbols_project(tmp_path)
+    test = f"{imported}\n{source.format(name='MIN_LENGTH')}\n"
+    write_project(root, {"tests/test_models.py": test})
+    [finding] = violations(root)
+    assert finding.expected is not None
+    assert finding.expected["member"] == "Payload"
+
+
+@pytest.mark.parametrize(
+    "use",
+    [
+        pytest.param("print(models)", id="module-value"),
+        pytest.param("getattr(models, name)", id="computed-getattr"),
+        pytest.param("getattr(models, '__dict__')", id="namespace"),
+        pytest.param("getattr(models, 'MIN_LENGTH', models)", id="module-default"),
+        pytest.param("monkeypatch.setattr(models, name, 1)", id="computed-patch"),
+        pytest.param("monkeypatch.setattr(models, *name)", id="unpacked-patch"),
+        pytest.param("monkeypatch.setitem(models, 'MIN_LENGTH', 1)", id="other-call"),
+        pytest.param("patch.object(models, name)", id="computed-patch-object"),
+    ],
+)
+def test_module_whose_used_names_are_unknown_preserves_all_names(
+    tmp_path: Path, use: str
+) -> None:
+    root = _module_symbols_project(tmp_path)
+    test = f"from app import models\ndef test_run(name, monkeypatch, patch): {use}\n"
+    write_project(root, {"tests/test_models.py": test})
+    assert violations(root) == []
+
+
+@pytest.mark.parametrize(
+    "use",
+    [
+        "monkeypatch.setattr(Browser, 'emit', None)",
+        "patch.object(Browser, 'emit')",
+    ],
+)
+def test_method_patched_by_name_counts_as_external_use(
+    tmp_path: Path, use: str
+) -> None:
+    root = _project(
+        tmp_path,
+        "class Browser:\n    def emit(self): pass\n    def flush(self): pass\n    def run(self): self.emit(); self.flush()\nBrowser().run()",
+    )
+    test = f"from app.browser import Browser\ndef test_run(monkeypatch, patch): {use}\n"
+    write_project(root, {"tests/test_browser.py": test})
+    [finding] = violations(root)
+    assert finding.expected is not None
+    assert finding.expected["member"] == "flush"
+
+
 def test_exports_and_package_initializer_definitions_preserve_names(
     tmp_path: Path,
 ) -> None:
@@ -1918,6 +2008,19 @@ def test_unused_class_is_one_finding_and_private_methods_need_a_caller(
         "class Page:\n    def _dead(self): return 3\nPage()\ndef start(): pass\n",
     )
     assert _unused(root) == ["class Report", "method Page._dead"]
+
+
+def test_patching_one_name_keeps_other_unused_definitions_reported(
+    tmp_path: Path,
+) -> None:
+    root = _unused_project(
+        tmp_path,
+        "class Report: pass\ndef legacy(): pass\ndef start(): pass\n",
+        {
+            "tests/test_service.py": "from app import service\ndef test_run(monkeypatch): monkeypatch.setattr(service, 'Report', None)\n"
+        },
+    )
+    assert _unused(root) == ["function legacy"]
 
 
 @pytest.mark.parametrize(

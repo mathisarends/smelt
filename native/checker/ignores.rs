@@ -254,6 +254,11 @@ impl<'a> Ignores<'a> {
         })
     }
 
+    /// Whether an entry names the rule `code`.
+    pub fn names_rule(&self, code: &str) -> bool {
+        self.entries.iter().any(|entry| entry.codes.contains(code))
+    }
+
     /// Whether an entry matches `violation`, without counting it as hidden.
     pub fn covers(&self, violation: &Violation) -> bool {
         self.matching(violation).is_some()

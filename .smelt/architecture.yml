@@ -55,7 +55,6 @@ rules:
   api/missing-facade-export: on
   api/reexport-only-module: on
 
-  architecture/import-cycle: on
   architecture/unclassified-module: on
   architecture/uncovered-source: on
 

@@ -159,6 +159,28 @@ def test_only_reported_path_scope_is_fixed(tmp_path: Path) -> None:
     assert (root / "app/other.py").read_text() == ORDER_SOURCE
 
 
+def test_comment_that_accepts_an_import_of_a_cycle_is_kept(tmp_path: Path) -> None:
+    used = "from app import a  # smelt: ignore[architecture/import-cycle] -- accepted\n"
+    unused = "import os  # smelt: ignore[architecture/import-cycle] -- accepted\n"
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": (
+                "version: 5\nproject: {root_packages: [app]}\n"
+                "rules: {architecture/import-cycle: on, meta/unused-suppression: on}\n"
+            ),
+            "app/__init__.py": "",
+            "app/a.py": "from app import b\n",
+            "app/b.py": unused + used,
+        },
+    )
+
+    report = _fix(root, CheckOptions(select=("meta/unused-suppression",)))
+
+    assert report.applied == 1
+    assert (root / "app/b.py").read_text(encoding="utf-8") == "import os\n" + used
+
+
 def test_disabled_rule_is_not_fixed(tmp_path: Path) -> None:
     root = _project(tmp_path)
 

@@ -43,6 +43,8 @@ architecture:
   layers:                     # enables architecture/forbidden-layer-dependency
     domain: []
     adapters: [domain]
+  import_graph:
+    cycles: [modules]         # enables architecture/import-cycle
 tests:
   layout: mirror              # enables tests/misplaced-test
 rules:

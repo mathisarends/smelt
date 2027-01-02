@@ -50,12 +50,12 @@ Copy what you need from the 0.42 base.
 # Import boundaries and package APIs. A package that sets
 # min_imports_to_bundle or min_importers_to_export enables that check itself.
 architecture:
+  # Smelt 0.43 also needs the rule architecture/import-cycle: on.
   import_graph: {cycles: [modules]}
 
 rules:
   api/foreign-reexport: on
   api/reexport-only-module: on
-  architecture/import-cycle: on
   architecture/unclassified-module: on
   architecture/uncovered-source: on
   complexity/excess-module-imports:

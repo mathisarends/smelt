@@ -1068,6 +1068,7 @@ fn check_files(
                         imports,
                         model,
                         files: &files,
+                        ignores: &ignores,
                         contracts: &contracts,
                         sources: &source_pairs,
                         tests: &all_test_pairs,

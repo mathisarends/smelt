@@ -120,6 +120,19 @@ architecture/forbidden-layer-dependency shop/platform/auth/guard.py:2:54 platfor
 architecture/forbidden-layer-dependency shop/platform/auth/guard.py:3:47 platform must not import attrs (platform allows no third-party packages) (indirectly)
 architecture/forbidden-layer-dependency shop/platform/auth/guard.py:3:47 platform must not import boto3 (platform allows no third-party packages) (indirectly)
 architecture/forbidden-layer-dependency shop/platform/auth/guard.py:3:47 platform must not import requests (platform allows no third-party packages) (indirectly)
+architecture/import-cycle shop/features/billing/application/charges.py:2:54 import cycle between features: billing -> orders -> billing
+architecture/import-cycle shop/features/catalog/alpha/first.py:1:54 import cycle between concrete modules: shop.features.catalog.alpha.first -> shop.features.catalog.nested.beta.second -> shop.features.catalog.nested.beta.third -> shop.features.catalog.alpha.first (type checking only)
+architecture/import-cycle shop/features/catalog/alpha/first.py:1:54 import cycle between layers: catalog.alpha -> catalog.beta -> catalog.alpha (type checking only)
+architecture/import-cycle shop/features/orders/domain/events.py:1:31 import cycle between modules in shop: features -> shared -> features
+architecture/import-cycle shop/tools/left.py:1:15 import cycle between concrete modules: shop.tools.left -> shop.tools.right -> shop.tools.left
+architecture/import-cycle shop/tools/left.py:1:15 import cycle between modules in shop.tools: left -> right -> left
+architecture/import-cycle shop/tools/pkg_a/four.py:1:15 import cycle between concrete modules: shop.tools.pkg_a.four -> shop.tools.pkg_a.one -> shop.tools.pkg_b.two -> shop.tools.pkg_b.three -> shop.tools.pkg_a.four
+architecture/import-cycle shop/tools/pkg_a/one.py:1:34 import cycle between modules in shop.tools: pkg_a -> pkg_b -> pkg_a
+architecture/import-cycle shop/tools/ring_a.py:1:15 import cycle between concrete modules: shop.tools.ring_a -> shop.tools.ring_b -> shop.tools.ring_c -> shop.tools.ring_a
+architecture/import-cycle shop/tools/ring_a.py:1:15 import cycle between modules in shop.tools: ring_a -> ring_b -> ring_c -> ring_a
+architecture/import-cycle shop/tools/style/__init__.py:1:22 import cycle between concrete modules: shop.tools.style -> shop.tools.style.sibling -> shop.tools.style
+architecture/import-cycle shop/tools/typed_left.py:2:15 import cycle between modules in shop.tools: typed_left -> typed_right -> typed_left (type checking only)
+architecture/import-cycle shop/tools/typed_left.py:5:19 import cycle between concrete modules: shop.tools.typed_left -> shop.tools.typed_third -> shop.tools.typed_left
 architecture/shared-imports-feature shop/platform/auth/__init__.py:1:20 central module shop.platform.auth must not import feature billing
 architecture/shared-imports-feature shop/platform/auth/__init__.py:1:20 central module shop.platform.auth must not import feature billing
 architecture/shared-imports-feature shop/platform/auth/__init__.py:1:20 central module shop.platform.auth must not import feature billing

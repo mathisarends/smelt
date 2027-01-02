@@ -122,6 +122,12 @@ POLICIES = {
         ),
         keys=("architecture.composition_root", "architecture.wiring"),
     ),
+    "architecture/import-cycle": PolicyActivation(
+        "architecture.import_graph.cycles names at least one scope.",
+        lambda config: config.architecture.import_graph.declares_cycles,
+        required=False,
+        keys=("architecture.import_graph.cycles",),
+    ),
     "api/forbidden-module-import": PolicyActivation(
         "A package API declares public entry points, including an explicitly empty public list.",
         lambda config: any(

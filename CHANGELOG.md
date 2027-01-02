@@ -18,6 +18,20 @@ current configuration and complete rule contracts, see the [README](README.md),
   `smelt style sync`, delete your own lines for both. The upgrade guide lists the
   [rules of the 0.42 base](docs/upgrading.md#rules-the-house-style-leaves-out)
   that the House Style leaves to each project.
+- Setting `architecture.import_graph.cycles` now enables
+  [`architecture/import-cycle`](docs/rules/architecture/import-cycle.md). Before,
+  the scopes checked nothing without `architecture/import-cycle: on`. A project
+  that sets only the scopes can see new findings; `architecture/import-cycle: off`
+  keeps the check off. **In a project with both lines, delete the rule entry.**
+  It is now redundant, so `smelt style sync --check --active` and
+  `smelt policy check` fail in hooks and CI until it is gone.
+- An `ignore[architecture/import-cycle]` now accepts the import it stands beside,
+  whichever import of the cycle that is. Smelt leaves the import out and reports
+  the cycles that remain. A YAML `ignore` entry accepts the imports in its files.
+  Before, an exception worked only where Smelt reported the cycle and hid every
+  other cycle connected to it. **After the upgrade you may see cycles that an
+  exception has hidden so far**, and an edge between packages, features or layers
+  needs a comment on each of its imports.
 - **Compatibility.** `smelt style sync --check --active` now reports everything
   `smelt policy check --active` does. Hooks and CI can fail after the upgrade
   because of an outdated skill, an outdated schema line or a setting that only
@@ -27,6 +41,14 @@ current configuration and complete rule contracts, see the [README](README.md),
   command still checks only `.smelt/style.yml` (#967).
 - `smelt style sync` no longer recommends adding `.smelt/style.yml` to `extends`
   when the project already extends it (#976).
+- A test that patches one name of a module no longer hides the module's other
+  findings from `visibility/prefer-private-symbol` and `complexity/unused-definition`
+  ([#974](https://github.com/mathisarends/smelt/issues/974)).
+  `monkeypatch.setattr(module, "name", ...)`, `monkeypatch.delattr`, `patch.object`,
+  `getattr`, `setattr`, `hasattr` and `delattr` with a literal name count as a use
+  of that name only. Expect new findings in modules that tests patch this way.
+  A computed name or a module passed on as a value still counts as a use of
+  everything in it. Methods and attributes patched by name now count as used.
 
 ## [0.43.0] - 2027-01-01
 

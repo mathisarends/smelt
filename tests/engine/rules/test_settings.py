@@ -1044,6 +1044,19 @@ def test_catalog_status_applies_without_a_configuration() -> None:
                 None,
             ),
         ),
+        (
+            "architecture/import-cycle",
+            RuleUsage(
+                "set architecture.import_graph.cycles; "
+                "without it, rules: {architecture/import-cycle: on}",
+                (
+                    "architecture.import_graph.cycles",
+                    "architecture.import_graph.type_checking",
+                    "architecture.import_graph.type_checking_cycles",
+                ),
+                None,
+            ),
+        ),
     ],
 )
 def test_rule_usage_names_the_entry_options_and_required_policy(
