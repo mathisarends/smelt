@@ -2140,8 +2140,6 @@ visibility/prefer-private-symbol parity/instance_assignments.py:9:9 Inbox.log is
 visibility/prefer-private-symbol parity/modeling/models.py:16:1 wrap is public, but has no observed use outside its module
 visibility/prefer-private-symbol parity/name_aliases.py:19:1 helper is public, but has no observed use outside its module
 visibility/prefer-private-symbol parity/ordering/barriers.py:25:1 sixth is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/ordering/basic.py:14:1 build is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/ordering/basic.py:20:1 LIMIT is public, but has no observed use outside its module or public-signature evidence
 visibility/prefer-private-symbol parity/ordering/classes.py:92:1 decorated is public, but has no observed use outside its module
 visibility/prefer-private-symbol parity/ordering/dependencies.py:14:1 TABLE is public, but has no observed use outside its module or public-signature evidence
 visibility/prefer-private-symbol parity/ordering/single_line_class.py:1:28 Packed.visible is public, but has no observed access outside its class

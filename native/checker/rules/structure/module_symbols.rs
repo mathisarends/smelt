@@ -123,14 +123,19 @@ pub(super) fn module_symbols<'a>(context: &StructureContext<'a>) -> Vec<ModuleSy
 }
 
 pub fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
+    let usage = context.member_usage();
     let scope = MemberUsageIndex::usage_scope(context.project);
     let mut found = Vec::new();
     for symbol in module_symbols(context) {
         let name = symbol.name;
-        if name.starts_with('_') || symbol.references.is_empty() || symbol.named_by_policy {
+        let module = symbol.source.module.as_str();
+        if name.starts_with('_')
+            || symbol.references.is_empty()
+            || symbol.named_by_policy
+            || usage.is_program(module)
+        {
             continue;
         }
-        let module = symbol.source.module.as_str();
         let suggested = private_name(name, &symbol.occupied);
         found.push(StructureFinding {
             message: format!(

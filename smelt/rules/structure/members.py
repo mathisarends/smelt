@@ -19,7 +19,10 @@ class PreferPrivateSymbol(Rule):
             "uses are left to complexity/unused-definition, which recommends deleting them. "
             "Explicit exports, public signatures, uncertain "
             "bindings and external attribute use can preserve the public API. The attribute "
-            "boundary is configurable by class or module. Unscanned consumers, plugins and "
+            "boundary is configurable by class or module. A module with an "
+            '`if __name__ == "__main__":` block that no production module imports is a '
+            "program without a module boundary: the names it uses itself stay public, and "
+            "its attributes keep the class boundary. Unscanned consumers, plugins and "
             "dynamic access can still require a public name. Check the usage scope before renaming."
         ),
         bad="def normalize(value):\n    return value.strip()\n\ndef display(value):\n    return normalize(value)",

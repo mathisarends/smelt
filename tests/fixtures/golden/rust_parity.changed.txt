@@ -1140,8 +1140,6 @@ visibility/prefer-private-symbol parity/instance_assignments.py:113:21 Inbox.f i
 visibility/prefer-private-symbol parity/instance_assignments.py:116:17 Inbox.g is public, but has no observed access outside its class
 visibility/prefer-private-symbol parity/instance_assignments.py:116:25 Inbox.h is public, but has no observed access outside its class
 visibility/prefer-private-symbol parity/name_aliases_copy.py:19:1 helper is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/ordering/basic_copy.py:14:1 build is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/ordering/basic_copy.py:20:1 LIMIT is public, but has no observed use outside its module or public-signature evidence
 visibility/prefer-private-symbol parity/ordering/dependencies_copy.py:14:1 TABLE is public, but has no observed use outside its module or public-signature evidence
 visibility/prefer-private-symbol parity/quoted_annotations/needs_future.py:12:5 Holder.field is public, but has no observed access outside its class
 visibility/prefer-private-symbol parity/quoted_annotations/needs_future.py:25:5 Holder.mapping is public, but has no observed access outside its class
