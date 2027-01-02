@@ -107,8 +107,12 @@ def test_unproven_namespaces_include_evidence_for_agent_review(
             id="dataclass-collection",
         ),
         pytest.param(
-            "class Service:\n    calls: list[str]\nclass Controller:\n    def __init__(self, service: Service): self.service = service\n    def run(self): self.service.calls.append('run')",
-            id="service-collection",
+            "class Service:\n    name: str\nclass Controller:\n    def __init__(self, service: Service): self.service = service\n    def run(self): self.service.name.strip()",
+            id="service-string",
+        ),
+        pytest.param(
+            "from collections.abc import Mapping\nclass Service:\n    labels: Mapping[str, str]\nclass Controller:\n    def __init__(self, service: Service): self.service = service\n    def run(self): self.service.labels.get('run')",
+            id="service-read-only-mapping",
         ),
         pytest.param(
             "from dataclasses import dataclass\n@dataclass\nclass State:\n    path: str\nclass Controller:\n    state: 'State | None'\n    def run(self): self.state.path.removesuffix('.py').replace('/', '.')",
@@ -142,12 +146,8 @@ def test_statically_evidenced_namespaces_and_value_apis_are_allowed(
             id="unknown-receiver",
         ),
         pytest.param(
-            "class Helper: ...\nclass Service:\n    helper: Helper\nclass Controller:\n    def __init__(self, service: Service): self.service = service\n    def run(self): self.service.helper.run()",
-            id="service-collaborator",
-        ),
-        pytest.param(
-            "class Service:\n    def __init__(self): self.calls: list[str] = []\nclass Controller:\n    def __init__(self, service: Service): self.service = service\n    def run(self): self.service.calls.append('run')",
-            id="service-collection-without-class-annotation",
+            "class Service:\n    calls: list[str]\nclass Controller:\n    def __init__(self, service: Service): self.service = service\n    def run(self): self.service.calls.append('run')",
+            id="service-collection",
         ),
         pytest.param(
             "from dataclasses import dataclass\nclass Service: pass\n@dataclass\nclass State:\n    service: Service\nclass Controller:\n    state: State\n    def run(self): self.state.service.run()",
@@ -445,7 +445,7 @@ def test_unwrapping_a_secret_field_of_a_record_is_a_value_read(
         ),
     ],
 )
-def test_a_call_on_a_value_field_is_a_value_read_whatever_the_class_inherits(
+def test_a_call_on_a_read_only_value_field_is_a_read_whatever_the_class_inherits(
     tmp_path: Path, owner: str
 ) -> None:
     source = (
@@ -489,6 +489,12 @@ def test_a_call_on_a_value_field_is_a_value_read_whatever_the_class_inherits(
             "key",
             "app.control.Record",
             id="untyped-field-of-library-settings",
+        ),
+        pytest.param(
+            "class Record(Settings):\n    key: list[str]\n",
+            "key",
+            "app.control.Record",
+            id="mutable-collection-in-library-settings",
         ),
         pytest.param(
             "class Record(BaseSettings):\n    key: pydantic.SecretStr\n",

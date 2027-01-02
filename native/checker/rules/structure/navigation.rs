@@ -45,6 +45,23 @@ const VALUES: [&str; 20] = [
     "pydantic.SecretBytes",
 ];
 
+/// Values whose methods cannot change the object that holds them.
+const READ_ONLY_VALUES: [&str; 13] = [
+    "builtins.str",
+    "builtins.bytes",
+    "builtins.frozenset",
+    "builtins.tuple",
+    "collections.abc.Mapping",
+    "collections.abc.Sequence",
+    "collections.abc.Set",
+    "pathlib.Path",
+    "pathlib.PurePath",
+    "pathlib.PosixPath",
+    "pathlib.WindowsPath",
+    "pydantic.SecretStr",
+    "pydantic.SecretBytes",
+];
+
 /// Bases outside the project whose annotated attributes are fields of a record.
 const RECORD_BASES: [&str; 2] = ["pydantic.BaseModel", "pydantic_settings.BaseSettings"];
 
@@ -441,9 +458,10 @@ impl<'a> Namespaces<'a> {
             } else if self.namespace(&current, &declared.namespaces) {
                 self.attribute(&current, attribute, 0)
             } else {
-                // A field annotated as a value is data, whatever its class inherits from.
+                // A call on a read-only value cannot change its owner, whatever that class
+                // inherits from.
                 match self.attribute(&current, attribute, 0) {
-                    Some(field) if VALUES.contains(&field.name.as_str()) => Some(field),
+                    Some(field) if READ_ONLY_VALUES.contains(&field.name.as_str()) => Some(field),
                     _ => return unresolved(Some(current)),
                 }
             };

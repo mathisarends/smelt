@@ -18,7 +18,7 @@ class DeepObjectNavigation(Rule):
             "at least two consecutive attribute accesses from the instance before "
             "the first method call, such as self.browser.input.motor(). Calls on "
             "a direct collaborator, pure data reads, calls on a field a project "
-            "class annotates as a value such as list, Path or SecretStr, and "
+            "class annotates as a read-only value such as str, Path or SecretStr, and "
             "paths through known modules, namespaces, settings or record types "
             "are excluded. Smelt "
             "takes the types from annotations, constructor assignments and "
