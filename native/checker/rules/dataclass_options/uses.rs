@@ -1,5 +1,6 @@
 //! Find the uses that an option would break. Only a typed receiver proves a write.
-//! A value that may hold the record can stop an edit, but it documents nothing.
+//! A value that may hold the record can stop an edit and back an explicit `frozen=False`.
+//! It needs a trace from the class to the receiver: a field name alone is no evidence.
 use super::members::{self, ClassId, Target, mentions};
 use super::{Conflicts, Instance, dataclass_decorator};
 use crate::checker::analysis::bindings::{FileBindings, dotted_tail, root_name};
