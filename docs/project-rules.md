@@ -59,7 +59,9 @@ rules:
 
 Limit `imports` by caller with `from_package`, `not_from_package` and
 `from_layer`, every other selector with `in_package`, `not_in_package` and
-`in_layer`. To check one workspace member, enable the rule in its `smelt.yml`.
+`in_layer`. In a package name, `*` stands for one whole segment, so
+`from_package("app.features.*.application")` covers that package in every
+feature. To check one workspace member, enable the rule in its `smelt.yml`.
 Layers, libraries and required modules belong in
 [the configuration](configuration.md).
 

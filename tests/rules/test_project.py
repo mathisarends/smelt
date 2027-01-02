@@ -770,6 +770,16 @@ def test_explain_and_context_use_the_project_catalog(
             id="duplicate-package",
         ),
         pytest.param(
+            "forbid('project/x', classes.named('Bad').in_package('app.core*'), hint='Fix.')",
+            "whole segment",
+            id="partial-package-wildcard",
+        ),
+        pytest.param(
+            "forbid('project/x', classes.named('Bad').excluding_package('app.**'), hint='Fix.')",
+            "whole segment",
+            id="recursive-package-wildcard",
+        ),
+        pytest.param(
             "forbid('project/x', calls.to('db.commit').excluding_package(), hint='Fix.')",
             "excluding_package",
             id="empty-exclusion",
@@ -919,6 +929,21 @@ def _scoped_project(tmp_path: Path, selector: str) -> Path:
             id="missing-package",
         ),
         pytest.param(
+            '.in_package("app.*.storage")',
+            "meta/unknown-project-rule-package",
+            id="missing-package-pattern",
+        ),
+        pytest.param(
+            '.excluding_package("app.*.storage")',
+            "meta/unused-project-rule-exclusion",
+            id="missing-exclusion-pattern",
+        ),
+        pytest.param(
+            '.excluding_package("app.core.legacy", "app.*.legacy")',
+            "meta/unused-project-rule-exclusion",
+            id="exclusion-covered-by-pattern",
+        ),
+        pytest.param(
             '.in_package("app.core").excluding_package("app.core.old")',
             "meta/unused-project-rule-exclusion",
             id="missing-exclusion",
@@ -1022,6 +1047,50 @@ def test_scope_coverage_counts_eligible_sources_without_violations(
         '.in_package("app.core").excluding_package("app.core.legacy"), hint="Rename.")',
     )
     assert violations(root) == []
+
+
+def test_a_package_pattern_covers_one_segment_and_everything_below(
+    tmp_path: Path,
+) -> None:
+    client = "from app.platform import storage"
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": """
+                version: 6
+                project: {root_packages: [app]}
+                extensions: [.smelt/architecture.py]
+                rules: {project/storage-behind-port: on}
+            """,
+            ".smelt/architecture.py": """
+                from smelt.architecture import forbid, imports
+                forbid(
+                    "storage-behind-port",
+                    imports.from_package("app.features.*.application")
+                    .not_from_package("app.features.*.application.legacy")
+                    .to_package("app.platform.storage"),
+                    hint="Ask for a port.",
+                )
+            """,
+            "app/__init__.py": "",
+            "app/platform/__init__.py": "",
+            "app/platform/storage.py": "",
+            "app/features/billing/application.py": client,
+            "app/features/orders/application/send/mail.py": client,
+            "app/features/orders/application/legacy/old.py": client,
+            "app/features/orders/application_v2.py": client,
+            "app/features/orders/infrastructure/db.py": client,
+            "app/features/shop/cart/application/add.py": client,
+        },
+    )
+    assert codes_at(violations(root)) == [
+        ("project/storage-behind-port", "app/features/billing/application.py", 1),
+        (
+            "project/storage-behind-port",
+            "app/features/orders/application/send/mail.py",
+            1,
+        ),
+    ]
 
 
 def test_only_the_redundant_exclusion_is_reported(tmp_path: Path) -> None:

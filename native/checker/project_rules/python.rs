@@ -149,7 +149,7 @@ pub(super) fn lower_steps(
                     ));
                 }
                 for arg in args {
-                    validate_package(arg)?;
+                    validate_scope(arg)?;
                     scope.excluded.push((*arg).to_owned());
                 }
                 chain.remove(position);
@@ -161,7 +161,7 @@ pub(super) fn lower_steps(
             return Err(format!("{method} takes one string"));
         };
         if name == "in_package" {
-            validate_package(value)?;
+            validate_scope(value)?;
         }
         if slot.replace((*value).to_owned()).is_some() {
             return Err(format!("duplicate {method}"));
@@ -177,6 +177,19 @@ fn validate_package(name: &str) -> Result<(), String> {
         Ok(())
     } else {
         Err(format!("expected a dotted package name, got {name}"))
+    }
+}
+
+fn validate_scope(pattern: &str) -> Result<(), String> {
+    if pattern
+        .split('.')
+        .all(|part| part == "*" || is_identifier(part))
+    {
+        Ok(())
+    } else {
+        Err(format!(
+            "expected a dotted package name with * only for a whole segment, got {pattern}"
+        ))
     }
 }
 

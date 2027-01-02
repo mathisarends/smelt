@@ -127,6 +127,17 @@ pub fn selects(selector: &str, module: &str) -> bool {
     is_within(module, selector.strip_suffix(".**").unwrap_or(selector))
 }
 
+/// Whether `module` is a package that `pattern` names or lies below one.
+/// A `*` stands for exactly one segment.
+pub fn is_within_pattern(module: &str, pattern: &str) -> bool {
+    let mut segments = module.split('.');
+    pattern.split('.').all(|expected| {
+        segments
+            .next()
+            .is_some_and(|segment| expected == "*" || expected == segment)
+    })
+}
+
 /// Whether `module` is `package` or lies below it.
 pub fn is_within(module: &str, package: &str) -> bool {
     module

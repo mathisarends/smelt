@@ -4,7 +4,7 @@ use crate::checker::analysis::architecture::ArchitectureModel;
 use crate::checker::analysis::edits::is_docstring;
 use crate::checker::analysis::nodes::all_classes;
 use crate::checker::files::SourceFile;
-use crate::checker::patterns::is_within;
+use crate::checker::patterns::is_within_pattern;
 use crate::checker::rule_policy::PolicyInputs;
 use crate::checker::settings::CatalogRule;
 use crate::checker::source::ParsedSource;
@@ -12,6 +12,7 @@ use crate::checker::violation::Violation;
 use ruff_python_ast::Stmt;
 use ruff_python_ast::token::TokenKind;
 use serde_json::json;
+use std::cmp::Reverse;
 use std::collections::HashMap;
 
 /// A moved implementation can leave behind a tree of package markers.
@@ -65,8 +66,12 @@ pub(in crate::checker) fn scope_findings(
         }
         let scope = &plan.scope;
         if let Some(package) = &scope.package
-            && !inputs.files.sources.contains_key(package)
             && inputs.files.package_path(package).is_none()
+            && !inputs
+                .files
+                .sources
+                .keys()
+                .any(|module| is_within_pattern(module, package))
         {
             if let Some(rule) = unknown {
                 found.push(finding(
@@ -123,12 +128,17 @@ pub(in crate::checker) fn scope_findings(
                 continue;
             }
             // A parent exclusion already removes its entire subtree in either order.
+            // At equal depth, a wildcard already covers the package named in full.
             let exclusion = scope
                 .excluded
                 .iter()
                 .enumerate()
-                .filter(|(_, package)| is_within(&source.module, package))
-                .min_by_key(|(_, package)| package.len());
+                .filter(|(_, package)| is_within_pattern(&source.module, package))
+                .min_by_key(|(_, package)| {
+                    let segments = package.split('.');
+                    let wildcards = segments.clone().filter(|segment| *segment == "*").count();
+                    (segments.count(), Reverse(wildcards))
+                });
             if let Some((index, _)) = exclusion {
                 used[index] = true;
                 continue;

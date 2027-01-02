@@ -7,6 +7,12 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- Project rules accept `*` for one whole segment in `from_package`,
+  `not_from_package`, `in_package` and `not_in_package`
+  ([#983](https://github.com/mathisarends/smelt/issues/983)).
+  `imports.from_package("app.features.*.application")` covers that package in
+  every feature. A limit or exclusion that matches nothing is reported like an
+  outdated name.
 - The opt-in [`idioms/prefer-callable`](docs/rules/idioms/prefer-callable.md)
   flags a single public method when its name repeats the class's operation or
   adds only `execute`, `run` or `handle`. It never rewrites callers.
