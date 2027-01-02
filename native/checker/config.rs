@@ -369,6 +369,8 @@ pub struct TestPolicy {
     pub repeated_cleanup_min_tests: Option<usize>,
     pub polling_loops: bool,
     pub exception_loops: bool,
+    /// `rules.layout/forbidden-nested-class.tests: allow`.
+    pub nested_classes_allowed: bool,
     pub duplicate_test_double_min_modules: usize,
     pub max_patches_per_test: Option<u64>,
 }
@@ -397,12 +399,18 @@ impl TestPolicy {
             repeated_cleanup_min_tests: limit(&tests["repeated_cleanup"]["min_tests"]),
             polling_loops: tests["polling_loops"].as_bool().unwrap_or(false),
             exception_loops: tests["exception_loops"].as_bool().unwrap_or(false),
+            nested_classes_allowed: tests["nested_classes"] == "allow",
             duplicate_test_double_min_modules: tests["duplicate_test_double_min_modules"]
                 .as_u64()
                 .and_then(|value| usize::try_from(value).ok())
                 .unwrap_or(3),
             max_patches_per_test: rules["tests/excess-patches"]["max"].as_u64(),
         }
+    }
+
+    /// Whether a rule that reads production and test files leaves the test files out.
+    pub fn exempts(&self, code: &str) -> bool {
+        self.nested_classes_allowed && code == "layout/forbidden-nested-class"
     }
 }
 

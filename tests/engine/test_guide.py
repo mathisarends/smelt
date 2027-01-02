@@ -408,6 +408,30 @@ def test_test_guides_respect_exclusions_and_scoped_ignores(tmp_path: Path) -> No
     }
 
 
+@pytest.mark.parametrize(("tests", "listed"), [("allow", False), ("forbid", True)])
+def test_test_guides_omit_nested_classes_that_tests_may_keep(
+    tmp_path: Path, tests: str, listed: bool
+) -> None:
+    rule = "layout/forbidden-nested-class"
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": f"""
+                version: 6
+                project: {{root_packages: [app]}}
+                rules: {{{rule}: {{tests: {tests}}}}}
+            """,
+            "app/__init__.py": "",
+            "app/service.py": "",
+            "tests/conftest.py": "",
+        },
+    )
+
+    assert rule in _instructions(guide(root, "app/service.py"))
+    found = _instructions(guide(root, "tests/conftest.py"), tests=True)
+    assert (rule in found) is listed
+
+
 @pytest.mark.parametrize(
     ("python_version", "code", "instruction"),
     [

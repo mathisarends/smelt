@@ -220,6 +220,7 @@ def test_rule_entries_only_allow_parameters_owned_by_the_rule() -> None:
     assert parameters["tests/inline-cleanup"] == {"repeated_cleanup"}
     assert parameters["tests/parameter-dependent-branch"] == {"expected_values"}
     assert parameters["tests/missing-case-id"] == {"max_string_length"}
+    assert parameters["layout/forbidden-nested-class"] == {"tests"}
     assert "layout/forbidden-comment" not in parameters
     broad = definitions["BroadRuleSetting"]["anyOf"][1]
     assert broad["properties"] == {"state": {"const": "off"}}
