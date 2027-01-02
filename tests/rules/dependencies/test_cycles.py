@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from smelt.engine.check import CheckOptions
-from tests.helpers import violations, write_project
+from tests.helpers import check, codes_at, violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -532,3 +532,178 @@ class TestDeclaredScopes:
                 "app/b.py": "from app import a\n",
             },
         )
+
+
+UNUSED = "meta/unused-suppression"
+ACCEPTED = "# smelt: ignore[architecture/import-cycle] -- accepted"
+MODULES = """version: 5
+project: {root_packages: [app]}
+architecture: {import_graph: {cycles: [modules]}}
+rules: {architecture/import-cycle: on, meta/unused-suppression: on}
+"""
+TWO_CYCLES = {
+    "smelt.yml": MODULES,
+    "app/__init__.py": "",
+    "app/a.py": "from app import b\n",
+    "app/b.py": "from app import a, c\n",
+    "app/c.py": "from app import d\n",
+    "app/d.py": "from app import b\n",
+}
+
+
+class TestAcceptedImports:
+    @pytest.mark.parametrize(
+        "select",
+        [
+            pytest.param((), id="all-rules"),
+            pytest.param(("architecture/import-cycle",), id="cycles"),
+            pytest.param((UNUSED,), id="unused-suppressions"),
+        ],
+    )
+    def test_accepts_a_cycle_at_the_import_that_closes_it(
+        self, tmp_path: Path, select: tuple[str, ...]
+    ) -> None:
+        root = write_project(
+            tmp_path,
+            {
+                "smelt.yml": MODULES,
+                "app/__init__.py": "",
+                "app/a/__init__.py": "from app.a.x import X\n",
+                "app/a/x.py": (
+                    "from typing import TYPE_CHECKING\n"
+                    "if TYPE_CHECKING:\n"
+                    f"    from app.b import Y  {ACCEPTED}\n"
+                    "class X: ...\n"
+                ),
+                "app/b/__init__.py": "from app.b.y import Y\n",
+                "app/b/y.py": "from app.a import X\nclass Y: ...\n",
+            },
+        )
+
+        report = check(root, CheckOptions(select=select)).report
+
+        assert list(report.violations) == []
+        assert report.suppressed == 1
+
+    @pytest.mark.parametrize(
+        ("path", "source", "remaining"),
+        [
+            pytest.param(
+                "app/a.py",
+                f"from app import b  {ACCEPTED}\n",
+                "app.b -> app.c -> app.d -> app.b",
+                id="first-cycle",
+            ),
+            pytest.param(
+                "app/b.py",
+                f"from app import (\n    a,  {ACCEPTED}\n    c,\n)\n",
+                "app.b -> app.c -> app.d -> app.b",
+                id="one-name",
+            ),
+            pytest.param(
+                "app/c.py",
+                f"{ACCEPTED}\nfrom app import d\n",
+                "app.a -> app.b -> app.a",
+                id="second-cycle",
+            ),
+        ],
+    )
+    def test_still_reports_the_cycles_without_the_accepted_import(
+        self, tmp_path: Path, path: str, source: str, remaining: str
+    ) -> None:
+        root = write_project(tmp_path, {**TWO_CYCLES, path: source})
+
+        [found] = violations(root)
+
+        assert found.edge == remaining
+        assert found.expected is not None
+        assert len(found.expected["cyclic_edges"]) == remaining.count("->")
+
+    def test_every_comment_on_one_cycle_is_used(self, tmp_path: Path) -> None:
+        root = write_project(
+            tmp_path,
+            {
+                "smelt.yml": MODULES,
+                "app/__init__.py": "",
+                "app/a.py": f"from app import b  {ACCEPTED}\n",
+                "app/b.py": f"from app import a  {ACCEPTED}\n",
+            },
+        )
+
+        assert violations(root) == []
+
+    def test_comment_outside_every_cycle_is_unused(self, tmp_path: Path) -> None:
+        root = write_project(
+            tmp_path,
+            {
+                **TWO_CYCLES,
+                "app/a.py": f"from app import b\nfrom app import e  {ACCEPTED}\n",
+                "app/e.py": "",
+            },
+        )
+
+        assert codes_at(violations(root)) == [
+            ("architecture/import-cycle", "app/a.py", 1),
+            (UNUSED, "app/a.py", 2),
+        ]
+
+    def test_comment_without_a_reason_accepts_nothing(self, tmp_path: Path) -> None:
+        source = "from app import b  # smelt: ignore[architecture/import-cycle]\n"
+        root = write_project(tmp_path, {**TWO_CYCLES, "app/a.py": source})
+
+        [found] = violations(root, ONLY_ARC004)
+
+        assert found.path == "app/a.py"
+
+    def test_edge_between_packages_needs_a_comment_on_each_import(
+        self, tmp_path: Path
+    ) -> None:
+        accepted = f"from app.right import item  {ACCEPTED}\n"
+        root = write_project(
+            tmp_path,
+            {
+                "smelt.yml": MODULES.replace("[modules]", "[siblings]"),
+                "app/__init__.py": "",
+                "app/left/__init__.py": "",
+                "app/left/one.py": accepted,
+                "app/left/two.py": "from app.right import item\n",
+                "app/left/three.py": "",
+                "app/right/__init__.py": "",
+                "app/right/item.py": "from app.left import three\n",
+            },
+        )
+
+        assert codes_at(violations(root)) == [
+            ("architecture/import-cycle", "app/left/two.py", 1)
+        ]
+        write_project(root, {"app/left/two.py": accepted})
+        assert violations(root) == []
+
+    def test_yaml_entry_accepts_the_imports_of_its_files(self, tmp_path: Path) -> None:
+        entry = (
+            "ignore:\n"
+            "  - {rule: architecture/import-cycle, paths: [app/d.py], reason: Accepted.}\n"
+        )
+        root = write_project(tmp_path, {**TWO_CYCLES, "smelt.yml": MODULES + entry})
+
+        report = check(root).report
+
+        [found] = report.violations
+        assert found.edge == "app.a -> app.b -> app.a"
+        assert report.ignored == 1
+
+    def test_comment_counts_where_the_rule_is_off(self, tmp_path: Path) -> None:
+        override = "overrides:\n  off: {match: app.package, rules: {architecture/import-cycle: off}}\n"
+        root = write_project(
+            tmp_path,
+            {
+                **TWO_CYCLES,
+                "smelt.yml": MODULES + override,
+                "app/c.py": "from app import package\n",
+                "app/package/__init__.py": f"from app import b  {ACCEPTED}\n",
+            },
+        )
+
+        [found] = violations(root)
+
+        assert found.edge == "app.a -> app.b -> app.a"

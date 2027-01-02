@@ -1,4 +1,6 @@
 //! architecture/import-cycle: import cycles between architecture nodes or concrete modules.
+mod accepted;
+
 use super::{GraphContext, ImportFinding, import_violation, skip_import};
 use crate::checker::analysis::access::wiring_facade;
 use crate::checker::analysis::architecture::{ModuleInfo, ModuleKind};
@@ -6,6 +8,7 @@ use crate::checker::analysis::imports::ImportDetail;
 use crate::checker::patterns::is_within;
 use crate::checker::settings::CatalogRule;
 use crate::checker::violation::{ImportLink, Violation};
+use accepted::Accepted;
 use serde_json::{Map, Value, json};
 use std::collections::btree_set;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
@@ -103,11 +106,30 @@ impl<'a> Graph<'a> {
             .all(|detail| detail.type_checking)
     }
 
+    /// The edges between members of `component`.
+    fn edges_within<'g>(
+        &'g self,
+        component: &'g BTreeSet<Node>,
+    ) -> impl Iterator<Item = (&'g Node, &'g Node)> {
+        component.iter().flat_map(move |from| {
+            self.adjacency
+                .get(from)
+                .into_iter()
+                .flatten()
+                .filter(|to| component.contains(*to))
+                .map(move |to| (from, to))
+        })
+    }
+
     fn runtime(&self) -> Graph<'a> {
+        self.keeping(|detail| !detail.type_checking)
+    }
+
+    fn keeping(&self, keep: impl Fn(&'a ImportDetail) -> bool) -> Graph<'a> {
         let mut graph = Graph::default();
         for ((from, to), imports) in &self.witnesses {
-            for detail in imports {
-                if !detail.type_checking {
+            for &detail in imports {
+                if keep(detail) {
                     graph.add(from.clone(), to.clone(), detail);
                 }
             }
@@ -116,7 +138,14 @@ impl<'a> Graph<'a> {
     }
 }
 
-pub fn check(rule: &CatalogRule, context: &GraphContext<'_>) -> Vec<Violation> {
+/// What a run found about the cycles of one architecture.
+pub(super) struct Cycles {
+    pub(super) reported: Vec<Violation>,
+    /// A finding for each import of a cycle that a comment or entry accepts and hides.
+    pub(super) accepted: Vec<Violation>,
+}
+
+pub(super) fn check(rule: &CatalogRule, context: &GraphContext<'_>) -> Cycles {
     let model = context.model;
     let policy = &model.config.import_graph;
     let scopes: HashSet<&str> = policy.cycles.iter().map(String::as_str).collect();
@@ -177,13 +206,14 @@ pub fn check(rule: &CatalogRule, context: &GraphContext<'_>) -> Vec<Violation> {
         edges: &edges,
         include,
     };
+    let mut accepted = Accepted::new(rule, context);
     let mut found = Vec::new();
     if scopes.contains("features") {
         let node_of = |module: &str| {
             let info = model.info(module)?;
             info.feature.as_deref().map(Node::plain)
         };
-        found.extend(report.scope(&features, "features", &node_of));
+        found.extend(report.scope(&features, "features", &node_of, &mut accepted));
     }
     if scopes.contains("layers") {
         let node_of = |module: &str| {
@@ -191,20 +221,28 @@ pub fn check(rule: &CatalogRule, context: &GraphContext<'_>) -> Vec<Violation> {
             let layer = info.layer.as_deref()?;
             Some(Node::layer(info.feature.as_deref(), layer))
         };
-        found.extend(report.scope(&layers, "layers", &node_of));
+        found.extend(report.scope(&layers, "layers", &node_of, &mut accepted));
     }
     if scopes.contains("siblings") {
         for (parent, graph) in &siblings {
             let node_of =
                 |module: &str| child_of(parent, module).map(|child| Node::sibling(&child));
-            found.extend(report.scope(graph, &format!("modules in {parent}"), &node_of));
+            found.extend(report.scope(
+                graph,
+                &format!("modules in {parent}"),
+                &node_of,
+                &mut accepted,
+            ));
         }
     }
     if scopes.contains("modules") {
         let node_of = |module: &str| Some(Node::plain(module));
-        found.extend(report.scope(&modules, CONCRETE_MODULES, &node_of));
+        found.extend(report.scope(&modules, CONCRETE_MODULES, &node_of, &mut accepted));
     }
-    found
+    Cycles {
+        reported: found,
+        accepted: accepted.findings,
+    }
 }
 
 struct Report<'r, 'c> {
@@ -215,14 +253,27 @@ struct Report<'r, 'c> {
 }
 
 impl Report<'_, '_> {
-    fn scope(&self, graph: &Graph<'_>, scope: &str, node_of: NodeOf<'_>) -> Vec<Violation> {
+    /// The cycles of `graph` that stay without its accepted imports.
+    fn scope<'a>(
+        &self,
+        graph: &Graph<'a>,
+        scope: &str,
+        node_of: NodeOf<'_>,
+        accepted: &mut Accepted<'a, '_>,
+    ) -> Vec<Violation> {
+        let mut components = cyclic_components(&graph.adjacency);
+        if components.is_empty() {
+            return Vec::new();
+        }
+        let remaining = accepted.remove_from(graph, &components);
+        if let Some(remaining) = &remaining {
+            components = cyclic_components(&remaining.adjacency);
+        }
+        let graph = remaining.as_ref().unwrap_or(graph);
         let concrete = scope == CONCRETE_MODULES;
         let runtime = concrete.then(|| graph.runtime());
         let mut found = Vec::new();
-        for component in strongly_connected_components(&graph.adjacency) {
-            if component.len() < 2 {
-                continue;
-            }
+        for component in components {
             let Some(start) = component.first() else {
                 continue;
             };
@@ -269,17 +320,9 @@ impl Report<'_, '_> {
         let mut message = format!("import cycle between {scope}: {arrow}");
         let mut members: Vec<&str> = component.iter().map(|node| node.label.as_str()).collect();
         members.sort_unstable();
-        let mut cyclic_edges: Vec<String> = component
-            .iter()
-            .flat_map(|from| {
-                graph
-                    .adjacency
-                    .get(from)
-                    .into_iter()
-                    .flatten()
-                    .filter(|to| component.contains(*to))
-                    .map(move |to| format!("{scope}:{} -> {}", from.label, to.label))
-            })
+        let mut cyclic_edges: Vec<String> = graph
+            .edges_within(component)
+            .map(|(from, to)| format!("{scope}:{} -> {}", from.label, to.label))
             .collect();
         cyclic_edges.sort_unstable();
         let mut expected = Map::new();
@@ -323,6 +366,11 @@ impl Report<'_, '_> {
                 statics.join(", ")
             );
         }
+        hint.push_str(&format!(
+            " To accept an edge instead, put `# smelt: ignore[{}] -- <reason>` beside each of its \
+             imports; the remaining cycles are still reported.",
+            self.rule.name
+        ));
         import_violation(
             self.rule,
             self.context,
@@ -457,6 +505,13 @@ fn children<'g>(
     node: &Node,
 ) -> btree_set::Iter<'g, Node> {
     adjacency.get(node).unwrap_or(empty).iter()
+}
+
+/// The groups of nodes that import each other.
+fn cyclic_components(adjacency: &Adjacency) -> Vec<BTreeSet<Node>> {
+    let mut components = strongly_connected_components(adjacency);
+    components.retain(|component| component.len() > 1);
+    components
 }
 
 /// Tarjan's algorithm, iterative so deep graphs cannot exhaust the stack.
