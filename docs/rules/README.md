@@ -57,6 +57,7 @@ See [library integrations](../integrations/README.md) and [project rules](../pro
 | [idioms/forbidden-broad-suppress](idioms/forbidden-broad-suppress.md) | idioms | explicit |
 | [idioms/inline-dict-lookup](idioms/inline-dict-lookup.md) | idioms | explicit |
 | [idioms/loop-invariant-collection](idioms/loop-invariant-collection.md) | idioms | explicit |
+| [idioms/prefer-callable](idioms/prefer-callable.md) | idioms | explicit |
 | [idioms/prefer-explicit-else](idioms/prefer-explicit-else.md) | idioms | explicit |
 | [idioms/prefer-match-type-dispatch](idioms/prefer-match-type-dispatch.md) | idioms | explicit |
 | [idioms/redundant-getattr](idioms/redundant-getattr.md) | idioms | explicit |

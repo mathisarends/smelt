@@ -286,7 +286,7 @@ def test_a_member_check_runs_the_workspace_scoped_to_that_member(
             "smelt.yml": "version: 5\nproject: {workspace: uv}\n"
             "rules: {visibility/prefer-private-symbol: on}\n",
             "services/api/smelt.yml": "rules: {visibility/prefer-private-symbol: on}\n"
-            "architecture: {shared: [api]}\n",
+            "architecture:\n  layers: {domain: []}\n  root_paths: {domain: domain}\n",
             "services/api/src/api/__init__.py": "",
             "services/api/src/api/views.py": "def helper(): return 1\nprint(helper())\n",
             "services/web/src/web/__init__.py": "",

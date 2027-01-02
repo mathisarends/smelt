@@ -51,6 +51,7 @@ class CoverageIndex:
     scan_roots: tuple[str, ...]
     unexplained_exclusions: tuple[str, ...]
     discovery_errors: tuple[str, ...] = ()
+    complete: bool = False
 
     @classmethod
     def from_report(cls, coverage: Mapping[str, Any]) -> Self:
@@ -74,22 +75,7 @@ class CoverageIndex:
             tuple(coverage["scan_roots"]),
             tuple(coverage["unexplained_exclusions"]),
             tuple(coverage["discovery_errors"]),
-        )
-
-    @property
-    def gaps(self) -> tuple[CoverageEntry, ...]:
-        return tuple(
-            entry
-            for entry in self.entries
-            if entry.status in ("unclassified", "uncovered")
-        )
-
-    @property
-    def complete(self) -> bool:
-        return (
-            not self.gaps
-            and not self.unexplained_exclusions
-            and not self.discovery_errors
+            complete=coverage["complete"],
         )
 
     def for_path(self, path: str) -> CoverageEntry | None:

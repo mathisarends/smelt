@@ -547,7 +547,7 @@
     "architecture_scoped": false,
     "scope": "project",
     "fix_availability": "none",
-    "summary": "Strict coverage found source outside the architecture policy or an exclusion without a reason.",
+    "summary": "Strict coverage found source outside the package selection or the declared layers, or an exclusion without a reason.",
     "config": [
       "project.root_packages",
       "project.source_roots",
@@ -555,7 +555,7 @@
       "architecture.layer_modules.<layer>"
     ],
     "before_edit": false,
-    "instruction": "Keep new source inside the architecture policy, or exclude it with a reason",
+    "instruction": "Keep new source in the selected packages and declared layers, or exclude it with a reason",
     "activation": null
   },
   {
@@ -1300,6 +1300,29 @@
     ],
     "before_edit": false,
     "instruction": "Build a lookup set from stable inputs once, outside the loop",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.structure.callables:PreferCallable",
+    "code": "idioms/prefer-callable",
+    "name": "idioms/prefer-callable",
+    "category": "idioms",
+    "domain": "style",
+    "requires": [
+      "files",
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A single public method repeats the class operation or adds only a generic verb.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Consider __call__ when a single public method adds no detail to the class operation. Check callers and external contracts first",
     "activation": null
   },
   {

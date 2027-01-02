@@ -1,5 +1,5 @@
 modules: 36, suppressed: 0, in debt: 0
-coverage: {"excluded": 0, "facade": 11, "governed": 0, "test_support": 1, "unclassified": 25, "uncovered": 0} complete=False
+coverage: {"excluded": 0, "facade": 11, "governed": 0, "test_support": 1, "unclassified": 25, "uncovered": 0} complete=True
 api/excess-package-import-paths app/admin_copy.py:1:8 app.admin_copy imports 3 modules of app.features.teams.application; consider its package facade
 api/excess-package-import-paths tests/test_teams_copy.py:1:51 tests.test_teams_copy imports 2 modules of app.features.teams.application; consider its package facade
 api/forbidden-module-import tests/conftest_copy.py:1:33 tests.conftest_copy imports private module app.billing.storage of contract "billing-api"

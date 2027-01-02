@@ -696,15 +696,30 @@ def test_write_to_an_instance_of_another_module_documents_mutation(
     assert _run(root) == ""
 
 
-def test_an_unclear_type_warns_without_documenting_mutation(
-    tmp_path: Path,
-) -> None:
-    use = (
+UNCLEAR_WRITES = [
+    pytest.param(
         "from .records import Room\n"
         "def mark(value: Room | list[str]): value.found = True\n"
-        "def main(): mark(Room())\n"
-    )
-    root = _program(tmp_path, use, MUTABLE_ROOM)
+        "def main(): mark(Room())\n",
+        id="union",
+    ),
+    pytest.param(
+        "from .records import Room\n"
+        "def needs(kind): return kind()\n"
+        "class Plugin:\n"
+        "    def __init__(self): self._room = needs(Room)\n"
+        "    def mark(self): self._room.found = True\n"
+        "def main(): Plugin().mark()\n",
+        id="untyped-factory",
+    ),
+]
+
+
+@pytest.mark.parametrize("use", UNCLEAR_WRITES)
+def test_an_unclear_type_warns_without_an_explicit_decision(
+    tmp_path: Path, use: str
+) -> None:
+    root = _program(tmp_path, use)
 
     apply_fixes(check(root, SELECT), lambda: check(root, SELECT), unsafe=True)
 
@@ -712,7 +727,44 @@ def test_an_unclear_type_warns_without_documenting_mutation(
     assert finding.expected is not None
     assert finding.expected["missing"] == ["frozen", "slots"]
     assert "may reach the write" in (finding.hint or "")
+    assert "frozen=False" in (finding.hint or "")
     assert _run(root) == ""
+
+
+@pytest.mark.parametrize("use", UNCLEAR_WRITES)
+def test_explicit_mutability_is_accepted_with_a_possible_write(
+    tmp_path: Path, use: str
+) -> None:
+    root = _program(tmp_path, use, MUTABLE_ROOM)
+
+    apply_fixes(check(root, SELECT), lambda: check(root, SELECT), unsafe=True)
+
+    assert _missing(root) == [("Room", ["slots"])]
+    assert "frozen=False" in (root / "app/records.py").read_text()
+    assert _run(root) == ""
+
+
+@pytest.mark.parametrize(
+    "use",
+    [
+        "def mark(value): value.found = True\n",
+        "from .records import Room\n"
+        "def mark(value: Room): return value.found\n"
+        "def other(door): door.found = True\n",
+    ],
+    ids=["untyped-receiver", "read-beside-unrelated-write"],
+)
+def test_explicit_mutability_without_a_write_says_what_is_missing(
+    tmp_path: Path, use: str
+) -> None:
+    root = _program(tmp_path, use, MUTABLE_ROOM)
+
+    [finding] = violations(root, SELECT)
+
+    assert finding.expected is not None
+    assert finding.expected["missing"] == ["frozen", "slots"]
+    assert "frozen=False counts once Smelt sees a write" in (finding.hint or "")
+    assert "may reach the write" not in (finding.hint or "")
 
 
 @pytest.mark.parametrize(

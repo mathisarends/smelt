@@ -155,7 +155,8 @@ def _add_check(sub: _Subparsers, domain: RuleDomain | None = None) -> None:
         check.add_argument(
             "--strict-coverage",
             action="store_true",
-            help="require every discovered production source to have a policy or a reasoned exclusion",
+            help="require every production source to be selected or excluded with a reason, "
+            "and to have a role where layers or features are declared",
         )
     check.add_argument(
         "--show-coverage",

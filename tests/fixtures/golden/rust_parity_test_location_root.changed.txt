@@ -1,5 +1,5 @@
 modules: 28, suppressed: 0, in debt: 0
-coverage: {"excluded": 0, "facade": 10, "governed": 0, "test_support": 0, "unclassified": 18, "uncovered": 0} complete=False
+coverage: {"excluded": 0, "facade": 10, "governed": 0, "test_support": 0, "unclassified": 18, "uncovered": 0} complete=True
 complexity/unused-definition src/app/billing/payment.py:2:1 function pay has no observed use
 complexity/unused-definition src/app/memory_copy.py:1:1 function remember has no observed use
 complexity/unused-definition src/app/orders/service_copy.py:1:1 function place has no observed use

@@ -1,5 +1,5 @@
 modules: 23, suppressed: 0, in debt: 0
-coverage: {"excluded": 0, "facade": 9, "governed": 0, "test_support": 1, "unclassified": 14, "uncovered": 0} complete=False
+coverage: {"excluded": 0, "facade": 9, "governed": 0, "test_support": 1, "unclassified": 14, "uncovered": 0} complete=True
 complexity/unused-definition app/errors.py:2:1 class Failure has no observed use
 complexity/unused-definition app/memory.py:1:1 function remember has no observed use
 complexity/unused-definition app/memory_copy.py:1:1 function remember has no observed use

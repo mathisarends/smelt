@@ -1,5 +1,5 @@
 modules: 30, suppressed: 0, in debt: 0
-coverage: {"excluded": 0, "facade": 7, "governed": 0, "test_support": 2, "unclassified": 23, "uncovered": 0} complete=False
+coverage: {"excluded": 0, "facade": 7, "governed": 0, "test_support": 2, "unclassified": 23, "uncovered": 0} complete=True
 api/prefer-facade-import app/client_copy.py:10:1 fix import these names from the existing app.sub package API
 api/prefer-facade-import app/client_copy.py:23:1 fix import these names from the existing app.sub package API
 api/prefer-facade-import app/client_copy.py:24:1 fix import these names from the existing app.sub package API
@@ -19,29 +19,6 @@ api/prefer-facade-import app/client_copy.py:9:1 fix import these names from the 
 api/prefer-facade-import app/nested/deep/mod_copy.py:1:1 fix import these names from the existing app.sub package API
 api/prefer-facade-import tests/Upper/test_case_copy.py:1:1 fix import these names from the existing app.sub package API
 api/prefer-facade-import tests/helpers_copy.py:1:1 fix import these names from the existing app.sub package API
-architecture/uncovered-source app/__init__.py:None:None app/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/client.py:None:None app/client.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/client_copy.py:None:None app/client_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/dynamic/__init__.py:None:None app/dynamic/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/dynamic/inner.py:None:None app/dynamic/inner.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/dynamic/inner_copy.py:None:None app/dynamic/inner_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/listed/__init__.py:None:None app/listed/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/listed/inner.py:None:None app/listed/inner.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/models.py:None:None app/models.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/models_copy.py:None:None app/models_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/nested/deep/mod.py:None:None app/nested/deep/mod.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/nested/deep/mod_copy.py:None:None app/nested/deep/mod_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/plain/mod.py:None:None app/plain/mod.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/service.py:None:None app/service.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/service_copy.py:None:None app/service_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/star/inner.py:None:None app/star/inner.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/sub/__init___copy.py:None:None app/sub/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/sub/checks/test_relative.py:None:None app/sub/checks/test_relative.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/sub/deeper/__init___copy.py:None:None app/sub/deeper/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/sub/helper.py:None:None app/sub/helper.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/sub/impl.py:None:None app/sub/impl.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/sub/impl_copy.py:None:None app/sub/impl_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/twice.py:None:None app/twice.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 complexity/duplicate-function app/client.py:47:1 Function function repeats function in app/client_copy.py
 complexity/duplicate-function app/client_copy.py:47:1 Function function repeats function in app/client.py
 complexity/unused-definition app/dynamic/inner_copy.py:1:1 class Hidden has no observed use

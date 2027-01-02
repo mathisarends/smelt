@@ -1,14 +1,5 @@
 modules: 9, suppressed: 0, in debt: 0
-coverage: {"excluded": 0, "facade": 0, "governed": 0, "test_support": 0, "unclassified": 9, "uncovered": 0} complete=False
-architecture/uncovered-source app/__init__.py:None:None app/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/_private_module.py:None:None app/_private_module.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/_private_module_copy.py:None:None app/_private_module_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/internal.py:None:None app/internal.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/pkg/__init__.py:None:None app/pkg/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/pkg/__init___copy.py:None:None app/pkg/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/pkg/user.py:None:None app/pkg/user.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/service.py:None:None app/service.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/service_copy.py:None:None app/service_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+coverage: {"excluded": 0, "facade": 0, "governed": 0, "test_support": 0, "unclassified": 9, "uncovered": 0} complete=True
 complexity/unused-definition app/_private_module_copy.py:1:1 constant VALUE has no observed use
 complexity/unused-definition app/pkg/__init___copy.py:4:1 class Local has no observed use
 complexity/unused-definition app/service.py:15:1 function public has no observed use

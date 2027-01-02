@@ -181,6 +181,11 @@ impl Architecture {
                 })
     }
 
+    /// Whether layers or features are declared, so every module needs a role.
+    pub fn has_grid(&self) -> bool {
+        !self.layers.is_empty() || self.features.is_some()
+    }
+
     /// The layers that list the reserved `library` or a part of it.
     pub fn layers_listing(&self, library: &str) -> Vec<&str> {
         let lists = |layer: &&Layer| {

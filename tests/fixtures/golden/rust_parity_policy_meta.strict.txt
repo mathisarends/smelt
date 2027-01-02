@@ -1,15 +1,6 @@
 modules: 15, suppressed: 0, in debt: 0
-coverage: {"excluded": 0, "facade": 6, "governed": 0, "test_support": 1, "unclassified": 9, "uncovered": 0} complete=False
+coverage: {"excluded": 0, "facade": 6, "governed": 0, "test_support": 1, "unclassified": 9, "uncovered": 0} complete=True
 api/missing-facade-export shop/billing/invoice.py:1:1 shop.billing.invoice.Invoice has 3 outside importers but is not exported by shop.billing
-architecture/uncovered-source shop/billing/invoice.py:None:None shop/billing/invoice.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source shop/cart.py:None:None shop/cart.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source shop/catalog/items.py:None:None shop/catalog/items.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source shop/checkout.py:None:None shop/checkout.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source shop/hidden/secret.py:None:None shop/hidden/secret.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source shop/ignored_caller.py:None:None shop/ignored_caller.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source shop/legacy/tasks.py:None:None shop/legacy/tasks.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source shop/orders/order.py:None:None shop/orders/order.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source shop/search.py:None:None shop/search.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 complexity/unused-definition shop/cart.py:7:1 function total has no observed use
 complexity/unused-definition shop/checkout.py:11:1 function pay has no observed use
 complexity/unused-definition shop/ignored_caller.py:4:1 function draft has no observed use

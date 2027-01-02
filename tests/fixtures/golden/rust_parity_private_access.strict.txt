@@ -1,15 +1,6 @@
 modules: 9, suppressed: 0, in debt: 0
-coverage: {"excluded": 0, "facade": 0, "governed": 0, "test_support": 0, "unclassified": 9, "uncovered": 0} complete=False
+coverage: {"excluded": 0, "facade": 0, "governed": 0, "test_support": 0, "unclassified": 9, "uncovered": 0} complete=True
 api/reexport-convention app/__init__.py:3:22 fix use a plain import for _counter under the __all__ convention
-architecture/uncovered-source app/__init__.py:None:None app/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/_private_module.py:None:None app/_private_module.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/client.py:None:None app/client.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/internal.py:None:None app/internal.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/pkg/__init__.py:None:None app/pkg/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/pkg/peer.py:None:None app/pkg/peer.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/pkg/user.py:None:None app/pkg/user.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/service.py:None:None app/service.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/sibling.py:None:None app/sibling.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 complexity/unused-definition app/_private_module.py:1:1 constant VALUE has no observed use
 complexity/unused-definition app/client.py:102:5 method Holder.use has no observed use
 complexity/unused-definition app/client.py:108:5 staticmethod Holder.static has no observed use

@@ -1,16 +1,6 @@
 modules: 19, suppressed: 0, in debt: 0
-coverage: {"excluded": 0, "facade": 9, "governed": 0, "test_support": 0, "unclassified": 10, "uncovered": 0} complete=False
+coverage: {"excluded": 0, "facade": 9, "governed": 0, "test_support": 0, "unclassified": 10, "uncovered": 0} complete=True
 api/prefer-facade-import tests/billing/test_invoise.py:1:1 fix import these names from the existing app.billing package API
-architecture/uncovered-source app/billing/invoice.py:None:None app/billing/invoice.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/billing/payment.py:None:None app/billing/payment.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/billing/stripe/client.py:None:None app/billing/stripe/client.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/errors.py:None:None app/errors.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/health/presentation/router.py:None:None app/health/presentation/router.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/memory.py:None:None app/memory.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/orders/repository.py:None:None app/orders/repository.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/orders/service.py:None:None app/orders/service.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/other/service.py:None:None app/other/service.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/session/infrastructure/repository.py:None:None app/session/infrastructure/repository.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 complexity/unused-definition app/health/presentation/router.py:1:1 function route has no observed use
 tests/misplaced-test tests/app/billing/test_payment.py:None:None test_payment.py belongs in tests/billing/
 tests/misplaced-test tests/billing/test_invoise.py:None:None test_invoise.py has no source module at its mirrored path app/billing/invoise.py (did you mean "invoice.py"?)
