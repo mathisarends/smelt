@@ -17,6 +17,58 @@ const PROTOCOLS: [&str; 2] = ["typing.Protocol", "typing_extensions.Protocol"];
 const LITERALS: [&str; 2] = ["typing.Literal", "typing_extensions.Literal"];
 const BUILTIN_DECORATORS: [&str; 3] = ["classmethod", "property", "staticmethod"];
 
+/// A callable conversion would remove the named method from this interface.
+pub(super) fn single_method_contracts<'a>(
+    context: &StructureContext<'a>,
+) -> HashMap<&'a str, Vec<(usize, &'a StmtFunctionDef)>> {
+    let mut contracts = HashMap::<_, Vec<_>>::new();
+    for (module, (_, parsed)) in context.sources.iter().enumerate() {
+        for class in parsed
+            .module()
+            .body
+            .iter()
+            .filter_map(Stmt::as_class_def_stmt)
+        {
+            if let [base] = class.bases()
+                && context.definitions().is_one_of(module, base, &PROTOCOLS)
+                && methods_only(class)
+            {
+                let mut members = methods(class);
+                if let (Some(method), None) = (members.next(), members.next()) {
+                    contracts
+                        .entry(method.name.as_str())
+                        .or_default()
+                        .push((module, method));
+                }
+            }
+        }
+    }
+    contracts
+}
+
+fn methods_only(class: &StmtClassDef) -> bool {
+    class
+        .body
+        .iter()
+        .all(|stmt| matches!(stmt, Stmt::FunctionDef(_) | Stmt::Pass(_) | Stmt::Expr(_)))
+}
+
+pub(super) fn implements(
+    definitions: &Definitions<'_>,
+    (origin, required): (usize, &StmtFunctionDef),
+    (module, actual): (usize, &StmtFunctionDef),
+) -> bool {
+    same_signature(
+        required,
+        actual,
+        &Scope {
+            definitions,
+            origin,
+            module,
+        },
+    )
+}
+
 pub(super) fn keep_contract(context: &StructureContext<'_>, found: &mut Vec<Violation>) {
     if found.len() < 2 {
         return;
@@ -39,12 +91,7 @@ pub(super) fn keep_contract(context: &StructureContext<'_>, found: &mut Vec<Viol
                 .iter()
                 .any(|base| context.definitions().is_one_of(module, base, &PROTOCOLS));
             // Inherited protocols and data attributes need more than a method comparison.
-            if protocol
-                && (class.bases().len() != 1
-                    || class.body.iter().any(|stmt| {
-                        !matches!(stmt, Stmt::FunctionDef(_) | Stmt::Pass(_) | Stmt::Expr(_))
-                    }))
-            {
+            if protocol && (class.bases().len() != 1 || !methods_only(class)) {
                 continue;
             }
             for method in methods(class) {
